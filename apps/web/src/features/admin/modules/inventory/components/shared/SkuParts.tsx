@@ -3,6 +3,7 @@
 import { Shirt } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+import { AdminTooltip } from "@/features/admin/core/ui";
 import { type SkuStockStatus } from "../../types/inventory.types";
 import { FREE_SIZE, type SizeSummary } from "../../utils/skuStock";
 
@@ -49,35 +50,72 @@ const QTY_CLASS: Record<SkuStockStatus, string> = {
 };
 
 /**
- * Dải size của một sản phẩm: mỗi ô là ký hiệu size + tổng tồn các màu — như cuốn sổ ghi tồn ở quầy.
- * Màu ô theo tổng (hết = hồng, sắp hết = hổ phách); chấm đỏ nhỏ ở góc = còn hàng nhưng có màu đã hết.
+ * Dải size của một sản phẩm: mỗi ô là ký hiệu size + tổng tồn các màu — gọn phẳng như thẻ kiểm kho.
+ * Khi có màu đã hết ở size còn hàng, hiện chấm đỏ nhỏ ngay cạnh tên size và liệt kê từng màu khi rê chuột.
  */
 export function SizeStrip({ sizes, muted }: { sizes: SizeSummary[]; muted?: boolean }) {
   const sizeLabel = useSizeLabel();
   const t = useTranslations("AdminPage.inventory");
   return (
-    <ul className={cn("flex flex-wrap gap-1.5", muted && "opacity-50")}>
-      {sizes.map((item) => (
-        <li
-          key={item.size}
-          className={cn(
-            "relative flex min-w-11 flex-col items-center rounded-md border px-1.5 pb-0.5 pt-1 leading-none",
-            item.status === "OUT"
-              ? "border-rose-200 bg-rose-50/60"
-              : item.status === "LOW"
-                ? "border-amber-200 bg-amber-50/60"
-                : "border-[#E4E4E7] bg-white"
-          )}
-        >
-          <span className="text-2xs text-[#71717A]">{sizeLabel(item.size)}</span>
-          <span className={cn("mt-0.5 font-mono text-sm font-semibold tabular-nums", QTY_CLASS[item.status])}>{item.total}</span>
-          {item.hasColorGap && (
-            <span className="absolute -right-1 -top-1 size-2 rounded-full bg-rose-500 ring-2 ring-white">
-              <span className="sr-only">{t("colorGap")}</span>
+    <ul className={cn("flex flex-wrap gap-1.5", muted && "opacity-45")}>
+      {sizes.map((item) => {
+        const chip = (
+          <div
+            className={cn(
+              "flex min-w-11 flex-col items-center rounded-lg border px-2 py-1 leading-none",
+              item.status === "OUT"
+                ? "border-rose-200/80 bg-rose-50/40"
+                : item.status === "LOW"
+                  ? "border-amber-200/80 bg-amber-50/40"
+                  : "border-[#E4E4E7] bg-white"
+            )}
+          >
+            <span className="inline-flex items-center gap-1 text-2xs text-[#71717A]">
+              <span>{sizeLabel(item.size)}</span>
+              {item.hasColorGap && (
+                <span aria-hidden className="size-1.5 rounded-full bg-rose-500" />
+              )}
             </span>
-          )}
-        </li>
-      ))}
+            <span className={cn("mt-1 font-mono text-sm font-semibold tabular-nums", QTY_CLASS[item.status])}>
+              {item.total}
+            </span>
+          </div>
+        );
+
+        const showTooltip = item.colors.length > 1 || item.hasColorGap;
+        if (!showTooltip) {
+          return <li key={item.size}>{chip}</li>;
+        }
+
+        return (
+          <li key={item.size}>
+            <AdminTooltip
+              content={
+                <div className="space-y-1">
+                  {item.hasColorGap && <p className="font-medium text-rose-300">{t("colorGap")}</p>}
+                  <ul className="space-y-0.5">
+                    {item.colors.map((c, idx) => (
+                      <li key={`${c.name ?? "none"}-${idx}`} className="flex items-center justify-between gap-3">
+                        <span className="flex items-center gap-1.5">
+                          <ColorDot hex={c.hex} className="size-2.5 border-white/20" />
+                          <span>{c.name ?? t("noColor")}</span>
+                        </span>
+                        <span className={cn("font-mono tabular-nums", c.stock <= 0 ? "text-rose-300" : "text-zinc-200")}>
+                          {c.stock}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              }
+            >
+              <div tabIndex={0} className="outline-none">
+                {chip}
+              </div>
+            </AdminTooltip>
+          </li>
+        );
+      })}
     </ul>
   );
 }

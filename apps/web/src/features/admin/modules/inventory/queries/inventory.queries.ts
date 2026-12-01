@@ -56,7 +56,7 @@ export async function getAdminSkuStockQuery(): Promise<AdminSkuStockData> {
     group: product.category.group,
     isActive: product.isActive,
     variants: product.variants
-      .sort((a, b) => (a.colorValue?.position ?? 0) - (b.colorValue?.position ?? 0))
+      .sort((a, b) => (a.colorValue?.position ?? 0) - (b.colorValue?.position ?? 0) || a.sku.localeCompare(b.sku))
       .map((variant) => ({
         id: variant.id,
         sku: variant.sku,

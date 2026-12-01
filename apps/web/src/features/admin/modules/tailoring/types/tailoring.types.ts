@@ -74,6 +74,8 @@ export interface TailoringItem {
   /** Lần cập nhật công đoạn gần nhất (hoặc ngày đặt nếu chưa có) — để biết món đứng yên bao lâu */
   stageSince: string;
   lastLog: TailoringLogEntry | null;
+  /** Từ khóa bổ sung phục vụ tìm kiếm song ngữ (VI/EN) */
+  searchTerms?: string[];
 }
 
 export interface TailoringOrder {
@@ -114,6 +116,7 @@ export interface MoveStageResult {
   itemId: string;
   stage: TailoringStage;
   note: string | null;
+  images: string[];
   logId: string;
   createdAt: string;
   staffName: string | null;

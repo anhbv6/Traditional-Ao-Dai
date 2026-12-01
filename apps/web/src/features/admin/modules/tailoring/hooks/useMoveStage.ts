@@ -16,8 +16,13 @@ export function useMoveStage(onMoved: (result: MoveStageResult) => void) {
   const router = useRouter();
 
   return useMutation({
-    mutationFn: async (input: { itemId: string; stage: TailoringStage; note?: string }) => {
-      const res = await updateTailoringStatusAction({ orderItemId: input.itemId, status: input.stage, note: input.note });
+    mutationFn: async (input: { itemId: string; stage: TailoringStage; note?: string; images?: string[] }) => {
+      const res = await updateTailoringStatusAction({
+        orderItemId: input.itemId,
+        status: input.stage,
+        note: input.note,
+        images: input.images,
+      });
       return { input, res };
     },
     onSuccess: ({ input, res }) => {
@@ -30,6 +35,7 @@ export function useMoveStage(onMoved: (result: MoveStageResult) => void) {
         itemId: input.itemId,
         stage: input.stage,
         note: input.note?.trim() || null,
+        images: res.data.images,
         logId: res.data.logId,
         createdAt: res.data.createdAt,
         staffName: res.data.staffName,

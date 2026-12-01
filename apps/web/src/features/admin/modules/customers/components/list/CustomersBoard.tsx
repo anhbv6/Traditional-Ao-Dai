@@ -13,6 +13,9 @@ import {
   AdminFilterSelect,
   AdminListPanel,
   AdminStatusText,
+  AdminTabs,
+  AdminTabsList,
+  AdminTabsTrigger,
   type AdminTableColumn,
 } from "@/features/admin/core/ui";
 import { useToggleCustomer } from "../../hooks/useToggleCustomer";
@@ -30,21 +33,28 @@ import { CustomerAvatar, LockCustomerDialog, VerifiedMark } from "../shared/Cust
 type Kind = "ACCOUNT" | "GUEST";
 
 /**
- * Màn khách hàng: tab khách có tài khoản / khách vãng lai (đơn không đăng nhập, gom theo SĐT), bảng chuẩn admin,
- * lọc theo nhóm khách tự suy (khách quen, mới, có số đo, còn phải thu, lâu chưa quay lại, đã khóa) và sắp xếp.
- * Hồ sơ đầy đủ của khách có tài khoản ở /admin/customers/[id].
+ * Màn khách hàng: dùng chung AdminListPanel, AdminTabs, AdminFilterSelect, AdminStatusText và AdminDataTable (kèm phân trang).
+ * Tab khách có tài khoản / khách vãng lai (gom đơn không đăng nhập theo SĐT), lọc nhóm khách tự suy và sắp xếp.
  */
 export function CustomersBoard({ data }: { data: AdminCustomersData }) {
   const t = useTranslations("AdminPage.customers");
   const tPage = useTranslations("AdminPage.pages.customers");
   const format = useFormatter();
   const locale = useLocale() as Locale;
+  const [prevData, setPrevData] = useState(data);
   const [customers, setCustomers] = useState(data.customers);
   const [kind, setKind] = useState<Kind>("ACCOUNT");
   const [segment, setSegment] = useState<"ALL" | CustomerSegment>("ALL");
   const [sort, setSort] = useState<CustomerSort>("RECENT");
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [locking, setLocking] = useState<AdminCustomerRow | null>(null);
+
+  if (prevData !== data) {
+    setPrevData(data);
+    setCustomers(data.customers);
+  }
 
   const toggle = useToggleCustomer((patch) => {
     setCustomers((prev) => prev.map((customer) => (customer.id === patch.id ? { ...customer, status: patch.status } : customer)));
@@ -63,6 +73,9 @@ export function CustomersBoard({ data }: { data: AdminCustomersData }) {
     )
     .filter((customer) => segment === "ALL" || customerSegments(customer, data.now).includes(segment))
     .sort(compareCustomers(sort));
+
+  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+  const safePage = Math.min(page, totalPages);
 
   const vnd = (amount: number) => formatVnd(amount, locale);
   const relative = (iso: string) => format.relativeTime(new Date(iso), new Date(data.now));
@@ -95,6 +108,7 @@ export function CustomersBoard({ data }: { data: AdminCustomersData }) {
 
   const customerCell = (customer: AdminCustomerRow) => {
     const href = detailHref(customer);
+    const hasContact = Boolean(customer.phone || customer.email);
     return (
       <div className="flex min-w-0 items-center gap-3">
         <CustomerAvatar name={customer.name} src={customer.avatarUrl} muted={customer.status === "LOCKED"} />
@@ -106,21 +120,23 @@ export function CustomersBoard({ data }: { data: AdminCustomersData }) {
           ) : (
             <p className="truncate font-medium text-[#09090B]">{customer.name}</p>
           )}
-          <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-[#71717A]">
-            {customer.phone && (
-              <span className="inline-flex shrink-0 items-center gap-1 font-mono text-2xs">
-                {customer.phone}
-                <VerifiedMark verified={customer.phoneVerified} />
-              </span>
-            )}
-            {customer.phone && customer.email && <span aria-hidden>·</span>}
-            {customer.email && (
-              <span className="inline-flex min-w-0 items-center gap-1">
-                <span className="truncate">{customer.email}</span>
-                <VerifiedMark verified={customer.emailVerified} />
-              </span>
-            )}
-          </p>
+          {hasContact && (
+            <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-[#71717A]">
+              {customer.phone && (
+                <span className="inline-flex shrink-0 items-center gap-1 font-mono text-2xs">
+                  {customer.phone}
+                  <VerifiedMark verified={customer.phoneVerified} />
+                </span>
+              )}
+              {customer.phone && customer.email && <span aria-hidden>·</span>}
+              {customer.email && (
+                <span className="inline-flex min-w-0 items-center gap-1">
+                  <span className="truncate">{customer.email}</span>
+                  <VerifiedMark verified={customer.emailVerified} />
+                </span>
+              )}
+            </p>
+          )}
         </div>
       </div>
     );
@@ -128,7 +144,7 @@ export function CustomersBoard({ data }: { data: AdminCustomersData }) {
 
   const ordersCell = (customer: AdminCustomerRow) => (
     <div className="whitespace-nowrap">
-      <p className={cn("tabular-nums", customer.ordersCount === 0 ? "text-[#A1A1AA]" : "text-[#09090B]")}>
+      <p className={cn("text-sm tabular-nums", customer.ordersCount === 0 ? "text-[#A1A1AA]" : "text-[#09090B]")}>
         {t("orders", { count: customer.ordersCount })}
       </p>
       <p className="mt-0.5 text-xs text-[#71717A]">{customer.lastOrderAt ? relative(customer.lastOrderAt) : t("noOrders")}</p>
@@ -137,8 +153,12 @@ export function CustomersBoard({ data }: { data: AdminCustomersData }) {
 
   const spentCell = (customer: AdminCustomerRow) => (
     <div className="whitespace-nowrap text-right">
-      <p className={cn("font-mono font-semibold tabular-nums", customer.spent === 0 ? "text-[#A1A1AA]" : "text-[#09090B]")}>{vnd(customer.spent)}</p>
-      {customer.outstanding > 0 && <p className="mt-0.5 text-xs text-amber-700">{t("outstanding", { amount: vnd(customer.outstanding) })}</p>}
+      <p className={cn("font-mono text-sm font-semibold tabular-nums", customer.spent === 0 ? "text-[#A1A1AA]" : "text-[#09090B]")}>
+        {vnd(customer.spent)}
+      </p>
+      {customer.outstanding > 0 && (
+        <p className="mt-0.5 text-xs text-amber-700">{t("outstanding", { amount: vnd(customer.outstanding) })}</p>
+      )}
     </div>
   );
 
@@ -149,10 +169,12 @@ export function CustomersBoard({ data }: { data: AdminCustomersData }) {
         {customer.kind === "GUEST" ? (
           <AdminStatusText tone="neutral">{t("status.GUEST")}</AdminStatusText>
         ) : (
-          <AdminStatusText tone={customer.status === "LOCKED" ? "danger" : "success"}>{t(`status.${customer.status}`)}</AdminStatusText>
+          <AdminStatusText tone={customer.status === "LOCKED" ? "danger" : "success"}>
+            {t(`status.${customer.status}`)}
+          </AdminStatusText>
         )}
         {segments.length > 0 && (
-          <p className="mt-1 pl-4 text-xs text-[#71717A]">{segments.map((value) => t(`segment.${value}`)).join(" · ")}</p>
+          <p className="mt-0.5 pl-4 text-xs text-[#71717A]">{segments.map((value) => t(`segment.${value}`)).join(" · ")}</p>
         )}
       </div>
     );
@@ -160,9 +182,9 @@ export function CustomersBoard({ data }: { data: AdminCustomersData }) {
 
   const columns: AdminTableColumn<AdminCustomerRow>[] = [
     { key: "customer", header: t("column.customer"), cell: customerCell },
-    { key: "orders", header: t("column.orders"), className: "hidden w-36 @3xl:table-cell", cell: ordersCell },
-    { key: "spent", header: t("column.spent"), align: "right", className: "w-40", cell: spentCell },
-    { key: "status", header: t("column.status"), className: "hidden w-52 @4xl:table-cell", cell: statusCell },
+    { key: "orders", header: t("column.orders"), className: "hidden w-32 @2xl:table-cell", cell: ordersCell },
+    { key: "spent", header: t("column.spent"), align: "right", className: "w-36", cell: spentCell },
+    { key: "status", header: t("column.status"), className: "hidden w-48 @3xl:table-cell", cell: statusCell },
   ];
 
   const segmentOptions = CUSTOMER_SEGMENTS.filter((value) => kind === "ACCOUNT" || (value !== "MEASURED" && value !== "LOCKED" && value !== "NEW"));
@@ -173,51 +195,70 @@ export function CustomersBoard({ data }: { data: AdminCustomersData }) {
         icon={Users}
         title={tPage("title")}
         description={tPage("description")}
-        search={{ value: search, onChange: setSearch, placeholder: t("searchPlaceholder") }}
+        search={{
+          value: search,
+          onChange: (value) => {
+            setSearch(value);
+            setPage(1);
+          },
+          placeholder: t("searchPlaceholder"),
+        }}
         filters={
           <>
             <AdminFilterSelect
               label={t("filter.segment")}
               value={segment}
-              onChange={setSegment}
+              onChange={(value) => {
+                setSegment(value);
+                setPage(1);
+              }}
               options={[
                 { value: "ALL" as const, label: t("filter.all") },
                 ...segmentOptions.map((value) => ({ value, label: t(`segment.${value}`) })),
               ]}
-              className="w-full sm:w-60"
+              className="w-full sm:w-52"
             />
             <AdminFilterSelect
               label={t("filter.sort")}
               value={sort}
-              onChange={setSort}
+              onChange={(value) => {
+                setSort(value);
+                setPage(1);
+              }}
               options={CUSTOMER_SORTS.map((value) => ({ value, label: t(`sort.${value}`) }))}
-              className="w-full sm:w-60"
+              className="w-full sm:w-52"
             />
           </>
         }
       />
 
-      <div role="tablist" aria-label={t("tabsLabel")} className="flex gap-1 border-b border-[#E4E4E7]">
-        {(["ACCOUNT", "GUEST"] as const).map((value) => (
-          <button
-            key={value}
-            type="button"
-            role="tab"
-            aria-selected={kind === value}
-            onClick={() => {
-              setKind(value);
-              setSegment("ALL");
-            }}
-            className={cn(
-              "-mb-px inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-body transition-colors sm:px-4",
-              kind === value ? "border-[#18181B] font-semibold text-[#09090B]" : "border-transparent text-[#71717A] hover:text-[#09090B]"
-            )}
-          >
-            {t(`tab.${value}`)}
-            <span className="font-mono text-xs tabular-nums text-[#71717A]">{ofKind(value).length}</span>
-          </button>
-        ))}
-      </div>
+      <AdminTabs
+        value={kind}
+        onValueChange={(next) => {
+          setKind(next as Kind);
+          setSegment("ALL");
+          setPage(1);
+        }}
+      >
+        <AdminTabsList aria-label={t("tabsLabel")}>
+          {(["ACCOUNT", "GUEST"] as const).map((value) => {
+            const count = ofKind(value).length;
+            return (
+              <AdminTabsTrigger
+                key={value}
+                value={value}
+                badge={
+                  <span className={cn("font-mono text-xs tabular-nums", count === 0 ? "text-[#D4D4D8]" : "text-[#71717A]")}>
+                    {count}
+                  </span>
+                }
+              >
+                {t(`tab.${value}`)}
+              </AdminTabsTrigger>
+            );
+          })}
+        </AdminTabsList>
+      </AdminTabs>
 
       <AdminDataTable
         rows={rows}
@@ -240,6 +281,16 @@ export function CustomersBoard({ data }: { data: AdminCustomersData }) {
         actionsLabel={t("column.actions")}
         minWidth={520}
         empty={ofKind(kind).length === 0 ? t(`empty.${kind}`) : t("noResults")}
+        pagination={{
+          page: safePage,
+          pageSize,
+          onPageChange: setPage,
+          pageSizeOptions: [10, 20, 50],
+          onPageSizeChange: (size) => {
+            setPageSize(size);
+            setPage(1);
+          },
+        }}
         mobileRow={(customer) => (
           <div className="space-y-2.5">
             {customerCell(customer)}
@@ -247,6 +298,7 @@ export function CustomersBoard({ data }: { data: AdminCustomersData }) {
               {ordersCell(customer)}
               {spentCell(customer)}
             </div>
+            <div className="pl-12">{statusCell(customer)}</div>
           </div>
         )}
       />

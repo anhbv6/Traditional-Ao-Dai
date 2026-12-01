@@ -2,7 +2,18 @@
 
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { AlertTriangle, Eye, MoreHorizontal, RotateCcw, ShieldCheck, ShieldOff, ShieldPlus, UserRound, Wand2 } from "lucide-react";
+import {
+  AlertTriangle,
+  Eye,
+  MoreHorizontal,
+  RotateCcw,
+  ShieldCheck,
+  ShieldOff,
+  ShieldPlus,
+  UserCog,
+  UserRound,
+  Wand2,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { AppMenu, type AppMenuEntry } from "@/components/shared/AppMenu";
 import { useNotify } from "@/hooks/useNotify";
@@ -12,15 +23,17 @@ import {
   ADMIN_CARD_CLASS,
   ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
   ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
-  ADMIN_PRIMARY_BUTTON_CLASS,
   ADMIN_ROW_ICON_BUTTON_CLASS,
   ADMIN_SECONDARY_BUTTON_CLASS,
+  AdminButton,
   AdminCheckbox,
   AdminDataTable,
   AdminDialog,
-  AdminFilterSelect,
   AdminInfoTip,
   AdminListPanel,
+  AdminTabs,
+  AdminTabsList,
+  AdminTabsTrigger,
   type AdminTableColumn,
 } from "@/features/admin/core/ui";
 import { STAFF_PERMISSIONS, type Permission } from "../../../../core/session/permissions";
@@ -32,12 +45,14 @@ import { StaffAvatar } from "../shared/StaffParts";
 import { PermissionHistory } from "./PermissionHistory";
 import { PermissionPreview } from "./PermissionPreview";
 
-type RowFilter = "ALL" | "CHANGED" | "NONE" | "LOCKED";
+const ROW_FILTERS = ["ALL", "CHANGED", "NONE", "LOCKED"] as const;
+type RowFilter = (typeof ROW_FILTERS)[number];
 
 /**
- * Cấu hình › Phân quyền. Không lưu từng ô: tick / áp vai trò mẫu chỉ đổi bản nháp (ô đổi được tô + / −), xem lại rồi lưu
- * một lần (transaction, mỗi người một dòng AuditLog). Cột phải "Xem như" cho thấy menu và khối Tổng quan người được chọn
- * sẽ có với bộ quyền đang soạn; dưới cùng là lịch sử đổi quyền. Super Admin luôn toàn quyền nên không nằm trong bảng.
+ * Cấu hình › Phân quyền:
+ * - Đầu màn có lối về Danh sách nhân sự + AdminTabs lọc nhanh (Tất cả · Đang sửa · Chưa có quyền · Đang khóa).
+ * - Bảng ma trận full chiều rộng giúp các cột quyền thoáng, dễ tick; hỗ trợ áp vai trò mẫu lẻ / hàng loạt và phân trang.
+ * - Bên dưới chia 2 cột cân đối: trái là Xem như nhân viên (gọn theo nhóm), phải là Lịch sử phân quyền dạng timeline.
  */
 export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
   const t = useTranslations("AdminPage.rolePermissions");
@@ -50,6 +65,8 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
   const [drafts, setDrafts] = useState<Record<string, Permission[]>>({});
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<RowFilter>("ALL");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [previewId, setPreviewId] = useState<string | null>(data.staff[0]?.id ?? null);
   const [reviewing, setReviewing] = useState(false);
@@ -72,14 +89,21 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
     setDraft(member, checked ? [...current, permission] : current.filter((item) => item !== permission));
   };
 
+  const matchesFilter = (member: StaffRow, tab: RowFilter) =>
+    tab === "ALL" || (tab === "CHANGED" ? isChanged(member) : tab === "NONE" ? draftOf(member).length === 0 : member.status === "LOCKED");
+
   const keyword = search.trim().toLowerCase();
+  const digits = keyword.replace(/\D/g, "");
   const rows = data.staff.filter((member) => {
-    if (keyword && ![member.name ?? "", member.email ?? ""].some((value) => value.toLowerCase().includes(keyword))) return false;
-    if (filter === "CHANGED") return isChanged(member);
-    if (filter === "NONE") return draftOf(member).length === 0;
-    if (filter === "LOCKED") return member.status === "LOCKED";
-    return true;
+    const matchesKeyword =
+      !keyword ||
+      [member.name ?? "", member.email ?? ""].some((value) => value.toLowerCase().includes(keyword)) ||
+      (digits.length >= 3 && (member.phone ?? "").replace(/\D/g, "").includes(digits));
+    return matchesKeyword && matchesFilter(member, filter);
   });
+
+  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+  const safePage = Math.min(page, totalPages);
 
   // Quyền không còn ai (đang hoạt động) giữ theo bản nháp → việc đó sẽ dồn hết về Super Admin
   const active = data.staff.filter((member) => member.status === "ACTIVE");
@@ -87,12 +111,16 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
   const orphaned = active.length > 0 ? STAFF_PERMISSIONS.filter((permission) => holders(permission) === 0) : [];
 
   const save = useMutation({
-    mutationFn: () => updateStaffPermissionsBatchAction({ changes: changed.map((member) => ({ userId: member.id, permissions: draftOf(member) })) }),
+    mutationFn: () =>
+      updateStaffPermissionsBatchAction({
+        changes: changed.map((member) => ({ userId: member.id, permissions: draftOf(member) })),
+      }),
     onSuccess: (res) => {
       if (!res.success) return notify.error(res.error, "STAFF_PERMISSION_UPDATE_FAILED");
       notify.success(t("toast.saved", { count: res.data.length }));
       setReviewing(false);
       setDrafts({});
+      setSelected(new Set());
       router.refresh();
     },
     onError: () => notify.error("STAFF_PERMISSION_UPDATE_FAILED"),
@@ -115,7 +143,9 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
     { type: "separator", key: "sep" },
     { key: "all", label: t("menu.grantAll"), icon: ShieldPlus, onSelect: () => setDraft(member, [...STAFF_PERMISSIONS]) },
     { key: "none", label: t("menu.revokeAll"), icon: ShieldOff, tone: "danger", onSelect: () => setDraft(member, []) },
-    ...(isChanged(member) ? [{ key: "reset", label: t("menu.reset"), icon: RotateCcw, onSelect: () => setDraft(member, member.permissions) } satisfies AppMenuEntry] : []),
+    ...(isChanged(member)
+      ? [{ key: "reset", label: t("menu.reset"), icon: RotateCcw, onSelect: () => setDraft(member, member.permissions) } satisfies AppMenuEntry]
+      : []),
   ];
 
   const scope = (permission: Permission) => {
@@ -126,17 +156,24 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
   const memberCell = (member: StaffRow) => {
     const draft = draftOf(member);
     const template = matchTemplate(draft);
+    const isPreview = previewId === member.id;
     return (
       <div className="flex min-w-0 items-center gap-3">
-        <StaffAvatar name={nameOf(member)} muted={member.status === "LOCKED"} />
+        <StaffAvatar name={nameOf(member)} src={member.avatarUrl} muted={member.status === "LOCKED"} />
         <div className="min-w-0">
-          <button
-            type="button"
-            onClick={() => setPreviewId(member.id)}
-            className={cn("block max-w-full cursor-pointer truncate text-left font-medium hover:underline", previewId === member.id ? "text-[#09090B] underline decoration-dotted underline-offset-4" : "text-[#09090B]")}
-          >
-            {nameOf(member)}
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setPreviewId(member.id)}
+              className={cn(
+                "block max-w-full cursor-pointer truncate text-left font-medium text-[#09090B] hover:underline",
+                isPreview && "underline decoration-dotted underline-offset-4"
+              )}
+            >
+              {nameOf(member)}
+            </button>
+            {isPreview && <Eye size={13} className="shrink-0 text-[#71717A]" aria-hidden />}
+          </div>
           <p className="mt-0.5 truncate text-xs text-[#71717A]">
             {member.status === "LOCKED" && <span className="text-rose-600">{t("row.locked")} · </span>}
             {draft.length === 0 ? (
@@ -146,7 +183,7 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
             ) : (
               t("row.custom", { count: draft.length })
             )}
-            {isChanged(member) && <span className="text-[#09090B]"> · {t("row.changed")}</span>}
+            {isChanged(member) && <span className="font-medium text-[#09090B]"> · {t("row.changed")}</span>}
           </p>
         </div>
       </div>
@@ -158,7 +195,13 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
     const now = draftOf(member).includes(permission);
     const was = member.permissions.includes(permission);
     return (
-      <span className={cn("mx-auto flex size-9 items-center justify-center rounded-lg", now && !was && "bg-emerald-50 ring-1 ring-emerald-200", !now && was && "bg-rose-50 ring-1 ring-rose-200")}>
+      <span
+        className={cn(
+          "mx-auto flex size-9 items-center justify-center rounded-lg",
+          now && !was && "bg-emerald-50 ring-1 ring-emerald-200",
+          !now && was && "bg-rose-50 ring-1 ring-rose-200"
+        )}
+      >
         <AdminCheckbox
           checked={now}
           disabled={save.isPending}
@@ -174,8 +217,8 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
     ...STAFF_PERMISSIONS.map((permission) => ({
       key: permission,
       header: (
-        <span className="flex flex-col items-center gap-0.5 whitespace-normal leading-tight">
-          <span className="inline-flex items-center gap-1 text-sm">
+        <span className="flex flex-col items-center gap-0.5 whitespace-nowrap leading-tight">
+          <span className="inline-flex items-center gap-1 text-xs font-medium text-[#3F3F46]">
             {tStaff(`permissionShort.${permission}`)}
             <AdminInfoTip content={`${tStaff("detail.opens")} ${scope(permission)}`} />
           </span>
@@ -184,7 +227,7 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
           </span>
         </span>
       ),
-      className: "w-24 text-center",
+      className: "w-32 text-center sm:w-36",
       cell: (member: StaffRow) => permissionCell(member, permission),
     })),
   ];
@@ -195,128 +238,182 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
         icon={ShieldCheck}
         title={tPage("title")}
         description={tPage("description")}
-        filters={
-          <AdminFilterSelect<RowFilter>
-            label={t("filter.label")}
-            value={filter}
-            onChange={setFilter}
-            options={(["ALL", "CHANGED", "NONE", "LOCKED"] as const).map((value) => ({ value, label: t(`filter.${value}`) }))}
-          />
+        actions={
+          <Link href="/admin/staff" className={ADMIN_SECONDARY_BUTTON_CLASS}>
+            <UserCog size={15} aria-hidden />
+            {t("backToStaff")}
+          </Link>
         }
-        search={{ value: search, onChange: setSearch, placeholder: tStaff("searchPlaceholder") }}
+        search={{
+          value: search,
+          onChange: (value) => {
+            setSearch(value);
+            setPage(1);
+          },
+          placeholder: tStaff("searchPlaceholder"),
+        }}
       />
 
-      <div className="@container">
-        <div className="grid items-start gap-5 @5xl:grid-cols-[minmax(0,1fr)_300px]">
-          <div className="min-w-0 space-y-3">
-            {orphaned.length > 0 && (
-              <div className={cn(ADMIN_CARD_CLASS, "flex items-start gap-2.5 border-amber-200 bg-amber-50/60 px-4 py-3 text-sm text-amber-900")}>
-                <AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600" aria-hidden />
-                <p>{t("orphaned", { names: orphaned.map((permission) => tStaff(`permissionShort.${permission}`)).join(", ") })}</p>
-              </div>
-            )}
+      <AdminTabs
+        value={filter}
+        onValueChange={(next) => {
+          setFilter(next as RowFilter);
+          setPage(1);
+        }}
+      >
+        <AdminTabsList aria-label={t("tabsLabel")}>
+          {ROW_FILTERS.map((value) => {
+            const count = data.staff.filter((member) => matchesFilter(member, value)).length;
+            return (
+              <AdminTabsTrigger
+                key={value}
+                value={value}
+                badge={
+                  <span className={cn("font-mono text-xs tabular-nums", count === 0 ? "text-[#D4D4D8]" : "text-[#71717A]")}>
+                    {count}
+                  </span>
+                }
+              >
+                {t(`filter.${value}`)}
+              </AdminTabsTrigger>
+            );
+          })}
+        </AdminTabsList>
+      </AdminTabs>
 
-            <AdminDataTable
-              rows={rows}
-              columns={columns}
-              getRowId={(member) => member.id}
-              minWidth={720}
-              activeRowId={previewId}
-              actionsLabel={t("column.actions")}
-              empty={data.staff.length === 0 ? tStaff("empty.title") : tStaff("noResults")}
-              selection={{
-                selectedIds: selected,
-                onChange: setSelected,
-                selectAllLabel: t("bulk.selectAll"),
-                rowLabel: (member) => nameOf(member),
-                summary: (count) => t("bulk.summary", { count }),
-                actions: (
-                  <>
-                    <AppMenu
-                      tone="admin"
-                      width={260}
-                      align="end"
-                      items={templateItems((permissions) => {
-                        data.staff.filter((member) => selected.has(member.id)).forEach((member) => setDraft(member, permissions));
-                        setSelected(new Set());
-                      })}
-                      trigger={
-                        <button type="button" className={ADMIN_SECONDARY_BUTTON_CLASS}>
-                          <Wand2 size={15} aria-hidden /> {t("bulk.template")}
-                        </button>
-                      }
-                    />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        data.staff.filter((member) => selected.has(member.id)).forEach((member) => setDraft(member, []));
-                        setSelected(new Set());
-                      }}
-                      className={ADMIN_SECONDARY_BUTTON_CLASS}
-                    >
-                      <ShieldOff size={15} aria-hidden /> {t("bulk.revoke")}
-                    </button>
-                  </>
-                ),
-              }}
-              rowActions={(member) => (
-                <AppMenu
-                  tone="admin"
-                  width={260}
-                  align="end"
-                  items={rowMenu(member)}
-                  trigger={
-                    <button type="button" aria-label={t("menu.label", { name: nameOf(member) })} className={ADMIN_ROW_ICON_BUTTON_CLASS}>
-                      <MoreHorizontal size={18} />
-                    </button>
-                  }
-                />
-              )}
-              mobileRow={(member) => (
-                <div className="space-y-3">
-                  {memberCell(member)}
-                  <ul className="grid grid-cols-2 gap-1.5">
-                    {STAFF_PERMISSIONS.map((permission) => {
-                      const now = draftOf(member).includes(permission);
-                      const was = member.permissions.includes(permission);
-                      return (
-                        <li key={permission}>
-                          <label
-                            className={cn(
-                              "flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-2 text-sm text-[#3F3F46]",
-                              now && !was ? "border-emerald-200 bg-emerald-50" : !now && was ? "border-rose-200 bg-rose-50" : "border-[#E4E4E7]"
-                            )}
-                          >
-                            <AdminCheckbox checked={now} onChange={(checked) => toggle(member, permission, checked)} label={tStaff(`permissions.${permission}`)} />
-                            <span className="leading-tight">{tStaff(`permissionShort.${permission}`)}</span>
-                          </label>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              )}
-            />
-            <p className="px-1 text-xs text-[#71717A]">{t("note")}</p>
-          </div>
-
-          <PermissionPreview staff={data.staff} selectedId={previewId} onSelect={setPreviewId} draftOf={draftOf} className="@5xl:sticky @5xl:top-6" />
+      {orphaned.length > 0 && (
+        <div className={cn(ADMIN_CARD_CLASS, "flex items-start gap-2.5 border-amber-200 bg-amber-50/60 px-4 py-2.5 text-xs text-amber-900 sm:text-sm")}>
+          <AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600" aria-hidden />
+          <p>{t("orphaned", { names: orphaned.map((permission) => tStaff(`permissionShort.${permission}`)).join(", ") })}</p>
         </div>
-      </div>
+      )}
 
-      <PermissionHistory history={data.history} />
+      <AdminDataTable
+        rows={rows}
+        columns={columns}
+        getRowId={(member) => member.id}
+        minWidth={840}
+        activeRowId={previewId}
+        actionsLabel={t("column.actions")}
+        empty={data.staff.length === 0 ? tStaff("empty.title") : tStaff("noResults")}
+        pagination={{
+          page: safePage,
+          pageSize,
+          onPageChange: setPage,
+          pageSizeOptions: [10, 20, 50],
+          onPageSizeChange: (size) => {
+            setPageSize(size);
+            setPage(1);
+          },
+        }}
+        selection={{
+          selectedIds: selected,
+          onChange: setSelected,
+          selectAllLabel: t("bulk.selectAll"),
+          rowLabel: (member) => nameOf(member),
+          summary: (count) => t("bulk.summary", { count }),
+          actions: (
+            <>
+              <AppMenu
+                tone="admin"
+                width={260}
+                align="end"
+                items={templateItems((permissions) => {
+                  data.staff.filter((member) => selected.has(member.id)).forEach((member) => setDraft(member, permissions));
+                  setSelected(new Set());
+                })}
+                trigger={
+                  <AdminButton variant="secondary" icon={<Wand2 size={15} aria-hidden />}>
+                    {t("bulk.template")}
+                  </AdminButton>
+                }
+              />
+              <AdminButton
+                variant="secondary"
+                icon={<ShieldOff size={15} aria-hidden />}
+                onClick={() => {
+                  data.staff.filter((member) => selected.has(member.id)).forEach((member) => setDraft(member, []));
+                  setSelected(new Set());
+                }}
+              >
+                {t("bulk.revoke")}
+              </AdminButton>
+            </>
+          ),
+        }}
+        rowActions={(member) => (
+          <AppMenu
+            tone="admin"
+            width={260}
+            align="end"
+            items={rowMenu(member)}
+            trigger={
+              <button type="button" aria-label={t("menu.label", { name: nameOf(member) })} className={ADMIN_ROW_ICON_BUTTON_CLASS}>
+                <MoreHorizontal size={18} />
+              </button>
+            }
+          />
+        )}
+        mobileRow={(member) => (
+          <div className="space-y-3">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0 flex-1">{memberCell(member)}</div>
+              <AppMenu
+                tone="admin"
+                width={260}
+                align="end"
+                items={rowMenu(member)}
+                trigger={
+                  <button type="button" aria-label={t("menu.label", { name: nameOf(member) })} className={ADMIN_ROW_ICON_BUTTON_CLASS}>
+                    <MoreHorizontal size={18} />
+                  </button>
+                }
+              />
+            </div>
+            <ul className="grid grid-cols-2 gap-1.5">
+              {STAFF_PERMISSIONS.map((permission) => {
+                const now = draftOf(member).includes(permission);
+                const was = member.permissions.includes(permission);
+                return (
+                  <li key={permission}>
+                    <label
+                      className={cn(
+                        "flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-2 text-sm text-[#3F3F46]",
+                        now && !was ? "border-emerald-200 bg-emerald-50" : !now && was ? "border-rose-200 bg-rose-50" : "border-[#E4E4E7]"
+                      )}
+                    >
+                      <AdminCheckbox
+                        checked={now}
+                        disabled={save.isPending}
+                        onChange={(checked) => toggle(member, permission, checked)}
+                        label={tStaff(`permissions.${permission}`)}
+                      />
+                      <span className="leading-tight">{tStaff(`permissionShort.${permission}`)}</span>
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+      />
+
+      <div className="grid items-start gap-5 xl:grid-cols-[360px_minmax(0,1fr)]">
+        <PermissionPreview staff={data.staff} selectedId={previewId} onSelect={setPreviewId} draftOf={draftOf} />
+        <PermissionHistory history={data.history} />
+      </div>
 
       {/* Thanh lưu: chỉ hiện khi có người đổi quyền */}
       {changed.length > 0 && (
         <div className="sticky bottom-4 z-20">
           <div className="mx-auto flex max-w-2xl flex-wrap items-center gap-3 rounded-2xl border border-[#E4E4E7] bg-white/95 px-4 py-3 shadow-[0_16px_40px_-20px_rgba(9,9,11,0.45)] backdrop-blur">
             <span className="mr-auto text-sm text-[#3F3F46]">{t("bar.summary", { count: changed.length })}</span>
-            <button type="button" onClick={() => setDrafts({})} className={ADMIN_SECONDARY_BUTTON_CLASS}>
+            <AdminButton variant="secondary" disabled={save.isPending} onClick={() => setDrafts({})}>
               {t("bar.discard")}
-            </button>
-            <button type="button" onClick={() => setReviewing(true)} className={ADMIN_PRIMARY_BUTTON_CLASS}>
+            </AdminButton>
+            <AdminButton variant="primary" disabled={save.isPending} onClick={() => setReviewing(true)}>
               {t("bar.review")}
-            </button>
+            </AdminButton>
           </div>
         </div>
       )}
@@ -347,7 +444,7 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
               const removed = member.permissions.filter((permission) => !draft.includes(permission));
               return (
                 <li key={member.id} className="flex items-start gap-3 py-3 first:pt-0">
-                  <StaffAvatar name={nameOf(member)} muted={member.status === "LOCKED"} />
+                  <StaffAvatar name={nameOf(member)} src={member.avatarUrl} muted={member.status === "LOCKED"} />
                   <div className="min-w-0">
                     <Link href={`/admin/staff/${member.id}`} className="font-medium text-[#09090B] hover:underline">
                       {nameOf(member)}

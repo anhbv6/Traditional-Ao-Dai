@@ -6,6 +6,7 @@ export interface StaffMemberItem {
   name: string | null;
   email: string | null;
   phone: string | null;
+  avatarUrl: string | null;
   status: UserStatus;
   /** Rỗng = chưa được cấp quyền chi tiết nào */
   permissions: Permission[];
@@ -27,6 +28,7 @@ export interface StaffRow {
   name: string | null;
   email: string | null;
   phone: string | null;
+  avatarUrl: string | null;
   status: "ACTIVE" | "LOCKED";
   permissions: Permission[];
   lastLoginAt: string | null;

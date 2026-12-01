@@ -178,6 +178,7 @@ export async function upsertFabricRollAction(raw: z.input<typeof upsertFabricRol
       });
 
       revalidatePath("/admin/inventory/fabrics");
+      revalidatePath("/admin/inventory/history");
       revalidatePath("/admin/catalog/materials");
 
       return { success: true as const, data: { id: updated.id } };

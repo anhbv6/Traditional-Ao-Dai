@@ -1,5 +1,8 @@
 import { type ProductGroup } from "@repo/shared/sizing";
 
+/** Tồn kho tối đa cho một SKU */
+export const MAX_SKU_STOCK = 100_000;
+
 /** Lý do điều chỉnh tồn — ghi vào AuditLog để sau này đối chiếu (màn lịch sử biến động) */
 export const STOCK_ADJUST_REASONS = ["RECEIVED", "STOCKTAKE", "SOLD_IN_STORE", "RETURNED", "DAMAGED"] as const;
 export type StockAdjustReason = (typeof STOCK_ADJUST_REASONS)[number];

@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { AppMenu } from "@/components/shared/AppMenu";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { ADMIN_CARD_CLASS } from "./AdminPage";
@@ -135,6 +136,130 @@ interface AdminDataTableProps<T> {
   pagination?: AdminTablePagination;
 }
 
+/** Thanh phân trang chuẩn admin — dùng trong AdminDataTable và các bảng chuyên biệt (VD bảng tiến trình xưởng may) */
+export function AdminPaginationBar({
+  page,
+  pageSize,
+  totalItems,
+  onPageChange,
+  pageSizeOptions,
+  onPageSizeChange,
+}: {
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  onPageChange: (page: number) => void;
+  pageSizeOptions?: number[];
+  onPageSizeChange?: (pageSize: number) => void;
+}) {
+  const t = useTranslations("AdminPage");
+  const locale = useLocale();
+  if (totalItems <= 0) return null;
+
+  const totalPages = Math.max(1, Math.ceil(totalItems / (pageSize || 1)));
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-dashed border-[#E4E4E7] bg-[#FAFAFA]/70 px-4 py-3 text-xs text-[#71717A]">
+      <div className="flex items-center gap-3">
+        <span>
+          {t("pagination.showing", {
+            from: Math.min(totalItems, (page - 1) * pageSize + 1).toLocaleString(locale === "vi" ? "vi-VN" : "en-US"),
+            to: Math.min(totalItems, page * pageSize).toLocaleString(locale === "vi" ? "vi-VN" : "en-US"),
+            total: totalItems.toLocaleString(locale === "vi" ? "vi-VN" : "en-US"),
+          })}
+        </span>
+
+        {pageSizeOptions && onPageSizeChange && (
+          <div className="flex items-center gap-2 border-l border-dashed border-[#E4E4E7] pl-3">
+            <span className="text-xs text-[#71717A]">{t("pagination.perPage")}:</span>
+            <AppMenu
+              tone="admin"
+              side="top"
+              align="start"
+              sideOffset={6}
+              width="trigger"
+              className="w-[var(--anchor-width)] p-1 [&_[role=menuitemradio]]:min-h-7 [&_[role=menuitemradio]]:gap-1 [&_[role=menuitemradio]]:px-2 [&_[role=menuitemradio]]:font-mono [&_[role=menuitemradio]]:text-xs [&_[role=menuitemradio][data-checked]]:bg-[#F4F4F5]"
+              selection={{
+                value: String(pageSize),
+                onValueChange: (val) => onPageSizeChange(Number(val)),
+              }}
+              items={pageSizeOptions.map((opt) => ({
+                key: String(opt),
+                label: String(opt),
+              }))}
+              trigger={
+                <button
+                  type="button"
+                  aria-label={`${t("pagination.perPage")}: ${pageSize}`}
+                  className="group inline-flex h-8 w-15 cursor-pointer items-center justify-between gap-1 rounded-lg border border-[#E4E4E7] bg-white px-2.5 font-mono text-xs font-medium text-[#09090B] shadow-2xs outline-none transition-colors hover:border-[#A1A1AA] hover:bg-[#FAFAFA] focus-visible:border-[#18181B] data-popup-open:border-[#18181B]"
+                >
+                  <span>{pageSize}</span>
+                  <ChevronDown
+                    size={13}
+                    aria-hidden
+                    className="shrink-0 text-[#71717A] transition-transform duration-200 group-data-popup-open:rotate-180"
+                  />
+                </button>
+              }
+            />
+          </div>
+        )}
+      </div>
+
+      {totalPages > 1 && (
+        <nav className="flex items-center gap-1" aria-label="Pagination">
+          <button
+            type="button"
+            disabled={page <= 1}
+            onClick={() => onPageChange(page - 1)}
+            aria-label={t("pagination.prev")}
+            className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-[#E4E4E7] bg-white px-2.5 text-xs font-medium text-[#3F3F46] transition-colors hover:border-[#A1A1AA] hover:text-[#09090B] disabled:cursor-not-allowed disabled:border-[#E4E4E7]/60 disabled:bg-[#FAFAFA] disabled:text-[#A1A1AA]"
+          >
+            <ChevronLeft size={14} aria-hidden />
+            <span className="hidden sm:inline">{t("pagination.prev")}</span>
+          </button>
+
+          <div className="flex items-center gap-1">
+            {getPageNumbers(page, totalPages).map((p, idx) =>
+              p === "..." ? (
+                <span key={`dots-${idx}`} className="grid size-8 place-items-center text-xs text-[#A1A1AA]">
+                  …
+                </span>
+              ) : (
+                <button
+                  key={p}
+                  type="button"
+                  aria-current={p === page ? "page" : undefined}
+                  onClick={() => onPageChange(p as number)}
+                  className={cn(
+                    "grid size-8 cursor-pointer place-items-center rounded-lg font-mono text-xs font-medium transition-colors",
+                    p === page
+                      ? "border border-[#18181B] bg-[#18181B] font-semibold text-white shadow-2xs"
+                      : "border border-[#E4E4E7] bg-white text-[#3F3F46] hover:border-[#A1A1AA] hover:text-[#09090B]"
+                  )}
+                >
+                  {p}
+                </button>
+              )
+            )}
+          </div>
+
+          <button
+            type="button"
+            disabled={page >= totalPages}
+            onClick={() => onPageChange(page + 1)}
+            aria-label={t("pagination.next")}
+            className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-[#E4E4E7] bg-white px-2.5 text-xs font-medium text-[#3F3F46] transition-colors hover:border-[#A1A1AA] hover:text-[#09090B] disabled:cursor-not-allowed disabled:border-[#E4E4E7]/60 disabled:bg-[#FAFAFA] disabled:text-[#A1A1AA]"
+          >
+            <span className="hidden sm:inline">{t("pagination.next")}</span>
+            <ChevronRight size={14} aria-hidden />
+          </button>
+        </nav>
+      )}
+    </div>
+  );
+}
+
 /**
  * Bảng danh sách chuẩn của admin — thẻ bo góc tràn viền (overflow-hidden) theo ma trận chuẩn mực,
  * tiêu đề cột nền xám nhẹ `#FAFAFA]/80` chữ 12px, các dòng ngăn cách bằng nét đứt `#E4E4E7`,
@@ -158,16 +283,12 @@ export function AdminDataTable<T>({
   maxHeight,
   pagination,
 }: AdminDataTableProps<T>) {
-  const t = useTranslations("AdminPage");
-  const locale = useLocale();
-
   const isClientSide =
     pagination?.clientSide ??
     (pagination ? pagination.totalItems === undefined || pagination.totalItems === rows.length : false);
   const totalItems = pagination?.totalItems ?? rows.length;
   const pageSize = pagination?.pageSize ?? rows.length;
   const currentPage = pagination?.page ?? 1;
-  const totalPages = Math.max(1, Math.ceil(totalItems / (pageSize || 1)));
 
   const displayedRows = useMemo(() => {
     if (!pagination || !isClientSide) return rows;
@@ -337,89 +458,15 @@ export function AdminDataTable<T>({
       )}
 
       {/* Thanh phân trang tích hợp chuẩn mực */}
-      {pagination && totalItems > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-dashed border-[#E4E4E7] bg-[#FAFAFA]/70 px-4 py-3 text-xs text-[#71717A]">
-          <div className="flex items-center gap-3">
-            <span>
-              {t("pagination.showing", {
-                from: Math.min(totalItems, (currentPage - 1) * pageSize + 1).toLocaleString(
-                  locale === "vi" ? "vi-VN" : "en-US"
-                ),
-                to: Math.min(totalItems, currentPage * pageSize).toLocaleString(locale === "vi" ? "vi-VN" : "en-US"),
-                total: totalItems.toLocaleString(locale === "vi" ? "vi-VN" : "en-US"),
-              })}
-            </span>
-
-            {pagination.pageSizeOptions && pagination.onPageSizeChange && (
-              <div className="flex items-center gap-1.5 border-l border-dashed border-[#E4E4E7] pl-3">
-                <span className="text-2xs text-[#71717A]">{t("pagination.perPage")}:</span>
-                <select
-                  value={pagination.pageSize}
-                  onChange={(e) => pagination.onPageSizeChange?.(Number(e.target.value))}
-                  aria-label={t("pagination.perPage")}
-                  className="h-7 cursor-pointer rounded-md border border-[#E4E4E7] bg-white px-2 font-mono text-xs text-[#09090B] outline-none transition-colors hover:border-[#A1A1AA] focus:border-[#18181B]"
-                >
-                  {pagination.pageSizeOptions.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {opt}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-          </div>
-
-          {totalPages > 1 && (
-            <nav className="flex items-center gap-1" aria-label="Pagination">
-              <button
-                type="button"
-                disabled={currentPage <= 1}
-                onClick={() => pagination.onPageChange(currentPage - 1)}
-                aria-label={t("pagination.prev")}
-                className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-[#E4E4E7] bg-white px-2.5 text-xs font-medium text-[#3F3F46] transition-colors hover:border-[#A1A1AA] hover:text-[#09090B] disabled:cursor-not-allowed disabled:border-[#E4E4E7]/60 disabled:bg-[#FAFAFA] disabled:text-[#A1A1AA]"
-              >
-                <ChevronLeft size={14} aria-hidden />
-                <span className="hidden sm:inline">{t("pagination.prev")}</span>
-              </button>
-
-              <div className="flex items-center gap-1">
-                {getPageNumbers(currentPage, totalPages).map((p, idx) =>
-                  p === "..." ? (
-                    <span key={`dots-${idx}`} className="grid size-8 place-items-center text-xs text-[#A1A1AA]">
-                      …
-                    </span>
-                  ) : (
-                    <button
-                      key={p}
-                      type="button"
-                      aria-current={p === currentPage ? "page" : undefined}
-                      onClick={() => pagination.onPageChange(p as number)}
-                      className={cn(
-                        "grid size-8 cursor-pointer place-items-center rounded-lg font-mono text-xs font-medium transition-colors",
-                        p === currentPage
-                          ? "border border-[#18181B] bg-[#18181B] font-semibold text-white shadow-2xs"
-                          : "border border-[#E4E4E7] bg-white text-[#3F3F46] hover:border-[#A1A1AA] hover:text-[#09090B]"
-                      )}
-                    >
-                      {p}
-                    </button>
-                  )
-                )}
-              </div>
-
-              <button
-                type="button"
-                disabled={currentPage >= totalPages}
-                onClick={() => pagination.onPageChange(currentPage + 1)}
-                aria-label={t("pagination.next")}
-                className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-[#E4E4E7] bg-white px-2.5 text-xs font-medium text-[#3F3F46] transition-colors hover:border-[#A1A1AA] hover:text-[#09090B] disabled:cursor-not-allowed disabled:border-[#E4E4E7]/60 disabled:bg-[#FAFAFA] disabled:text-[#A1A1AA]"
-              >
-                <span className="hidden sm:inline">{t("pagination.next")}</span>
-                <ChevronRight size={14} aria-hidden />
-              </button>
-            </nav>
-          )}
-        </div>
+      {pagination && (
+        <AdminPaginationBar
+          page={currentPage}
+          pageSize={pageSize}
+          totalItems={totalItems}
+          onPageChange={pagination.onPageChange}
+          pageSizeOptions={pagination.pageSizeOptions}
+          onPageSizeChange={pagination.onPageSizeChange}
+        />
       )}
     </section>
   );

@@ -1,3 +1,4 @@
+import { pickLocalized, type Locale } from "@repo/shared";
 import { PRODUCT_GROUP_TRAITS } from "@repo/shared/sizing";
 import { STOCK_ADJUST_REASONS, type StockAdjustReason } from "@/features/admin/modules/inventory";
 import { prisma } from "../../../core/server/db.server";
@@ -24,6 +25,15 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function parseColorImages(raw: unknown): { colorId: string; image: string }[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((entry) =>
+    isRecord(entry) && typeof entry.colorId === "string" && typeof entry.image === "string"
+      ? [{ colorId: entry.colorId, image: entry.image }]
+      : []
+  );
+}
+
 /** Đọc metadata của AuditLog INVENTORY_ADJUSTED — bỏ qua bản ghi sai dạng thay vì làm hỏng cả màn */
 function parseAdjustMeta(value: unknown): AdjustMeta | null {
   if (!isRecord(value) || !Array.isArray(value.changes)) return null;
@@ -37,14 +47,24 @@ function parseAdjustMeta(value: unknown): AdjustMeta | null {
   return { reason, note: typeof value.note === "string" ? value.note : null, changes };
 }
 
-const variantDetail = (variant: { size: string; color: string | null } | null | undefined) =>
-  variant ? [variant.color, variant.size === "FREE_SIZE" ? "Freesize" : variant.size].filter(Boolean).join(" · ") : null;
+function variantDetail(
+  variant:
+    | { size: string; color: string | null; colorValue: { name: string; nameEn: string | null } | null }
+    | null
+    | undefined,
+  locale: Locale
+) {
+  if (!variant) return null;
+  const colorName = variant.colorValue ? pickLocalized(variant.colorValue, "name", locale) : variant.color;
+  const sizeLabel = variant.size === "FREE_SIZE" ? (locale === "en" ? "Free size" : "Freesize") : variant.size;
+  return [colorName, sizeLabel].filter(Boolean).join(" · ");
+}
 
 /**
  * Nhật ký biến động kho trong `maxDays` ngày gần nhất, mới nhất trước, gộp:
- * điều chỉnh tay SKU (AuditLog), đơn online trừ tồn (OrderItem) và biến động cây vải (mock tạm).
+ * điều chỉnh tay SKU (AuditLog), đơn online trừ tồn (OrderItem) và biến động cây vải (FabricMovement).
  */
-export async function getStockHistoryQuery(): Promise<StockHistoryData> {
+export async function getStockHistoryQuery(locale: Locale = "vi"): Promise<StockHistoryData> {
   const maxDays = HISTORY_PERIODS[HISTORY_PERIODS.length - 1];
   const now = new Date();
   const since = new Date(now.getTime() - maxDays * DAY);
@@ -64,8 +84,8 @@ export async function getStockHistoryQuery(): Promise<StockHistoryData> {
         sku: true,
         productId: true,
         productName: true,
-        product: { select: { code: true, images: true, category: { select: { group: true } } } },
-        variant: { select: { size: true, color: true, colorValue: { select: { hex: true } } } },
+        product: { select: { code: true, name: true, nameEn: true, images: true, category: { select: { group: true } } } },
+        variant: { select: { size: true, color: true, colorValue: { select: { name: true, nameEn: true, hex: true } } } },
         order: { select: { id: true, orderNumber: true, orderStatus: true, customerName: true, createdAt: true } },
       },
       orderBy: { order: { createdAt: "desc" } },
@@ -76,7 +96,7 @@ export async function getStockHistoryQuery(): Promise<StockHistoryData> {
       include: {
         fabric: {
           include: {
-            material: { select: { name: true } },
+            material: { select: { name: true, nameEn: true, closeupImages: true, colorImages: true } },
             colorValue: { select: { hex: true } },
           },
         },
@@ -95,11 +115,11 @@ export async function getStockHistoryQuery(): Promise<StockHistoryData> {
   const [products, variants] = await Promise.all([
     prisma.product.findMany({
       where: { id: { in: [...new Set(parsedLogs.map((item) => item.productId))] } },
-      select: { id: true, name: true, code: true, images: true, category: { select: { group: true } } },
+      select: { id: true, name: true, nameEn: true, code: true, images: true, category: { select: { group: true } } },
     }),
     prisma.productVariant.findMany({
       where: { sku: { in: [...new Set(parsedLogs.flatMap((item) => item.meta.changes.map((change) => change.sku)))] } },
-      select: { sku: true, size: true, color: true, colorValue: { select: { hex: true } } },
+      select: { sku: true, size: true, color: true, colorValue: { select: { name: true, nameEn: true, hex: true } } },
     }),
   ]);
   const productById = new Map(products.map((product) => [product.id, product]));
@@ -111,7 +131,7 @@ export async function getStockHistoryQuery(): Promise<StockHistoryData> {
       const variant = variantBySku.get(change.sku);
       return {
         code: change.sku,
-        detail: variantDetail(variant),
+        detail: variantDetail(variant, locale),
         hex: variant?.colorValue?.hex ?? null,
         from: change.from,
         to: change.to,
@@ -123,7 +143,7 @@ export async function getStockHistoryQuery(): Promise<StockHistoryData> {
       subject: "SKU",
       kind: meta.reason,
       // Sản phẩm đã xóa thì vẫn giữ dòng nhật ký, hiện bằng SKU
-      title: product?.name ?? lines[0]?.code ?? productId,
+      title: product ? pickLocalized(product, "name", locale) : (lines[0]?.code ?? productId),
       code: product?.code ?? "",
       image: product?.images[0] ?? null,
       hex: null,
@@ -138,6 +158,7 @@ export async function getStockHistoryQuery(): Promise<StockHistoryData> {
       createdAt: log.createdAt.toISOString(),
       dayKey: toShopDayKey(log.createdAt),
       href: product ? `/admin/products/${productId}` : null,
+      searchTerms: product ? [product.name, product.nameEn ?? ""].filter(Boolean) : undefined,
     };
   });
 
@@ -151,17 +172,18 @@ export async function getStockHistoryQuery(): Promise<StockHistoryData> {
     const first = items[0];
     const lines = items.map((item) => ({
       code: item.sku ?? item.productName,
-      detail: variantDetail(item.variant),
+      detail: variantDetail(item.variant, locale),
       hex: item.variant?.colorValue?.hex ?? null,
       from: null,
       to: null,
       delta: -item.quantity,
     }));
+    const localizedProductName = pickLocalized(first.product, "name", locale) || first.productName;
     return {
       id: `order-${key}`,
       subject: "SKU",
       kind: "ONLINE_ORDER",
-      title: first.productName,
+      title: localizedProductName,
       code: first.product.code,
       image: first.product.images[0] ?? null,
       hex: null,
@@ -176,12 +198,18 @@ export async function getStockHistoryQuery(): Promise<StockHistoryData> {
       createdAt: first.order.createdAt.toISOString(),
       dayKey: toShopDayKey(first.order.createdAt),
       href: `/admin/products/${first.productId}`,
+      searchTerms: [first.productName, first.product.name, first.product.nameEn ?? ""].filter(Boolean),
     };
   });
 
   // ─── Biến động cây vải (cắt may, nhập thêm, hao hụt, kiểm kê từ DB) ────────
   const fabricEvents: StockEvent[] = fabricMovements.map((movement) => {
     const hex = movement.fabric.colorValue?.hex ?? null;
+    const fabricImage =
+      movement.fabric.image ||
+      movement.fabric.material?.closeupImages?.[0] ||
+      parseColorImages(movement.fabric.material?.colorImages).find((ci) => ci.colorId === movement.fabric.colorId)?.image ||
+      null;
     const delta = Number(movement.delta);
     const balanceAfter = Number(movement.balanceAfter);
     const from = Math.round((balanceAfter - delta) * 100) / 100;
@@ -189,9 +217,9 @@ export async function getStockHistoryQuery(): Promise<StockHistoryData> {
       id: `fabric-${movement.id}`,
       subject: "FABRIC" as const,
       kind: movement.type,
-      title: movement.fabric.name,
-      code: movement.fabric.material?.name ?? movement.fabric.code,
-      image: null,
+      title: pickLocalized(movement.fabric, "name", locale),
+      code: movement.fabric.code,
+      image: fabricImage,
       hex,
       unit: "METER" as const,
       lines: [
@@ -208,11 +236,17 @@ export async function getStockHistoryQuery(): Promise<StockHistoryData> {
       orderCode: movement.orderCode,
       orderCancelled: false,
       note: movement.note,
-      actorName: movement.actor?.name ?? movement.actor?.email ?? "Quản trị",
+      actorName: movement.actor?.name ?? movement.actor?.email ?? null,
       actorIsCustomer: false,
       createdAt: movement.createdAt.toISOString(),
       dayKey: toShopDayKey(movement.createdAt),
-      href: "/admin/inventory/fabrics",
+      href: `/admin/inventory/fabrics/${movement.fabricId}`,
+      searchTerms: [
+        movement.fabric.name,
+        movement.fabric.nameEn ?? "",
+        movement.fabric.material?.name ?? "",
+        movement.fabric.material?.nameEn ?? "",
+      ].filter(Boolean),
     };
   });
 

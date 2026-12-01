@@ -18,17 +18,33 @@ function initialsOf(name: string): string {
   return (parts.length === 1 ? [parts[0]] : parts.slice(-2)).map((part) => part[0]?.toUpperCase() ?? "").join("");
 }
 
-export function StaffAvatar({ name, size = "md", muted }: { name: string; size?: "md" | "lg"; muted?: boolean }) {
+export function StaffAvatar({
+  name,
+  src,
+  size = "md",
+  muted,
+}: {
+  name: string;
+  src?: string | null;
+  size?: "md" | "lg" | "xl";
+  muted?: boolean;
+}) {
+  const sizeClass = size === "xl" ? "size-16 text-lg" : size === "lg" ? "size-12 text-base" : "size-9 text-xs";
   return (
     <span
       aria-hidden
       className={cn(
-        "grid shrink-0 place-items-center rounded-full bg-[#F4F4F5] font-medium text-[#52525B] ring-1 ring-[#E4E4E7]",
-        size === "lg" ? "size-10 text-sm" : "size-9 text-xs",
+        "grid shrink-0 place-items-center overflow-hidden rounded-full bg-[#F4F4F5] font-medium text-[#52525B] ring-1 ring-[#E4E4E7]",
+        sizeClass,
         muted && "opacity-50"
       )}
     >
-      {initialsOf(name)}
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element -- avatar URL tùy ý (Cloudinary / Google), không qua next/image
+        <img src={src} alt="" className="size-full object-cover" />
+      ) : (
+        initialsOf(name)
+      )}
     </span>
   );
 }

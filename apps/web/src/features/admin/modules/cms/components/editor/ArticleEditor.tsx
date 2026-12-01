@@ -27,6 +27,8 @@ import { createArticleAction, updateArticleAction } from "../../actions/cms.acti
 import { type ArticleEditorData, type ArticleFormValues } from "../../types/cms.types";
 import { ARTICLE_ISSUE_LEVEL, ARTICLE_LIMITS, articleIssues, countWords, parseContent, readingMinutes } from "../../utils/cmsRules";
 
+const SHOP_TIME_ZONE = "Asia/Ho_Chi_Minh";
+
 function Card({ title, aside, children, className }: { title: string; aside?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section className={cn(ADMIN_CARD_CLASS, "p-4 sm:p-5", className)}>
@@ -70,6 +72,7 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
   const [slugTouched, setSlugTouched] = useState(Boolean(existing));
   const [uploading, setUploading] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
+  const [triedPublish, setTriedPublish] = useState(false);
 
   const dirty = JSON.stringify(values) !== JSON.stringify(saved);
   const set = <K extends keyof ArticleFormValues>(key: K, value: ArticleFormValues[K]) => setValues((current) => ({ ...current, [key]: value }));
@@ -120,13 +123,22 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
   };
 
   const save = useMutation({
-    mutationFn: (next: ArticleFormValues) => (existing ? updateArticleAction({ articleId: existing.id, values: next }) : createArticleAction(next)),
-    onSuccess: (res, next) => {
+    mutationFn: ({ next }: { next: ArticleFormValues; wasPublished: boolean }) =>
+      existing ? updateArticleAction({ articleId: existing.id, values: next }) : createArticleAction(next),
+    onSuccess: (res, { next, wasPublished }) => {
       if (!res.success) return notify.error(res.error, existing ? "ARTICLE_UPDATE_FAILED" : "ARTICLE_CREATE_FAILED");
-      setSaved(next);
-      setValues(next);
+      const synced = { ...next, slug: res.data.slug };
+      setSaved(synced);
+      setValues(synced);
       setShowErrors(false);
-      notify.success(next.isPublished && !saved.isPublished ? t("toast.published") : !next.isPublished && saved.isPublished ? t("toast.unpublished") : t("toast.articleSaved"));
+      setTriedPublish(false);
+      notify.success(
+        synced.isPublished && !wasPublished
+          ? t("toast.published")
+          : !synced.isPublished && wasPublished
+            ? t("toast.unpublished")
+            : t("toast.articleSaved")
+      );
       if (!existing) router.replace(`/admin/cms/articles/${res.data.id}`);
       else router.refresh();
     },
@@ -135,14 +147,30 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
 
   /** publish: true = đăng, false = lưu nháp / gỡ, undefined = giữ trạng thái */
   const submit = (publish?: boolean) => {
-    const next = { ...values, isPublished: publish ?? values.isPublished };
+    const next: ArticleFormValues = {
+      ...values,
+      title: values.title.trim(),
+      titleEn: values.titleEn.trim(),
+      slug: values.slug.trim(),
+      excerpt: values.excerpt.trim(),
+      excerptEn: values.excerptEn.trim(),
+      content: values.content.trim(),
+      contentEn: values.contentEn.trim(),
+      isPublished: publish ?? values.isPublished,
+    };
+    const nextIssues = articleIssues(next, data.takenSlugs);
+    const nextBlocking = nextIssues.filter((issue) => ARTICLE_ISSUE_LEVEL[issue] === "block");
     setShowErrors(true);
-    if (issues.includes("TITLE") || issues.includes("SLUG") || issues.includes("SLUG_TAKEN")) {
+    setTriedPublish(next.isPublished);
+    if (nextIssues.includes("TITLE") || nextIssues.includes("SLUG") || nextIssues.includes("SLUG_TAKEN")) {
       setLang("vi");
-      return notify.error(issues.includes("SLUG_TAKEN") ? "ARTICLE_SLUG_TAKEN" : "ARTICLE_SAVE_INVALID");
+      return notify.error(nextIssues.includes("SLUG_TAKEN") ? "ARTICLE_SLUG_TAKEN" : "ARTICLE_SAVE_INVALID");
     }
-    if (next.isPublished && blocking.length) return notify.error("ARTICLE_PUBLISH_INCOMPLETE");
-    save.mutate(next);
+    if (next.isPublished && nextBlocking.length) {
+      if (nextBlocking.some((issue) => issue === "EXCERPT" || issue === "CONTENT_SHORT")) setLang("vi");
+      return notify.error("ARTICLE_PUBLISH_INCOMPLETE");
+    }
+    save.mutate({ next, wasPublished: saved.isPublished });
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -150,12 +178,25 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
     submit();
   };
 
-  const err = (issue: "TITLE" | "SLUG" | "SLUG_TAKEN" | "EXCERPT") => (showErrors && lang === "vi" && issues.includes(issue) ? t(`issue.${issue}`) : undefined);
+  const err = (issue: "TITLE" | "SLUG" | "SLUG_TAKEN" | "EXCERPT") =>
+    showErrors && lang === "vi" && issues.includes(issue) && (issue !== "EXCERPT" || triedPublish) ? t(`issue.${issue}`) : undefined;
+  const contentError = showErrors && triedPublish && lang === "vi" && issues.includes("CONTENT_SHORT");
   const excerptLength = values[key("excerpt")].trim().length;
   const subtitle = dirty
     ? t("unsaved")
     : existing
-      ? t("editor.savedSubtitle", { author: existing.authorName ?? "—", date: format.dateTime(new Date(existing.updatedAt), { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) })
+      ? t("editor.savedSubtitle", {
+          author: existing.authorName ?? "—",
+          date: format.dateTime(new Date(existing.updatedAt), {
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+            hourCycle: "h23",
+            timeZone: SHOP_TIME_ZONE,
+          }),
+        })
       : t("editor.newSubtitle");
 
   return (
@@ -227,7 +268,7 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
                 <AdminTextField
                   required
                   label={t("editor.field.slug")}
-                  hint={existing?.isPublished ? t("editor.hint.slugPublished") : t("editor.hint.slug")}
+                  hint={saved.isPublished ? t("editor.hint.slugPublished") : t("editor.hint.slug")}
                   value={values.slug}
                   onValueChange={(next) => {
                     setSlugTouched(true);
@@ -310,7 +351,12 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
                     onChange={(event) => set(key("content"), event.target.value.slice(0, ARTICLE_LIMITS.content))}
                     placeholder={t("editor.placeholder.content")}
                     rows={20}
-                    className="min-h-80 w-full resize-y rounded-xl border border-[#E4E4E7] bg-white px-4 py-3 font-mono text-sm leading-relaxed text-[#09090B] outline-none transition-[border-color,box-shadow] placeholder:font-sans placeholder:text-[#A1A1AA] focus:border-[#18181B] focus:ring-2 focus:ring-[#18181B]/8"
+                    className={cn(
+                      "min-h-80 w-full resize-y rounded-xl border bg-white px-4 py-3 font-mono text-sm leading-relaxed text-[#09090B] outline-none transition-[border-color,box-shadow] placeholder:font-sans placeholder:text-[#A1A1AA]",
+                      contentError
+                        ? "border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/15"
+                        : "border-[#E4E4E7] focus:border-[#18181B] focus:ring-2 focus:ring-[#18181B]/8"
+                    )}
                   />
                 </>
               ) : (
@@ -340,7 +386,11 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
               )}
               <p className="mt-2 flex justify-between text-xs text-[#71717A]">
                 <span>{t("editor.words", { words, minutes: readingMinutes(words) })}</span>
-                {words < ARTICLE_LIMITS.minPublishWords && <span className="text-amber-700">{t("editor.minWords", { count: ARTICLE_LIMITS.minPublishWords })}</span>}
+                {words < ARTICLE_LIMITS.minPublishWords && (
+                  <span className={contentError ? "font-medium text-rose-600" : "text-amber-700"}>
+                    {t("editor.minWords", { count: ARTICLE_LIMITS.minPublishWords })}
+                  </span>
+                )}
               </p>
             </Card>
           </div>

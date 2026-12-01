@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { ArrowDown, ArrowLeft, ArrowUp, ChevronDown, EyeOff, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, ChevronDown, EyeOff, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useNotify } from "@/hooks/useNotify";
 import { useRouter } from "@/i18n/routing";
@@ -35,13 +35,29 @@ const NEW = "__new__";
  * Bàn soạn FAQ hai khung: trái là câu hỏi gom theo chủ đề đúng thứ tự trang FAQs (↑↓ đổi thứ tự, chấm báo ẩn / thiếu EN),
  * phải là khung soạn của câu đang chọn kèm xem trước dạng accordion như khách thấy. Vùng hẹp: khung soạn thay chỗ danh sách.
  */
-export function FaqDesk({ faqs, search, topic }: { faqs: AdminFaq[]; search: string; topic: TopicFilter }) {
+export function FaqDesk({
+  faqs,
+  search,
+  topic,
+  createNonce = 0,
+}: {
+  faqs: AdminFaq[];
+  search: string;
+  topic: TopicFilter;
+  createNonce?: number;
+}) {
   const t = useTranslations("AdminPage.cms");
   const notify = useNotify();
   const router = useRouter();
   const [items, setItems] = useState(faqs);
   const [syncedFrom, setSyncedFrom] = useState(faqs);
   const [selectedId, setSelectedId] = useState<string | null>(faqs[0]?.id ?? null);
+  const [prevCreateNonce, setPrevCreateNonce] = useState(createNonce);
+
+  if (prevCreateNonce !== createNonce) {
+    setPrevCreateNonce(createNonce);
+    setSelectedId(NEW);
+  }
 
   // Server trả dữ liệu mới (router.refresh) → lấy lại danh sách; điều chỉnh state trong render thay vì useEffect
   if (syncedFrom !== faqs) {
@@ -60,9 +76,19 @@ export function FaqDesk({ faqs, search, topic }: { faqs: AdminFaq[]; search: str
   const editing = selectedId !== null;
 
   const reorder = useMutation({
-    mutationFn: (input: { category: string; ids: string[] }) => reorderFaqsAction(input),
-    onSuccess: (res) => (res.success ? router.refresh() : notify.error(res.error, "FAQ_REORDER_FAILED")),
-    onError: () => notify.error("FAQ_REORDER_FAILED"),
+    mutationFn: ({ category, ids }: { category: string; ids: string[]; rollback: AdminFaq[] }) =>
+      reorderFaqsAction({ category, ids }),
+    onSuccess: (res, vars) => {
+      if (!res.success) {
+        setItems(vars.rollback);
+        return notify.error(res.error, "FAQ_REORDER_FAILED");
+      }
+      router.refresh();
+    },
+    onError: (_error, vars) => {
+      setItems(vars.rollback);
+      notify.error("FAQ_REORDER_FAILED");
+    },
   });
   const toggle = useMutation({
     mutationFn: (faq: AdminFaq) => toggleFaqActiveAction({ faqId: faq.id, isActive: !faq.isActive }),
@@ -77,21 +103,19 @@ export function FaqDesk({ faqs, search, topic }: { faqs: AdminFaq[]; search: str
 
   const move = (group: { code: string | null; items: AdminFaq[] }, index: number, delta: number) => {
     if (!group.code) return;
+    const rollback = items;
     const ids = group.items.map((faq) => faq.id);
     const [id] = ids.splice(index, 1);
     ids.splice(index + delta, 0, id!);
-    // Áp ngay ở client rồi mới gửi — danh sách không nhảy chờ server
+    // Áp ngay ở client rồi mới gửi — thất bại sẽ hoàn lại từ rollback
     setItems((list) => list.map((faq) => (ids.includes(faq.id) ? { ...faq, order: ids.indexOf(faq.id) } : faq)));
-    reorder.mutate({ category: group.code, ids });
+    reorder.mutate({ category: group.code, ids, rollback });
   };
 
   const list = (
     <div className="min-w-0">
       <div className="flex items-center justify-between gap-3 border-b border-dashed border-[#E4E4E7] px-4 py-3">
         <p className="text-sm text-[#71717A]">{t("faqs.count", { shown: groups.reduce((sum, group) => sum + group.items.filter(matches).length, 0), total: items.length })}</p>
-        <button type="button" onClick={() => setSelectedId(NEW)} className={ADMIN_SECONDARY_BUTTON_CLASS}>
-          <Plus size={15} aria-hidden /> {t("faqs.add")}
-        </button>
       </div>
       {groups.length === 0 ? (
         <p className="px-4 py-16 text-center text-sm text-[#71717A]">{items.length === 0 ? t("faqs.empty") : t("faqs.noMatch")}</p>
@@ -204,16 +228,33 @@ function FaqEditor({
     questionEn: faq?.questionEn ?? "",
     answer: faq?.answer ?? "",
     answerEn: faq?.answerEn ?? "",
-    category: isFaqTopic(faq?.category) ? faq!.category! : defaultTopic,
+    category: isFaqTopic(faq?.category) ? faq.category : defaultTopic,
     isActive: faq?.isActive ?? true,
   });
-  const [initial] = useState(values);
+  const [initial, setInitial] = useState<FaqFormValues>(() => ({
+    question: faq?.question ?? "",
+    questionEn: faq?.questionEn ?? "",
+    answer: faq?.answer ?? "",
+    answerEn: faq?.answerEn ?? "",
+    // Nếu FAQ cũ chưa phân loại, initial giữ "" để nút Lưu bật ngay khi mở (gợi ý chủ đề mặc định)
+    category: faq ? (isFaqTopic(faq.category) ? faq.category : "") : defaultTopic,
+    isActive: faq?.isActive ?? true,
+  }));
+  const [prevActive, setPrevActive] = useState(faq?.isActive);
   const [showErrors, setShowErrors] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(true);
   const [confirmDelete, setConfirmDelete] = useState(false);
+
+  if (faq && prevActive !== faq.isActive) {
+    setPrevActive(faq.isActive);
+    setInitial((prev) => ({ ...prev, isActive: faq.isActive }));
+    setValues((prev) => ({ ...prev, isActive: faq.isActive }));
+  }
+
   const dirty = JSON.stringify(values) !== JSON.stringify(initial);
 
   const errors = {
+    topic: !isFaqTopic(values.category) ? t("faqs.field.topic") : null,
     question: !values.question.trim() ? t("faqs.errors.question") : null,
     answer: !values.answer.trim() ? t("faqs.errors.answer") : null,
   };
@@ -221,9 +262,21 @@ function FaqEditor({
   const set = (key: keyof FaqFormValues, value: string | boolean) => setValues((current) => ({ ...current, [key]: value }));
 
   const save = useMutation({
-    mutationFn: () => (faq ? updateFaqAction({ faqId: faq.id, values }) : createFaqAction(values)),
+    mutationFn: (payload: FaqFormValues) => (faq ? updateFaqAction({ faqId: faq.id, values: payload }) : createFaqAction(payload)),
     onSuccess: (res) => {
       if (!res.success) return notify.error(res.error, faq ? "FAQ_UPDATE_FAILED" : "FAQ_CREATE_FAILED");
+      const synced: FaqFormValues = {
+        question: res.data.question,
+        questionEn: res.data.questionEn ?? "",
+        answer: res.data.answer,
+        answerEn: res.data.answerEn ?? "",
+        category: res.data.category ?? defaultTopic,
+        isActive: res.data.isActive,
+      };
+      setPrevActive(res.data.isActive);
+      setValues(synced);
+      setInitial(synced);
+      setShowErrors(false);
       notify.success(faq ? t("toast.faqSaved") : t("toast.faqCreated"));
       onSaved(res.data);
     },
@@ -241,11 +294,18 @@ function FaqEditor({
 
   const submit = () => {
     setShowErrors(true);
+    if (errors.topic) return notify.error("FAQ_TOPIC_REQUIRED");
     if (errors.question || errors.answer) {
       setLang("vi");
       return;
     }
-    save.mutate();
+    save.mutate({
+      ...values,
+      question: values.question.trim(),
+      questionEn: values.questionEn.trim(),
+      answer: values.answer.trim(),
+      answerEn: values.answerEn.trim(),
+    });
   };
 
   const previewQuestion = (lang === "en" && values.questionEn) || values.question;
@@ -271,11 +331,12 @@ function FaqEditor({
 
       <div className="flex-1 space-y-4 p-4 sm:p-5">
         <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto]">
-          <AdminField label={t("faqs.field.topic")} required>
+          <AdminField label={t("faqs.field.topic")} required error={showErrors ? (errors.topic ?? undefined) : undefined}>
             <AdminFilterSelect
-              label={t("faqs.field.topicShort")}
               value={values.category}
               onChange={(category) => set("category", category)}
+              placeholder={t("faqs.field.topic")}
+              invalid={Boolean(showErrors && errors.topic)}
               options={CMS_FAQ_TOPICS.map((code) => ({ value: code, label: t(`topics.${code}`) }))}
               className="h-10 w-full"
             />

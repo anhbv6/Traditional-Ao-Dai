@@ -37,6 +37,7 @@ export type ContentBlock = { type: "heading"; text: string } | { type: "paragrap
  */
 export function parseContent(content: string): ContentBlock[] {
   return content
+    .replace(/\r\n/g, "\n")
     .split(/\n\s*\n/)
     .map((chunk) => chunk.trim())
     .filter(Boolean)
@@ -44,7 +45,8 @@ export function parseContent(content: string): ContentBlock[] {
       if (chunk.startsWith("## ")) return { type: "heading" as const, text: chunk.slice(3).trim() };
       if (chunk.startsWith("> ")) return { type: "quote" as const, text: chunk.replace(/^>\s?/gm, "").trim() };
       return { type: "paragraph" as const, text: chunk.replace(/\s*\n\s*/g, " ") };
-    });
+    })
+    .filter((block) => block.text.length > 0);
 }
 
 export type ArticleIssue = "TITLE" | "SLUG" | "SLUG_TAKEN" | "EXCERPT" | "THUMBNAIL" | "CONTENT_SHORT" | "NO_HEADING" | "EXCERPT_LENGTH" | "NO_ENGLISH";
@@ -68,9 +70,10 @@ export function articleIssues(
   takenSlugs: readonly string[] = []
 ): ArticleIssue[] {
   const issues: ArticleIssue[] = [];
+  const slug = values.slug.trim();
   if (!values.title.trim()) issues.push("TITLE");
-  if (!ARTICLE_SLUG_REGEX.test(values.slug)) issues.push("SLUG");
-  else if (takenSlugs.includes(values.slug)) issues.push("SLUG_TAKEN");
+  if (!ARTICLE_SLUG_REGEX.test(slug)) issues.push("SLUG");
+  else if (takenSlugs.includes(slug)) issues.push("SLUG_TAKEN");
   if (!values.excerpt.trim()) issues.push("EXCERPT");
   if (!values.thumbnail) issues.push("THUMBNAIL");
   if (countWords(values.content) < ARTICLE_LIMITS.minPublishWords) issues.push("CONTENT_SHORT");

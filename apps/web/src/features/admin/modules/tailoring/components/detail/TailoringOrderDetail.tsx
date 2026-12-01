@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ArrowRight, ChevronDown, Phone, Printer } from "lucide-react";
+import { ArrowRight, ChevronDown, OctagonX, Phone, Printer } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { formatVnd, type Locale } from "@repo/shared";
 import { AppMenu } from "@/components/shared/AppMenu";
@@ -11,6 +11,8 @@ import {
   ADMIN_PRIMARY_BUTTON_CLASS,
   ADMIN_SECONDARY_BUTTON_CLASS,
   AdminDetailHeader,
+  AdminImageSlot,
+  AdminInfoTip,
   AdminTextArea,
 } from "@/features/admin/core/ui";
 import { useMoveStage } from "../../hooks/useMoveStage";
@@ -55,10 +57,18 @@ export function TailoringOrderDetail({ data }: { data: TailoringOrderDetailData 
   const tm = useTranslations("AdminPage.measurements");
   const format = useFormatter();
   const locale = useLocale() as Locale;
+  const [prevData, setPrevData] = useState(data);
   const [order, setOrder] = useState(data);
   const [now, setNow] = useState(data.now);
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const [photos, setPhotos] = useState<Record<string, string[]>>({});
   const [pendingItemId, setPendingItemId] = useState<string | null>(null);
+
+  if (prevData !== data) {
+    setPrevData(data);
+    setOrder(data);
+    setNow(data.now);
+  }
 
   const move = useMoveStage((result) => {
     setOrder((prev) => {
@@ -71,7 +81,7 @@ export function TailoringOrderDetail({ data }: { data: TailoringOrderDetailData 
             orderItemId: result.itemId,
             status: result.stage,
             note: result.note,
-            images: [],
+            images: result.images,
             staffName: result.staffName,
             createdAt: result.createdAt,
           },
@@ -80,16 +90,34 @@ export function TailoringOrderDetail({ data }: { data: TailoringOrderDetailData 
       };
     });
     setNotes((prev) => ({ ...prev, [result.itemId]: "" }));
+    setPhotos((prev) => ({ ...prev, [result.itemId]: [] }));
     setNow(result.createdAt);
   });
 
   const moveTo = (item: TailoringItem, stage: TailoringStage) => {
     setPendingItemId(item.id);
-    move.mutate({ itemId: item.id, stage, note: notes[item.id] }, { onSettled: () => setPendingItemId(null) });
+    move.mutate(
+      { itemId: item.id, stage, note: notes[item.id], images: photos[item.id] },
+      { onSettled: () => setPendingItemId(null) }
+    );
+  };
+
+  const setItemPhoto = (itemId: string, slotIndex: number, url: string) => {
+    setPhotos((prev) => {
+      const next = [...(prev[itemId] ?? [])];
+      if (url) {
+        next[slotIndex] = url;
+      } else {
+        next.splice(slotIndex, 1);
+      }
+      return { ...prev, [itemId]: next.filter(Boolean) };
+    });
   };
 
   const insight = readTailoringOrder(order, order.todayKey);
   const cancelled = order.orderStatus === "CANCELLED" || order.orderStatus === "REFUNDED";
+  const isUnconfirmed = order.orderStatus === "PENDING";
+  const canMoveStage = order.orderStatus === "CONFIRMED" || order.orderStatus === "IN_PRODUCTION";
   const itemName = (id: string | null) => order.items.find((item) => item.id === id)?.productName ?? null;
   const time = (iso: string) =>
     format.dateTime(new Date(iso), { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", timeZone: SHOP_TIME_ZONE });
@@ -158,7 +186,7 @@ export function TailoringOrderDetail({ data }: { data: TailoringOrderDetailData 
                   })}
                 </ol>
 
-                {!cancelled && (
+                {canMoveStage && (
                   <div className="mt-5 space-y-3 rounded-xl border border-dashed border-[#E4E4E7] p-3 print:hidden">
                     <AdminTextArea
                       label={t("detail.noteLabel")}
@@ -169,6 +197,24 @@ export function TailoringOrderDetail({ data }: { data: TailoringOrderDetailData 
                       maxLength={500}
                       placeholder={t("detail.notePlaceholder")}
                     />
+                    <div>
+                      <div className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-[#3F3F46]">
+                        <span>{t("detail.photosLabel")}</span>
+                        <AdminInfoTip content={t("detail.photosHint")} />
+                      </div>
+                      <div className="grid max-w-xs grid-cols-4 gap-2">
+                        {Array.from({ length: Math.min(4, (photos[item.id]?.length ?? 0) + 1) }).map((_, slotIdx) => (
+                          <AdminImageSlot
+                            key={slotIdx}
+                            value={photos[item.id]?.[slotIdx] ?? ""}
+                            onChange={(url) => setItemPhoto(item.id, slotIdx, url)}
+                            folder="tailoring"
+                            aspectClass="aspect-square"
+                            dashedPlaceholder
+                          />
+                        ))}
+                      </div>
+                    </div>
                     <div className="flex flex-wrap items-center justify-end gap-2">
                       <AppMenu
                         tone="admin"
@@ -199,6 +245,27 @@ export function TailoringOrderDetail({ data }: { data: TailoringOrderDetailData 
                         </button>
                       )}
                     </div>
+                  </div>
+                )}
+
+                {isUnconfirmed && (
+                  <p className="mt-5 rounded-xl border border-dashed border-amber-200 bg-amber-50/40 px-3.5 py-2.5 text-xs text-amber-800 print:hidden">
+                    {t("detail.unconfirmedNotice")}
+                  </p>
+                )}
+
+                {cancelled && item.status !== "WAITING_FABRIC" && (
+                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-rose-200 bg-rose-50/40 px-3.5 py-2.5 print:hidden">
+                    <span className="text-xs font-medium text-rose-700">{t("signal.CANCELLED")}</span>
+                    <button
+                      type="button"
+                      disabled={pendingItemId === item.id}
+                      onClick={() => moveTo(item, "WAITING_FABRIC")}
+                      className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 text-xs font-medium text-rose-600 transition-colors hover:bg-rose-50 disabled:cursor-wait disabled:opacity-50"
+                    >
+                      <OctagonX size={13} aria-hidden />
+                      {t("stopWork")}
+                    </button>
                   </div>
                 )}
 

@@ -15,13 +15,24 @@ import {
 import { initialsOf } from "../../utils/customerSegments";
 
 /** Ảnh đại diện — có ảnh thì dùng ảnh, không thì chữ cái đầu trên nền xám (đơn sắc) */
-export function CustomerAvatar({ name, src, size = "md", muted }: { name: string; src: string | null; size?: "md" | "lg"; muted?: boolean }) {
+export function CustomerAvatar({
+  name,
+  src,
+  size = "md",
+  muted,
+}: {
+  name: string;
+  src: string | null;
+  size?: "md" | "lg" | "xl";
+  muted?: boolean;
+}) {
+  const sizeClass = size === "xl" ? "size-16 text-lg" : size === "lg" ? "size-14 text-lg" : "size-9 text-xs";
   return (
     <span
       aria-hidden
       className={cn(
         "grid shrink-0 place-items-center overflow-hidden rounded-full bg-[#F4F4F5] font-medium text-[#52525B] ring-1 ring-[#E4E4E7]",
-        size === "lg" ? "size-14 text-lg" : "size-9 text-xs",
+        sizeClass,
         muted && "opacity-50"
       )}
     >

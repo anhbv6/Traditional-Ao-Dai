@@ -14,7 +14,7 @@ import {
   type StockUnit,
 } from "../../types/inventoryHistory.types";
 import { HISTORY_PERIODS, SHOP_TIME_ZONE, STOCK_EVENT_DIRECTION, type HistoryPeriod } from "../../utils/stockEventMeta";
-import { StockEventRow, useSignedNumber, useUnitLabel } from "./StockEventRow";
+import { StockEventRow, deltaColorClass, useSignedNumber, useUnitLabel } from "./StockEventRow";
 
 const PAGE_SIZE = 60;
 const DAY = 24 * 60 * 60 * 1000;
@@ -22,8 +22,8 @@ const DAY = 24 * 60 * 60 * 1000;
 type PeriodValue = `${HistoryPeriod}`;
 
 /**
- * Màn lịch sử biến động kho: nhật ký theo ngày (mỗi ngày một thẻ như trang sổ kho), lọc theo hàng hóa (SKU / vải),
- * loại biến động (nhập / xuất / hao hụt / kiểm kê) và khoảng thời gian; một dòng tóm tắt kỳ ở trên thay cho thẻ KPI.
+ * Màn lịch sử biến động kho: hiển thị dạng timeline theo ngày (mốc giờ bên trái trục dọc, icon loại biến động trên trục),
+ * lọc theo loại biến động, hàng hóa (SKU / vải) và khoảng thời gian.
  */
 export function StockHistoryBoard({ data }: { data: StockHistoryData }) {
   const t = useTranslations("AdminPage.inventoryHistory");
@@ -41,15 +41,22 @@ export function StockHistoryBoard({ data }: { data: StockHistoryData }) {
   const periodStart = new Date(new Date(`${data.todayKey}T00:00:00+07:00`).getTime() - (Number(period) - 1) * DAY).toISOString();
   const keyword = search.trim().toLowerCase();
 
-  const inScope = data.events.filter(
+  const visible = data.events.filter(
     (event) =>
       event.createdAt >= periodStart &&
       (subject === "ALL" || event.subject === subject) &&
+      (direction === "ALL" || STOCK_EVENT_DIRECTION[event.kind] === direction) &&
       (!keyword ||
-        [event.title, event.code, event.orderCode ?? "", event.note ?? "", event.actorName ?? "", ...event.lines.map((line) => `${line.code} ${line.detail ?? ""}`)]
-          .some((value) => value.toLowerCase().includes(keyword)))
+        [
+          event.title,
+          event.code,
+          event.orderCode ?? "",
+          event.note ?? "",
+          event.actorName ?? "",
+          ...(event.searchTerms ?? []),
+          ...event.lines.map((line) => `${line.code} ${line.detail ?? ""}`),
+        ].some((value) => value.toLowerCase().includes(keyword)))
   );
-  const visible = inScope.filter((event) => direction === "ALL" || STOCK_EVENT_DIRECTION[event.kind] === direction);
   const shown = visible.slice(0, limit);
 
   // Gom theo ngày (dayKey do server tính theo giờ tiệm)
@@ -73,10 +80,10 @@ export function StockHistoryBoard({ data }: { data: StockHistoryData }) {
     return date;
   };
 
-  // Tóm tắt kỳ: cộng theo hướng + đơn vị (kiểm kê không tính vì là đính chính, không phải hàng vào / ra)
+  // Tóm tắt kỳ trên phạm vi đang lọc (kiểm kê không tính vào tổng nhập/xuất)
   const summary = (["IN", "OUT", "LOSS"] as const).flatMap((dir) => {
     const parts = (["PIECE", "METER"] as StockUnit[]).flatMap((unit) => {
-      const total = inScope
+      const total = visible
         .filter((event) => STOCK_EVENT_DIRECTION[event.kind] === dir && event.unit === unit)
         .reduce((sum, event) => sum + event.delta, 0);
       return total !== 0 ? [`${signed(Math.round(total * 100) / 100)} ${unitLabel(unit)}`] : [];
@@ -84,8 +91,12 @@ export function StockHistoryBoard({ data }: { data: StockHistoryData }) {
     return parts.length > 0 ? [{ dir, text: parts.join(", ") }] : [];
   });
 
-  const dayNet = (events: StockEvent[], unit: StockUnit) =>
-    Math.round(events.filter((event) => event.unit === unit).reduce((sum, event) => sum + event.delta, 0) * 100) / 100;
+  const dayNet = (dayKey: string, unit: StockUnit) =>
+    Math.round(
+      visible
+        .filter((event) => event.dayKey === dayKey && event.unit === unit)
+        .reduce((sum, event) => sum + event.delta, 0) * 100
+    ) / 100;
 
   return (
     <>
@@ -93,9 +104,29 @@ export function StockHistoryBoard({ data }: { data: StockHistoryData }) {
         icon={History}
         title={tPage("title")}
         description={tPage("description")}
-        search={{ value: search, onChange: (value) => { setSearch(value); setLimit(PAGE_SIZE); }, placeholder: t("searchPlaceholder") }}
+        search={{
+          value: search,
+          onChange: (value) => {
+            setSearch(value);
+            setLimit(PAGE_SIZE);
+          },
+          placeholder: t("searchPlaceholder"),
+        }}
         filters={
           <>
+            <AdminFilterSelect
+              label={t("filter.direction")}
+              value={direction}
+              onChange={(value) => {
+                setDirection(value);
+                setLimit(PAGE_SIZE);
+              }}
+              options={[
+                { value: "ALL" as const, label: t("filter.all") },
+                ...STOCK_EVENT_DIRECTIONS.map((value) => ({ value, label: t(`direction.${value}`) })),
+              ]}
+              className="w-full sm:w-44"
+            />
             <AdminFilterSelect
               label={t("filter.subject")}
               value={subject}
@@ -111,43 +142,36 @@ export function StockHistoryBoard({ data }: { data: StockHistoryData }) {
               className="w-full sm:w-48"
             />
             <AdminFilterSelect
-              label={t("filter.direction")}
-              value={direction}
-              onChange={(value) => {
-                setDirection(value);
-                setLimit(PAGE_SIZE);
-              }}
-              options={[
-                { value: "ALL" as const, label: t("filter.all") },
-                ...STOCK_EVENT_DIRECTIONS.map((value) => ({ value, label: t(`direction.${value}`) })),
-              ]}
-              className="w-full sm:w-52"
-            />
-            <AdminFilterSelect
               label={t("filter.period")}
               value={period}
               onChange={(value) => {
                 setPeriod(value);
                 setLimit(PAGE_SIZE);
               }}
-              options={HISTORY_PERIODS.map((days) => ({ value: `${days}` as PeriodValue, label: t("period", { days }) }))}
-              className="w-full sm:w-48"
+              options={HISTORY_PERIODS.map((daysCount) => ({
+                value: `${daysCount}` as PeriodValue,
+                label: t("period", { days: daysCount }),
+              }))}
+              className="w-full sm:w-44"
             />
           </>
         }
       />
 
-      {/* Một dòng tóm tắt kỳ — không phải thẻ KPI */}
-      <p className="text-xs leading-relaxed text-[#71717A]">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#71717A]">
         <span>{t("summary.lead", { days: Number(period), count: visible.length })}</span>
-        {summary.map((item) => (
-          <span key={item.dir}>
-            {" · "}
-            {t(`summary.${item.dir}`)}{" "}
-            <span className="font-mono tabular-nums text-[#09090B]">{item.text}</span>
-          </span>
-        ))}
-      </p>
+        {summary.length > 0 && (
+          <p className="flex flex-wrap items-center gap-x-2">
+            {summary.map((item, idx) => (
+              <span key={item.dir}>
+                {idx > 0 && <span className="mr-2 text-[#D4D4D8]">·</span>}
+                {t(`summary.${item.dir}`)}{" "}
+                <span className="font-mono tabular-nums text-[#09090B]">{item.text}</span>
+              </span>
+            ))}
+          </p>
+        )}
+      </div>
 
       {days.length === 0 ? (
         <p className={cn(ADMIN_CARD_CLASS, "py-20 text-center text-body text-[#71717A]")}>
@@ -156,26 +180,35 @@ export function StockHistoryBoard({ data }: { data: StockHistoryData }) {
       ) : (
         <div className="space-y-4">
           {days.map((day) => (
-            <section key={day.key} className={cn(ADMIN_CARD_CLASS, "px-4 sm:px-5")}>
-              <header className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-dashed border-[#E4E4E7] py-3">
+            <section key={day.key} className={cn(ADMIN_CARD_CLASS, "p-4 sm:p-5")}>
+              <header className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-dashed border-[#E4E4E7] pb-3">
                 <h2 className="text-body font-semibold text-[#09090B] first-letter:uppercase">{dayLabel(day.key)}</h2>
-                <p className="font-mono text-xs tabular-nums text-[#71717A]">
+                <p className="flex flex-wrap items-center gap-x-2 font-mono text-xs tabular-nums text-[#71717A]">
                   {(["PIECE", "METER"] as const)
                     .filter((unit) => day.events.some((event) => event.unit === unit))
-                    .map((unit) => `${signed(dayNet(day.events, unit))} ${unitLabel(unit)}`)
-                    .join(" · ")}
+                    .map((unit, idx) => {
+                      const net = dayNet(day.key, unit);
+                      return (
+                        <span key={unit}>
+                          {idx > 0 && <span className="mr-2 text-[#D4D4D8]">·</span>}
+                          <span className={cn("font-medium", deltaColorClass(net))}>{signed(net)}</span>{" "}
+                          <span>{unitLabel(unit)}</span>
+                        </span>
+                      );
+                    })}
                 </p>
               </header>
-              <ul className="divide-y divide-dashed divide-[#E4E4E7]">
+
+              <ol className="relative mt-4 ml-3 space-y-4 border-l border-dashed border-[#E4E4E7] pl-6 sm:ml-[72px]">
                 {day.events.map((event) => (
                   <StockEventRow key={event.id} event={event} />
                 ))}
-              </ul>
+              </ol>
             </section>
           ))}
 
           {visible.length > shown.length && (
-            <div className="flex justify-center">
+            <div className="flex justify-center pt-1">
               <button type="button" onClick={() => setLimit((value) => value + PAGE_SIZE)} className={ADMIN_SECONDARY_BUTTON_CLASS}>
                 {t("loadMore", { count: visible.length - shown.length })}
               </button>

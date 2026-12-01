@@ -1,4 +1,4 @@
-import { toVnd } from "@repo/shared";
+import { pickLocalized, toVnd, type Locale } from "@repo/shared";
 import { type Prisma } from "@repo/db";
 import { prisma } from "../../../core/server/db.server";
 import {
@@ -61,7 +61,7 @@ const orderSelect = {
       shirtLength: true,
       pantsLength: true,
       thigh: true,
-      product: { select: { images: true, leadTimeDays: true, material: { select: { name: true } } } },
+      product: { select: { name: true, nameEn: true, images: true, leadTimeDays: true, material: { select: { name: true, nameEn: true } } } },
       tailoringLogs: { select: logSelect, orderBy: { createdAt: "desc" as const }, take: 1 },
     },
     orderBy: { createdAt: "asc" as const },
@@ -83,7 +83,7 @@ function toLogEntry(log: LogRow): TailoringLogEntry {
   };
 }
 
-function toTailoringOrder(order: OrderRow): TailoringOrder {
+function toTailoringOrder(order: OrderRow, locale: Locale): TailoringOrder {
   const items: TailoringItem[] = order.items
     .filter((item) => item.isCustomFit)
     .map((item) => {
@@ -93,13 +93,15 @@ function toTailoringOrder(order: OrderRow): TailoringOrder {
         const value = item[key];
         if (value !== null) measurements[key] = value;
       }
+      const localizedProduct = pickLocalized(item.product, "name", locale) || item.productName;
+      const localizedMaterial = item.product.material ? pickLocalized(item.product.material, "name", locale) : null;
       return {
         id: item.id,
         productId: item.productId,
-        productName: item.productName,
+        productName: localizedProduct,
         variantName: item.variantName,
         image: item.product.images[0] ?? null,
-        materialName: item.product.material?.name ?? null,
+        materialName: localizedMaterial,
         quantity: item.quantity,
         // Món may đo chưa vào xưởng (NOT_APPLICABLE) coi như đang chờ vải
         status: isTailoringStage(item.tailoringStatus) ? item.tailoringStatus : "WAITING_FABRIC",
@@ -108,6 +110,13 @@ function toTailoringOrder(order: OrderRow): TailoringOrder {
         customNote: item.customNote,
         stageSince: lastLog?.createdAt ?? order.createdAt.toISOString(),
         lastLog,
+        searchTerms: [
+          item.productName,
+          item.product.name,
+          item.product.nameEn ?? "",
+          item.product.material?.name ?? "",
+          item.product.material?.nameEn ?? "",
+        ].filter(Boolean),
       };
     });
 
@@ -133,7 +142,7 @@ function toTailoringOrder(order: OrderRow): TailoringOrder {
  * Đơn có món may đo đang ở xưởng: đơn chưa đóng gói (chờ xác nhận / đã xác nhận / đang may),
  * cộng đơn đã hủy mà còn món đang làm dở (để xưởng dừng tay).
  */
-export async function getTailoringBoardQuery(): Promise<TailoringBoardData> {
+export async function getTailoringBoardQuery(locale: Locale = "vi"): Promise<TailoringBoardData> {
   const orders = await prisma.order.findMany({
     where: {
       items: { some: { isCustomFit: true } },
@@ -152,20 +161,23 @@ export async function getTailoringBoardQuery(): Promise<TailoringBoardData> {
 
   const now = new Date();
   return {
-    orders: orders.map(toTailoringOrder).filter((order) => order.items.length > 0),
+    orders: orders.map((order) => toTailoringOrder(order, locale)).filter((order) => order.items.length > 0),
     todayKey: toShopDayKey(now),
     now: now.toISOString(),
   };
 }
 
 /** Phiếu may của một đơn: các món may đo + toàn bộ nhật ký xưởng */
-export async function getTailoringOrderDetailQuery(orderId: string): Promise<TailoringOrderDetailData | null> {
+export async function getTailoringOrderDetailQuery(
+  orderId: string,
+  locale: Locale = "vi"
+): Promise<TailoringOrderDetailData | null> {
   const order = await prisma.order.findUnique({
     where: { id: orderId },
     select: { ...orderSelect, tailoringLogs: { select: logSelect, orderBy: { createdAt: "desc" } } },
   });
   if (!order) return null;
-  const base = toTailoringOrder(order);
+  const base = toTailoringOrder(order, locale);
   if (base.items.length === 0) return null;
 
   const now = new Date();

@@ -3,6 +3,14 @@ import { ARTICLE_LIMITS, ARTICLE_SLUG_REGEX, FAQ_LIMITS } from "../utils/cmsRule
 
 const optionalText = (max: number) => z.string().trim().max(max, "TEXT_TOO_LONG");
 
+const thumbnailSchema = z
+  .union([
+    z.url({ protocol: /^https?$/, error: "INVALID_URL" }),
+    z.string().regex(/^\/(?!\/)[^\s]*$/, "INVALID_URL"),
+  ])
+  .refine((value) => value.length <= 500, "TEXT_TOO_LONG")
+  .nullable();
+
 export const articleFormSchema = z.object({
   title: z.string().trim().min(1, "ARTICLE_TITLE_REQUIRED").max(ARTICLE_LIMITS.title, "TEXT_TOO_LONG"),
   titleEn: optionalText(ARTICLE_LIMITS.title),
@@ -11,7 +19,7 @@ export const articleFormSchema = z.object({
   excerptEn: optionalText(ARTICLE_LIMITS.excerpt),
   content: optionalText(ARTICLE_LIMITS.content),
   contentEn: optionalText(ARTICLE_LIMITS.content),
-  thumbnail: z.url("INVALID_URL").max(500).nullable(),
+  thumbnail: thumbnailSchema,
   isPublished: z.boolean(),
 });
 

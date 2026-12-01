@@ -18,7 +18,7 @@ export function applyMove<T extends TailoringOrder>(orders: T[], result: MoveSta
               orderItemId: item.id,
               status: result.stage,
               note: result.note,
-              images: [],
+              images: result.images,
               staffName: result.staffName,
               createdAt: result.createdAt,
             },

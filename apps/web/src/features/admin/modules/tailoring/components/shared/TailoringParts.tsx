@@ -82,6 +82,7 @@ export function StageLabel({ stage, className }: { stage: TailoringStage; classN
 }
 
 const DUE_CLASS: Record<DueState, string> = {
+  CANCELLED: "text-rose-600",
   OVERDUE: "text-rose-600",
   AT_RISK: "text-rose-600",
   DUE_SOON: "text-amber-700",
@@ -90,8 +91,18 @@ const DUE_CLASS: Record<DueState, string> = {
   DONE: "text-emerald-700",
 };
 
-/** "Còn 3 ngày · hẹn 13/11" / "Trễ 2 ngày" / "Không kịp — cần ~6 ngày, còn 2" */
-export function DueText({ insight, dueDate, className }: { insight: TailoringInsight; dueDate: string | null; className?: string }) {
+/** "Còn 3 ngày · hẹn 13/11" (full) hoặc "Còn 3 ngày" (compact cho bảng danh sách, rê chuột xem đầy đủ) */
+export function DueText({
+  insight,
+  dueDate,
+  compact = false,
+  className,
+}: {
+  insight: TailoringInsight;
+  dueDate: string | null;
+  compact?: boolean;
+  className?: string;
+}) {
   const t = useTranslations("AdminPage.tailoring");
   const format = useFormatter();
   const date = dueDate
@@ -99,16 +110,33 @@ export function DueText({ insight, dueDate, className }: { insight: TailoringIns
     : null;
   const { dueState, daysLeft, workLeft } = insight;
 
-  let text: string;
-  if (dueState === "NO_DUE") text = t("due.none");
-  else if (daysLeft === null) text = t("due.none");
-  else if (daysLeft < 0) text = t("due.overdue", { days: -daysLeft, date: date ?? "" });
-  else if (dueState === "AT_RISK" && daysLeft === 0) text = t("due.todayAtRisk", { work: workLeft, date: date ?? "" });
-  else if (dueState === "AT_RISK") text = t("due.atRisk", { days: daysLeft, work: workLeft, date: date ?? "" });
-  else if (daysLeft === 0) text = t("due.today", { date: date ?? "" });
-  else text = t("due.left", { days: daysLeft, date: date ?? "" });
+  let fullText: string;
+  if (dueState === "CANCELLED") fullText = t("due.cancelled");
+  else if (dueState === "NO_DUE" || daysLeft === null) fullText = t("due.none");
+  else if (daysLeft < 0) fullText = t("due.overdue", { days: -daysLeft, date: date ?? "" });
+  else if (dueState === "AT_RISK" && daysLeft === 0) fullText = t("due.todayAtRisk", { work: workLeft, date: date ?? "" });
+  else if (dueState === "AT_RISK") fullText = t("due.atRisk", { days: daysLeft, work: workLeft, date: date ?? "" });
+  else if (daysLeft === 0) fullText = t("due.today", { date: date ?? "" });
+  else fullText = t("due.left", { days: daysLeft, date: date ?? "" });
 
-  return <span className={cn("whitespace-nowrap", DUE_CLASS[dueState], className)}>{text}</span>;
+  if (!compact) {
+    return <span className={cn("whitespace-nowrap", DUE_CLASS[dueState], className)}>{fullText}</span>;
+  }
+
+  let shortText: string;
+  if (dueState === "CANCELLED") shortText = t("dueCompact.cancelled");
+  else if (dueState === "NO_DUE" || daysLeft === null) shortText = t("dueCompact.none");
+  else if (daysLeft < 0) shortText = t("dueCompact.overdue", { days: -daysLeft });
+  else if (dueState === "AT_RISK" && daysLeft === 0) shortText = t("dueCompact.todayAtRisk");
+  else if (dueState === "AT_RISK") shortText = t("dueCompact.atRisk", { days: daysLeft });
+  else if (daysLeft === 0) shortText = t("dueCompact.today");
+  else shortText = t("dueCompact.left", { days: daysLeft });
+
+  return (
+    <AdminTooltip content={fullText}>
+      <span className={cn("whitespace-nowrap", DUE_CLASS[dueState], className)}>{shortText}</span>
+    </AdminTooltip>
+  );
 }
 
 const SIGNAL_CLASS: Record<TailoringSignal["kind"], string> = {
@@ -119,24 +147,36 @@ const SIGNAL_CLASS: Record<TailoringSignal["kind"], string> = {
   WAITING_PACK: "text-emerald-700",
 };
 
-/** Tín hiệu cần chú ý của đơn — một dòng chữ ngăn bằng "·", chỉ đổi màu chữ theo mức độ (không ô màu) */
-export function SignalText({ signals, className }: { signals: TailoringSignal[]; className?: string }) {
+/** Tín hiệu cần chú ý của đơn — bản `compact` cho màn danh sách bỏ STALLED (đã hiện số ngày trên dây) và rút gọn nhãn */
+export function SignalText({
+  signals,
+  compact = false,
+  className,
+}: {
+  signals: TailoringSignal[];
+  compact?: boolean;
+  className?: string;
+}) {
   const t = useTranslations("AdminPage.tailoring");
   const locale = useLocale() as Locale;
-  if (signals.length === 0) return null;
+  const shown = compact ? signals.filter((signal) => signal.kind !== "STALLED") : signals;
+  if (shown.length === 0) return null;
+
   const label = (signal: TailoringSignal) => {
     switch (signal.kind) {
       case "DEPOSIT_MISSING":
-        return t("signal.DEPOSIT_MISSING", { amount: formatVnd(signal.missing, locale) });
+        return t(compact ? "signalCompact.DEPOSIT_MISSING" : "signal.DEPOSIT_MISSING", {
+          amount: formatVnd(signal.missing, locale),
+        });
       case "STALLED":
         return t("signal.STALLED", { days: signal.days, stage: t(`stage.${signal.stage}`) });
       default:
-        return t(`signal.${signal.kind}`);
+        return t(`${compact ? "signalCompact" : "signal"}.${signal.kind}`);
     }
   };
   return (
-    <p className={cn("text-xs leading-relaxed", className)}>
-      {signals.map((signal, index) => (
+    <p className={cn("text-xs leading-snug", className)}>
+      {shown.map((signal, index) => (
         <span key={signal.kind} className={SIGNAL_CLASS[signal.kind]}>
           {index > 0 && <span className="text-[#D4D4D8]"> · </span>}
           {label(signal)}

@@ -9,6 +9,7 @@
 import { prisma } from '../../src'
 import { seedAccounts } from './accounts'
 import { seedCatalog } from './catalog'
+import { seedContent } from './content'
 import { seedAttributes, seedMaterials } from './materials'
 import { seedOperations } from './operations'
 import { type SeedConfig } from './types'
@@ -44,6 +45,7 @@ async function main() {
 
   if (config.demo) {
     await seedOperations({ catalog, accounts, materials })
+    await seedContent(accounts.admin.id)
   }
 
   console.log('🎉 Seed hoàn tất.')

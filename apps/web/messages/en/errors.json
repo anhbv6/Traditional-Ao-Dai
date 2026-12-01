@@ -256,6 +256,8 @@
   "INVENTORY_VARIANT_NOT_FOUND": "Some SKUs no longer belong to this product. Reload and try again.",
   "TAILORING_ITEM_NOT_FOUND": "Tailoring item not found.",
   "TAILORING_ORDER_CANCELLED": "This order was cancelled — stages can't move forward.",
+  "TAILORING_ORDER_UNCONFIRMED": "This order is awaiting confirmation — tailoring cannot start yet.",
+  "TAILORING_ORDER_SHIPPED": "This order has already been packed or shipped.",
   "ORDER_STATUS_TRANSITION_INVALID": "The order can't move to this status from its current one.",
   "ORDER_TAILORING_NOT_DONE": "Some tailored items aren't finished yet — can't pack.",
   "ORDER_CLOSED": "This order was cancelled or refunded.",
@@ -301,5 +303,8 @@
   "PRODUCT_VISIBILITY_FAILED": "Could not update product visibility.",
   "FABRIC_NAME_REQUIRED": "Please enter the fabric roll name.",
   "FABRIC_CODE_REQUIRED": "Please enter the fabric roll code.",
-  "FABRIC_METERS_POSITIVE": "Fabric meters must be greater than 0."
+  "FABRIC_METERS_POSITIVE": "Fabric meters must be greater than 0.",
+  "INVENTORY_INSUFFICIENT_STOCK": "Insufficient stock remaining for some SKUs. Please review the latest quantities.",
+  "INVENTORY_STOCK_CONFLICT": "Stock changed while you were editing. Please review the updated quantities.",
+  "INVENTORY_MAX_EXCEEDED": "Stock per SKU cannot exceed 100,000."
 }

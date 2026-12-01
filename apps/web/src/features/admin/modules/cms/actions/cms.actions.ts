@@ -19,7 +19,7 @@ import {
   updateArticleSchema,
   updateFaqSchema,
 } from "../schemas/cms.schemas";
-import { ARTICLE_ISSUE_LEVEL, articleIssues, isFaqTopic } from "../utils/cmsRules";
+import { ARTICLE_ISSUE_LEVEL, ARTICLE_LIMITS, articleIssues, isFaqTopic } from "../utils/cmsRules";
 
 const ACCESS = ADMIN_MODULE_ACCESS.cms;
 
@@ -122,7 +122,7 @@ export async function toggleArticlePublishAction(raw: z.input<typeof toggleArtic
   }
 }
 
-/** Server Action: nhân bản thành bản nháp mới (slug thêm hậu tố -ban-sao[-n]) */
+/** Server Action: nhân bản thành bản nháp mới (slug thêm hậu tố -ban-sao[-n], giữ trong giới hạn độ dài) */
 export async function duplicateArticleAction(raw: z.input<typeof articleIdSchema>) {
   const auth = await authorizeAdminAction(ACCESS);
   if (!auth.success) return auth;
@@ -132,12 +132,26 @@ export async function duplicateArticleAction(raw: z.input<typeof articleIdSchema
   try {
     const source = await prisma.article.findUnique({ where: { id: input.data.articleId } });
     if (!source) return { success: false as const, error: "ARTICLE_NOT_FOUND" };
-    const taken = new Set((await prisma.article.findMany({ where: { slug: { startsWith: `${source.slug}-ban-sao` } }, select: { slug: true } })).map((item) => item.slug));
-    let slug = `${source.slug}-ban-sao`;
-    for (let n = 2; taken.has(slug); n++) slug = `${source.slug}-ban-sao-${n}`;
+
+    const titleSuffix = " (bản sao)";
+    const rawTitle = source.title.replace(/ \(bản sao\)$/, "");
+    const nextTitle = `${rawTitle.slice(0, ARTICLE_LIMITS.title - titleSuffix.length)}${titleSuffix}`;
+
+    const rootSlug = source.slug.replace(/-ban-sao(?:-\d+)?$/, "");
+    const buildCopySlug = (suffix: string) => {
+      const head = rootSlug.slice(0, Math.max(1, ARTICLE_LIMITS.slug - suffix.length)).replace(/-+$/, "");
+      return `${head || "bai-viet"}${suffix}`;
+    };
+    const prefix = buildCopySlug("-ban-sao").replace(/-ban-sao$/, "");
+    const taken = new Set(
+      (await prisma.article.findMany({ where: { slug: { startsWith: prefix } }, select: { slug: true } })).map((item) => item.slug)
+    );
+    let slug = buildCopySlug("-ban-sao");
+    for (let n = 2; taken.has(slug); n++) slug = buildCopySlug(`-ban-sao-${n}`);
+
     const created = await prisma.article.create({
       data: {
-        title: `${source.title} (bản sao)`,
+        title: nextTitle,
         titleEn: source.titleEn,
         slug,
         excerpt: source.excerpt,
@@ -258,7 +272,16 @@ export async function toggleFaqActiveAction(raw: z.input<typeof toggleFaqActiveS
   if (!input.success) return input;
 
   try {
-    const updated = await prisma.faq.update({ where: { id: input.data.faqId }, data: { isActive: input.data.isActive } });
+    const existing = await prisma.faq.findUnique({ where: { id: input.data.faqId }, select: { id: true, isActive: true } });
+    if (!existing) return { success: false as const, error: "FAQ_NOT_FOUND" };
+    const updated = await prisma.faq.update({ where: { id: existing.id }, data: { isActive: input.data.isActive } });
+    await recordAudit({
+      actorId: auth.user.id,
+      action: "FAQ_UPDATED",
+      targetType: "FAQ",
+      targetId: existing.id,
+      metadata: { activeBefore: existing.isActive, activeAfter: updated.isActive },
+    });
     revalidateCms();
     return { success: true as const, data: toAdminFaq(updated) };
   } catch (error) {
@@ -273,6 +296,8 @@ export async function reorderFaqsAction(raw: z.input<typeof reorderFaqsSchema>) 
   if (!auth.success) return auth;
   const input = parseActionInput(reorderFaqsSchema, raw);
   if (!input.success) return input;
+  if (!isFaqTopic(input.data.category)) return { success: false as const, error: "FAQ_TOPIC_REQUIRED" };
+  if (new Set(input.data.ids).size !== input.data.ids.length) return { success: false as const, error: "FAQ_REORDER_FAILED" };
 
   try {
     const inTopic = await prisma.faq.count({ where: { id: { in: input.data.ids }, category: input.data.category } });
@@ -294,10 +319,12 @@ export async function deleteFaqAction(raw: z.input<typeof faqIdSchema>) {
   if (!input.success) return input;
 
   try {
-    const faq = await prisma.faq.delete({ where: { id: input.data.faqId }, select: { id: true, question: true } });
-    await recordAudit({ actorId: auth.user.id, action: "FAQ_DELETED", targetType: "FAQ", targetId: faq.id, metadata: { question: faq.question } });
+    const existing = await prisma.faq.findUnique({ where: { id: input.data.faqId }, select: { id: true, question: true } });
+    if (!existing) return { success: false as const, error: "FAQ_NOT_FOUND" };
+    await prisma.faq.delete({ where: { id: existing.id } });
+    await recordAudit({ actorId: auth.user.id, action: "FAQ_DELETED", targetType: "FAQ", targetId: existing.id, metadata: { question: existing.question } });
     revalidateCms();
-    return { success: true as const, data: { id: faq.id } };
+    return { success: true as const, data: { id: existing.id } };
   } catch (error) {
     console.error("Lỗi deleteFaqAction:", error);
     return { success: false as const, error: "FAQ_DELETE_FAILED" };

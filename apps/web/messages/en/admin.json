@@ -171,6 +171,7 @@
       "actions": "Actions"
     },
     "unnamed": "Unnamed",
+    "you": "You",
     "active": "Active",
     "locked": "Locked",
     "permissions": {
@@ -211,8 +212,11 @@
       "VIEW_REPORTS": "Reports",
       "MANAGE_CONTENT": "Content"
     },
+    "tabsLabel": "Staff status",
     "filter": {
       "status": "Filter",
+      "permission": "Permission",
+      "allPermissions": "All permissions",
       "option": {
         "ALL": "All",
         "ACTIVE": "Active",
@@ -286,14 +290,19 @@
     },
     "detail": {
       "back": "Staff",
+      "createdDate": "Created {date}",
       "permissions": "Granted permissions",
       "allPermissions": "View permission table",
       "opens": "Opens:",
       "opensReports": "the revenue block on the Dashboard",
       "noPermissionsHint": "No permissions yet — they only see the Dashboard and My requests.",
+      "lockedHint": "This account is locked — they can't sign in until unlocked.",
       "activity": "Recent activity",
       "noActivity": "No recorded actions yet.",
       "account": "Account",
+      "sessionAndStatus": "Access & sessions",
+      "status": "Status",
+      "grantedPermissions": "Permissions",
       "email": "Sign-in email",
       "phone": "Phone",
       "createdAt": "Created",
@@ -303,6 +312,8 @@
     }
   },
   "rolePermissions": {
+    "backToStaff": "Staff list",
+    "tabsLabel": "Staff filter",
     "toast": {
       "saved": "Permissions saved for {count, plural, one {# staff member} other {# staff members}}"
     },
@@ -627,6 +638,7 @@
     "tabPassword": "Change password",
     "avatar": "Avatar",
     "chooseAvatar": "Choose new photo",
+    "removeAvatar": "Remove photo",
     "save": "Save changes",
     "saving": "Saving...",
     "cancel": "Cancel"
@@ -934,9 +946,17 @@
     "detail": {
       "back": "Customers",
       "since": "Customer since {date}",
+      "intro": "Intro",
+      "statOrders": "orders",
+      "statSpent": "spent",
+      "statMeasurements": "measurements",
+      "statAddresses": "addresses",
+      "statOutstanding": "due",
       "orders": "Orders ({count})",
+      "ordersTab": "Orders",
       "measurements": "Measurement profiles",
       "noMeasurements": "No saved measurements — the next tailored order needs a fitting.",
+      "noMeasurementsShort": "No profiles yet",
       "emptyProfile": "This profile has no values yet.",
       "defaultProfile": "Default",
       "updated": "updated {time}",
@@ -961,6 +981,7 @@
       "loginGoogle": "Google",
       "loginPassword": "Email / phone",
       "lastLogin": "Last sign-in",
+      "joinedAt": "Joined",
       "lockedAt": "Locked since"
     }
   },
@@ -1023,6 +1044,8 @@
       "label": "Actions for {name}",
       "received": "Receive stock",
       "sold": "Record in-store sale",
+      "returned": "Customer return",
+      "damaged": "Damaged",
       "stocktake": "Stocktake",
       "openProduct": "Open product"
     },
@@ -1035,6 +1058,10 @@
     },
     "adjust": {
       "title": "Adjust stock",
+      "reasonLabel": "Adjustment type",
+      "signAdd": "+ Add",
+      "signSubtract": "− Subtract",
+      "signSet": "± Set count",
       "mode": {
         "ADD": "Enter the quantity to add in each cell. Empty cells stay unchanged.",
         "SUBTRACT": "Enter the quantity to subtract in each cell. Empty cells stay unchanged.",
@@ -1042,15 +1069,18 @@
       },
       "color": "Color",
       "cellLabel": "Quantity for {sku}",
+      "decrease": "Decrease quantity for {sku}",
+      "increase": "Increase quantity for {sku}",
       "negative": "A cell subtracts more than is in stock or has an invalid number.",
+      "tooLarge": "Maximum stock per SKU is 100,000.",
       "note": "Note",
       "noteHint": "Saved with the reason in the log for later reconciliation.",
       "notePlaceholder": {
-        "RECEIVED": "E.g. second November delivery from the tailors",
-        "STOCKTAKE": "E.g. month-end stocktake",
-        "SOLD_IN_STORE": "E.g. walk-in customer",
-        "RETURNED": "E.g. returned order code",
-        "DAMAGED": "E.g. yellow stain on the back panel"
+        "RECEIVED": "Please enter receiving note...",
+        "STOCKTAKE": "Please enter stocktake note...",
+        "SOLD_IN_STORE": "Please enter in-store sale note...",
+        "RETURNED": "Please enter returned order or note...",
+        "DAMAGED": "Please enter damage details..."
       },
       "meterUnit": "Fabric goods are counted in meters.",
       "noChanges": "No changes yet",
@@ -1638,12 +1668,22 @@
       "all": "All"
     },
     "due": {
+      "cancelled": "Cancelled",
       "none": "No due date",
       "overdue": "{days, plural, one {# day} other {# days}} late · due {date}",
       "atRisk": "Won't make it · needs ~{work}d, {days}d left",
       "today": "Due today · {date}",
       "left": "{days, plural, one {# day} other {# days}} left · due {date}",
       "todayAtRisk": "Due today · ~{work}d of work left"
+    },
+    "dueCompact": {
+      "cancelled": "Cancelled",
+      "none": "No due",
+      "overdue": "{days}d late",
+      "atRisk": "At risk · {days}d left",
+      "today": "Due today",
+      "left": "{days}d left",
+      "todayAtRisk": "Due today · at risk"
     },
     "signal": {
       "CANCELLED": "Order cancelled — stop work",
@@ -1652,7 +1692,15 @@
       "STALLED": "Stuck {days, plural, one {# day} other {# days}} at {stage}",
       "WAITING_PACK": "Waiting to pack"
     },
+    "signalCompact": {
+      "CANCELLED": "Cancelled — stop",
+      "UNCONFIRMED": "Unconfirmed",
+      "DEPOSIT_MISSING": "Short {amount}",
+      "WAITING_PACK": "Wait pack"
+    },
     "advance": "To {stage}",
+    "backTo": "Back to {stage}",
+    "stopWork": "Stop work",
     "moved": "Moved to {stage}.",
     "unknownStaff": "Unknown tailor",
     "readyMade": "with {count, plural, one {# ready-made item} other {# ready-made items}}",
@@ -1669,7 +1717,10 @@
       "days": "{count, plural, one {# day} other {# days}}",
       "noteLabel": "Note for this move",
       "noteHint": "Saved to the workshop log; customers see it on the order tracking page.",
-      "notePlaceholder": "E.g. body assembled, waiting for embroidery",
+      "notePlaceholder": "Please enter a note for the tailor or customer...",
+      "photosLabel": "Workshop photos (max 4)",
+      "photosHint": "Progress photos for this stage; visible in the workshop log.",
+      "unconfirmedNotice": "This order is awaiting confirmation — confirm measurements / deposit before tailoring starts.",
       "otherStage": "Other stage",
       "measurements": "Customer measurements",
       "noMeasurements": "No measurements provided.",

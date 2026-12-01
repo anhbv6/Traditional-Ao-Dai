@@ -5,4 +5,5 @@ export const updateTailoringStatusSchema = z.object({
   orderItemId: z.uuid(),
   status: z.enum(["WAITING_FABRIC", "FABRIC_CUTTING", "SEWING", "EMBROIDERY_BEADING", "FITTING_IRONING", "COMPLETED"]),
   note: z.string().trim().max(500).optional(),
+  images: z.array(z.string().url("INVALID_URL")).max(4).optional(),
 });

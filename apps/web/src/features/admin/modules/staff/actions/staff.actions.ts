@@ -10,6 +10,7 @@ import { recordAudit } from "../../../core/server/audit.server";
 import { ADMIN_MODULE_ACCESS } from "../../../core/session/permissions";
 import { type CreateStaffInput } from "../types/staff.types";
 import { getStaffListQuery, STAFF_MEMBER_SELECT } from "../queries/staff.queries";
+import { samePermissions } from "../utils/roleTemplates";
 import { parseActionInput } from "@/features/admin/core/server/actionInput";
 import {
   createStaffSchema,
@@ -243,9 +244,11 @@ export async function updateStaffPermissionsBatchAction(raw: z.input<typeof upda
     });
     if (targets.length !== ids.length) return { success: false as const, error: "STAFF_ONLY_OPERATION" };
     const before = new Map(targets.map((target) => [target.id, target.permissions]));
+    const actualChanges = input.data.changes.filter((change) => !samePermissions(change.permissions, before.get(change.userId) ?? []));
+    if (actualChanges.length === 0) return { success: true as const, data: [] };
 
     const updated = await prisma.$transaction(
-      input.data.changes.map((change) =>
+      actualChanges.map((change) =>
         prisma.user.update({ where: { id: change.userId }, data: { permissions: change.permissions }, select: { id: true, permissions: true } })
       )
     );

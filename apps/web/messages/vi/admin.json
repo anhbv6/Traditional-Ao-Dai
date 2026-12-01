@@ -171,6 +171,7 @@
       "actions": "Thao tác"
     },
     "unnamed": "Chưa đặt tên",
+    "you": "Bạn",
     "active": "Hoạt động",
     "locked": "Đã khóa",
     "permissions": {
@@ -211,8 +212,11 @@
       "VIEW_REPORTS": "Báo cáo",
       "MANAGE_CONTENT": "Nội dung"
     },
+    "tabsLabel": "Trạng thái nhân sự",
     "filter": {
       "status": "Lọc",
+      "permission": "Quyền",
+      "allPermissions": "Tất cả quyền",
       "option": {
         "ALL": "Tất cả",
         "ACTIVE": "Đang hoạt động",
@@ -286,14 +290,19 @@
     },
     "detail": {
       "back": "Nhân sự",
+      "createdDate": "Tạo ngày {date}",
       "permissions": "Quyền được cấp",
       "allPermissions": "Xem bảng phân quyền",
       "opens": "Mở:",
       "opensReports": "khối doanh thu ở Tổng quan",
       "noPermissionsHint": "Nhân viên chưa có quyền nào — chỉ thấy màn Tổng quan và Yêu cầu của tôi.",
+      "lockedHint": "Tài khoản đang bị khóa — nhân viên không thể đăng nhập cho tới khi được mở khóa.",
       "activity": "Hoạt động gần đây",
       "noActivity": "Chưa có thao tác nào được ghi lại.",
       "account": "Tài khoản",
+      "sessionAndStatus": "Truy cập & phiên",
+      "status": "Trạng thái",
+      "grantedPermissions": "Quyền hiện có",
       "email": "Email đăng nhập",
       "phone": "Điện thoại",
       "createdAt": "Tạo ngày",
@@ -303,6 +312,8 @@
     }
   },
   "rolePermissions": {
+    "backToStaff": "Danh sách nhân sự",
+    "tabsLabel": "Bộ lọc nhân sự",
     "toast": {
       "saved": "Đã lưu quyền cho {count} nhân viên"
     },
@@ -627,6 +638,7 @@
     "tabPassword": "Đổi mật khẩu",
     "avatar": "Ảnh đại diện",
     "chooseAvatar": "Chọn ảnh mới",
+    "removeAvatar": "Gỡ ảnh",
     "save": "Lưu thay đổi",
     "saving": "Đang lưu...",
     "cancel": "Hủy bỏ"
@@ -934,9 +946,17 @@
     "detail": {
       "back": "Khách hàng",
       "since": "Khách từ {date}",
+      "intro": "Giới thiệu",
+      "statOrders": "đơn hàng",
+      "statSpent": "đã chi",
+      "statMeasurements": "số đo",
+      "statAddresses": "địa chỉ",
+      "statOutstanding": "còn thu",
       "orders": "Đơn hàng ({count})",
+      "ordersTab": "Đơn hàng",
       "measurements": "Hồ sơ số đo",
       "noMeasurements": "Khách chưa lưu số đo — lần may đo sau cần đo lại.",
+      "noMeasurementsShort": "Chưa có số đo",
       "emptyProfile": "Hồ sơ chưa có thông số.",
       "defaultProfile": "Mặc định",
       "updated": "cập nhật {time}",
@@ -961,6 +981,7 @@
       "loginGoogle": "Google",
       "loginPassword": "Email / SĐT",
       "lastLogin": "Đăng nhập gần nhất",
+      "joinedAt": "Tham gia từ",
       "lockedAt": "Khóa từ"
     }
   },
@@ -1023,6 +1044,8 @@
       "label": "Thao tác với {name}",
       "received": "Nhập hàng",
       "sold": "Ghi bán tại tiệm",
+      "returned": "Khách trả",
+      "damaged": "Hỏng / lỗi",
       "stocktake": "Kiểm kê",
       "openProduct": "Mở sản phẩm"
     },
@@ -1035,6 +1058,10 @@
     },
     "adjust": {
       "title": "Điều chỉnh tồn",
+      "reasonLabel": "Loại điều chỉnh",
+      "signAdd": "+ Cộng thêm",
+      "signSubtract": "− Trừ đi",
+      "signSet": "± Đếm lại",
       "mode": {
         "ADD": "Nhập số lượng cộng thêm vào từng ô. Ô để trống giữ nguyên.",
         "SUBTRACT": "Nhập số lượng trừ đi ở từng ô. Ô để trống giữ nguyên.",
@@ -1042,15 +1069,18 @@
       },
       "color": "Màu",
       "cellLabel": "Số lượng cho {sku}",
+      "decrease": "Giảm số lượng cho {sku}",
+      "increase": "Tăng số lượng cho {sku}",
       "negative": "Có ô trừ nhiều hơn số đang tồn hoặc số không hợp lệ.",
+      "tooLarge": "Tồn kho tối đa mỗi SKU là 100.000.",
       "note": "Ghi chú",
       "noteHint": "Lưu cùng lý do vào nhật ký để sau này đối chiếu.",
       "notePlaceholder": {
-        "RECEIVED": "VD: thợ giao đợt 2 tháng 11",
-        "STOCKTAKE": "VD: kiểm kho cuối tháng",
-        "SOLD_IN_STORE": "VD: khách mua trực tiếp ở tiệm",
-        "RETURNED": "VD: mã đơn khách trả",
-        "DAMAGED": "VD: ố vàng ở tà sau"
+        "RECEIVED": "Vui lòng nhập ghi chú nhập hàng...",
+        "STOCKTAKE": "Vui lòng nhập ghi chú kiểm kê...",
+        "SOLD_IN_STORE": "Vui lòng nhập ghi chú bán tại tiệm...",
+        "RETURNED": "Vui lòng nhập mã đơn hoặc ghi chú khách trả...",
+        "DAMAGED": "Vui lòng nhập lý do hàng hỏng / lỗi..."
       },
       "meterUnit": "Nhóm Nguyên liệu tính theo mét.",
       "noChanges": "Chưa có thay đổi",
@@ -1638,12 +1668,22 @@
       "all": "Tất cả"
     },
     "due": {
+      "cancelled": "Đã hủy",
       "none": "Chưa hẹn ngày",
       "overdue": "Trễ {days} ngày · hẹn {date}",
       "atRisk": "Không kịp · cần ~{work} ngày, còn {days}",
       "today": "Hẹn hôm nay · {date}",
       "left": "Còn {days} ngày · hẹn {date}",
       "todayAtRisk": "Hẹn hôm nay · còn ~{work} ngày may"
+    },
+    "dueCompact": {
+      "cancelled": "Đã hủy",
+      "none": "Chưa hẹn",
+      "overdue": "Trễ {days} ngày",
+      "atRisk": "Không kịp · còn {days}n",
+      "today": "Hẹn hôm nay",
+      "left": "Còn {days} ngày",
+      "todayAtRisk": "Hẹn hôm nay · gấp"
     },
     "signal": {
       "CANCELLED": "Đơn đã hủy — dừng may",
@@ -1652,7 +1692,15 @@
       "STALLED": "Đứng {days} ngày ở {stage}",
       "WAITING_PACK": "Chờ đóng gói"
     },
+    "signalCompact": {
+      "CANCELLED": "Đơn hủy — dừng may",
+      "UNCONFIRMED": "Chưa xác nhận",
+      "DEPOSIT_MISSING": "Thiếu cọc {amount}",
+      "WAITING_PACK": "Chờ đóng gói"
+    },
     "advance": "Sang {stage}",
+    "backTo": "Về {stage}",
+    "stopWork": "Dừng may",
     "moved": "Đã chuyển sang {stage}.",
     "unknownStaff": "Không rõ thợ",
     "readyMade": "kèm {count} món may sẵn",
@@ -1669,7 +1717,10 @@
       "days": "{count} ngày",
       "noteLabel": "Ghi chú cho lần chuyển",
       "noteHint": "Lưu vào nhật ký xưởng; khách xem được ở trang theo dõi đơn.",
-      "notePlaceholder": "VD: đã ráp xong thân, chờ thợ thêu",
+      "notePlaceholder": "Vui lòng nhập ghi chú cho thợ hoặc khách...",
+      "photosLabel": "Ảnh xưởng (tối đa 4)",
+      "photosHint": "Ảnh thực tế tại xưởng cho công đoạn này; hiển thị trong nhật ký.",
+      "unconfirmedNotice": "Đơn đang chờ xác nhận số đo / tiền cọc — xác nhận đơn trước khi bắt đầu cắt may.",
       "otherStage": "Công đoạn khác",
       "measurements": "Số đo của khách",
       "noMeasurements": "Khách chưa nhập số đo.",

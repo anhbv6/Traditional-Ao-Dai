@@ -16,10 +16,13 @@ import {
   AdminDialog,
   AdminStatusText,
   type AdminTableColumn,
+  type AdminTablePagination,
 } from "@/features/admin/core/ui";
 import { deleteArticleAction, duplicateArticleAction, toggleArticlePublishAction } from "../../actions/cms.actions";
 import { type AdminArticleRow } from "../../types/cms.types";
 import { readingMinutes } from "../../utils/cmsRules";
+
+const SHOP_TIME_ZONE = "Asia/Ho_Chi_Minh";
 
 /** Ảnh bìa nhỏ 4:3 (ảnh bài viết là ảnh ngang) — chưa có ảnh thì ô xám báo thiếu */
 export function ArticleThumb({ src, className }: { src: string | null; className?: string }) {
@@ -36,7 +39,15 @@ export function ArticleThumb({ src, className }: { src: string | null; className
 }
 
 /** Bảng bài viết: mỗi dòng tiêu đề + đường dẫn, trạng thái + ngày sửa, thời gian đọc + bản EN, tác giả; thao tác ở ⋯ */
-export function ArticlesTable({ rows, emptyText }: { rows: AdminArticleRow[]; emptyText: string }) {
+export function ArticlesTable({
+  rows,
+  emptyText,
+  pagination,
+}: {
+  rows: AdminArticleRow[];
+  emptyText: string;
+  pagination?: AdminTablePagination;
+}) {
   const t = useTranslations("AdminPage.cms");
   const format = useFormatter();
   const notify = useNotify();
@@ -111,7 +122,16 @@ export function ArticlesTable({ rows, emptyText }: { rows: AdminArticleRow[]; em
   const stateCell = (row: AdminArticleRow) => (
     <div className="whitespace-nowrap">
       <AdminStatusText tone={row.isPublished ? "success" : "neutral"}>{row.isPublished ? t("articles.published") : t("articles.draft")}</AdminStatusText>
-      <p className="mt-0.5 text-xs text-[#71717A]">{t("articles.updated", { date: format.dateTime(new Date(row.updatedAt), { day: "2-digit", month: "2-digit", year: "numeric" }) })}</p>
+      <p className="mt-0.5 text-xs text-[#71717A]">
+        {t("articles.updated", {
+          date: format.dateTime(new Date(row.updatedAt), {
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+            timeZone: SHOP_TIME_ZONE,
+          }),
+        })}
+      </p>
     </div>
   );
 
@@ -138,6 +158,7 @@ export function ArticlesTable({ rows, emptyText }: { rows: AdminArticleRow[]; em
         minWidth={560}
         actionsLabel={t("actions")}
         empty={emptyText}
+        pagination={pagination}
         rowActions={(row) => (
           <AppMenu
             tone="admin"

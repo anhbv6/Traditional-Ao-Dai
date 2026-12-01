@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { getLocale } from "next-intl/server";
 import { TailoringOrderDetail, getTailoringOrderDetailQuery } from "@/features/admin/modules/tailoring";
 import { requireAdminPage } from "@/features/admin/core/server/adminAuth.server";
 import { ADMIN_MODULE_ACCESS } from "@/features/admin/core/session/permissions";
@@ -13,7 +14,8 @@ export default async function AdminTailoringOrderPage({ params }: { params: Prom
   const { orderId } = await params;
   // Id không đúng dạng thì 404 luôn, khỏi hỏi DB
   if (!UUID_PATTERN.test(orderId)) notFound();
-  const data = await getTailoringOrderDetailQuery(orderId);
+  const locale = (await getLocale()) === "en" ? "en" : "vi";
+  const data = await getTailoringOrderDetailQuery(orderId, locale);
   if (!data) notFound();
 
   return (

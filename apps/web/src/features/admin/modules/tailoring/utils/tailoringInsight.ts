@@ -55,10 +55,19 @@ export function daysBetween(a: string, b: string): number {
   return Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / DAY);
 }
 
-/** Số ngày may còn lại ước lượng của một món, theo tỉ lệ công đoạn đã qua */
+/** Tỷ lệ công việc may đo còn lại theo từng công đoạn (chờ vải 100% → cắt 85% → may 60% → thêu 35% → ủi 15% → xong 0%) */
+const REMAINING_STAGE_RATIO: Record<TailoringStage, number> = {
+  WAITING_FABRIC: 1,
+  FABRIC_CUTTING: 0.85,
+  SEWING: 0.6,
+  EMBROIDERY_BEADING: 0.35,
+  FITTING_IRONING: 0.15,
+  COMPLETED: 0,
+};
+
+/** Số ngày may còn lại ước lượng của một món, theo trọng số công đoạn thực tế */
 export function remainingWorkDays(item: Pick<TailoringItem, "status" | "leadTimeDays">): number {
-  const done = stageIndex(item.status) / (TAILORING_STAGES.length - 1);
-  return Math.ceil(item.leadTimeDays * (1 - done));
+  return Math.ceil(item.leadTimeDays * REMAINING_STAGE_RATIO[item.status]);
 }
 
 /** Mức khẩn cấp để xếp nhóm */
@@ -66,7 +75,7 @@ export type TailoringUrgency = "ACT" | "SOON" | "ON_TRACK" | "DONE";
 export const URGENCY_ORDER: TailoringUrgency[] = ["ACT", "SOON", "ON_TRACK", "DONE"];
 
 /** Tình trạng hẹn của đơn */
-export type DueState = "OVERDUE" | "AT_RISK" | "DUE_SOON" | "ON_TRACK" | "NO_DUE" | "DONE";
+export type DueState = "CANCELLED" | "OVERDUE" | "AT_RISK" | "DUE_SOON" | "ON_TRACK" | "NO_DUE" | "DONE";
 
 /** Điều đang chặn / cần chú ý — mỗi tín hiệu có lý do cụ thể để người xem biết phải làm gì */
 export type TailoringSignal =
@@ -103,17 +112,19 @@ export function readTailoringOrder(order: TailoringOrder, todayKey: string): Tai
   const daysLeft = order.dueDate ? daysBetween(todayKey, toShopDayKey(new Date(order.dueDate))) : null;
   const cancelled = order.orderStatus === "CANCELLED" || order.orderStatus === "REFUNDED";
 
-  const dueState: DueState = allDone
-    ? "DONE"
-    : daysLeft === null
-      ? "NO_DUE"
-      : daysLeft < 0
-        ? "OVERDUE"
-        : daysLeft < workLeft
-          ? "AT_RISK"
-          : daysLeft <= DUE_SOON_DAYS
-            ? "DUE_SOON"
-            : "ON_TRACK";
+  const dueState: DueState = cancelled
+    ? "CANCELLED"
+    : allDone
+      ? "DONE"
+      : daysLeft === null
+        ? "NO_DUE"
+        : daysLeft < 0
+          ? "OVERDUE"
+          : daysLeft < workLeft
+            ? "AT_RISK"
+            : daysLeft <= DUE_SOON_DAYS
+              ? "DUE_SOON"
+              : "ON_TRACK";
 
   const signals: TailoringSignal[] = [];
   if (cancelled) signals.push({ kind: "CANCELLED" });

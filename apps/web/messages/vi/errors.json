@@ -256,6 +256,8 @@
   "INVENTORY_VARIANT_NOT_FOUND": "Có SKU không còn thuộc sản phẩm này. Tải lại trang rồi thử lại.",
   "TAILORING_ITEM_NOT_FOUND": "Không tìm thấy món may đo này.",
   "TAILORING_ORDER_CANCELLED": "Đơn đã hủy — không chuyển tiếp công đoạn được.",
+  "TAILORING_ORDER_UNCONFIRMED": "Đơn chưa được xác nhận — không thể bắt đầu cắt may.",
+  "TAILORING_ORDER_SHIPPED": "Đơn đã đóng gói hoặc đang giao — không thể đổi công đoạn xưởng.",
   "ORDER_STATUS_TRANSITION_INVALID": "Không thể chuyển đơn sang trạng thái này từ trạng thái hiện tại.",
   "ORDER_TAILORING_NOT_DONE": "Còn món may đo chưa xong xưởng — chưa đóng gói được.",
   "ORDER_CLOSED": "Đơn đã hủy hoặc hoàn tiền.",
@@ -301,5 +303,8 @@
   "PRODUCT_VISIBILITY_FAILED": "Không thể thay đổi trạng thái hiển thị của sản phẩm.",
   "FABRIC_NAME_REQUIRED": "Vui lòng nhập tên cây vải.",
   "FABRIC_CODE_REQUIRED": "Vui lòng nhập mã cây vải.",
-  "FABRIC_METERS_POSITIVE": "Số mét vải phải lớn hơn 0."
+  "FABRIC_METERS_POSITIVE": "Số mét vải phải lớn hơn 0.",
+  "INVENTORY_INSUFFICIENT_STOCK": "Tồn kho của một số SKU không còn đủ để trừ. Dữ liệu đã được làm mới, vui lòng kiểm tra lại.",
+  "INVENTORY_STOCK_CONFLICT": "Tồn kho vừa thay đổi trong lúc bạn thao tác. Dữ liệu đã được làm mới, vui lòng kiểm tra lại.",
+  "INVENTORY_MAX_EXCEEDED": "Tồn kho mỗi SKU không được vượt quá 100.000."
 }

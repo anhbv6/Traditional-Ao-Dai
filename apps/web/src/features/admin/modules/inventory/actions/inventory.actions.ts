@@ -7,10 +7,20 @@ import { authorizeAdminAction } from "../../../core/server/adminAuth.server";
 import { recordAudit } from "../../../core/server/audit.server";
 import { parseActionInput } from "@/features/admin/core/server/actionInput";
 import { adjustProductStockSchema } from "../schemas/inventory.schemas";
+import { MAX_SKU_STOCK } from "../types/inventory.types";
+import { REASON_MODE } from "../utils/skuStock";
+
+class StockConflictError extends Error {
+  constructor(readonly code: string) {
+    super(code);
+  }
+}
 
 /**
- * Điều chỉnh tồn các SKU của một sản phẩm (nhập hàng, kiểm kê, bán tại tiệm...) — một transaction,
- * chỉ nhận SKU thuộc đúng sản phẩm, ghi AuditLog kèm lý do và từng thay đổi trước → sau.
+ * Điều chỉnh tồn các SKU của một sản phẩm (nhập hàng, kiểm kê, bán tại tiệm...) trong một transaction:
+ * - Cộng / trừ (`ADD` / `SUBTRACT`) dùng `increment` / `decrement` có điều kiện để tránh ghi đè đơn online đồng thời.
+ * - Kiểm kê (`SET`) đối chiếu `expectedStock` trước khi đặt lại số đếm thực tế.
+ * - Ghi AuditLog kèm lý do và từng thay đổi trước → sau chính xác theo DB.
  */
 export async function adjustProductStockAction(raw: z.input<typeof adjustProductStockSchema>) {
   const auth = await authorizeAdminAction({ permission: "MANAGE_INVENTORY" });
@@ -19,29 +29,80 @@ export async function adjustProductStockAction(raw: z.input<typeof adjustProduct
   if (!input.success) return input;
   const { productId, reason, note, changes } = input.data;
 
+  const variantIds = [...new Set(changes.map((change) => change.variantId))];
+  if (variantIds.length !== changes.length) {
+    return { success: false as const, error: "VALIDATION_ERROR" };
+  }
+
+  const mode = REASON_MODE[reason];
+
   try {
-    const variants = await prisma.productVariant.findMany({
-      where: { productId, id: { in: changes.map((change) => change.variantId) } },
-      select: { id: true, sku: true, stock: true },
+    const result = await prisma.$transaction(async (tx) => {
+      const variants = await tx.productVariant.findMany({
+        where: { productId, id: { in: variantIds } },
+        select: { id: true, sku: true, stock: true },
+      });
+      if (variants.length !== variantIds.length) {
+        throw new StockConflictError("INVENTORY_VARIANT_NOT_FOUND");
+      }
+
+      const existingMap = new Map(variants.map((variant) => [variant.id, variant]));
+      const updatedRows: { id: string; stock: number; updatedAt: string }[] = [];
+      const auditChanges: { sku: string; from: number; to: number }[] = [];
+
+      for (const change of changes) {
+        const existing = existingMap.get(change.variantId)!;
+
+        if (mode === "ADD") {
+          if (change.units === 0) continue;
+          const res = await tx.productVariant.updateMany({
+            where: { id: change.variantId, productId, stock: { lte: MAX_SKU_STOCK - change.units } },
+            data: { stock: { increment: change.units } },
+          });
+          if (res.count === 0) throw new StockConflictError("INVENTORY_MAX_EXCEEDED");
+
+          const after = await tx.productVariant.findUniqueOrThrow({
+            where: { id: change.variantId },
+            select: { id: true, stock: true, updatedAt: true },
+          });
+          updatedRows.push({ id: after.id, stock: after.stock, updatedAt: after.updatedAt.toISOString() });
+          auditChanges.push({ sku: existing.sku, from: after.stock - change.units, to: after.stock });
+        } else if (mode === "SUBTRACT") {
+          if (change.units === 0) continue;
+          const res = await tx.productVariant.updateMany({
+            where: { id: change.variantId, productId, stock: { gte: change.units } },
+            data: { stock: { decrement: change.units } },
+          });
+          if (res.count === 0) throw new StockConflictError("INVENTORY_INSUFFICIENT_STOCK");
+
+          const after = await tx.productVariant.findUniqueOrThrow({
+            where: { id: change.variantId },
+            select: { id: true, stock: true, updatedAt: true },
+          });
+          updatedRows.push({ id: after.id, stock: after.stock, updatedAt: after.updatedAt.toISOString() });
+          auditChanges.push({ sku: existing.sku, from: after.stock + change.units, to: after.stock });
+        } else {
+          const expected = change.expectedStock ?? existing.stock;
+          if (change.units === expected) continue;
+          const res = await tx.productVariant.updateMany({
+            where: { id: change.variantId, productId, stock: expected },
+            data: { stock: change.units },
+          });
+          if (res.count === 0) throw new StockConflictError("INVENTORY_STOCK_CONFLICT");
+
+          const after = await tx.productVariant.findUniqueOrThrow({
+            where: { id: change.variantId },
+            select: { id: true, stock: true, updatedAt: true },
+          });
+          updatedRows.push({ id: after.id, stock: after.stock, updatedAt: after.updatedAt.toISOString() });
+          auditChanges.push({ sku: existing.sku, from: expected, to: after.stock });
+        }
+      }
+
+      return { updatedRows, auditChanges };
     });
-    if (variants.length !== new Set(changes.map((change) => change.variantId)).size) {
-      return { success: false as const, error: "INVENTORY_VARIANT_NOT_FOUND" };
-    }
 
-    const before = new Map(variants.map((variant) => [variant.id, variant]));
-    const effective = changes.filter((change) => before.get(change.variantId)?.stock !== change.stock);
-
-    const updated = await prisma.$transaction(
-      effective.map((change) =>
-        prisma.productVariant.update({
-          where: { id: change.variantId },
-          data: { stock: change.stock },
-          select: { id: true, stock: true, updatedAt: true },
-        })
-      )
-    );
-
-    if (effective.length > 0) {
+    if (result.auditChanges.length > 0) {
       await recordAudit({
         actorId: auth.user.id,
         action: "INVENTORY_ADJUSTED",
@@ -50,24 +111,24 @@ export async function adjustProductStockAction(raw: z.input<typeof adjustProduct
         metadata: {
           reason,
           note: note || null,
-          changes: effective.map((change) => ({
-            sku: before.get(change.variantId)?.sku ?? change.variantId,
-            from: before.get(change.variantId)?.stock ?? 0,
-            to: change.stock,
-          })),
+          changes: result.auditChanges,
         },
       });
     }
 
     revalidatePath("/admin/inventory/skus");
+    revalidatePath("/admin/inventory/history");
     revalidatePath("/admin/products");
     revalidatePath("/admin/dashboard");
 
     return {
       success: true as const,
-      data: updated.map((variant) => ({ ...variant, updatedAt: variant.updatedAt.toISOString() })),
+      data: result.updatedRows,
     };
   } catch (error) {
+    if (error instanceof StockConflictError) {
+      return { success: false as const, error: error.code };
+    }
     console.error("Lỗi adjustProductStockAction:", error);
     return { success: false as const, error: "INVENTORY_UPDATE_FAILED" };
   }

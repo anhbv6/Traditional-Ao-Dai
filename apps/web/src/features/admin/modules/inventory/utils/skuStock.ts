@@ -73,6 +73,12 @@ export function colorRows(product: AdminSkuProduct): ColorRow[] {
   return [...rows.values()];
 }
 
+export interface SizeColorStock {
+  name: string | null;
+  hex: string | null;
+  stock: number;
+}
+
 export interface SizeSummary {
   size: string;
   total: number;
@@ -80,6 +86,8 @@ export interface SizeSummary {
   status: SkuStockStatus;
   /** Còn hàng nhưng có màu đã hết ở size này */
   hasColorGap: boolean;
+  /** Tồn chi tiết theo từng màu để hiện khi rê chuột */
+  colors: SizeColorStock[];
 }
 
 /** Tổng tồn theo size (cộng các màu) — dải size ở dòng sản phẩm */
@@ -95,6 +103,11 @@ export function sizeSummary(product: AdminSkuProduct, order: string[]): SizeSumm
       total,
       status: resolveSkuStatus(total),
       hasColorGap: total > 0 && variants.some((variant) => variant.stock <= 0),
+      colors: variants.map((variant) => ({
+        name: variant.colorName,
+        hex: variant.hex,
+        stock: variant.stock,
+      })),
     };
   });
 }

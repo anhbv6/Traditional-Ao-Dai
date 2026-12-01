@@ -1,69 +1,171 @@
 "use client";
 
-import { History } from "lucide-react";
+import { useState } from "react";
+import { History, ShieldAlert, ShieldCheck, ShieldPlus, UserPlus } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
-import { ADMIN_CARD_CLASS } from "@/features/admin/core/ui";
+import { ADMIN_CARD_CLASS, AdminPaginationBar } from "@/features/admin/core/ui";
 import { type PermissionChangeLog } from "../../types/staff.types";
 
-/** Lịch sử cấp / đổi quyền đọc từ AuditLog: ai đổi, cho ai, thêm (+) / bớt (−) quyền gì — để truy lại khi có sự cố */
+const SHOP_TIME_ZONE = "Asia/Ho_Chi_Minh";
+
+function timelineNode(log: PermissionChangeLog) {
+  if (log.kind === "CREATED") {
+    return {
+      icon: UserPlus,
+      cls: "border-[#E4E4E7] bg-[#F4F4F5] text-[#09090B]",
+    };
+  }
+  if (log.added.length > 0 && log.removed.length === 0) {
+    return {
+      icon: ShieldPlus,
+      cls: "border-emerald-200 bg-emerald-50 text-emerald-700",
+    };
+  }
+  if (log.removed.length > 0 && log.added.length === 0) {
+    return {
+      icon: ShieldAlert,
+      cls: "border-rose-200 bg-rose-50 text-rose-600",
+    };
+  }
+  return {
+    icon: ShieldCheck,
+    cls: "border-[#E4E4E7] bg-white text-[#3F3F46]",
+  };
+}
+
+/** Lịch sử cấp / đổi quyền dạng timeline dọc (mốc thời gian + trục dọc nét đứt + thay đổi +/−) */
 export function PermissionHistory({ history, className }: { history: PermissionChangeLog[]; className?: string }) {
   const t = useTranslations("AdminPage.rolePermissions");
   const tStaff = useTranslations("AdminPage.staff");
   const format = useFormatter();
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(5);
+
+  const totalPages = Math.max(1, Math.ceil(history.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const shown = history.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   return (
-    <section className={cn(ADMIN_CARD_CLASS, "p-4 sm:p-5", className)}>
-      <header className="mb-3 flex items-center gap-2">
-        <History size={18} className="text-[#71717A]" aria-hidden />
-        <h2 className="text-lg font-semibold text-[#09090B]">{t("history.title")}</h2>
+    <section className={cn(ADMIN_CARD_CLASS, "overflow-hidden", className)}>
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4E4E7] px-4 py-3.5 sm:px-5">
+        <div className="flex items-center gap-2">
+          <History size={16} className="text-[#71717A]" aria-hidden />
+          <h2 className="text-base font-semibold text-[#09090B]">{t("history.title")}</h2>
+        </div>
         <span className="text-xs text-[#71717A]">{t("history.subtitle")}</span>
       </header>
+
       {history.length === 0 ? (
-        <p className="py-6 text-center text-sm text-[#71717A]">{t("history.empty")}</p>
+        <p className="px-4 py-10 text-center text-sm text-[#71717A] sm:px-5">{t("history.empty")}</p>
       ) : (
-        <ol className="divide-y divide-dashed divide-[#E4E4E7]">
-          {history.map((log) => (
-            <li key={log.id} className="grid gap-1 py-2.5 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-4">
-              <time className="text-xs tabular-nums text-[#A1A1AA]">
-                {format.dateTime(new Date(log.createdAt), { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}
-              </time>
-              <div className="min-w-0 text-sm">
-                <p className="text-[#3F3F46]">
-                  {t.rich(log.kind === "CREATED" ? "history.created" : "history.updated", {
-                    actor: log.actorName ?? t("history.unknown"),
-                    target: log.targetName ?? t("history.unknown"),
-                    who: (chunks) =>
-                      log.targetId ? (
-                        <Link href={`/admin/staff/${log.targetId}`} className="font-medium text-[#09090B] hover:underline">
-                          {chunks}
-                        </Link>
+        <>
+          <div className="p-4 sm:p-5">
+            <ol className="relative ml-3 space-y-5 border-l border-dashed border-[#E4E4E7] pl-6 sm:ml-24">
+              {shown.map((log) => {
+                const node = timelineNode(log);
+                const Icon = node.icon;
+                const shortTime = format.dateTime(new Date(log.createdAt), {
+                  day: "2-digit",
+                  month: "2-digit",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                  hourCycle: "h23",
+                  timeZone: SHOP_TIME_ZONE,
+                });
+                const fullTime = format.dateTime(new Date(log.createdAt), {
+                  day: "2-digit",
+                  month: "2-digit",
+                  year: "numeric",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                  hourCycle: "h23",
+                  timeZone: SHOP_TIME_ZONE,
+                });
+
+                return (
+                  <li key={log.id} className="relative">
+                    <time
+                      dateTime={log.createdAt}
+                      title={fullTime}
+                      className="hidden font-mono text-xs tabular-nums text-[#71717A] sm:absolute sm:-left-28 sm:top-0.5 sm:block sm:w-20 sm:text-right"
+                    >
+                      {shortTime}
+                    </time>
+
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "absolute -left-[37px] top-0 grid size-6 place-items-center rounded-full border ring-4 ring-white",
+                        node.cls
+                      )}
+                    >
+                      <Icon size={12} />
+                    </span>
+
+                    <div className="min-w-0 text-sm">
+                      <p className="text-[#3F3F46]">
+                        {t.rich(log.kind === "CREATED" ? "history.created" : "history.updated", {
+                          actor: log.actorName ?? t("history.unknown"),
+                          target: log.targetName ?? t("history.unknown"),
+                          who: (chunks) =>
+                            log.targetId ? (
+                              <Link href={`/admin/staff/${log.targetId}`} className="font-medium text-[#09090B] hover:underline">
+                                {chunks}
+                              </Link>
+                            ) : (
+                              <span className="font-medium text-[#09090B]">{chunks}</span>
+                            ),
+                        })}
+                      </p>
+                      <time dateTime={log.createdAt} className="mt-0.5 block font-mono text-2xs tabular-nums text-[#A1A1AA] sm:hidden">
+                        {fullTime}
+                      </time>
+
+                      {log.added.length + log.removed.length > 0 ? (
+                        <p className="mt-1.5 flex flex-wrap gap-1.5">
+                          {log.added.map((permission) => (
+                            <span
+                              key={`+${permission}`}
+                              className="rounded-md bg-emerald-50 px-2 py-0.5 text-2xs font-medium text-emerald-700"
+                            >
+                              + {tStaff(`permissionShort.${permission}`)}
+                            </span>
+                          ))}
+                          {log.removed.map((permission) => (
+                            <span
+                              key={`-${permission}`}
+                              className="rounded-md bg-rose-50 px-2 py-0.5 text-2xs font-medium text-rose-700"
+                            >
+                              − {tStaff(`permissionShort.${permission}`)}
+                            </span>
+                          ))}
+                        </p>
                       ) : (
-                        <span className="font-medium text-[#09090B]">{chunks}</span>
-                      ),
-                  })}
-                </p>
-                {log.added.length + log.removed.length > 0 ? (
-                  <p className="mt-1 flex flex-wrap gap-1.5">
-                    {log.added.map((permission) => (
-                      <span key={`+${permission}`} className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-2xs font-medium text-emerald-700">
-                        + {tStaff(`permissionShort.${permission}`)}
-                      </span>
-                    ))}
-                    {log.removed.map((permission) => (
-                      <span key={`-${permission}`} className="rounded-md bg-rose-50 px-1.5 py-0.5 text-2xs font-medium text-rose-700">
-                        − {tStaff(`permissionShort.${permission}`)}
-                      </span>
-                    ))}
-                  </p>
-                ) : (
-                  <p className="mt-0.5 text-xs text-[#A1A1AA]">{t("history.noChange")}</p>
-                )}
-              </div>
-            </li>
-          ))}
-        </ol>
+                        <p className="mt-1 text-xs text-[#A1A1AA]">{t("history.noChange")}</p>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+
+          {history.length > 5 && (
+            <AdminPaginationBar
+              page={safePage}
+              pageSize={pageSize}
+              totalItems={history.length}
+              onPageChange={setPage}
+              pageSizeOptions={[5, 10, 20]}
+              onPageSizeChange={(size) => {
+                setPageSize(size);
+                setPage(1);
+              }}
+            />
+          )}
+        </>
       )}
     </section>
   );

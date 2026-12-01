@@ -2,7 +2,7 @@
  * Loại biến động kho — gộp từ ba nguồn:
  * - SKU điều chỉnh tay (AuditLog INVENTORY_ADJUSTED): RECEIVED, RETURNED, SOLD_IN_STORE, DAMAGED, STOCKTAKE
  * - Đơn online trừ tồn (OrderItem): ONLINE_ORDER
- * - Cây vải (mock tạm): RESTOCK, CUT, WASTE, ADJUST
+ * - Cây vải (FabricMovement): RESTOCK, CUT, WASTE, ADJUST
  */
 export const STOCK_EVENT_KINDS = [
   "RECEIVED",
@@ -61,8 +61,10 @@ export interface StockEvent {
   createdAt: string;
   /** Ngày theo giờ tiệm (YYYY-MM-DD) — tính ở server để server và client gom giống nhau */
   dayKey: string;
-  /** Liên kết tới đối tượng (sản phẩm / màn vải) */
+  /** Liên kết tới đối tượng (sản phẩm / cây vải) */
   href: string | null;
+  /** Từ khóa bổ sung phục vụ tìm kiếm (tên VI/EN, tên chất liệu...) */
+  searchTerms?: string[];
 }
 
 export interface StockHistoryData {
