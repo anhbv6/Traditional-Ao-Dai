@@ -313,7 +313,11 @@
   },
   "rolePermissions": {
     "backToStaff": "Danh sách nhân sự",
-    "tabsLabel": "Bộ lọc nhân sự",
+    "tabsLabel": "Chế độ xem phân quyền",
+    "tabs": {
+      "matrix": "Bảng phân quyền",
+      "history": "Lịch sử thay đổi"
+    },
     "toast": {
       "saved": "Đã lưu quyền cho {count} nhân viên"
     },
@@ -345,13 +349,13 @@
     },
     "row": {
       "locked": "Đang khóa",
-      "none": "Chưa có quyền — chỉ thấy Tổng quan",
-      "template": "Khớp mẫu: {name}",
-      "custom": "{count} quyền · tùy chỉnh",
+      "none": "Chưa có quyền",
+      "template": "{name}",
+      "custom": "{count} quyền",
       "changed": "chưa lưu"
     },
     "column": {
-      "holders": "{count}/{total} người",
+      "holders": "Đang giữ: {count}/{total} nhân viên hoạt động",
       "actions": "Thao tác"
     },
     "filter": {
@@ -384,10 +388,12 @@
       "effect": "Khu quản trị kiểm tra phiên và quyền ở mỗi lần tải trang — người bị thu hồi mất quyền ngay ở thao tác kế tiếp, không cần đăng nhập lại. Mỗi người được ghi một dòng nhật ký trước → sau."
     },
     "preview": {
+      "openButton": "Xem thử menu",
       "title": "Xem như nhân viên",
-      "as": "Người",
+      "description": "Xem trước các màn hình và khối Tổng quan mà nhân viên này thấy theo bộ quyền đang chọn.",
+      "as": "Nhân viên",
       "locked": "Tài khoản đang khóa — không đăng nhập được dù có quyền.",
-      "menu": "Menu trái · {count} màn",
+      "menu": "Màn hình truy cập ({count})",
       "menuLabel": "Menu của {name}",
       "new": "mới",
       "lost": "Sẽ mất: {names}",
@@ -704,6 +710,7 @@
       "PUBLISHED": "Đã đăng",
       "DRAFT": "Bản nháp",
       "NO_EN": "Thiếu bản tiếng Anh",
+      "category": "Chuyên mục",
       "topic": "Chủ đề"
     },
     "topics": {
@@ -713,23 +720,108 @@
       "refunds": "Đổi trả & hoàn tiền",
       "none": "Chưa phân loại"
     },
+    "categories": {
+      "GUIDE": "Cẩm nang",
+      "TIPS": "Kinh nghiệm",
+      "CULTURE": "Văn hóa",
+      "TRENDS": "Xu hướng",
+      "TAILORING": "May đo"
+    },
     "toast": {
       "published": "Đã đăng bài",
       "unpublished": "Đã gỡ bài khỏi cửa hàng",
       "duplicated": "Đã tạo bản nháp từ bài này",
       "deleted": "Đã xóa bài viết",
+      "articleCreated": "Đã tạo bài viết nháp",
       "articleSaved": "Đã lưu bài viết",
       "faqShown": "Câu hỏi đã hiện trên trang FAQs",
       "faqHidden": "Đã ẩn câu hỏi",
       "faqSaved": "Đã lưu câu hỏi",
       "faqCreated": "Đã thêm câu hỏi",
-      "faqDeleted": "Đã xóa câu hỏi"
+      "faqDeleted": "Đã xóa câu hỏi",
+      "topicCreated": "Đã thêm chủ đề mới",
+      "topicUpdated": "Đã cập nhật chủ đề",
+      "topicDeleted": "Đã xóa chủ đề",
+      "categoryCreated": "Đã thêm chuyên mục mới",
+      "categoryUpdated": "Đã cập nhật chuyên mục",
+      "categoryDeleted": "Đã xóa chuyên mục"
+    },
+    "createArticle": {
+      "title": "Tạo bài viết mới",
+      "description": "Điền thông tin cơ bản để tạo bản nháp, sau đó bạn sẽ viết thân bài và tải ảnh bìa ở trang chi tiết.",
+      "submit": "Tạo & viết nội dung"
+    },
+    "previewDialog": {
+      "title": "Xem trước bài viết",
+      "description": "Giao diện bài viết khi hiển thị trên cửa hàng",
+      "loading": "Đang tải nội dung bài viết…",
+      "loadError": "Không tải được nội dung xem trước.",
+      "author": "Tác giả",
+      "close": "Đóng"
+    },
+    "topicDialog": {
+      "title": "Thêm chủ đề FAQ mới",
+      "description": "Chủ đề dùng để gom nhóm câu hỏi trên trang FAQs của cửa hàng.",
+      "submit": "Thêm chủ đề",
+      "name": "Tên chủ đề",
+      "namePlaceholder": "Vui lòng nhập tên chủ đề",
+      "nameRequired": "Vui lòng nhập tên chủ đề",
+      "nameEn": "Tên tiếng Anh",
+      "nameEnPlaceholder": "Vui lòng nhập tên chủ đề (tiếng Anh)",
+      "code": "Mã chủ đề",
+      "codeHint": "Chữ thường không dấu, nối bằng gạch ngang. Tự đi theo tên cho tới khi bạn sửa tay.",
+      "codePlaceholder": "bao-quan-lua",
+      "codeInvalid": "Mã chỉ gồm chữ thường không dấu, số và gạch ngang",
+      "codeTaken": "Mã chủ đề này đã tồn tại",
+      "regenerateCode": "Tạo lại từ tên chủ đề"
+    },
+    "categoryDialog": {
+      "title": "Thêm chuyên mục bài viết",
+      "description": "Chuyên mục dùng để phân loại bài viết ở màn quản trị và trang Tin tức.",
+      "submit": "Thêm chuyên mục",
+      "name": "Tên chuyên mục",
+      "namePlaceholder": "Vui lòng nhập tên chuyên mục",
+      "nameRequired": "Vui lòng nhập tên chuyên mục",
+      "nameEn": "Tên tiếng Anh",
+      "nameEnPlaceholder": "Vui lòng nhập tên chuyên mục (tiếng Anh)",
+      "code": "Mã chuyên mục",
+      "codeHint": "Chữ thường không dấu, nối bằng gạch ngang. Tự đi theo tên cho tới khi bạn sửa tay.",
+      "codePlaceholder": "su-kien-tet",
+      "codeInvalid": "Mã chỉ gồm chữ thường không dấu, số và gạch ngang",
+      "codeTaken": "Mã chuyên mục này đã tồn tại",
+      "regenerateCode": "Tạo lại từ tên chuyên mục"
+    },
+    "taxonomyManager": {
+      "manageCategories": "Quản lý chuyên mục",
+      "manageTopics": "Quản lý chủ đề FAQ",
+      "categoriesTitle": "Quản lý chuyên mục bài viết",
+      "categoriesDescription": "Đổi tên tiếng Việt / tiếng Anh hoặc xóa các chuyên mục tạo thêm khi chưa có bài viết nào dùng.",
+      "topicsTitle": "Quản lý chủ đề FAQ",
+      "topicsDescription": "Đổi tên tiếng Việt / tiếng Anh hoặc xóa các chủ đề tạo thêm khi chưa có câu hỏi nào dùng.",
+      "systemBadge": "Mặc định",
+      "usageArticles": "{count} bài viết",
+      "usageFaqs": "{count} câu hỏi",
+      "nameVi": "Tên tiếng Việt",
+      "nameEn": "Tên tiếng Anh",
+      "edit": "Sửa tên",
+      "delete": "Xóa",
+      "deleteSystemHint": "Mục mặc định của hệ thống không thể xóa",
+      "deleteInUseHint": "Đang có nội dung sử dụng — hãy chuyển trước khi xóa",
+      "saveConfirm": "Lưu tên mới",
+      "deleteDialog": {
+        "title": "Xóa \"{name}\"?",
+        "body": "Hành động này sẽ xóa hẳn mục khỏi danh sách và không thể hoàn tác.",
+        "confirm": "Xóa hẳn"
+      },
+      "close": "Đóng"
     },
     "articles": {
       "search": "Tìm theo tiêu đề, đường dẫn…",
       "create": "Viết bài mới",
+      "addCategory": "Thêm chuyên mục mới",
       "empty": "Chưa có bài viết nào. Bài đầu tiên của \"Chuyện Của Lụa & Mây\" bắt đầu từ nút Viết bài mới.",
       "noMatch": "Không có bài khớp bộ lọc.",
+      "featured": "Bài nổi bật",
       "column": {
         "title": "Bài viết",
         "state": "Trạng thái",
@@ -744,6 +836,7 @@
       "noEn": "Thiếu bản EN",
       "menu": {
         "label": "Thao tác cho {title}",
+        "preview": "Xem trước",
         "edit": "Sửa bài",
         "view": "Xem trên cửa hàng",
         "publish": "Đăng bài",
@@ -756,13 +849,21 @@
       "deleteDialog": {
         "title": "Xóa bài viết này?",
         "body": "Bài nháp sẽ bị xóa hẳn, không khôi phục được. Thao tác được ghi vào nhật ký."
+      },
+      "toggleDialog": {
+        "publishTitle": "Đăng bài viết này?",
+        "publishBody": "Bài viết sẽ hiển thị công khai trên trang Tin tức của cửa hàng.",
+        "unpublishTitle": "Gỡ bài viết xuống?",
+        "unpublishBody": "Bài viết sẽ chuyển về bản nháp và không còn hiển thị công khai trên cửa hàng."
       }
     },
     "faqs": {
       "search": "Tìm trong câu hỏi, câu trả lời…",
       "count": "{shown}/{total} câu hỏi",
       "add": "Thêm câu hỏi",
+      "addTopic": "Thêm chủ đề mới",
       "empty": "Chưa có câu hỏi nào.",
+      "emptyTopic": "Chưa có câu hỏi nào trong chủ đề này.",
       "noMatch": "Không có câu hỏi khớp.",
       "hidden": "Đang ẩn",
       "visible": "Đang hiện",
@@ -772,7 +873,8 @@
       "pick": "Chọn một câu hỏi bên trái để sửa, hoặc thêm câu hỏi mới.",
       "back": "Về danh sách",
       "editTitle": "Sửa câu hỏi",
-      "newTitle": "Câu hỏi mới",
+      "newTitle": "Thêm câu hỏi mới",
+      "createDescription": "Chọn chủ đề và nhập nội dung câu hỏi thường gặp.",
       "langHint": "Đổi câu hỏi và câu trả lời giữa tiếng Việt và tiếng Anh",
       "field": {
         "topic": "Chủ đề",
@@ -785,7 +887,9 @@
       },
       "placeholder": {
         "question": "Vui lòng nhập câu hỏi",
-        "answer": "Vui lòng nhập câu trả lời"
+        "questionEn": "Vui lòng nhập câu hỏi (tiếng Anh)",
+        "answer": "Vui lòng nhập câu trả lời",
+        "answerEn": "Vui lòng nhập câu trả lời (tiếng Anh)"
       },
       "errors": {
         "question": "Vui lòng nhập câu hỏi",
@@ -799,6 +903,22 @@
       "deleteDialog": {
         "title": "Xóa câu hỏi này?",
         "body": "Câu hỏi bị xóa hẳn. Muốn tạm gỡ khỏi trang thì dùng nút Ẩn."
+      },
+      "saveDialog": {
+        "title": "Lưu chỉnh sửa câu hỏi?",
+        "body": "Các thay đổi về nội dung, chủ đề và trạng thái hiển thị của câu hỏi sẽ được cập nhật."
+      },
+      "toggleDialog": {
+        "hideTitle": "Ẩn câu hỏi này?",
+        "hideBody": "Câu hỏi sẽ tạm ẩn khỏi trang FAQs của cửa hàng.",
+        "showTitle": "Hiện câu hỏi này?",
+        "showBody": "Câu hỏi sẽ hiển thị lại trên trang FAQs của cửa hàng."
+      },
+      "unsavedDialog": {
+        "title": "Bỏ thay đổi chưa lưu?",
+        "body": "Câu hỏi đang sửa có nội dung chưa lưu. Chuyển sang mục khác sẽ làm mất phần vừa chỉnh.",
+        "confirm": "Bỏ thay đổi",
+        "stay": "Ở lại sửa tiếp"
       }
     },
     "editor": {
@@ -808,9 +928,21 @@
       "savedSubtitle": "{author} · cập nhật {date}",
       "langHint": "Đổi tiêu đề, mô tả và thân bài giữa tiếng Việt và tiếng Anh",
       "view": "Xem trên cửa hàng",
+      "saveChanges": "Lưu chỉnh sửa",
+      "saveDialog": {
+        "title": "Lưu chỉnh sửa bài viết?",
+        "body": "Các thay đổi vừa soạn sẽ được lưu lại.",
+        "publishTitle": "Lưu và đăng bài viết?",
+        "publishBody": "Thay đổi sẽ được lưu và bài viết hiển thị công khai trên trang Tin tức.",
+        "unpublishTitle": "Lưu và gỡ bài viết xuống?",
+        "unpublishBody": "Thay đổi sẽ được lưu và bài viết chuyển về bản nháp."
+      },
       "unpublish": "Gỡ xuống",
       "saveDraft": "Lưu nháp",
       "publish": "Đăng bài",
+      "featuredOn": "Đang ghim nổi bật",
+      "featuredOff": "Hiển thị bình thường",
+      "tocEmpty": "Chưa có tiêu đề mục. Dùng tiền tố \"## \" ở đầu dòng để tạo mục lục tự động.",
       "sections": {
         "main": "Tiêu đề & mô tả",
         "content": "Thân bài",
@@ -822,23 +954,36 @@
       "field": {
         "title": "Tiêu đề",
         "slug": "Đường dẫn",
+        "category": "Chuyên mục",
+        "featured": "Bài nổi bật",
+        "publish": "Đăng bài",
         "excerpt": "Mô tả ngắn"
       },
       "hint": {
         "slug": "Chữ thường không dấu, nối bằng gạch ngang. Tự đi theo tiêu đề cho tới khi bạn sửa tay.",
         "slugPublished": "Bài đã đăng — đổi đường dẫn sẽ làm hỏng liên kết khách đã chia sẻ.",
+        "featured": "Ưu tiên hiển thị ở vị trí nổi bật đầu trang Tin tức.",
+        "publish": "Hiển thị công khai trên trang Tin tức của cửa hàng.",
         "excerpt": "Hiện dưới tiêu đề ở danh sách bài và trên Google. Khoảng {min}–{max} ký tự là vừa."
       },
       "placeholder": {
         "title": "Vui lòng nhập tiêu đề bài viết",
+        "titleEn": "Vui lòng nhập tiêu đề bài viết (tiếng Anh)",
         "excerpt": "Vui lòng nhập một hai câu tóm tắt",
-        "content": "Vui lòng nhập thân bài. Cách một dòng trống giữa các đoạn; \"## \" ở đầu dòng là tiêu đề mục; \"> \" là lời trích."
+        "excerptEn": "Vui lòng nhập một hai câu tóm tắt (tiếng Anh)",
+        "content": "Vui lòng nhập thân bài. Cách một dòng trống giữa các đoạn; \"## \" ở đầu dòng là tiêu đề mục; \"> \" là lời trích.",
+        "contentEn": "Vui lòng nhập thân bài (tiếng Anh). Cách một dòng trống giữa các đoạn; \"## \" ở đầu dòng là tiêu đề mục; \"> \" là lời trích."
       },
       "slugFromTitle": "Tạo lại từ tiêu đề",
       "write": "Soạn",
       "previewMode": "Xem trước",
       "insertHeading": "Tiêu đề mục",
       "insertQuote": "Lời trích",
+      "syntax": {
+        "heading": "Tiêu đề mục",
+        "quote": "Lời trích",
+        "paragraph": "Đoạn mới"
+      },
       "formatHint": "## tiêu đề mục · > lời trích · dòng trống ngăn đoạn",
       "previewEmpty": "Chưa có nội dung để xem trước.",
       "words": "{words} từ · ~{minutes} phút đọc",

@@ -19,6 +19,7 @@ export const STAFF_MEMBER_SELECT = {
   avatarUrl: true,
   status: true,
   permissions: true,
+  permissionsUpdatedAt: true,
   lastLoginAt: true,
   createdAt: true,
 } as const;
@@ -73,6 +74,7 @@ function toStaffRow(member: StaffMemberItem, stats: { count: number; last: Date 
     avatarUrl: member.avatarUrl,
     status: member.status === "LOCKED" ? "LOCKED" : "ACTIVE",
     permissions: member.permissions,
+    permissionsUpdatedAt: member.permissionsUpdatedAt?.toISOString() ?? null,
     lastLoginAt: member.lastLoginAt?.toISOString() ?? null,
     createdAt: member.createdAt.toISOString(),
     activity30d: stats?.count ?? 0,
@@ -164,10 +166,24 @@ function permissionsIn(metadata: unknown, key: string): Permission[] {
   return isPermissionList(value) ? value : [];
 }
 
-/** Màn Phân quyền: nhân viên + 20 lần cấp / đổi quyền gần nhất (ai đổi, cho ai, thêm / bớt quyền gì) */
+/** Màn Phân quyền: nhân viên + vai trò mẫu từ DB + 20 lần cấp / đổi quyền gần nhất (ai đổi, cho ai, thêm / bớt quyền gì) */
 export async function getRolePermissionsQuery(currentUserId: string): Promise<RolePermissionsData> {
-  const [board, logs] = await Promise.all([
+  const [board, templates, logs] = await Promise.all([
     getStaffBoardQuery(currentUserId),
+    prisma.roleTemplate.findMany({
+      select: {
+        id: true,
+        code: true,
+        name: true,
+        nameEn: true,
+        description: true,
+        descriptionEn: true,
+        permissions: true,
+        order: true,
+        isSystem: true,
+      },
+      orderBy: [{ order: "asc" }, { createdAt: "asc" }],
+    }),
     prisma.auditLog.findMany({
       where: { action: { in: ["STAFF_PERMISSIONS_UPDATED", "STAFF_CREATED"] }, targetType: "USER" },
       select: { id: true, action: true, targetId: true, metadata: true, createdAt: true, actor: { select: { name: true, email: true } } },
@@ -196,5 +212,5 @@ export async function getRolePermissionsQuery(currentUserId: string): Promise<Ro
     };
   });
 
-  return { ...board, history };
+  return { ...board, templates, history };
 }

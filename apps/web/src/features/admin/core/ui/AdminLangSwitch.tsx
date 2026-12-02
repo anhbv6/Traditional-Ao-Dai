@@ -59,7 +59,7 @@ export function AdminLangSwitch({
                 onClick={() => onChange(lang)}
                 className={cn(
                   "flex h-full min-w-9 cursor-pointer items-center justify-center gap-1 rounded-md px-2 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#18181B]/15",
-                  active ? "bg-[#F4F4F5] text-[#09090B]" : "text-[#71717A] hover:bg-[#FAFAFA] hover:text-[#09090B]"
+                  active ? "bg-[#18181B] text-white shadow-2xs" : "text-[#71717A] hover:bg-[#FAFAFA] hover:text-[#09090B]"
                 )}
               >
                 {lang.toUpperCase()}
@@ -68,7 +68,12 @@ export function AdminLangSwitch({
                     role={mark === "missing" && missingLabel ? "img" : undefined}
                     aria-label={mark === "missing" ? missingLabel : undefined}
                     aria-hidden={mark === "missing" && missingLabel ? undefined : true}
-                    className={cn("size-1.5 rounded-full", mark === "error" ? "bg-rose-500" : "bg-amber-500")}
+                    className={cn(
+                      "size-1.5 rounded-full",
+                      mark === "error"
+                        ? active ? "bg-rose-400" : "bg-rose-500"
+                        : active ? "bg-amber-400" : "bg-amber-500"
+                    )}
                   />
                 )}
               </button>

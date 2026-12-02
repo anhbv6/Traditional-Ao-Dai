@@ -41,7 +41,7 @@ export function PermissionHistory({ history, className }: { history: PermissionC
   const tStaff = useTranslations("AdminPage.staff");
   const format = useFormatter();
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(5);
+  const [pageSize, setPageSize] = useState(10);
 
   const totalPages = Math.max(1, Math.ceil(history.length / pageSize));
   const safePage = Math.min(page, totalPages);
@@ -152,13 +152,13 @@ export function PermissionHistory({ history, className }: { history: PermissionC
             </ol>
           </div>
 
-          {history.length > 5 && (
+          {history.length > 10 && (
             <AdminPaginationBar
               page={safePage}
               pageSize={pageSize}
               totalItems={history.length}
               onPageChange={setPage}
-              pageSizeOptions={[5, 10, 20]}
+              pageSizeOptions={[10, 20]}
               onPageSizeChange={(size) => {
                 setPageSize(size);
                 setPage(1);

@@ -1,14 +1,12 @@
-import { FAQ_TOPICS } from "@/features/faqs";
-
 /*
  * Luật nội dung dùng chung cho màn soạn (kiểm tra, xem trước) và Server Action (server kiểm tra lại khi lưu / đăng).
  */
 
-/** Chủ đề FAQ — đúng thứ tự và mã của trang FAQs ở cửa hàng */
-export const CMS_FAQ_TOPICS = FAQ_TOPICS;
-export type CmsFaqTopic = (typeof CMS_FAQ_TOPICS)[number];
-export const isFaqTopic = (value: string | null | undefined): value is CmsFaqTopic =>
-  Boolean(value) && (CMS_FAQ_TOPICS as readonly string[]).includes(value as string);
+export const FAQ_TOPIC_CODE_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const FAQ_TOPIC_LIMITS = { code: 40, name: 80 } as const;
+
+export const ARTICLE_CATEGORY_CODE_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const ARTICLE_CATEGORY_LIMITS = { code: 40, name: 80 } as const;
 
 export const ARTICLE_SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const ARTICLE_LIMITS = {

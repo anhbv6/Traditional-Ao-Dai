@@ -10,6 +10,7 @@ export interface StaffMemberItem {
   status: UserStatus;
   /** Rỗng = chưa được cấp quyền chi tiết nào */
   permissions: Permission[];
+  permissionsUpdatedAt: Date | null;
   lastLoginAt: Date | null;
   createdAt: Date;
 }
@@ -31,6 +32,7 @@ export interface StaffRow {
   avatarUrl: string | null;
   status: "ACTIVE" | "LOCKED";
   permissions: Permission[];
+  permissionsUpdatedAt: string | null;
   lastLoginAt: string | null;
   createdAt: string;
   /** Số thao tác ghi nhật ký (AuditLog + cập nhật xưởng) trong 30 ngày */
@@ -74,6 +76,19 @@ export interface PermissionChangeLog {
   createdAt: string;
 }
 
+export interface RoleTemplateItem {
+  id: string;
+  code: string;
+  name: string;
+  nameEn: string | null;
+  description: string | null;
+  descriptionEn: string | null;
+  permissions: Permission[];
+  order: number;
+  isSystem: boolean;
+}
+
 export interface RolePermissionsData extends StaffBoardData {
+  templates: RoleTemplateItem[];
   history: PermissionChangeLog[];
 }

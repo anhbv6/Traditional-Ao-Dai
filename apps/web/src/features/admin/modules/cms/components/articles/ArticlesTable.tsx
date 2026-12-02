@@ -2,25 +2,28 @@
 
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Copy, ExternalLink, EyeOff, ImageOff, MoreHorizontal, Pencil, Send, Trash2 } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { Copy, ExternalLink, Eye, EyeOff, ImageOff, MoreHorizontal, Pencil, Send, Star, Trash2 } from "lucide-react";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { AppMenu, type AppMenuEntry } from "@/components/shared/AppMenu";
 import { useNotify } from "@/hooks/useNotify";
-import { Link, useRouter } from "@/i18n/routing";
+import { useRouter } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
 import {
   ADMIN_DIALOG_DANGER_BUTTON_CLASS,
+  ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
   ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
   ADMIN_ROW_ICON_BUTTON_CLASS,
   AdminDataTable,
   AdminDialog,
   AdminStatusText,
+  AdminTooltip,
   type AdminTableColumn,
   type AdminTablePagination,
 } from "@/features/admin/core/ui";
 import { deleteArticleAction, duplicateArticleAction, toggleArticlePublishAction } from "../../actions/cms.actions";
 import { type AdminArticleRow } from "../../types/cms.types";
 import { readingMinutes } from "../../utils/cmsRules";
+import { ArticlePreviewDialog } from "../dialog/ArticlePreviewDialog";
 
 const SHOP_TIME_ZONE = "Asia/Ho_Chi_Minh";
 
@@ -38,7 +41,7 @@ export function ArticleThumb({ src, className }: { src: string | null; className
   );
 }
 
-/** Bảng bài viết: mỗi dòng tiêu đề + đường dẫn, trạng thái + ngày sửa, thời gian đọc + bản EN, tác giả; thao tác ở ⋯ */
+/** Bảng bài viết: bấm vào dòng mở dialog xem trước giống storefront; chỉ Sửa mới mở trang chi tiết */
 export function ArticlesTable({
   rows,
   emptyText,
@@ -49,10 +52,13 @@ export function ArticlesTable({
   pagination?: AdminTablePagination;
 }) {
   const t = useTranslations("AdminPage.cms");
+  const locale = useLocale();
   const format = useFormatter();
   const notify = useNotify();
   const router = useRouter();
   const [deleting, setDeleting] = useState<AdminArticleRow | null>(null);
+  const [toggling, setToggling] = useState<AdminArticleRow | null>(null);
+  const [previewId, setPreviewId] = useState<string | null>(null);
 
   const done = (message: string) => {
     notify.success(message);
@@ -60,7 +66,11 @@ export function ArticlesTable({
   };
   const toggle = useMutation({
     mutationFn: (row: AdminArticleRow) => toggleArticlePublishAction({ articleId: row.id, isPublished: !row.isPublished }),
-    onSuccess: (res) => (res.success ? done(res.data.isPublished ? t("toast.published") : t("toast.unpublished")) : notify.error(res.error, "ARTICLE_UPDATE_FAILED")),
+    onSuccess: (res) => {
+      if (!res.success) return notify.error(res.error, "ARTICLE_UPDATE_FAILED");
+      setToggling(null);
+      done(res.data.isPublished ? t("toast.published") : t("toast.unpublished"));
+    },
     onError: () => notify.error("ARTICLE_UPDATE_FAILED"),
   });
   const duplicate = useMutation({
@@ -84,6 +94,7 @@ export function ArticlesTable({
   const busy = toggle.isPending || duplicate.isPending;
 
   const menu = (row: AdminArticleRow): AppMenuEntry[] => [
+    { key: "preview", label: t("articles.menu.preview"), icon: Eye, onSelect: () => setPreviewId(row.id) },
     { key: "edit", label: t("articles.menu.edit"), icon: Pencil, href: `/admin/cms/articles/${row.id}` },
     ...(row.isPublished ? [{ key: "view", label: t("articles.menu.view"), icon: ExternalLink, href: `/news/${row.slug}` } satisfies AppMenuEntry] : []),
     {
@@ -92,7 +103,7 @@ export function ArticlesTable({
       description: row.isPublished ? t("articles.menu.unpublishHint") : undefined,
       icon: row.isPublished ? EyeOff : Send,
       disabled: busy,
-      onSelect: () => toggle.mutate(row),
+      onSelect: () => setToggling(row),
     },
     { key: "duplicate", label: t("articles.menu.duplicate"), icon: Copy, disabled: busy, onSelect: () => duplicate.mutate(row) },
     { type: "separator", key: "sep" },
@@ -107,16 +118,31 @@ export function ArticlesTable({
     },
   ];
 
+  const titleOf = (row: AdminArticleRow) => (locale === "en" && row.titleEn?.trim()) || row.title;
+
   const titleCell = (row: AdminArticleRow) => (
-    <div className="flex min-w-0 items-center gap-3">
+    <button
+      type="button"
+      onClick={() => setPreviewId(row.id)}
+      className="group flex min-w-0 w-full cursor-pointer items-center gap-3 text-left"
+    >
       <ArticleThumb src={row.thumbnail} />
-      <div className="min-w-0">
-        <Link href={`/admin/cms/articles/${row.id}`} className="line-clamp-2 font-medium text-[#09090B] hover:underline">
-          {row.title}
-        </Link>
-        <p className="mt-0.5 truncate font-mono text-2xs text-[#A1A1AA]">/news/{row.slug}</p>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-1.5">
+          <span className="line-clamp-2 font-medium text-[#09090B] group-hover:underline">{titleOf(row)}</span>
+          {row.isFeatured && (
+            <AdminTooltip content={t("articles.featured")}>
+              <Star size={13} className="shrink-0 fill-amber-400 text-amber-500" aria-label={t("articles.featured")} />
+            </AdminTooltip>
+          )}
+        </div>
+        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-2xs text-[#71717A]">
+          <span>{(locale === "en" && row.categoryNameEn) || row.categoryName || row.category}</span>
+          <span aria-hidden className="text-[#D4D4D8]">·</span>
+          <span className="truncate font-mono text-[#A1A1AA]">/news/{row.slug}</span>
+        </p>
       </div>
-    </div>
+    </button>
   );
 
   const stateCell = (row: AdminArticleRow) => (
@@ -182,6 +208,42 @@ export function ArticlesTable({
           </div>
         )}
       />
+
+      <ArticlePreviewDialog articleId={previewId} onOpenChange={(open) => !open && setPreviewId(null)} />
+
+      {toggling && (
+        <AdminDialog
+          open
+          onOpenChange={(open) => !open && !toggle.isPending && setToggling(null)}
+          icon={toggling.isPublished ? EyeOff : Send}
+          title={toggling.isPublished ? t("articles.toggleDialog.unpublishTitle") : t("articles.toggleDialog.publishTitle")}
+          description={toggling.title}
+          footer={
+            <>
+              <button
+                type="button"
+                disabled={toggle.isPending}
+                onClick={() => setToggling(null)}
+                className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}
+              >
+                {t("cancel")}
+              </button>
+              <button
+                type="button"
+                disabled={toggle.isPending}
+                onClick={() => toggle.mutate(toggling)}
+                className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}
+              >
+                {toggling.isPublished ? t("articles.menu.unpublish") : t("articles.menu.publish")}
+              </button>
+            </>
+          }
+        >
+          <p className="text-sm text-[#3F3F46]">
+            {toggling.isPublished ? t("articles.toggleDialog.unpublishBody") : t("articles.toggleDialog.publishBody")}
+          </p>
+        </AdminDialog>
+      )}
 
       {deleting && (
         <AdminDialog

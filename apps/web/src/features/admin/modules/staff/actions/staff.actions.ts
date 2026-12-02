@@ -68,7 +68,7 @@ export async function updateStaffPermissionAction(userId: string, permissions: P
 
     const updated = await prisma.user.update({
       where: { id: userId },
-      data: { permissions: input.data.permissions },
+      data: { permissions: input.data.permissions, permissionsUpdatedAt: new Date() },
       select: { id: true, permissions: true },
     });
 
@@ -204,6 +204,7 @@ export async function createStaffAction(raw: CreateStaffInput) {
         passwordChangedAt: now,
         role: "STAFF",
         permissions,
+        permissionsUpdatedAt: now,
       },
       select: STAFF_MEMBER_SELECT,
     });
@@ -247,9 +248,14 @@ export async function updateStaffPermissionsBatchAction(raw: z.input<typeof upda
     const actualChanges = input.data.changes.filter((change) => !samePermissions(change.permissions, before.get(change.userId) ?? []));
     if (actualChanges.length === 0) return { success: true as const, data: [] };
 
+    const updatedAt = new Date();
     const updated = await prisma.$transaction(
       actualChanges.map((change) =>
-        prisma.user.update({ where: { id: change.userId }, data: { permissions: change.permissions }, select: { id: true, permissions: true } })
+        prisma.user.update({
+          where: { id: change.userId },
+          data: { permissions: change.permissions, permissionsUpdatedAt: updatedAt },
+          select: { id: true, permissions: true },
+        })
       )
     );
 

@@ -1,10 +1,12 @@
 "use client";
 
 import { useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
+import { Popover } from "@base-ui/react/popover";
 import { useMutation } from "@tanstack/react-query";
-import { AlertTriangle, CircleCheck, CircleX, ExternalLink, Heading2, ImagePlus, Loader2, Quote, Sparkles, X } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { ExternalLink, Heading2, ImagePlus, ListTree, Loader2, Plus, Quote, Save, Sparkles, X } from "lucide-react";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { MAX_IMAGE_BYTES } from "@repo/shared";
+import { useAnchorPositionMethod } from "@/hooks/useAnchorPositionMethod";
 import { useNotify } from "@/hooks/useNotify";
 import { Link, useRouter } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
@@ -12,27 +14,43 @@ import { uploadImageApi } from "@/features/upload";
 import { toSlug } from "@/features/admin/modules/products";
 import {
   ADMIN_CARD_CLASS,
+  ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
+  ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
   ADMIN_PRIMARY_BUTTON_CLASS,
   ADMIN_SECONDARY_BUTTON_CLASS,
   AdminDetailHeader,
+  AdminDialog,
+  AdminField,
+  AdminFilterSelect,
   AdminLangSwitch,
+  AdminNoticeHint,
   AdminSegmentedControl,
   AdminStatusText,
+  AdminSwitch,
   AdminTextArea,
   AdminTextField,
   AdminTooltip,
   type AdminContentLang,
+  type AdminNotice,
 } from "@/features/admin/core/ui";
 import { createArticleAction, updateArticleAction } from "../../actions/cms.actions";
-import { type ArticleEditorData, type ArticleFormValues } from "../../types/cms.types";
-import { ARTICLE_ISSUE_LEVEL, ARTICLE_LIMITS, articleIssues, countWords, parseContent, readingMinutes } from "../../utils/cmsRules";
+import { type AdminArticleCategory, type ArticleEditorData, type ArticleFormValues } from "../../types/cms.types";
+import {
+  ARTICLE_ISSUE_LEVEL,
+  ARTICLE_LIMITS,
+  articleIssues,
+  countWords,
+  parseContent,
+  readingMinutes,
+} from "../../utils/cmsRules";
+import { CreateArticleCategoryDialog } from "../dialog/CreateArticleCategoryDialog";
 
 const SHOP_TIME_ZONE = "Asia/Ho_Chi_Minh";
 
 function Card({ title, aside, children, className }: { title: string; aside?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section className={cn(ADMIN_CARD_CLASS, "p-4 sm:p-5", className)}>
-      <header className="mb-3 flex items-center justify-between gap-3">
+      <header className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold text-[#09090B]">{title}</h2>
         {aside}
       </header>
@@ -41,13 +59,101 @@ function Card({ title, aside, children, className }: { title: string; aside?: Re
   );
 }
 
+/** Dòng công tắc bật/tắt kèm mô tả — đồng bộ kiểu "Lưu trữ lookbook" ở chi tiết bộ sưu tập */
+function ToggleRow({
+  label,
+  hint,
+  checked,
+  onChange,
+}: {
+  label: string;
+  hint: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <label className="flex cursor-pointer items-start justify-between gap-3">
+      <span className="min-w-0">
+        <span className="block text-sm font-semibold text-[#09090B]">{label}</span>
+        <span className="mt-0.5 block text-2xs leading-4 text-[#71717A]">{hint}</span>
+      </span>
+      <AdminSwitch checked={checked} onChange={onChange} label={label} className="mt-0.5 origin-top-right scale-90" />
+    </label>
+  );
+}
+
+/** Popover mục lục gọn trong thẻ Thân bài — mở khi rê chuột hoặc bấm */
+function TocHint({
+  headings,
+  title,
+  emptyText,
+}: {
+  headings: string[];
+  title: string;
+  emptyText: string;
+}) {
+  const { positionMethod, captureAnchor } = useAnchorPositionMethod();
+
+  return (
+    <Popover.Root onOpenChange={(open, details) => open && captureAnchor(details.event)}>
+      <Popover.Trigger
+        openOnHover
+        delay={80}
+        closeDelay={150}
+        aria-label={title}
+        className={cn(
+          "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-2.5 text-xs font-medium text-[#3F3F46] outline-none transition-colors hover:bg-[#FAFAFA] hover:text-[#09090B] focus-visible:ring-2 focus-visible:ring-[#18181B]/15 data-popup-open:bg-[#F4F4F5]",
+          headings.length === 0 && "text-[#A1A1AA]"
+        )}
+      >
+        <ListTree size={14} aria-hidden />
+        <span>{title}</span>
+        <span className="font-mono text-2xs text-[#71717A]">({headings.length})</span>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Positioner
+          positionMethod={positionMethod}
+          side="bottom"
+          align="end"
+          sideOffset={8}
+          collisionPadding={12}
+          className="z-50 outline-none"
+        >
+          <Popover.Popup className="admin-shell w-[280px] origin-[var(--transform-origin)] rounded-xl border border-[#D4D4D8] bg-white p-3.5 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.18),0_2px_8px_rgba(0,0,0,0.06)] outline-none transition-[opacity,scale] duration-150 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0">
+            <Popover.Arrow className="size-2.5 rotate-45 border-l border-t border-[#D4D4D8] bg-white data-[side=bottom]:-top-[5px] data-[side=top]:-bottom-[5px] data-[side=top]:border-l-0 data-[side=top]:border-t-0 data-[side=top]:border-r data-[side=top]:border-b" />
+            <Popover.Title className="mb-2 flex items-center justify-between text-xs font-semibold text-[#09090B]">
+              <span>{title}</span>
+              <span className="font-mono text-2xs font-normal text-[#71717A]">({headings.length})</span>
+            </Popover.Title>
+            {headings.length === 0 ? (
+              <p className="text-xs leading-relaxed text-[#71717A]">{emptyText}</p>
+            ) : (
+              <ol className="max-h-60 space-y-1.5 overflow-y-auto text-xs text-[#3F3F46]">
+                {headings.map((text, index) => (
+                  <li key={`${text}-${index}`} className="flex items-start gap-2">
+                    <span className="w-4 shrink-0 font-mono text-2xs text-[#A1A1AA]">{index + 1}.</span>
+                    <span className="min-w-0 leading-snug">{text}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}
+
 /**
- * Soạn bài viết "Chuyện Của Lụa & Mây". Trái: tiêu đề, đường dẫn, mô tả ngắn, thân bài (định dạng tối giản ## / >, có xem
- * trước). Phải: ảnh bìa, kiểm tra trước khi đăng (chặn / nhắc — server kiểm tra lại bằng cùng hàm), xem trước Google,
- * mục lục suy từ tiêu đề mục. Công tắc VI / EN ở thanh đầu đổi cả ba ô chữ.
+ * Soạn bài viết "Chuyện Của Lụa & Mây".
+ * - Header dính: trạng thái, icon ⓘ kiểm tra trước khi đăng, nút Lưu nháp / Đăng bài.
+ * - Thẻ Tiêu đề & mô tả: công tắc VI / EN ở góc phải, Tiêu đề + Đường dẫn cùng 1 hàng, Chuyên mục + Nổi bật, Mô tả.
+ * - Thẻ Thân bài: chú thích cú pháp nhập gọn + tooltip Mục lục + Soạn / Xem trước.
+ * - Cột phải: Ảnh bìa + Xem trước trên Google.
  */
 export function ArticleEditor({ data }: { data: ArticleEditorData }) {
   const t = useTranslations("AdminPage.cms");
+  const locale = useLocale();
   const format = useFormatter();
   const notify = useNotify();
   const router = useRouter();
@@ -55,34 +161,49 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
   const contentRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  const [prevCategories, setPrevCategories] = useState(data.articleCategories);
+  const [articleCategories, setArticleCategories] = useState<AdminArticleCategory[]>(data.articleCategories);
+  const [addCategoryOpen, setAddCategoryOpen] = useState(false);
+
+  if (prevCategories !== data.articleCategories) {
+    setPrevCategories(data.articleCategories);
+    setArticleCategories(data.articleCategories);
+  }
+
   const [values, setValues] = useState<ArticleFormValues>({
     title: existing?.title ?? "",
     titleEn: existing?.titleEn ?? "",
     slug: existing?.slug ?? "",
+    category: existing?.category ?? data.articleCategories[0]?.code ?? "guide",
     excerpt: existing?.excerpt ?? "",
     excerptEn: existing?.excerptEn ?? "",
     content: existing?.content ?? "",
     contentEn: existing?.contentEn ?? "",
     thumbnail: existing?.thumbnail ?? null,
     isPublished: existing?.isPublished ?? false,
+    isFeatured: existing?.isFeatured ?? false,
   });
   const [saved, setSaved] = useState(values);
-  const [lang, setLang] = useState<AdminContentLang>("vi");
+  const [lang, setLang] = useState<AdminContentLang>(locale === "en" ? "en" : "vi");
   const [mode, setMode] = useState<"write" | "preview">("write");
   const [slugTouched, setSlugTouched] = useState(Boolean(existing));
   const [uploading, setUploading] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   const [triedPublish, setTriedPublish] = useState(false);
+  const [pendingSave, setPendingSave] = useState<{ next: ArticleFormValues; wasPublished: boolean } | null>(null);
 
   const dirty = JSON.stringify(values) !== JSON.stringify(saved);
   const set = <K extends keyof ArticleFormValues>(key: K, value: ArticleFormValues[K]) => setValues((current) => ({ ...current, [key]: value }));
   const key = <F extends "title" | "excerpt" | "content">(field: F) => (lang === "vi" ? field : (`${field}En` as const));
 
   const issues = articleIssues(values, data.takenSlugs);
-  const blocking = issues.filter((issue) => ARTICLE_ISSUE_LEVEL[issue] === "block");
+  const publishNotices: AdminNotice[] = issues.map((issue) => ({
+    tone: ARTICLE_ISSUE_LEVEL[issue] === "block" ? "warn" : "info",
+    text: t(`issue.${issue}`, { min: ARTICLE_LIMITS.minPublishWords }),
+  }));
   const words = countWords(values[key("content")]);
   const blocks = parseContent(values[key("content")]);
-  const headings = blocks.filter((block) => block.type === "heading");
+  const headings = blocks.filter((block) => block.type === "heading").map((block) => block.text);
 
   const setTitle = (next: string) => {
     set(key("title"), next.slice(0, ARTICLE_LIMITS.title));
@@ -132,6 +253,7 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
       setValues(synced);
       setShowErrors(false);
       setTriedPublish(false);
+      setPendingSave(null);
       notify.success(
         synced.isPublished && !wasPublished
           ? t("toast.published")
@@ -145,8 +267,8 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
     onError: () => notify.error(existing ? "ARTICLE_UPDATE_FAILED" : "ARTICLE_CREATE_FAILED"),
   });
 
-  /** publish: true = đăng, false = lưu nháp / gỡ, undefined = giữ trạng thái */
-  const submit = (publish?: boolean) => {
+  /** Lưu chỉnh sửa (kèm trạng thái đăng bài & nổi bật từ công tắc bên cột phải) */
+  const submit = () => {
     const next: ArticleFormValues = {
       ...values,
       title: values.title.trim(),
@@ -156,7 +278,7 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
       excerptEn: values.excerptEn.trim(),
       content: values.content.trim(),
       contentEn: values.contentEn.trim(),
-      isPublished: publish ?? values.isPublished,
+      isPublished: values.isPublished,
     };
     const nextIssues = articleIssues(next, data.takenSlugs);
     const nextBlocking = nextIssues.filter((issue) => ARTICLE_ISSUE_LEVEL[issue] === "block");
@@ -170,7 +292,14 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
       if (nextBlocking.some((issue) => issue === "EXCERPT" || issue === "CONTENT_SHORT")) setLang("vi");
       return notify.error("ARTICLE_PUBLISH_INCOMPLETE");
     }
-    save.mutate({ next, wasPublished: saved.isPublished });
+    setPendingSave({ next, wasPublished: saved.isPublished });
+  };
+
+  const revert = () => {
+    setValues(saved);
+    setShowErrors(false);
+    setTriedPublish(false);
+    setSlugTouched(Boolean(existing));
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -200,7 +329,7 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
       : t("editor.newSubtitle");
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="contents">
+    <form onSubmit={handleSubmit} noValidate className="space-y-5">
       <AdminDetailHeader
         isDirty={dirty}
         backHref="/admin/cms"
@@ -214,46 +343,46 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
         subtitle={<span className={cn(dirty && "text-amber-700")}>{subtitle}</span>}
         actions={
           <>
-            <AdminLangSwitch
-              value={lang}
-              onChange={setLang}
-              label={t("lang")}
-              hint={t("editor.langHint")}
-              status={{ en: !values.titleEn.trim() || !values.contentEn.trim() ? "missing" : undefined }}
-              missingLabel={t("missing")}
-            />
+            {publishNotices.length > 0 && (
+              <AdminNoticeHint
+                notices={publishNotices}
+                title={t("editor.sections.check")}
+                emptyText={t("check.allGood")}
+                ariaLabel={t("editor.sections.check")}
+              />
+            )}
             {saved.isPublished && existing && (
               <Link href={`/news/${saved.slug}`} target="_blank" className={ADMIN_SECONDARY_BUTTON_CLASS}>
                 <ExternalLink size={15} aria-hidden /> <span className="hidden sm:inline">{t("editor.view")}</span>
               </Link>
             )}
-            {saved.isPublished ? (
-              <>
-                <button type="button" disabled={save.isPending} onClick={() => submit(false)} className={ADMIN_SECONDARY_BUTTON_CLASS}>
-                  {t("editor.unpublish")}
-                </button>
-                <button type="submit" disabled={save.isPending || !dirty} className={ADMIN_PRIMARY_BUTTON_CLASS}>
-                  {save.isPending ? t("saving") : t("save")}
-                </button>
-              </>
-            ) : (
-              <>
-                <button type="button" disabled={save.isPending} onClick={() => submit(false)} className={ADMIN_SECONDARY_BUTTON_CLASS}>
-                  {t("editor.saveDraft")}
-                </button>
-                <button type="button" disabled={save.isPending} onClick={() => submit(true)} className={ADMIN_PRIMARY_BUTTON_CLASS}>
-                  {save.isPending ? t("saving") : t("editor.publish")}
-                </button>
-              </>
+            {dirty && (
+              <button type="button" disabled={save.isPending} onClick={revert} className={ADMIN_SECONDARY_BUTTON_CLASS}>
+                {t("discard")}
+              </button>
             )}
+            <button type="submit" disabled={save.isPending || !dirty} className={ADMIN_PRIMARY_BUTTON_CLASS}>
+              {save.isPending ? t("saving") : t("editor.saveChanges")}
+            </button>
           </>
         }
       />
 
-      <div className="@container">
-        <div className="grid items-start gap-5 @5xl:grid-cols-[minmax(0,1fr)_320px]">
-          <div className="min-w-0 space-y-5">
-            <Card title={t("editor.sections.main")}>
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0 space-y-5">
+            <Card
+              title={t("editor.sections.main")}
+              aside={
+                <AdminLangSwitch
+                  value={lang}
+                  onChange={setLang}
+                  label={t("lang")}
+                  hint={t("editor.langHint")}
+                  status={{ en: !values.titleEn.trim() || !values.contentEn.trim() ? "missing" : undefined }}
+                  missingLabel={t("missing")}
+                />
+              }
+            >
               <div className="space-y-4">
                 <AdminTextField
                   key={`title-${lang}`}
@@ -261,38 +390,61 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
                   label={t("editor.field.title")}
                   value={values[key("title")]}
                   onValueChange={setTitle}
-                  placeholder={lang === "vi" ? t("editor.placeholder.title") : values.title || t("editor.placeholder.title")}
+                  placeholder={t(lang === "vi" ? "editor.placeholder.title" : "editor.placeholder.titleEn")}
                   error={err("TITLE")}
                   suffix={<span className="font-mono text-2xs text-[#A1A1AA]">{values[key("title")].length}/{ARTICLE_LIMITS.title}</span>}
                 />
-                <AdminTextField
-                  required
-                  label={t("editor.field.slug")}
-                  hint={saved.isPublished ? t("editor.hint.slugPublished") : t("editor.hint.slug")}
-                  value={values.slug}
-                  onValueChange={(next) => {
-                    setSlugTouched(true);
-                    set("slug", next.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, ARTICLE_LIMITS.slug));
-                  }}
-                  prefix={<span className="font-mono text-xs text-[#A1A1AA]">/news/</span>}
-                  error={err("SLUG") ?? err("SLUG_TAKEN")}
-                  inputClassName="font-mono text-sm"
-                  suffix={
-                    <AdminTooltip content={t("editor.slugFromTitle")}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSlugTouched(true);
-                          set("slug", toSlug(values.title).slice(0, ARTICLE_LIMITS.slug));
-                        }}
-                        aria-label={t("editor.slugFromTitle")}
-                        className="grid size-7 cursor-pointer place-items-center rounded-md text-[#71717A] hover:bg-[#F4F4F5] hover:text-[#09090B]"
-                      >
-                        <Sparkles size={14} />
-                      </button>
-                    </AdminTooltip>
-                  }
-                />
+
+                <div className="grid gap-4 sm:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+                  <AdminTextField
+                    required
+                    label={t("editor.field.slug")}
+                    hint={saved.isPublished ? t("editor.hint.slugPublished") : t("editor.hint.slug")}
+                    value={values.slug}
+                    onValueChange={(next) => {
+                      setSlugTouched(true);
+                      set("slug", next.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, ARTICLE_LIMITS.slug));
+                    }}
+                    prefix={<span className="font-mono text-xs text-[#A1A1AA]">/news/</span>}
+                    error={err("SLUG") ?? err("SLUG_TAKEN")}
+                    inputClassName="font-mono text-sm"
+                    suffix={
+                      <AdminTooltip content={t("editor.slugFromTitle")}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSlugTouched(true);
+                            set("slug", toSlug(values.title).slice(0, ARTICLE_LIMITS.slug));
+                          }}
+                          aria-label={t("editor.slugFromTitle")}
+                          className="grid size-7 cursor-pointer place-items-center rounded-md text-[#71717A] hover:bg-[#F4F4F5] hover:text-[#09090B]"
+                        >
+                          <Sparkles size={14} />
+                        </button>
+                      </AdminTooltip>
+                    }
+                  />
+                  <AdminField label={t("editor.field.category")} required>
+                    <AdminFilterSelect
+                      value={values.category}
+                      onChange={(category) => set("category", category)}
+                      options={[...articleCategories]
+                        .sort((a, b) => a.order - b.order)
+                        .map((item) => ({
+                          value: item.code,
+                          label: locale === "en" && item.nameEn ? item.nameEn : item.name,
+                        }))}
+                      keepOpen={addCategoryOpen}
+                      footerAction={{
+                        label: t("articles.addCategory"),
+                        icon: Plus,
+                        onSelect: () => setAddCategoryOpen(true),
+                      }}
+                      className="h-10 w-full"
+                    />
+                  </AdminField>
+                </div>
+
                 <div>
                   <AdminTextArea
                     key={`excerpt-${lang}`}
@@ -302,7 +454,7 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
                     rows={3}
                     value={values[key("excerpt")]}
                     onChange={(event) => set(key("excerpt"), event.target.value.slice(0, ARTICLE_LIMITS.excerpt))}
-                    placeholder={t("editor.placeholder.excerpt")}
+                    placeholder={t(lang === "vi" ? "editor.placeholder.excerpt" : "editor.placeholder.excerptEn")}
                     error={err("EXCERPT")}
                   />
                   {/* Thước độ dài mô tả: vùng xanh là khoảng Google hiển thị trọn */}
@@ -323,33 +475,52 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
             <Card
               title={t("editor.sections.content")}
               aside={
-                <AdminSegmentedControl
-                  value={mode}
-                  onChange={setMode}
-                  options={[
-                    { value: "write", label: t("editor.write") },
-                    { value: "preview", label: t("editor.previewMode") },
-                  ]}
-                />
+                <div className="flex items-center gap-2">
+                  <TocHint
+                    headings={headings}
+                    title={t("editor.sections.toc")}
+                    emptyText={t("editor.tocEmpty")}
+                  />
+                  <AdminSegmentedControl
+                    value={mode}
+                    onChange={setMode}
+                    options={[
+                      { value: "write", label: t("editor.write") },
+                      { value: "preview", label: t("editor.previewMode") },
+                    ]}
+                  />
+                </div>
               }
             >
               {mode === "write" ? (
                 <>
-                  <div className="mb-2 flex flex-wrap items-center gap-1.5">
-                    <button type="button" onClick={() => insert("## ")} className={cn(ADMIN_SECONDARY_BUTTON_CLASS, "h-8 px-2.5 text-xs")}>
-                      <Heading2 size={14} aria-hidden /> {t("editor.insertHeading")}
-                    </button>
-                    <button type="button" onClick={() => insert("> ")} className={cn(ADMIN_SECONDARY_BUTTON_CLASS, "h-8 px-2.5 text-xs")}>
-                      <Quote size={14} aria-hidden /> {t("editor.insertQuote")}
-                    </button>
-                    <span className="ml-auto text-xs text-[#71717A]">{t("editor.formatHint")}</span>
+                  <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button type="button" onClick={() => insert("## ")} className={cn(ADMIN_SECONDARY_BUTTON_CLASS, "h-8 px-2.5 text-xs")}>
+                        <Heading2 size={14} aria-hidden /> {t("editor.insertHeading")}
+                      </button>
+                      <button type="button" onClick={() => insert("> ")} className={cn(ADMIN_SECONDARY_BUTTON_CLASS, "h-8 px-2.5 text-xs")}>
+                        <Quote size={14} aria-hidden /> {t("editor.insertQuote")}
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#71717A]">
+                      <span>
+                        <code className="rounded bg-[#F4F4F5] px-1.5 py-0.5 font-mono text-2xs text-[#09090B]">## </code> {t("editor.syntax.heading")}
+                      </span>
+                      <span>
+                        <code className="rounded bg-[#F4F4F5] px-1.5 py-0.5 font-mono text-2xs text-[#09090B]">&gt; </code> {t("editor.syntax.quote")}
+                      </span>
+                      <span>
+                        <code className="rounded bg-[#F4F4F5] px-1.5 py-0.5 font-mono text-2xs text-[#09090B]">Enter ×2</code> {t("editor.syntax.paragraph")}
+                      </span>
+                    </div>
                   </div>
                   <textarea
                     ref={contentRef}
                     aria-label={t("editor.sections.content")}
                     value={values[key("content")]}
                     onChange={(event) => set(key("content"), event.target.value.slice(0, ARTICLE_LIMITS.content))}
-                    placeholder={t("editor.placeholder.content")}
+                    placeholder={t(lang === "vi" ? "editor.placeholder.content" : "editor.placeholder.contentEn")}
                     rows={20}
                     className={cn(
                       "min-h-80 w-full resize-y rounded-xl border bg-white px-4 py-3 font-mono text-sm leading-relaxed text-[#09090B] outline-none transition-[border-color,box-shadow] placeholder:font-sans placeholder:text-[#A1A1AA]",
@@ -395,7 +566,7 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
             </Card>
           </div>
 
-          <aside className="grid min-w-0 items-start gap-5 @3xl:grid-cols-2 @5xl:sticky @5xl:top-28 @5xl:grid-cols-1">
+          <aside className="grid min-w-0 items-start gap-5 md:grid-cols-2 xl:sticky xl:top-[8.5rem] xl:grid-cols-1 xl:self-start">
             <Card title={t("editor.sections.cover")}>
               <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onFile} />
               <div className="relative aspect-[16/9] overflow-hidden rounded-xl border border-dashed border-[#D4D4D8] bg-[#FAFAFA]">
@@ -425,34 +596,21 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
                   {uploading ? t("editor.uploading") : t("editor.replaceCover")}
                 </button>
               )}
-            </Card>
 
-            <Card
-              title={t("editor.sections.check")}
-              aside={
-                <span className={cn("text-xs", blocking.length ? "text-rose-600" : issues.length ? "text-amber-700" : "text-emerald-700")}>
-                  {blocking.length ? t("check.blocking", { count: blocking.length }) : issues.length ? t("check.warnings", { count: issues.length }) : t("check.ready")}
-                </span>
-              }
-            >
-              {issues.length === 0 ? (
-                <p className="flex items-center gap-2 text-sm text-[#52525B]">
-                  <CircleCheck size={16} className="text-emerald-600" aria-hidden /> {t("check.allGood")}
-                </p>
-              ) : (
-                <ul className="space-y-2">
-                  {issues.map((issue) => (
-                    <li key={issue} className="flex gap-2 text-sm text-[#3F3F46]">
-                      {ARTICLE_ISSUE_LEVEL[issue] === "block" ? (
-                        <CircleX size={16} className="mt-0.5 shrink-0 text-rose-600" aria-hidden />
-                      ) : (
-                        <AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600" aria-hidden />
-                      )}
-                      {t(`issue.${issue}`, { min: ARTICLE_LIMITS.minPublishWords })}
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <div className="mt-4 space-y-4 border-t border-dashed border-[#E4E4E7] pt-4">
+                <ToggleRow
+                  label={t("editor.field.featured")}
+                  hint={t("editor.hint.featured")}
+                  checked={values.isFeatured}
+                  onChange={(checked) => set("isFeatured", checked)}
+                />
+                <ToggleRow
+                  label={t("editor.field.publish")}
+                  hint={t("editor.hint.publish")}
+                  checked={values.isPublished}
+                  onChange={(checked) => set("isPublished", checked)}
+                />
+              </div>
             </Card>
 
             <Card title={t("editor.sections.google")}>
@@ -463,21 +621,63 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
                 <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-[#4d5156]">{values[key("excerpt")] || t("editor.googleEmpty")}</p>
               </div>
             </Card>
-
-            {headings.length > 0 && (
-              <Card title={t("editor.sections.toc")}>
-                <ol className="list-inside list-decimal space-y-1 text-sm text-[#3F3F46]">
-                  {headings.map((heading, index) => (
-                    <li key={index} className="truncate">
-                      {heading.text}
-                    </li>
-                  ))}
-                </ol>
-              </Card>
-            )}
           </aside>
         </div>
-      </div>
+
+      <CreateArticleCategoryDialog
+        open={addCategoryOpen}
+        onOpenChange={setAddCategoryOpen}
+        existingCodes={articleCategories.map((item) => item.code)}
+        onCreated={(created) => {
+          setArticleCategories((prev) => [...prev, created]);
+          set("category", created.code);
+          router.refresh();
+        }}
+      />
+
+      {pendingSave && (
+        <AdminDialog
+          open
+          onOpenChange={(open) => !open && !save.isPending && setPendingSave(null)}
+          icon={Save}
+          title={
+            pendingSave.next.isPublished && !pendingSave.wasPublished
+              ? t("editor.saveDialog.publishTitle")
+              : !pendingSave.next.isPublished && pendingSave.wasPublished
+                ? t("editor.saveDialog.unpublishTitle")
+                : t("editor.saveDialog.title")
+          }
+          description={pendingSave.next.title}
+          footer={
+            <>
+              <button
+                type="button"
+                disabled={save.isPending}
+                onClick={() => setPendingSave(null)}
+                className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}
+              >
+                {t("cancel")}
+              </button>
+              <button
+                type="button"
+                disabled={save.isPending}
+                onClick={() => save.mutate(pendingSave)}
+                className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}
+              >
+                {save.isPending ? t("saving") : t("editor.saveChanges")}
+              </button>
+            </>
+          }
+        >
+          <p className="text-sm text-[#3F3F46]">
+            {pendingSave.next.isPublished && !pendingSave.wasPublished
+              ? t("editor.saveDialog.publishBody")
+              : !pendingSave.next.isPublished && pendingSave.wasPublished
+                ? t("editor.saveDialog.unpublishBody")
+                : t("editor.saveDialog.body")}
+          </p>
+        </AdminDialog>
+      )}
     </form>
   );
 }

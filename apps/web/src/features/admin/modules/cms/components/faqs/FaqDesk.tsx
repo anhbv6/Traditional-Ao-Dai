@@ -1,15 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import { Popover } from "@base-ui/react/popover";
 import { useMutation } from "@tanstack/react-query";
-import { ArrowDown, ArrowLeft, ArrowUp, ChevronDown, EyeOff, Trash2 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { AlertTriangle, ArrowDown, ArrowLeft, ArrowUp, ChevronDown, MoreHorizontal, Plus, Save, Trash2 } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { useAnchorPositionMethod } from "@/hooks/useAnchorPositionMethod";
 import { useNotify } from "@/hooks/useNotify";
 import { useRouter } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
 import {
   ADMIN_CARD_CLASS,
   ADMIN_DIALOG_DANGER_BUTTON_CLASS,
+  ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
   ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
   ADMIN_PRIMARY_BUTTON_CLASS,
   ADMIN_ROW_ICON_BUTTON_CLASS,
@@ -24,56 +27,113 @@ import {
   AdminTooltip,
   type AdminContentLang,
 } from "@/features/admin/core/ui";
-import { createFaqAction, deleteFaqAction, reorderFaqsAction, toggleFaqActiveAction, updateFaqAction } from "../../actions/cms.actions";
-import { type AdminFaq, type FaqFormValues } from "../../types/cms.types";
-import { CMS_FAQ_TOPICS, FAQ_LIMITS, isFaqTopic, type CmsFaqTopic } from "../../utils/cmsRules";
+import { deleteFaqAction, reorderFaqsAction, updateFaqAction } from "../../actions/cms.actions";
+import { type AdminFaq, type AdminFaqTopic, type FaqFormValues } from "../../types/cms.types";
+import { FAQ_LIMITS } from "../../utils/cmsRules";
+import { CreateFaqTopicDialog } from "../dialog/CreateFaqTopicDialog";
 
-type TopicFilter = "ALL" | CmsFaqTopic | "NONE";
-const NEW = "__new__";
+type TopicFilter = string;
 
 /**
- * Bàn soạn FAQ hai khung: trái là câu hỏi gom theo chủ đề đúng thứ tự trang FAQs (↑↓ đổi thứ tự, chấm báo ẩn / thiếu EN),
+ * Bàn soạn FAQ hai khung: trái là câu hỏi gom theo chủ đề (có nút + tạo chủ đề mới ở góc phải tiêu đề và ↑↓ đổi thứ tự),
  * phải là khung soạn của câu đang chọn kèm xem trước dạng accordion như khách thấy. Vùng hẹp: khung soạn thay chỗ danh sách.
  */
 export function FaqDesk({
   faqs,
+  topics,
   search,
   topic,
-  createNonce = 0,
+  selectedId,
+  onSelectId,
+  onOpenAddTopic,
+  onTopicCreated,
 }: {
   faqs: AdminFaq[];
+  topics: AdminFaqTopic[];
   search: string;
   topic: TopicFilter;
-  createNonce?: number;
+  selectedId: string | null;
+  onSelectId: (id: string | null) => void;
+  onOpenAddTopic: () => void;
+  onTopicCreated: (topic: AdminFaqTopic) => void;
 }) {
   const t = useTranslations("AdminPage.cms");
+  const locale = useLocale();
   const notify = useNotify();
   const router = useRouter();
   const [items, setItems] = useState(faqs);
   const [syncedFrom, setSyncedFrom] = useState(faqs);
-  const [selectedId, setSelectedId] = useState<string | null>(faqs[0]?.id ?? null);
-  const [prevCreateNonce, setPrevCreateNonce] = useState(createNonce);
-
-  if (prevCreateNonce !== createNonce) {
-    setPrevCreateNonce(createNonce);
-    setSelectedId(NEW);
-  }
+  const [collapsedTopics, setCollapsedTopics] = useState<Set<string>>(() => new Set());
+  const [prevSelectedId, setPrevSelectedId] = useState(selectedId);
+  const [editorDirty, setEditorDirty] = useState(false);
+  const [pendingSwitch, setPendingSwitch] = useState<{ type: "select"; id: string } | { type: "back" } | null>(null);
 
   // Server trả dữ liệu mới (router.refresh) → lấy lại danh sách; điều chỉnh state trong render thay vì useEffect
   if (syncedFrom !== faqs) {
     setSyncedFrom(faqs);
     setItems(faqs);
   }
+  if (prevSelectedId !== selectedId) {
+    setPrevSelectedId(selectedId);
+    setEditorDirty(false);
+  }
+
+  const requestSelect = (id: string) => {
+    if (id === selectedId) return;
+    if (editorDirty) {
+      setPendingSwitch({ type: "select", id });
+      return;
+    }
+    onSelectId(id);
+  };
+
+  const requestBack = () => {
+    if (editorDirty) {
+      setPendingSwitch({ type: "back" });
+      return;
+    }
+    onSelectId(null);
+  };
+
+  const confirmSwitch = () => {
+    const target = pendingSwitch;
+    setPendingSwitch(null);
+    setEditorDirty(false);
+    if (!target) return;
+    if (target.type === "back") onSelectId(null);
+    else onSelectId(target.id);
+  };
+
+  const topicCodes = new Set(topics.map((item) => item.code));
+  const hasTopic = (code: string | null | undefined): code is string => Boolean(code && topicCodes.has(code));
+  const topicLabel = (item: AdminFaqTopic) => (locale === "en" && item.nameEn ? item.nameEn : item.name);
 
   const keyword = search.trim().toLowerCase();
   const matches = (faq: AdminFaq) =>
-    (!keyword || `${faq.question} ${faq.answer} ${faq.questionEn ?? ""}`.toLowerCase().includes(keyword)) &&
-    (topic === "ALL" || (topic === "NONE" ? !isFaqTopic(faq.category) : faq.category === topic));
-  const groups = [...CMS_FAQ_TOPICS.map((code) => ({ code: code as string | null, items: items.filter((faq) => faq.category === code) })), { code: null, items: items.filter((faq) => !isFaqTopic(faq.category)) }]
-    .map((group) => ({ ...group, items: group.items.sort((a, b) => a.order - b.order) }))
-    .filter((group) => group.items.some(matches));
-  const selected = selectedId === NEW ? null : (items.find((faq) => faq.id === selectedId) ?? null);
-  const editing = selectedId !== null;
+    (!keyword || `${faq.question} ${faq.answer} ${faq.questionEn ?? ""} ${faq.answerEn ?? ""}`.toLowerCase().includes(keyword)) &&
+    (topic === "ALL" || (topic === "NONE" ? !hasTopic(faq.category) : faq.category === topic));
+
+  const sortedTopics = [...topics].sort((a, b) => a.order - b.order);
+  const groups = [
+    ...sortedTopics.map((item) => ({
+      code: item.code as string | null,
+      label: topicLabel(item),
+      items: items.filter((faq) => faq.category === item.code).sort((a, b) => a.order - b.order),
+    })),
+    {
+      code: null,
+      label: t("topics.none"),
+      items: items.filter((faq) => !hasTopic(faq.category)).sort((a, b) => a.order - b.order),
+    },
+  ].filter((group) => {
+    if (group.items.some(matches)) return true;
+    // Giữ hiển thị chủ đề mới tạo (chưa có câu hỏi) khi không tìm kiếm bằng từ khóa
+    if (!keyword && group.code && (topic === "ALL" || topic === group.code)) return true;
+    return false;
+  });
+
+  const selected = items.find((faq) => faq.id === selectedId) ?? null;
+  const editing = selected !== null;
 
   const reorder = useMutation({
     mutationFn: ({ category, ids }: { category: string; ids: string[]; rollback: AdminFaq[] }) =>
@@ -90,16 +150,19 @@ export function FaqDesk({
       notify.error("FAQ_REORDER_FAILED");
     },
   });
-  const toggle = useMutation({
-    mutationFn: (faq: AdminFaq) => toggleFaqActiveAction({ faqId: faq.id, isActive: !faq.isActive }),
-    onSuccess: (res) => {
-      if (!res.success) return notify.error(res.error, "FAQ_UPDATE_FAILED");
-      setItems((list) => list.map((faq) => (faq.id === res.data.id ? res.data : faq)));
-      notify.success(res.data.isActive ? t("toast.faqShown") : t("toast.faqHidden"));
-      router.refresh();
-    },
-    onError: () => notify.error("FAQ_UPDATE_FAILED"),
-  });
+
+  const isTopicExpanded = (code: string | null) =>
+    Boolean(keyword) || topic !== "ALL" || !collapsedTopics.has(code ?? "__none__");
+
+  const toggleTopic = (code: string | null) => {
+    const key = code ?? "__none__";
+    setCollapsedTopics((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
 
   const move = (group: { code: string | null; items: AdminFaq[] }, index: number, delta: number) => {
     if (!group.code) return;
@@ -112,62 +175,93 @@ export function FaqDesk({
     reorder.mutate({ category: group.code, ids, rollback });
   };
 
+  const matchedCount = groups.reduce((sum, group) => sum + group.items.filter(matches).length, 0);
+
   const list = (
     <div className="min-w-0">
       <div className="flex items-center justify-between gap-3 border-b border-dashed border-[#E4E4E7] px-4 py-3">
-        <p className="text-sm text-[#71717A]">{t("faqs.count", { shown: groups.reduce((sum, group) => sum + group.items.filter(matches).length, 0), total: items.length })}</p>
+        <p className="text-sm text-[#71717A]">{t("faqs.count", { shown: matchedCount, total: items.length })}</p>
+        <AdminTooltip content={t("faqs.addTopic")}>
+          <button
+            type="button"
+            onClick={onOpenAddTopic}
+            aria-label={t("faqs.addTopic")}
+            className={ADMIN_ROW_ICON_BUTTON_CLASS}
+          >
+            <Plus size={16} />
+          </button>
+        </AdminTooltip>
       </div>
       {groups.length === 0 ? (
         <p className="px-4 py-16 text-center text-sm text-[#71717A]">{items.length === 0 ? t("faqs.empty") : t("faqs.noMatch")}</p>
       ) : (
         <div className="divide-y divide-dashed divide-[#E4E4E7]">
-          {groups.map((group) => (
-            <section key={group.code ?? "none"} className="py-2">
-              <h3 className="flex items-center justify-between px-4 py-1.5 text-body font-semibold text-[#09090B]">
-                {group.code ? t(`topics.${group.code}`) : t("topics.none")}
-                <span className="font-mono text-xs font-normal text-[#A1A1AA]">{group.items.length}</span>
-              </h3>
-              <ol>
-                {group.items.map((faq, index) =>
-                  !matches(faq) ? null : (
-                    <li key={faq.id} className={cn("group flex items-start gap-2 px-2", selectedId === faq.id && "bg-[#F4F4F5]")}>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedId(faq.id)}
-                        aria-current={selectedId === faq.id || undefined}
-                        className="flex min-w-0 flex-1 cursor-pointer items-start gap-2.5 rounded-lg px-2 py-2.5 text-left"
-                      >
-                        <span className="mt-0.5 w-5 shrink-0 text-right font-mono text-xs text-[#A1A1AA]">{index + 1}</span>
-                        <span className="min-w-0">
-                          <span className={cn("line-clamp-2 text-sm", faq.isActive ? "text-[#09090B]" : "text-[#A1A1AA]")}>{faq.question}</span>
-                          <span className="mt-0.5 flex flex-wrap gap-x-2 text-2xs">
-                            {!faq.isActive && <span className="text-[#71717A]">{t("faqs.hidden")}</span>}
-                            {!(faq.questionEn && faq.answerEn) && <span className="text-amber-700">{t("faqs.noEn")}</span>}
-                          </span>
-                        </span>
-                      </button>
-                      {group.code && !keyword && (
-                        <span className="flex shrink-0 flex-col py-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
-                          <button type="button" disabled={index === 0 || reorder.isPending} onClick={() => move(group, index, -1)} aria-label={t("faqs.up")} className={cn(ADMIN_ROW_ICON_BUTTON_CLASS, "size-6")}>
-                            <ArrowUp size={13} />
-                          </button>
-                          <button
-                            type="button"
-                            disabled={index === group.items.length - 1 || reorder.isPending}
-                            onClick={() => move(group, index, 1)}
-                            aria-label={t("faqs.down")}
-                            className={cn(ADMIN_ROW_ICON_BUTTON_CLASS, "size-6")}
-                          >
-                            <ArrowDown size={13} />
-                          </button>
-                        </span>
+          {groups.map((group) => {
+            const expanded = isTopicExpanded(group.code);
+            return (
+              <section key={group.code ?? "none"} className="py-2">
+                <button
+                  type="button"
+                  onClick={() => toggleTopic(group.code)}
+                  aria-expanded={expanded}
+                  className="flex w-full cursor-pointer items-center justify-between gap-2 px-4 py-1.5 text-left text-body font-semibold text-[#09090B] transition-colors hover:bg-[#FAFAFA]"
+                >
+                  <span className="min-w-0 truncate">{group.label}</span>
+                  <ChevronDown
+                    size={15}
+                    aria-hidden
+                    className={cn("shrink-0 text-[#71717A] transition-transform duration-150", !expanded && "-rotate-90")}
+                  />
+                </button>
+                {expanded &&
+                  (group.items.length === 0 ? (
+                    <p className="px-4 py-2 text-xs text-[#A1A1AA]">{t("faqs.emptyTopic")}</p>
+                  ) : (
+                    <ol>
+                      {group.items.map((faq, index) =>
+                        !matches(faq) ? null : (
+                          <li key={faq.id} className={cn("group flex items-start gap-2 px-2", selectedId === faq.id && "bg-[#F4F4F5]")}>
+                            <button
+                              type="button"
+                              onClick={() => requestSelect(faq.id)}
+                              aria-current={selectedId === faq.id || undefined}
+                              className="flex min-w-0 flex-1 cursor-pointer items-start gap-2.5 rounded-lg px-2 py-2.5 text-left"
+                            >
+                              <span className="mt-0.5 w-5 shrink-0 text-right font-mono text-xs text-[#A1A1AA]">{index + 1}</span>
+                              <span className="min-w-0">
+                                <span className={cn("line-clamp-2 text-sm", faq.isActive ? "text-[#09090B]" : "text-[#A1A1AA]")}>
+                                  {(locale === "en" && faq.questionEn?.trim()) || faq.question}
+                                </span>
+                                <span className="mt-0.5 flex flex-wrap gap-x-2 text-2xs">
+                                  {!faq.isActive && <span className="text-[#71717A]">{t("faqs.hidden")}</span>}
+                                  {!(faq.questionEn && faq.answerEn) && <span className="text-amber-700">{t("faqs.noEn")}</span>}
+                                </span>
+                              </span>
+                            </button>
+                            {group.code && !keyword && (
+                              <span className="flex shrink-0 flex-col py-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+                                <button type="button" disabled={index === 0 || reorder.isPending} onClick={() => move(group, index, -1)} aria-label={t("faqs.up")} className={cn(ADMIN_ROW_ICON_BUTTON_CLASS, "size-6")}>
+                                  <ArrowUp size={13} />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={index === group.items.length - 1 || reorder.isPending}
+                                  onClick={() => move(group, index, 1)}
+                                  aria-label={t("faqs.down")}
+                                  className={cn(ADMIN_ROW_ICON_BUTTON_CLASS, "size-6")}
+                                >
+                                  <ArrowDown size={13} />
+                                </button>
+                              </span>
+                            )}
+                          </li>
+                        )
                       )}
-                    </li>
-                  )
-                )}
-              </ol>
-            </section>
-          ))}
+                    </ol>
+                  ))}
+              </section>
+            );
+          })}
         </div>
       )}
     </div>
@@ -178,21 +272,22 @@ export function FaqDesk({
       <div className="grid @3xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] @3xl:divide-x @3xl:divide-dashed @3xl:divide-[#E4E4E7]">
         <div className={cn(editing && "hidden @3xl:block")}>{list}</div>
         <div className={cn(!editing && "hidden @3xl:block")}>
-          {editing ? (
+          {selected ? (
             <FaqEditor
-              key={selectedId}
+              key={selected.id}
               faq={selected}
-              defaultTopic={topic !== "ALL" && topic !== "NONE" ? topic : CMS_FAQ_TOPICS[0]}
-              onBack={() => setSelectedId(null)}
-              onToggle={(faq) => toggle.mutate(faq)}
+              topics={sortedTopics}
+              onBack={requestBack}
+              onDirtyChange={setEditorDirty}
+              onTopicCreated={onTopicCreated}
               onSaved={(faq) => {
-                setItems((list) => (list.some((item) => item.id === faq.id) ? list.map((item) => (item.id === faq.id ? faq : item)) : [...list, faq]));
-                setSelectedId(faq.id);
+                setItems((list) => list.map((item) => (item.id === faq.id ? faq : item)));
+                onSelectId(faq.id);
                 router.refresh();
               }}
               onDeleted={(id) => {
                 setItems((list) => list.filter((faq) => faq.id !== id));
-                setSelectedId(null);
+                onSelectId(null);
                 router.refresh();
               }}
             />
@@ -201,51 +296,81 @@ export function FaqDesk({
           )}
         </div>
       </div>
+
+      {pendingSwitch && (
+        <AdminDialog
+          open
+          onOpenChange={(next) => !next && setPendingSwitch(null)}
+          icon={AlertTriangle}
+          title={t("faqs.unsavedDialog.title")}
+          footer={
+            <>
+              <button type="button" onClick={() => setPendingSwitch(null)} className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}>
+                {t("faqs.unsavedDialog.stay")}
+              </button>
+              <button type="button" onClick={confirmSwitch} className={ADMIN_DIALOG_DANGER_BUTTON_CLASS}>
+                {t("faqs.unsavedDialog.confirm")}
+              </button>
+            </>
+          }
+        >
+          <p className="text-sm text-[#3F3F46]">{t("faqs.unsavedDialog.body")}</p>
+        </AdminDialog>
+      )}
     </div>
   );
 }
 
 function FaqEditor({
   faq,
-  defaultTopic,
+  topics,
   onBack,
-  onToggle,
+  onDirtyChange,
+  onTopicCreated,
   onSaved,
   onDeleted,
 }: {
-  faq: AdminFaq | null;
-  defaultTopic: CmsFaqTopic;
+  faq: AdminFaq;
+  topics: AdminFaqTopic[];
   onBack: () => void;
-  onToggle: (faq: AdminFaq) => void;
+  onDirtyChange: (dirty: boolean) => void;
+  onTopicCreated: (topic: AdminFaqTopic) => void;
   onSaved: (faq: AdminFaq) => void;
   onDeleted: (id: string) => void;
 }) {
   const t = useTranslations("AdminPage.cms");
+  const locale = useLocale();
   const notify = useNotify();
-  const [lang, setLang] = useState<AdminContentLang>("vi");
+  const { positionMethod, captureAnchor } = useAnchorPositionMethod();
+  const [lang, setLang] = useState<AdminContentLang>(locale === "en" ? "en" : "vi");
+  const topicCodes = new Set(topics.map((item) => item.code));
+  const fallbackTopic = topics[0]?.code ?? "sizing";
+  const hasValidTopic = Boolean(faq.category && topicCodes.has(faq.category));
+
   const [values, setValues] = useState<FaqFormValues>({
-    question: faq?.question ?? "",
-    questionEn: faq?.questionEn ?? "",
-    answer: faq?.answer ?? "",
-    answerEn: faq?.answerEn ?? "",
-    category: isFaqTopic(faq?.category) ? faq.category : defaultTopic,
-    isActive: faq?.isActive ?? true,
+    question: faq.question,
+    questionEn: faq.questionEn ?? "",
+    answer: faq.answer,
+    answerEn: faq.answerEn ?? "",
+    category: hasValidTopic ? faq.category! : fallbackTopic,
+    isActive: faq.isActive,
   });
   const [initial, setInitial] = useState<FaqFormValues>(() => ({
-    question: faq?.question ?? "",
-    questionEn: faq?.questionEn ?? "",
-    answer: faq?.answer ?? "",
-    answerEn: faq?.answerEn ?? "",
+    question: faq.question,
+    questionEn: faq.questionEn ?? "",
+    answer: faq.answer,
+    answerEn: faq.answerEn ?? "",
     // Nếu FAQ cũ chưa phân loại, initial giữ "" để nút Lưu bật ngay khi mở (gợi ý chủ đề mặc định)
-    category: faq ? (isFaqTopic(faq.category) ? faq.category : "") : defaultTopic,
-    isActive: faq?.isActive ?? true,
+    category: hasValidTopic ? faq.category! : "",
+    isActive: faq.isActive,
   }));
-  const [prevActive, setPrevActive] = useState(faq?.isActive);
+  const [prevActive, setPrevActive] = useState(faq.isActive);
   const [showErrors, setShowErrors] = useState(false);
-  const [previewOpen, setPreviewOpen] = useState(true);
+  const [confirmSave, setConfirmSave] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [addTopicOpen, setAddTopicOpen] = useState(false);
 
-  if (faq && prevActive !== faq.isActive) {
+  if (prevActive !== faq.isActive) {
     setPrevActive(faq.isActive);
     setInitial((prev) => ({ ...prev, isActive: faq.isActive }));
     setValues((prev) => ({ ...prev, isActive: faq.isActive }));
@@ -254,38 +379,46 @@ function FaqEditor({
   const dirty = JSON.stringify(values) !== JSON.stringify(initial);
 
   const errors = {
-    topic: !isFaqTopic(values.category) ? t("faqs.field.topic") : null,
+    topic: !topicCodes.has(values.category) ? t("faqs.field.topic") : null,
     question: !values.question.trim() ? t("faqs.errors.question") : null,
     answer: !values.answer.trim() ? t("faqs.errors.answer") : null,
   };
   const field = (vi: "question" | "answer") => (lang === "vi" ? vi : (`${vi}En` as const));
-  const set = (key: keyof FaqFormValues, value: string | boolean) => setValues((current) => ({ ...current, [key]: value }));
+  const set = (key: keyof FaqFormValues, value: string | boolean) =>
+    setValues((current) => {
+      const next = { ...current, [key]: value };
+      onDirtyChange(JSON.stringify(next) !== JSON.stringify(initial));
+      return next;
+    });
 
   const save = useMutation({
-    mutationFn: (payload: FaqFormValues) => (faq ? updateFaqAction({ faqId: faq.id, values: payload }) : createFaqAction(payload)),
+    mutationFn: (payload: FaqFormValues) => updateFaqAction({ faqId: faq.id, values: payload }),
     onSuccess: (res) => {
-      if (!res.success) return notify.error(res.error, faq ? "FAQ_UPDATE_FAILED" : "FAQ_CREATE_FAILED");
+      if (!res.success) return notify.error(res.error, "FAQ_UPDATE_FAILED");
       const synced: FaqFormValues = {
         question: res.data.question,
         questionEn: res.data.questionEn ?? "",
         answer: res.data.answer,
         answerEn: res.data.answerEn ?? "",
-        category: res.data.category ?? defaultTopic,
+        category: res.data.category ?? fallbackTopic,
         isActive: res.data.isActive,
       };
       setPrevActive(res.data.isActive);
       setValues(synced);
       setInitial(synced);
       setShowErrors(false);
-      notify.success(faq ? t("toast.faqSaved") : t("toast.faqCreated"));
+      setConfirmSave(false);
+      onDirtyChange(false);
+      notify.success(t("toast.faqSaved"));
       onSaved(res.data);
     },
-    onError: () => notify.error(faq ? "FAQ_UPDATE_FAILED" : "FAQ_CREATE_FAILED"),
+    onError: () => notify.error("FAQ_UPDATE_FAILED"),
   });
   const remove = useMutation({
-    mutationFn: () => deleteFaqAction({ faqId: faq!.id }),
+    mutationFn: () => deleteFaqAction({ faqId: faq.id }),
     onSuccess: (res) => {
       if (!res.success) return notify.error(res.error, "FAQ_DELETE_FAILED");
+      onDirtyChange(false);
       notify.success(t("toast.faqDeleted"));
       onDeleted(res.data.id);
     },
@@ -299,6 +432,10 @@ function FaqEditor({
       setLang("vi");
       return;
     }
+    setConfirmSave(true);
+  };
+
+  const confirmAndSave = () => {
     save.mutate({
       ...values,
       question: values.question.trim(),
@@ -308,8 +445,7 @@ function FaqEditor({
     });
   };
 
-  const previewQuestion = (lang === "en" && values.questionEn) || values.question;
-  const previewAnswer = (lang === "en" && values.answerEn) || values.answer;
+  const missingEn = !values.questionEn.trim() || !values.answerEn.trim();
 
   return (
     <div className="flex h-full flex-col">
@@ -317,46 +453,109 @@ function FaqEditor({
         <button type="button" onClick={onBack} aria-label={t("faqs.back")} className={cn(ADMIN_ROW_ICON_BUTTON_CLASS, "@3xl:hidden")}>
           <ArrowLeft size={16} />
         </button>
-        <h3 className="min-w-0 flex-1 truncate text-lg font-semibold text-[#09090B]">{faq ? t("faqs.editTitle") : t("faqs.newTitle")}</h3>
+        <h3 className="min-w-0 flex-1 truncate text-lg font-semibold text-[#09090B]">{t("faqs.editTitle")}</h3>
         {dirty && <span className="hidden text-xs text-amber-700 sm:inline">{t("unsaved")}</span>}
-        <AdminLangSwitch
-          value={lang}
-          onChange={setLang}
-          label={t("lang")}
-          hint={t("faqs.langHint")}
-          status={{ en: !values.questionEn.trim() || !values.answerEn.trim() ? "missing" : undefined }}
-          missingLabel={t("missing")}
-        />
+
+        <Popover.Root onOpenChange={(open, details) => open && captureAnchor(details.event)}>
+          <Popover.Trigger
+            aria-label={t("actions")}
+            className={cn(ADMIN_ROW_ICON_BUTTON_CLASS, "relative data-popup-open:bg-[#F4F4F5] data-popup-open:text-[#09090B]")}
+          >
+            <MoreHorizontal size={17} />
+            {(missingEn || !values.isActive) && (
+              <span
+                aria-hidden
+                className={cn(
+                  "absolute right-1.5 top-1.5 size-1.5 rounded-full ring-2 ring-white",
+                  !values.isActive ? "bg-[#71717A]" : "bg-amber-500"
+                )}
+              />
+            )}
+          </Popover.Trigger>
+          <Popover.Portal>
+            <Popover.Positioner
+              positionMethod={positionMethod}
+              side="bottom"
+              align="end"
+              sideOffset={6}
+              collisionPadding={12}
+              className="z-50 outline-none"
+            >
+              <Popover.Popup className="admin-shell w-72 origin-[var(--transform-origin)] rounded-xl border border-[#E4E4E7] bg-white p-3.5 shadow-[0_16px_40px_-16px_rgba(9,9,11,0.25)] outline-none transition-[opacity,scale] duration-150 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0">
+                <div className="space-y-3.5">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-sm font-medium text-[#09090B]">{t("lang")}</span>
+                    <AdminLangSwitch
+                      value={lang}
+                      onChange={setLang}
+                      label={t("lang")}
+                      status={{ en: missingEn ? "missing" : undefined }}
+                      missingLabel={t("missing")}
+                    />
+                  </div>
+
+                  <label className="flex cursor-pointer items-center justify-between gap-3 border-t border-dashed border-[#E4E4E7] pt-3">
+                    <span className="min-w-0">
+                      <span className="block text-sm font-medium text-[#09090B]">{t("faqs.field.active")}</span>
+                      <span className="mt-0.5 block text-2xs text-[#71717A]">
+                        {values.isActive ? t("faqs.visible") : t("faqs.hidden")}
+                      </span>
+                    </span>
+                    <AdminSwitch
+                      checked={values.isActive}
+                      onChange={(isActive) => set("isActive", isActive)}
+                      label={t("faqs.field.active")}
+                      className="origin-right scale-90"
+                    />
+                  </label>
+
+                  <div className="border-t border-dashed border-[#E4E4E7] pt-2">
+                    <Popover.Close
+                      onClick={() => setConfirmDelete(true)}
+                      className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-rose-600 transition-colors hover:bg-rose-50"
+                    >
+                      <Trash2 size={15} aria-hidden />
+                      <span>{t("faqs.delete")}</span>
+                    </Popover.Close>
+                  </div>
+                </div>
+              </Popover.Popup>
+            </Popover.Positioner>
+          </Popover.Portal>
+        </Popover.Root>
       </div>
 
       <div className="flex-1 space-y-4 p-4 sm:p-5">
-        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="grid gap-4 sm:grid-cols-[minmax(0,220px)_minmax(0,1fr)]">
           <AdminField label={t("faqs.field.topic")} required error={showErrors ? (errors.topic ?? undefined) : undefined}>
             <AdminFilterSelect
               value={values.category}
               onChange={(category) => set("category", category)}
               placeholder={t("faqs.field.topic")}
               invalid={Boolean(showErrors && errors.topic)}
-              options={CMS_FAQ_TOPICS.map((code) => ({ value: code, label: t(`topics.${code}`) }))}
+              options={topics.map((item) => ({
+                value: item.code,
+                label: locale === "en" && item.nameEn ? item.nameEn : item.name,
+              }))}
+              keepOpen={addTopicOpen}
+              footerAction={{
+                label: t("faqs.addTopic"),
+                icon: Plus,
+                onSelect: () => setAddTopicOpen(true),
+              }}
               className="h-10 w-full"
             />
           </AdminField>
-          <AdminField label={t("faqs.field.active")} hint={t("faqs.field.activeHint")}>
-            <div className="flex h-10 items-center gap-3">
-              <AdminSwitch checked={values.isActive} onChange={(isActive) => set("isActive", isActive)} label={t("faqs.field.active")} />
-              <span className="text-sm text-[#52525B]">{values.isActive ? t("faqs.visible") : t("faqs.hidden")}</span>
-            </div>
-          </AdminField>
+          <AdminTextField
+            key={`q-${lang}`}
+            required={lang === "vi"}
+            label={t("faqs.field.question")}
+            value={values[field("question")]}
+            onValueChange={(next) => set(field("question"), next.slice(0, FAQ_LIMITS.question))}
+            placeholder={t(lang === "vi" ? "faqs.placeholder.question" : "faqs.placeholder.questionEn")}
+            error={lang === "vi" && showErrors ? (errors.question ?? undefined) : undefined}
+          />
         </div>
-        <AdminTextField
-          key={`q-${lang}`}
-          required={lang === "vi"}
-          label={t("faqs.field.question")}
-          value={values[field("question")]}
-          onValueChange={(next) => set(field("question"), next.slice(0, FAQ_LIMITS.question))}
-          placeholder={lang === "vi" ? t("faqs.placeholder.question") : values.question || t("faqs.placeholder.question")}
-          error={lang === "vi" && showErrors ? (errors.question ?? undefined) : undefined}
-        />
         <AdminTextArea
           key={`a-${lang}`}
           required={lang === "vi"}
@@ -365,55 +564,67 @@ function FaqEditor({
           rows={7}
           value={values[field("answer")]}
           onChange={(event) => set(field("answer"), event.target.value.slice(0, FAQ_LIMITS.answer))}
-          placeholder={lang === "vi" ? t("faqs.placeholder.answer") : values.answer || t("faqs.placeholder.answer")}
+          placeholder={t(lang === "vi" ? "faqs.placeholder.answer" : "faqs.placeholder.answerEn")}
           error={lang === "vi" && showErrors ? (errors.answer ?? undefined) : undefined}
         />
         <p className="-mt-2 text-right font-mono text-2xs text-[#A1A1AA]">
           {values[field("answer")].length}/{FAQ_LIMITS.answer}
         </p>
-
-        {/* Xem trước một dòng accordion như trang FAQs (đơn giản hóa — không dùng font / màu storefront ngoài token) */}
-        {previewQuestion && (
-          <div>
-            <p className="mb-1.5 text-xs font-medium text-[#71717A]">{t("faqs.preview")}</p>
-            <div className="rounded-xl border border-[#E4E4E7] bg-(--bg-main) text-(--text-main)">
-              <button type="button" onClick={() => setPreviewOpen((open) => !open)} className="flex w-full cursor-pointer items-start justify-between gap-3 px-4 py-3 text-left">
-                <span className="text-sm font-medium">{previewQuestion}</span>
-                <ChevronDown size={16} className={cn("mt-0.5 shrink-0 transition-transform", previewOpen && "rotate-180")} aria-hidden />
-              </button>
-              {previewOpen && previewAnswer && <p className="whitespace-pre-line border-t border-[#E4E4E7] px-4 py-3 text-sm leading-relaxed text-(--text-light)">{previewAnswer}</p>}
-            </div>
-          </div>
-        )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-dashed border-[#E4E4E7] px-4 py-3">
-        {faq && (
-          <>
-            <AdminTooltip content={t("faqs.delete")}>
-              <button type="button" onClick={() => setConfirmDelete(true)} aria-label={t("faqs.delete")} className={cn(ADMIN_ROW_ICON_BUTTON_CLASS, "hover:text-rose-600")}>
-                <Trash2 size={16} />
-              </button>
-            </AdminTooltip>
-            {!dirty && (
-              <button type="button" onClick={() => onToggle(faq)} className={ADMIN_SECONDARY_BUTTON_CLASS}>
-                <EyeOff size={15} aria-hidden /> {faq.isActive ? t("faqs.hide") : t("faqs.show")}
-              </button>
-            )}
-          </>
-        )}
-        <span className="mr-auto" />
+      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-dashed border-[#E4E4E7] px-4 py-3">
         {dirty && (
-          <button type="button" onClick={() => setValues(initial)} className={ADMIN_SECONDARY_BUTTON_CLASS}>
+          <button
+            type="button"
+            disabled={save.isPending}
+            onClick={() => {
+              setValues(initial);
+              setShowErrors(false);
+              onDirtyChange(false);
+            }}
+            className={ADMIN_SECONDARY_BUTTON_CLASS}
+          >
             {t("discard")}
           </button>
         )}
-        <button type="button" disabled={save.isPending || (!dirty && Boolean(faq))} onClick={submit} className={ADMIN_PRIMARY_BUTTON_CLASS}>
-          {save.isPending ? t("saving") : faq ? t("save") : t("faqs.create")}
+        <button type="button" disabled={save.isPending || !dirty} onClick={submit} className={ADMIN_PRIMARY_BUTTON_CLASS}>
+          {save.isPending ? t("saving") : t("save")}
         </button>
       </div>
 
-      {confirmDelete && faq && (
+      {confirmSave && (
+        <AdminDialog
+          open
+          onOpenChange={(open) => !open && !save.isPending && setConfirmSave(false)}
+          icon={Save}
+          title={t("faqs.saveDialog.title")}
+          description={values.question.trim()}
+          footer={
+            <>
+              <button
+                type="button"
+                disabled={save.isPending}
+                onClick={() => setConfirmSave(false)}
+                className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}
+              >
+                {t("cancel")}
+              </button>
+              <button
+                type="button"
+                disabled={save.isPending}
+                onClick={confirmAndSave}
+                className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}
+              >
+                {save.isPending ? t("saving") : t("save")}
+              </button>
+            </>
+          }
+        >
+          <p className="text-sm text-[#3F3F46]">{t("faqs.saveDialog.body")}</p>
+        </AdminDialog>
+      )}
+
+      {confirmDelete && (
         <AdminDialog
           open
           onOpenChange={(open) => !open && !remove.isPending && setConfirmDelete(false)}
@@ -435,6 +646,16 @@ function FaqEditor({
           <p className="text-sm text-[#3F3F46]">{t("faqs.deleteDialog.body")}</p>
         </AdminDialog>
       )}
+
+      <CreateFaqTopicDialog
+        open={addTopicOpen}
+        onOpenChange={setAddTopicOpen}
+        existingCodes={topics.map((item) => item.code)}
+        onCreated={(created) => {
+          set("category", created.code);
+          onTopicCreated(created);
+        }}
+      />
     </div>
   );
 }

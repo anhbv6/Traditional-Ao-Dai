@@ -1,7 +1,23 @@
 import { prisma } from '../../src'
 
+interface ArticleCategorySeed {
+  code: string
+  name: string
+  nameEn: string
+  order: number
+}
+
+const DEFAULT_ARTICLE_CATEGORIES: ArticleCategorySeed[] = [
+  { code: 'guide', name: 'Cẩm nang', nameEn: 'Guide', order: 0 },
+  { code: 'tips', name: 'Kinh nghiệm', nameEn: 'Tips', order: 1 },
+  { code: 'culture', name: 'Văn hóa', nameEn: 'Culture', order: 2 },
+  { code: 'trends', name: 'Xu hướng', nameEn: 'Trends', order: 3 },
+  { code: 'tailoring', name: 'May đo', nameEn: 'Tailoring', order: 4 },
+]
+
 interface ArticleSeed {
   slug: string
+  category: string
   title: string
   titleEn: string | null
   excerpt: string
@@ -10,7 +26,23 @@ interface ArticleSeed {
   contentEn: string | null
   thumbnail: string | null
   isPublished: boolean
+  isFeatured: boolean
+  publishedAt: Date | null
 }
+
+interface FaqTopicSeed {
+  code: string
+  name: string
+  nameEn: string
+  order: number
+}
+
+const DEFAULT_FAQ_TOPICS: FaqTopicSeed[] = [
+  { code: 'sizing', name: 'Số đo & size', nameEn: 'Sizing & measurements', order: 0 },
+  { code: 'shipping', name: 'Giao hàng', nameEn: 'Shipping', order: 1 },
+  { code: 'materials', name: 'Chất liệu & bảo quản', nameEn: 'Fabrics & care', order: 2 },
+  { code: 'refunds', name: 'Đổi trả & hoàn tiền', nameEn: 'Returns & refunds', order: 3 },
+]
 
 interface FaqSeed {
   id: string
@@ -26,6 +58,7 @@ interface FaqSeed {
 const DEMO_ARTICLES: ArticleSeed[] = [
   {
     slug: 'giu-nep-lua-to-tam-trong-mua-am',
+    category: 'guide',
     title: 'Giữ nếp lụa tơ tằm trong những ngày ẩm gió Tây Bắc',
     titleEn: 'Caring for Mulberry Silk Ao Dai in Humid Highland Weather',
     excerpt:
@@ -54,9 +87,12 @@ const DEMO_ARTICLES: ArticleSeed[] = [
     ].join('\n\n'),
     thumbnail: '/images/ex1.jpg',
     isPublished: true,
+    isFeatured: true,
+    publishedAt: new Date('2026-11-18T08:00:00+07:00'),
   },
   {
     slug: 'cach-do-ba-vong-tai-nha-truoc-khi-dat-may',
+    category: 'tailoring',
     title: 'Cách tự lấy số đo áo dài tại nhà chuẩn như thợ tiệm',
     titleEn: 'How to Take Accurate Ao Dai Measurements at Home',
     excerpt:
@@ -85,9 +121,96 @@ const DEMO_ARTICLES: ArticleSeed[] = [
     ].join('\n\n'),
     thumbnail: '/images/ex3.jpg',
     isPublished: true,
+    isFeatured: false,
+    publishedAt: new Date('2026-11-15T08:00:00+07:00'),
+  },
+  {
+    slug: 'chon-mau-ao-dai-cuoi-ton-da-va-dang-nguoi',
+    category: 'tips',
+    title: 'Cách chọn sắc áo dài cưới hài hòa với làn da và không gian lễ',
+    titleEn: 'Choosing Wedding Ao Dai Hues for Skin Tone and Venue',
+    excerpt:
+      'Gợi ý chọn sắc đỏ đô trầm, vàng kem ngà hay hồng phấn dịu từ chất liệu gấm và lụa để tà áo ăn ảnh trong cả lễ gia tiên lẫn tiệc tối.',
+    excerptEn:
+      'Notes on pairing deep crimson, ivory gold and soft blush across brocade and silk for morning ceremonies and evening receptions.',
+    content: [
+      '## Ánh sáng lễ gia tiên khác với đèn tiệc tối',
+      'Buổi sáng làm lễ tại nhà thường có ánh sáng tự nhiên dịu, giúp các gam đỏ son trầm, hồng phấn hay kem ngà lên màu rất thật và giữ được độ mềm của nếp lụa. Với tiệc tối nhiều ánh đèn vàng ấm, bề mặt gấm nổi hoa hoặc thêu chỉ tơ mảnh lại giúp bắt sáng vừa đủ mà không bị chói.',
+      '> Một sắc áo đẹp là sắc áo khiến gương mặt cô dâu sáng lên tự nhiên ngay cả khi chưa trang điểm đậm.',
+      '## Cân bằng họa tiết theo vóc dáng',
+      'Với dáng người nhỏ nhắn, hoa văn nhỏ thêu rải dọc thân hoặc điểm nhẹ ở ngực và tay lỡ tạo cảm giác thanh thoát hơn họa tiết bản lớn chạy ngang tà.',
+    ].join('\n\n'),
+    contentEn: [
+      '## Morning daylight versus warm evening lighting',
+      'Natural daylight in morning family ceremonies flatters muted crimson, blush and warm ivory silk without harsh glare. Under warm evening lights, subtle jacquard weaves and fine silk embroidery catch light softly.',
+      '> The right hue brightens your complexion naturally without overpowering delicate heirloom accessories.',
+      '## Balancing motifs with silhouette',
+      'Petite silhouettes shine with delicate vertical floral vines along the placket and cuffs rather than heavy horizontal borders.',
+    ].join('\n\n'),
+    thumbnail: '/images/ex2.jpg',
+    isPublished: true,
+    isFeatured: false,
+    publishedAt: new Date('2026-11-12T08:00:00+07:00'),
+  },
+  {
+    slug: 'ao-dai-tay-lo-va-phom-suong-nhip-song-hien-dai',
+    category: 'trends',
+    title: 'Áo dài tay lỡ và phom suông: nét thanh lịch cho ngày thường',
+    titleEn: 'Three-Quarter Sleeves and Relaxed Drape for Everyday Wear',
+    excerpt:
+      'Cổ thuyền thấp, tay lỡ thoáng mát cùng chất vải tơ tằm pha linen đang đưa áo dài trở lại trong những buổi dạo phố và gặp gỡ đầu năm.',
+    excerptEn:
+      'Low boat necklines, airy three-quarter sleeves and silk-linen blends bring the Ao Dai gracefully into everyday outings.',
+    content: [
+      '## Phom dáng nhẹ vai, thoáng cổ cho ngày nắng',
+      'Không còn bó buộc trong hàng khuy cổ cao cứng, nhiều mẫu áo dài may mặc thường ngày chuyển sang cổ tròn viền mảnh hoặc cổ trụ thấp hai phân. Phần eo thả nhẹ theo dáng suông truyền thống giúp chị em thoải mái di chuyển suốt cả ngày.',
+      '> Vẻ đẹp của tà áo hiện đại nằm ở sự tự nhiên khi bước đi chứ không phải những đường chiết eo quá gắt.',
+      '## Phối cùng guốc mộc và túi cói thủ công',
+      'Chỉ cần thêm một đôi guốc gỗ quai nhung hoặc túi vải thô dệt tay, tà áo dài tay lỡ đã đủ chỉn chu cho buổi trà chiều hay sự kiện nghệ thuật.',
+    ].join('\n\n'),
+    contentEn: [
+      '## Breathable necklines and gentle waist ease',
+      'Stepping away from stiff high collars, everyday Ao Dai favor slender boat necklines and soft stand collars with an unrestrictive drape through the waist.',
+      '> Modern elegance lies in effortless movement rather than tight tailoring.',
+      '## Pairing with wooden clogs and woven accessories',
+      'A pair of velvet-strap wooden clogs or a handwoven linen pouch completes the look for gallery visits and afternoon tea.',
+    ].join('\n\n'),
+    thumbnail: '/images/ex4.jpg',
+    isPublished: true,
+    isFeatured: false,
+    publishedAt: new Date('2026-11-08T08:00:00+07:00'),
+  },
+  {
+    slug: 'hoa-tiet-chim-hac-va-hoa-sen-tren-ta-ao-truyen-thong',
+    category: 'culture',
+    title: 'Ý nghĩa họa tiết hạc trắng và hoa sen trên từng mũi thêu tay',
+    titleEn: 'Symbolism of Cranes and Lotus Motifs in Hand Embroidery',
+    excerpt:
+      'Mỗi đồ án sen, hạc hay vân mây cổ không chỉ để trang trí mà còn gửi gắm lời chúc an yên và bền chặt của người thợ gửi qua từng đường chỉ.',
+    excerptEn:
+      'How lotus blossoms, cranes and cloud scrolls carry wishes of quiet grace and longevity across every hand-stitched panel.',
+    content: [
+      '## Từng đường chỉ tơ nhuộm thảo mộc',
+      'Trước khi đặt mũi kim đầu tiên lên tà áo, nghệ nhân thêu phải chọn độ mảnh của sợi chỉ sao cho cánh sen chuyển sắc êm mà không làm co rút mặt lụa mỏng. Mỗi bông sen hoàn chỉnh có thể cần ba đến năm sắc hồng và trắng ngà chuyển tiếp.',
+      '> Chỉ thêu tay có độ óng tự nhiên theo góc sáng — điều mà mũi thêu công nghiệp khó lòng lặp lại.',
+      '## Họa tiết cổ trong bối cảnh đương đại',
+      'Khi đưa lên áo dài Thiên Canh, các họa tiết hạc trắng và vân mây được tiết chế mật độ vừa phải để tôn khoảng thở thanh tịnh của nền vải trơn.',
+    ].join('\n\n'),
+    contentEn: [
+      '## Natural dye transitions in fine silk thread',
+      'Before stitching onto delicate silk, embroiderers split each thread finely so petals blend across three to five soft tones without puckering the fabric.',
+      '> Hand embroidery shifts lustre with every step in daylight — a depth machine stitches rarely capture.',
+      '## Ancient motifs with room to breathe',
+      'Across our collections, cranes and cloud scrolls are placed with generous negative space so the woven silk remains the quiet centerpiece.',
+    ].join('\n\n'),
+    thumbnail: '/images/ex6.jpg',
+    isPublished: true,
+    isFeatured: false,
+    publishedAt: new Date('2026-11-04T08:00:00+07:00'),
   },
   {
     slug: 'cau-chuyen-gam-det-thu-cong-va-hoa-van-sen',
+    category: 'culture',
     title: 'Chuyện khung cửi dệt gấm hoa sen và những đường kim chậm rãi',
     titleEn: 'Behind the Lotus Brocade Loom and Unhurried Tailoring',
     excerpt:
@@ -104,6 +227,8 @@ const DEMO_ARTICLES: ArticleSeed[] = [
     contentEn: null,
     thumbnail: '/images/ex5.jpg',
     isPublished: false,
+    isFeatured: false,
+    publishedAt: null,
   },
 ]
 
@@ -185,6 +310,22 @@ const DEMO_FAQS: FaqSeed[] = [
  * Dữ liệu mẫu Nội dung & FAQ (bài viết tin tức + câu hỏi thường gặp cho admin)
  */
 export async function seedContent(authorId: string) {
+  for (const cat of DEFAULT_ARTICLE_CATEGORIES) {
+    await prisma.articleCategory.upsert({
+      where: { code: cat.code },
+      update: { name: cat.name, nameEn: cat.nameEn, order: cat.order, isSystem: true },
+      create: { ...cat, isSystem: true },
+    })
+  }
+
+  for (const topic of DEFAULT_FAQ_TOPICS) {
+    await prisma.faqTopic.upsert({
+      where: { code: topic.code },
+      update: { name: topic.name, nameEn: topic.nameEn, order: topic.order, isSystem: true },
+      create: { ...topic, isSystem: true },
+    })
+  }
+
   for (const article of DEMO_ARTICLES) {
     await prisma.article.upsert({
       where: { slug: article.slug },

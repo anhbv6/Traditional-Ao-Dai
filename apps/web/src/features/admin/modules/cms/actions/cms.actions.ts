@@ -7,19 +7,25 @@ import { authorizeAdminAction } from "../../../core/server/adminAuth.server";
 import { recordAudit } from "../../../core/server/audit.server";
 import { ADMIN_MODULE_ACCESS } from "../../../core/session/permissions";
 import { parseActionInput } from "@/features/admin/core/server/actionInput";
-import { toAdminFaq } from "../queries/cms.queries";
+import { toAdminArticle, toAdminArticleCategory, toAdminFaq, toAdminFaqTopic } from "../queries/cms.queries";
 import {
+  articleCategoryIdSchema,
   articleIdSchema,
+  createArticleCategorySchema,
   createArticleSchema,
   createFaqSchema,
+  createFaqTopicSchema,
   faqIdSchema,
+  faqTopicIdSchema,
   reorderFaqsSchema,
   toggleArticlePublishSchema,
   toggleFaqActiveSchema,
+  updateArticleCategorySchema,
   updateArticleSchema,
   updateFaqSchema,
+  updateFaqTopicSchema,
 } from "../schemas/cms.schemas";
-import { ARTICLE_ISSUE_LEVEL, ARTICLE_LIMITS, articleIssues, isFaqTopic } from "../utils/cmsRules";
+import { ARTICLE_ISSUE_LEVEL, ARTICLE_LIMITS, articleIssues } from "../utils/cmsRules";
 
 const ACCESS = ADMIN_MODULE_ACCESS.cms;
 
@@ -38,15 +44,83 @@ const articleData = (values: ArticleValues) => ({
   title: values.title,
   titleEn: values.titleEn || null,
   slug: values.slug,
+  category: values.category,
   excerpt: values.excerpt || null,
   excerptEn: values.excerptEn || null,
   content: values.content,
   contentEn: values.contentEn || null,
   thumbnail: values.thumbnail,
   isPublished: values.isPublished,
+  isFeatured: values.isFeatured,
 });
 
+async function articleCategoryExists(code: string): Promise<boolean> {
+  const found = await prisma.articleCategory.findUnique({ where: { code }, select: { id: true } });
+  return Boolean(found);
+}
+
+// ─── Chuyên mục bài viết ─────────────────────────────────────────────────────
+
+/** Server Action: tạo chuyên mục bài viết mới — xếp cuối danh sách chuyên mục */
+export async function createArticleCategoryAction(raw: z.input<typeof createArticleCategorySchema>) {
+  const auth = await authorizeAdminAction(ACCESS);
+  if (!auth.success) return auth;
+  const input = parseActionInput(createArticleCategorySchema, raw);
+  if (!input.success) return input;
+  const values = input.data;
+
+  try {
+    if (await prisma.articleCategory.findUnique({ where: { code: values.code }, select: { id: true } })) {
+      return { success: false as const, error: "ARTICLE_CATEGORY_CODE_TAKEN" };
+    }
+    const last = await prisma.articleCategory.aggregate({ _max: { order: true } });
+    const created = await prisma.articleCategory.create({
+      data: {
+        code: values.code,
+        name: values.name,
+        nameEn: values.nameEn || null,
+        order: (last._max.order ?? -1) + 1,
+        isSystem: false,
+      },
+    });
+    await recordAudit({
+      actorId: auth.user.id,
+      action: "ARTICLE_CATEGORY_CREATED",
+      targetType: "ARTICLE_CATEGORY",
+      targetId: created.id,
+      metadata: { code: created.code, name: created.name },
+    });
+    revalidateCms();
+    return { success: true as const, data: toAdminArticleCategory(created) };
+  } catch (error) {
+    console.error("Lỗi createArticleCategoryAction:", error);
+    return { success: false as const, error: "ARTICLE_CATEGORY_CREATE_FAILED" };
+  }
+}
+
 // ─── Bài viết ────────────────────────────────────────────────────────────────
+
+/** Server Action: tải đầy đủ bài viết để xem trước trong dialog danh sách */
+export async function getArticlePreviewAction(raw: z.input<typeof articleIdSchema>) {
+  const auth = await authorizeAdminAction(ACCESS);
+  if (!auth.success) return auth;
+  const input = parseActionInput(articleIdSchema, raw);
+  if (!input.success) return input;
+
+  try {
+    const article = await prisma.article.findUnique({
+      where: { id: input.data.articleId },
+      include: { author: { select: { name: true, email: true } } },
+    });
+    if (!article) return { success: false as const, error: "ARTICLE_NOT_FOUND" };
+    const cat = await prisma.articleCategory.findUnique({ where: { code: article.category } });
+    const categoryMap = new Map(cat ? [[cat.code, toAdminArticleCategory(cat)]] : []);
+    return { success: true as const, data: toAdminArticle(article, categoryMap) };
+  } catch (error) {
+    console.error("Lỗi getArticlePreviewAction:", error);
+    return { success: false as const, error: "ARTICLE_NOT_FOUND" };
+  }
+}
 
 /** Server Action: viết bài mới — tác giả là người đang đăng nhập */
 export async function createArticleAction(raw: z.input<typeof createArticleSchema>) {
@@ -56,9 +130,17 @@ export async function createArticleAction(raw: z.input<typeof createArticleSchem
   if (!input.success) return input;
 
   try {
+    if (!(await articleCategoryExists(input.data.category))) return { success: false as const, error: "ARTICLE_CATEGORY_REQUIRED" };
     if (input.data.isPublished && !canPublish(input.data)) return { success: false as const, error: "ARTICLE_PUBLISH_INCOMPLETE" };
     if (await prisma.article.findUnique({ where: { slug: input.data.slug }, select: { id: true } })) return { success: false as const, error: "ARTICLE_SLUG_TAKEN" };
-    const created = await prisma.article.create({ data: { ...articleData(input.data), authorId: auth.user.id }, select: { id: true, slug: true } });
+    const created = await prisma.article.create({
+      data: {
+        ...articleData(input.data),
+        publishedAt: input.data.isPublished ? new Date() : null,
+        authorId: auth.user.id,
+      },
+      select: { id: true, slug: true },
+    });
     await recordAudit({ actorId: auth.user.id, action: "ARTICLE_CREATED", targetType: "ARTICLE", targetId: created.id, metadata: { published: input.data.isPublished } });
     revalidateCms();
     return { success: true as const, data: created };
@@ -77,12 +159,20 @@ export async function updateArticleAction(raw: z.input<typeof updateArticleSchem
   const { articleId, values } = input.data;
 
   try {
-    const current = await prisma.article.findUnique({ where: { id: articleId }, select: { slug: true, isPublished: true } });
+    if (!(await articleCategoryExists(values.category))) return { success: false as const, error: "ARTICLE_CATEGORY_REQUIRED" };
+    const current = await prisma.article.findUnique({ where: { id: articleId }, select: { slug: true, isPublished: true, publishedAt: true } });
     if (!current) return { success: false as const, error: "ARTICLE_NOT_FOUND" };
     if (values.isPublished && !canPublish(values)) return { success: false as const, error: "ARTICLE_PUBLISH_INCOMPLETE" };
     if (values.slug !== current.slug && (await prisma.article.findUnique({ where: { slug: values.slug }, select: { id: true } })))
       return { success: false as const, error: "ARTICLE_SLUG_TAKEN" };
-    const updated = await prisma.article.update({ where: { id: articleId }, data: articleData(values), select: { id: true, slug: true, isPublished: true, updatedAt: true } });
+    const updated = await prisma.article.update({
+      where: { id: articleId },
+      data: {
+        ...articleData(values),
+        publishedAt: values.isPublished && !current.publishedAt ? new Date() : current.publishedAt,
+      },
+      select: { id: true, slug: true, isPublished: true, publishedAt: true, updatedAt: true },
+    });
     await recordAudit({
       actorId: auth.user.id,
       action: current.isPublished !== values.isPublished ? (values.isPublished ? "ARTICLE_PUBLISHED" : "ARTICLE_UNPUBLISHED") : "ARTICLE_UPDATED",
@@ -91,7 +181,7 @@ export async function updateArticleAction(raw: z.input<typeof updateArticleSchem
       metadata: current.slug !== values.slug ? { slugBefore: current.slug, slugAfter: values.slug } : undefined,
     });
     revalidateCms(articleId);
-    return { success: true as const, data: { ...updated, updatedAt: updated.updatedAt.toISOString() } };
+    return { success: true as const, data: { ...updated, publishedAt: updated.publishedAt?.toISOString() ?? null, updatedAt: updated.updatedAt.toISOString() } };
   } catch (error) {
     console.error("Lỗi updateArticleAction:", error);
     return { success: false as const, error: "ARTICLE_UPDATE_FAILED" };
@@ -112,7 +202,14 @@ export async function toggleArticlePublishAction(raw: z.input<typeof toggleArtic
       const values = { title: article.title, titleEn: article.titleEn ?? "", slug: article.slug, excerpt: article.excerpt ?? "", content: article.content, contentEn: article.contentEn ?? "", thumbnail: article.thumbnail };
       if (articleIssues(values).some((issue) => ARTICLE_ISSUE_LEVEL[issue] === "block")) return { success: false as const, error: "ARTICLE_PUBLISH_INCOMPLETE" };
     }
-    const updated = await prisma.article.update({ where: { id: article.id }, data: { isPublished: input.data.isPublished }, select: { id: true, isPublished: true } });
+    const updated = await prisma.article.update({
+      where: { id: article.id },
+      data: {
+        isPublished: input.data.isPublished,
+        publishedAt: input.data.isPublished && !article.publishedAt ? new Date() : article.publishedAt,
+      },
+      select: { id: true, isPublished: true },
+    });
     await recordAudit({ actorId: auth.user.id, action: updated.isPublished ? "ARTICLE_PUBLISHED" : "ARTICLE_UNPUBLISHED", targetType: "ARTICLE", targetId: article.id });
     revalidateCms(article.id);
     return { success: true as const, data: updated };
@@ -154,12 +251,15 @@ export async function duplicateArticleAction(raw: z.input<typeof articleIdSchema
         title: nextTitle,
         titleEn: source.titleEn,
         slug,
+        category: source.category,
         excerpt: source.excerpt,
         excerptEn: source.excerptEn,
         content: source.content,
         contentEn: source.contentEn,
         thumbnail: source.thumbnail,
         isPublished: false,
+        isFeatured: false,
+        publishedAt: null,
         authorId: auth.user.id,
       },
       select: { id: true },
@@ -194,7 +294,49 @@ export async function deleteArticleAction(raw: z.input<typeof articleIdSchema>) 
   }
 }
 
-// ─── FAQ ─────────────────────────────────────────────────────────────────────
+// ─── Chủ đề FAQ & FAQ ────────────────────────────────────────────────────────
+
+async function topicExists(code: string): Promise<boolean> {
+  const found = await prisma.faqTopic.findUnique({ where: { code }, select: { id: true } });
+  return Boolean(found);
+}
+
+/** Server Action: tạo chủ đề FAQ mới — xếp cuối danh sách chủ đề */
+export async function createFaqTopicAction(raw: z.input<typeof createFaqTopicSchema>) {
+  const auth = await authorizeAdminAction(ACCESS);
+  if (!auth.success) return auth;
+  const input = parseActionInput(createFaqTopicSchema, raw);
+  if (!input.success) return input;
+  const values = input.data;
+
+  try {
+    if (await prisma.faqTopic.findUnique({ where: { code: values.code }, select: { id: true } })) {
+      return { success: false as const, error: "FAQ_TOPIC_CODE_TAKEN" };
+    }
+    const last = await prisma.faqTopic.aggregate({ _max: { order: true } });
+    const created = await prisma.faqTopic.create({
+      data: {
+        code: values.code,
+        name: values.name,
+        nameEn: values.nameEn || null,
+        order: (last._max.order ?? -1) + 1,
+        isSystem: false,
+      },
+    });
+    await recordAudit({
+      actorId: auth.user.id,
+      action: "FAQ_TOPIC_CREATED",
+      targetType: "FAQ_TOPIC",
+      targetId: created.id,
+      metadata: { code: created.code, name: created.name },
+    });
+    revalidateCms();
+    return { success: true as const, data: toAdminFaqTopic(created) };
+  } catch (error) {
+    console.error("Lỗi createFaqTopicAction:", error);
+    return { success: false as const, error: "FAQ_TOPIC_CREATE_FAILED" };
+  }
+}
 
 /** Server Action: thêm câu hỏi — xếp cuối chủ đề */
 export async function createFaqAction(raw: z.input<typeof createFaqSchema>) {
@@ -203,9 +345,9 @@ export async function createFaqAction(raw: z.input<typeof createFaqSchema>) {
   const input = parseActionInput(createFaqSchema, raw);
   if (!input.success) return input;
   const values = input.data;
-  if (!isFaqTopic(values.category)) return { success: false as const, error: "FAQ_TOPIC_REQUIRED" };
 
   try {
+    if (!(await topicExists(values.category))) return { success: false as const, error: "FAQ_TOPIC_REQUIRED" };
     const last = await prisma.faq.aggregate({ where: { category: values.category }, _max: { order: true } });
     const created = await prisma.faq.create({
       data: {
@@ -234,9 +376,9 @@ export async function updateFaqAction(raw: z.input<typeof updateFaqSchema>) {
   const input = parseActionInput(updateFaqSchema, raw);
   if (!input.success) return input;
   const { faqId, values } = input.data;
-  if (!isFaqTopic(values.category)) return { success: false as const, error: "FAQ_TOPIC_REQUIRED" };
 
   try {
+    if (!(await topicExists(values.category))) return { success: false as const, error: "FAQ_TOPIC_REQUIRED" };
     const current = await prisma.faq.findUnique({ where: { id: faqId }, select: { category: true, order: true } });
     if (!current) return { success: false as const, error: "FAQ_NOT_FOUND" };
     const order =
@@ -296,10 +438,10 @@ export async function reorderFaqsAction(raw: z.input<typeof reorderFaqsSchema>) 
   if (!auth.success) return auth;
   const input = parseActionInput(reorderFaqsSchema, raw);
   if (!input.success) return input;
-  if (!isFaqTopic(input.data.category)) return { success: false as const, error: "FAQ_TOPIC_REQUIRED" };
   if (new Set(input.data.ids).size !== input.data.ids.length) return { success: false as const, error: "FAQ_REORDER_FAILED" };
 
   try {
+    if (!(await topicExists(input.data.category))) return { success: false as const, error: "FAQ_TOPIC_REQUIRED" };
     const inTopic = await prisma.faq.count({ where: { id: { in: input.data.ids }, category: input.data.category } });
     if (inTopic !== input.data.ids.length) return { success: false as const, error: "FAQ_REORDER_FAILED" };
     await prisma.$transaction(input.data.ids.map((id, order) => prisma.faq.update({ where: { id }, data: { order } })));
@@ -328,5 +470,127 @@ export async function deleteFaqAction(raw: z.input<typeof faqIdSchema>) {
   } catch (error) {
     console.error("Lỗi deleteFaqAction:", error);
     return { success: false as const, error: "FAQ_DELETE_FAILED" };
+  }
+}
+
+/** Server Action: cập nhật tên VI / EN của chuyên mục bài viết */
+export async function updateArticleCategoryAction(raw: z.input<typeof updateArticleCategorySchema>) {
+  const auth = await authorizeAdminAction(ACCESS);
+  if (!auth.success) return auth;
+  const input = parseActionInput(updateArticleCategorySchema, raw);
+  if (!input.success) return input;
+
+  try {
+    const existing = await prisma.articleCategory.findUnique({ where: { id: input.data.categoryId } });
+    if (!existing) return { success: false as const, error: "ARTICLE_CATEGORY_NOT_FOUND" };
+
+    const updated = await prisma.articleCategory.update({
+      where: { id: existing.id },
+      data: { name: input.data.name, nameEn: input.data.nameEn || null },
+    });
+    await recordAudit({
+      actorId: auth.user.id,
+      action: "ARTICLE_CATEGORY_UPDATED",
+      targetType: "ARTICLE_CATEGORY",
+      targetId: updated.id,
+      metadata: { code: updated.code, name: updated.name, nameEn: updated.nameEn },
+    });
+    revalidateCms();
+    return { success: true as const, data: toAdminArticleCategory(updated) };
+  } catch (error) {
+    console.error("Lỗi updateArticleCategoryAction:", error);
+    return { success: false as const, error: "ARTICLE_CATEGORY_UPDATE_FAILED" };
+  }
+}
+
+/** Server Action: xóa chuyên mục tùy chỉnh (chỉ khi không phải mặc định và chưa có bài viết nào) */
+export async function deleteArticleCategoryAction(raw: z.input<typeof articleCategoryIdSchema>) {
+  const auth = await authorizeAdminAction(ACCESS);
+  if (!auth.success) return auth;
+  const input = parseActionInput(articleCategoryIdSchema, raw);
+  if (!input.success) return input;
+
+  try {
+    const existing = await prisma.articleCategory.findUnique({ where: { id: input.data.categoryId } });
+    if (!existing) return { success: false as const, error: "ARTICLE_CATEGORY_NOT_FOUND" };
+    if (existing.isSystem) return { success: false as const, error: "ARTICLE_CATEGORY_SYSTEM_LOCKED" };
+
+    const inUse = await prisma.article.count({ where: { category: existing.code } });
+    if (inUse > 0) return { success: false as const, error: "ARTICLE_CATEGORY_IN_USE" };
+
+    await prisma.articleCategory.delete({ where: { id: existing.id } });
+    await recordAudit({
+      actorId: auth.user.id,
+      action: "ARTICLE_CATEGORY_DELETED",
+      targetType: "ARTICLE_CATEGORY",
+      targetId: existing.id,
+      metadata: { code: existing.code, name: existing.name },
+    });
+    revalidateCms();
+    return { success: true as const, data: { id: existing.id, code: existing.code } };
+  } catch (error) {
+    console.error("Lỗi deleteArticleCategoryAction:", error);
+    return { success: false as const, error: "ARTICLE_CATEGORY_DELETE_FAILED" };
+  }
+}
+
+/** Server Action: cập nhật tên VI / EN của chủ đề FAQ */
+export async function updateFaqTopicAction(raw: z.input<typeof updateFaqTopicSchema>) {
+  const auth = await authorizeAdminAction(ACCESS);
+  if (!auth.success) return auth;
+  const input = parseActionInput(updateFaqTopicSchema, raw);
+  if (!input.success) return input;
+
+  try {
+    const existing = await prisma.faqTopic.findUnique({ where: { id: input.data.topicId } });
+    if (!existing) return { success: false as const, error: "FAQ_TOPIC_NOT_FOUND" };
+
+    const updated = await prisma.faqTopic.update({
+      where: { id: existing.id },
+      data: { name: input.data.name, nameEn: input.data.nameEn || null },
+    });
+    await recordAudit({
+      actorId: auth.user.id,
+      action: "FAQ_TOPIC_UPDATED",
+      targetType: "FAQ_TOPIC",
+      targetId: updated.id,
+      metadata: { code: updated.code, name: updated.name, nameEn: updated.nameEn },
+    });
+    revalidateCms();
+    return { success: true as const, data: toAdminFaqTopic(updated) };
+  } catch (error) {
+    console.error("Lỗi updateFaqTopicAction:", error);
+    return { success: false as const, error: "FAQ_TOPIC_UPDATE_FAILED" };
+  }
+}
+
+/** Server Action: xóa chủ đề FAQ tùy chỉnh (chỉ khi không phải mặc định và chưa có câu hỏi nào) */
+export async function deleteFaqTopicAction(raw: z.input<typeof faqTopicIdSchema>) {
+  const auth = await authorizeAdminAction(ACCESS);
+  if (!auth.success) return auth;
+  const input = parseActionInput(faqTopicIdSchema, raw);
+  if (!input.success) return input;
+
+  try {
+    const existing = await prisma.faqTopic.findUnique({ where: { id: input.data.topicId } });
+    if (!existing) return { success: false as const, error: "FAQ_TOPIC_NOT_FOUND" };
+    if (existing.isSystem) return { success: false as const, error: "FAQ_TOPIC_SYSTEM_LOCKED" };
+
+    const inUse = await prisma.faq.count({ where: { category: existing.code } });
+    if (inUse > 0) return { success: false as const, error: "FAQ_TOPIC_IN_USE" };
+
+    await prisma.faqTopic.delete({ where: { id: existing.id } });
+    await recordAudit({
+      actorId: auth.user.id,
+      action: "FAQ_TOPIC_DELETED",
+      targetType: "FAQ_TOPIC",
+      targetId: existing.id,
+      metadata: { code: existing.code, name: existing.name },
+    });
+    revalidateCms();
+    return { success: true as const, data: { id: existing.id, code: existing.code } };
+  } catch (error) {
+    console.error("Lỗi deleteFaqTopicAction:", error);
+    return { success: false as const, error: "FAQ_TOPIC_DELETE_FAILED" };
   }
 }

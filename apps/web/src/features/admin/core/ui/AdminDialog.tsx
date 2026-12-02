@@ -3,8 +3,8 @@
 import {
   createContext,
   useContext,
-  useEffect,
   useId,
+  useLayoutEffect,
   useSyncExternalStore,
   type FormEvent,
   type ReactNode,
@@ -40,8 +40,14 @@ const SIZE_CLASS = {
 /** Ngữ cảnh xác định độ sâu khi dialog lồng nhau trong cây React (nested JSX) */
 const AdminDialogDepthContext = createContext<number>(0);
 
-/** Danh sách ID các dialog đang mở (dùng để phát hiện dialog chồng nhau dạng sibling) */
-const openDialogIds: string[] = [];
+/** Độ sâu dialog hiện tại (0 = ngoài dialog, 1 = trong dialog cấp 1…) — dùng để tính z-index cho dropdown con */
+export function useAdminDialogDepth(): number {
+  return useContext(AdminDialogDepthContext);
+}
+
+/** Danh sách ID các dialog đang mở — dùng tham chiếu mảng mới mỗi lần đổi để useSyncExternalStore luôn nhận biết */
+let openDialogIds: string[] = [];
+const EMPTY_STACK: string[] = [];
 const stackListeners = new Set<() => void>();
 
 function notifyStack() {
@@ -61,31 +67,28 @@ function getDialogStackSnapshot(): string[] {
 
 /**
  * Theo dõi thứ tự mở của dialog trong toàn hệ thống admin để xác định cấp độ chồng (stack depth).
+ * Dùng useLayoutEffect để cập nhật cấp z-index trước khi trình duyệt vẽ, tránh giật 1 frame.
  */
 function useAdminDialogStack(id: string, isOpen: boolean): number {
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (isOpen) {
       if (!openDialogIds.includes(id)) {
-        openDialogIds.push(id);
+        openDialogIds = [...openDialogIds, id];
         notifyStack();
       }
-    } else {
-      const idx = openDialogIds.indexOf(id);
-      if (idx !== -1) {
-        openDialogIds.splice(idx, 1);
-        notifyStack();
-      }
+    } else if (openDialogIds.includes(id)) {
+      openDialogIds = openDialogIds.filter((item) => item !== id);
+      notifyStack();
     }
     return () => {
-      const idx = openDialogIds.indexOf(id);
-      if (idx !== -1) {
-        openDialogIds.splice(idx, 1);
+      if (openDialogIds.includes(id)) {
+        openDialogIds = openDialogIds.filter((item) => item !== id);
         notifyStack();
       }
     };
   }, [id, isOpen]);
 
-  const stack = useSyncExternalStore(subscribeDialogStack, getDialogStackSnapshot, () => []);
+  const stack = useSyncExternalStore(subscribeDialogStack, getDialogStackSnapshot, () => EMPTY_STACK);
   const index = stack.indexOf(id);
   return index >= 0 ? index : 0;
 }

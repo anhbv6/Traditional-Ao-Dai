@@ -1,9 +1,10 @@
 "use client";
 
-import { type ReactNode } from "react";
-import { ChevronDown } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { ChevronDown, type LucideIcon } from "lucide-react";
 import { AppMenu } from "@/components/shared/AppMenu";
 import { cn } from "@/lib/utils";
+import { useAdminDialogDepth } from "./AdminDialog";
 
 export interface AdminFilterOption<T extends string = string> {
   value: T;
@@ -26,6 +27,10 @@ interface AdminFilterSelectProps<T extends string> {
   invalid?: boolean;
   /** Vô hiệu hóa bộ lọc */
   disabled?: boolean;
+  /** Mục hành động đặt ở dòng cuối danh sách xổ xuống (vd. "+ Thêm chuyên mục") */
+  footerAction?: { label: ReactNode; icon?: LucideIcon; onSelect: () => void };
+  /** Giữ danh sách xổ xuống không bị đóng khi có dialog phụ đang mở phía trên */
+  keepOpen?: boolean;
   className?: string;
 }
 
@@ -43,8 +48,13 @@ export function AdminFilterSelect<T extends string>({
   emptyText,
   invalid,
   disabled = false,
+  footerAction,
+  keepOpen,
   className,
 }: AdminFilterSelectProps<T>) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const dialogDepth = useAdminDialogDepth();
+  const positionerZIndex = dialogDepth > 0 ? 50 + (dialogDepth - 1) * 10 + 5 : 40;
   const selectedOption = options.find((option) => option.value === value);
   const selectedLabel = selectedOption?.label;
   const ariaText = selectedOption?.text ?? (typeof selectedLabel === "string" ? selectedLabel : "");
@@ -63,11 +73,32 @@ export function AdminFilterSelect<T extends string>({
         width="trigger"
         align="start"
         sideOffset={6}
+        open={keepOpen !== undefined ? menuOpen : undefined}
+        onOpenChange={
+          keepOpen !== undefined
+            ? (next) => {
+                if (!next && keepOpen) return;
+                setMenuOpen(next);
+              }
+            : undefined
+        }
+        positionerZIndex={positionerZIndex}
         emptyText={effectiveEmptyText}
         // Danh sách dài tự cuộn; mục đang chọn luôn có nền xám để dễ nhận ra khi vừa mở
         className="max-h-72 max-w-80 overflow-y-auto [&_[role=menuitemradio]]:text-sm [&_[role=menuitemradio][data-checked]]:bg-[#F4F4F5]"
         selection={options.length > 0 ? { value, onValueChange: (next) => onChange(next as T) } : undefined}
         items={options.map((option) => ({ key: option.value, label: option.label }))}
+        footerItem={
+          footerAction
+            ? {
+                key: "__footer_action__",
+                label: footerAction.label,
+                icon: footerAction.icon,
+                closeOnClick: keepOpen === undefined,
+                onSelect: footerAction.onSelect,
+              }
+            : undefined
+        }
         trigger={
           <button
             type="button"

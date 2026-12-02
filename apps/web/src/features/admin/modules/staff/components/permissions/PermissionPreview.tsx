@@ -3,7 +3,7 @@
 import { Eye, LayoutDashboard } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
-import { ADMIN_CARD_CLASS, AdminFilterSelect } from "@/features/admin/core/ui";
+import { AdminDialog, AdminFilterSelect } from "@/features/admin/core/ui";
 import { getAdminNavEntries, type AdminNavLink } from "@/features/admin/core/layout";
 import { ADMIN_ACTION_ACCESS, canAccess, type Permission } from "../../../../core/session/permissions";
 import { type StaffRow } from "../../types/staff.types";
@@ -16,24 +16,28 @@ const DASHBOARD_BLOCKS = [
   { key: "orders", rule: ADMIN_ACTION_ACCESS.viewDashboardOrders },
 ] as const;
 
-/**
- * "Xem như nhân viên": hiển thị gọn theo từng nhóm màn hình và các khối Tổng quan mà người được chọn sẽ thấy
- * với bộ quyền đang soạn (đánh dấu màn / khối mới mở bằng xanh, sắp mất bằng đỏ).
- */
-export function PermissionPreview({
-  staff,
-  selectedId,
-  onSelect,
-  draftOf,
-  className,
-}: {
+interface PermissionPreviewDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   staff: StaffRow[];
   selectedId: string | null;
   onSelect: (id: string) => void;
   /** Bộ quyền đang soạn của một người */
   draftOf: (member: StaffRow) => Permission[];
-  className?: string;
-}) {
+}
+
+/**
+ * Dialog "Xem như nhân viên": xem nhanh các màn hình và khối Tổng quan mà nhân viên được chọn sẽ thấy
+ * với bộ quyền nháp hiện tại (chỉ mở khi cần kiểm tra, giúp bảng phân quyền chính gọn gàng).
+ */
+export function PermissionPreviewDialog({
+  open,
+  onOpenChange,
+  staff,
+  selectedId,
+  onSelect,
+  draftOf,
+}: PermissionPreviewDialogProps) {
   const t = useTranslations("AdminPage.rolePermissions");
   const tStaff = useTranslations("AdminPage.staff");
   const tNav = useTranslations("AdminPage.nav");
@@ -61,107 +65,111 @@ export function PermissionPreview({
       : "border-[#E4E4E7] bg-white text-[#3F3F46]";
 
   return (
-    <section className={cn(ADMIN_CARD_CLASS, "p-4 sm:p-5", className)}>
-      <header className="mb-3 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Eye size={16} className="text-[#71717A]" aria-hidden />
-          <h2 className="text-base font-semibold text-[#09090B]">{t("preview.title")}</h2>
-        </div>
-        <span className="font-mono text-xs text-[#71717A]">{t("preview.menu", { count: draftKeys.size })}</span>
-      </header>
+    <AdminDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      icon={Eye}
+      title={t("preview.title")}
+      description={t("preview.description")}
+      size="lg"
+    >
+      <div className="space-y-4">
+        <AdminFilterSelect
+          label={t("preview.as")}
+          value={member.id}
+          onChange={onSelect}
+          options={staff.map((item) => ({ value: item.id, label: nameOf(item) }))}
+          className="w-full"
+        />
 
-      <AdminFilterSelect
-        label={t("preview.as")}
-        value={member.id}
-        onChange={onSelect}
-        options={staff.map((item) => ({ value: item.id, label: nameOf(item) }))}
-        className="mb-4 w-full"
-      />
-
-      {member.status === "LOCKED" && (
-        <p className="mb-3 rounded-lg border border-rose-200/70 bg-rose-50/70 px-3 py-2 text-xs text-rose-700">
-          {t("preview.locked")}
-        </p>
-      )}
-
-      <nav aria-label={t("preview.menuLabel", { name: nameOf(member) })} className="space-y-3">
-        {entries.some((entry) => entry.type === "link") && (
-          <div className="flex flex-wrap gap-1.5">
-            {entries
-              .filter((entry) => entry.type === "link")
-              .map((entry) => {
-                const Icon = entry.icon ?? LayoutDashboard;
-                return (
-                  <span
-                    key={entry.key}
-                    className={cn("inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs", pillClass(entry))}
-                  >
-                    <Icon size={12} aria-hidden />
-                    {entry.label}
-                  </span>
-                );
-              })}
-          </div>
+        {member.status === "LOCKED" && (
+          <p className="rounded-lg border border-rose-200 bg-rose-50/70 px-3 py-2 text-xs text-rose-700">
+            {t("preview.locked")}
+          </p>
         )}
 
-        <div className="divide-y divide-dashed divide-[#E4E4E7] rounded-xl border border-[#E4E4E7] bg-[#FAFAFA]/70 px-3">
-          {entries
-            .filter((entry) => entry.type === "group")
-            .map((group) => {
-              const Icon = group.icon ?? LayoutDashboard;
-              return (
-                <div key={group.key} className="py-2.5">
-                  <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-[#71717A]">
-                    <Icon size={12} aria-hidden />
-                    {group.label}
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {group.children.map((child) => (
+        <div className="space-y-2.5">
+          <p className="text-xs font-medium text-[#71717A]">{t("preview.menu", { count: draftKeys.size })}</p>
+          <nav aria-label={t("preview.menuLabel", { name: nameOf(member) })} className="space-y-3">
+            {entries.some((entry) => entry.type === "link") && (
+              <div className="flex flex-wrap gap-1.5">
+                {entries
+                  .filter((entry) => entry.type === "link")
+                  .map((entry) => {
+                    const Icon = entry.icon ?? LayoutDashboard;
+                    return (
                       <span
-                        key={child.key}
-                        className={cn("rounded-md border px-2 py-0.5 text-xs", pillClass(child))}
+                        key={entry.key}
+                        className={cn("inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs", pillClass(entry))}
                       >
-                        {!currentKeys.has(child.key) && "+ "}
-                        {child.label}
+                        <Icon size={12} aria-hidden />
+                        {entry.label}
                       </span>
-                    ))}
-                  </div>
-                </div>
+                    );
+                  })}
+              </div>
+            )}
+
+            <div className="space-y-2.5">
+              {entries
+                .filter((entry) => entry.type === "group")
+                .map((group) => {
+                  const Icon = group.icon ?? LayoutDashboard;
+                  return (
+                    <div key={group.key} className="border-t border-dashed border-[#E4E4E7] pt-2.5">
+                      <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-[#71717A]">
+                        <Icon size={12} aria-hidden />
+                        {group.label}
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {group.children.map((child) => (
+                          <span
+                            key={child.key}
+                            className={cn("rounded-md border px-2 py-0.5 text-xs", pillClass(child))}
+                          >
+                            {!currentKeys.has(child.key) && "+ "}
+                            {child.label}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+            </div>
+          </nav>
+
+          {lost.length > 0 && (
+            <p className="text-xs text-rose-700">{t("preview.lost", { names: lost.map((key) => tNav(key)).join(", ") })}</p>
+          )}
+        </div>
+
+        <div className="border-t border-dashed border-[#E4E4E7] pt-4">
+          <p className="mb-2 text-xs font-medium text-[#71717A]">{t("preview.dashboard")}</p>
+          <ul className="grid grid-cols-2 gap-2">
+            {DASHBOARD_BLOCKS.map((block) => {
+              const visible = canAccess(draft, block.rule);
+              const wasVisible = canAccess(current, block.rule);
+              return (
+                <li
+                  key={block.key}
+                  className={cn(
+                    "rounded-lg border px-3 py-2 text-xs",
+                    visible && !wasVisible
+                      ? "border-emerald-200 bg-emerald-50 font-medium text-emerald-700"
+                      : !visible && wasVisible
+                        ? "border-rose-200 bg-rose-50 text-rose-700"
+                        : visible
+                          ? "border-[#E4E4E7] bg-white text-[#09090B]"
+                          : "border-[#F4F4F5] bg-[#FAFAFA] text-[#A1A1AA]"
+                  )}
+                >
+                  {t(`preview.block.${block.key}`)}
+                </li>
               );
             })}
+          </ul>
         </div>
-      </nav>
-
-      {lost.length > 0 && (
-        <p className="mt-2.5 text-xs text-rose-700">{t("preview.lost", { names: lost.map((key) => tNav(key)).join(", ") })}</p>
-      )}
-
-      <div className="mt-4 border-t border-dashed border-[#E4E4E7] pt-3.5">
-        <p className="mb-2 text-xs font-medium text-[#71717A]">{t("preview.dashboard")}</p>
-        <ul className="grid grid-cols-2 gap-1.5">
-          {DASHBOARD_BLOCKS.map((block) => {
-            const visible = canAccess(draft, block.rule);
-            const wasVisible = canAccess(current, block.rule);
-            return (
-              <li
-                key={block.key}
-                className={cn(
-                  "rounded-lg border px-2.5 py-1.5 text-xs",
-                  visible && !wasVisible
-                    ? "border-emerald-200 bg-emerald-50/70 font-medium text-emerald-700"
-                    : !visible && wasVisible
-                      ? "border-rose-200 bg-rose-50/70 text-rose-700 line-through"
-                      : visible
-                        ? "border-[#E4E4E7] bg-white text-[#3F3F46]"
-                        : "border-dashed border-[#E4E4E7] text-[#A1A1AA] line-through"
-                )}
-              >
-                {t(`preview.block.${block.key}`)}
-              </li>
-            );
-          })}
-        </ul>
       </div>
-    </section>
+    </AdminDialog>
   );
 }

@@ -1,49 +1,74 @@
 "use client";
 
 import { useState } from "react";
-import { FileText, HelpCircle, Newspaper, Plus } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { Link, useRouter } from "@/i18n/routing";
+import { FileText, FolderCog, HelpCircle, Newspaper, Plus } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { useRouter } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
 import {
-  ADMIN_PRIMARY_BUTTON_CLASS,
+  ADMIN_ROW_ICON_BUTTON_CLASS,
   AdminButton,
   AdminFilterSelect,
   AdminListPanel,
   AdminTabs,
   AdminTabsList,
   AdminTabsTrigger,
+  AdminTooltip,
 } from "@/features/admin/core/ui";
-import { type CmsBoardData } from "../../types/cms.types";
-import { CMS_FAQ_TOPICS, isFaqTopic, type CmsFaqTopic } from "../../utils/cmsRules";
+import { type AdminArticleCategory, type AdminFaq, type AdminFaqTopic, type CmsBoardData } from "../../types/cms.types";
 import { ArticlesTable } from "../articles/ArticlesTable";
+import { CreateArticleCategoryDialog } from "../dialog/CreateArticleCategoryDialog";
+import { CreateArticleDialog } from "../dialog/CreateArticleDialog";
+import { CreateFaqDialog } from "../dialog/CreateFaqDialog";
+import { CreateFaqTopicDialog } from "../dialog/CreateFaqTopicDialog";
+import { TaxonomyManagerDialog } from "../dialog/TaxonomyManagerDialog";
 import { FaqDesk } from "../faqs/FaqDesk";
 
 export type CmsTab = "articles" | "faqs";
 type ArticleFilter = "ALL" | "PUBLISHED" | "DRAFT" | "NO_EN";
-type TopicFilter = "ALL" | CmsFaqTopic | "NONE";
+type TopicFilter = string;
 
 /**
- * Màn Cấu hình › Nội dung & FAQs: hai tab dùng chung đầu màn (bộ lọc + tìm kiếm, nút tạo mới đặt bên phải tiêu đề).
- * Bài viết là bảng có phân trang → soạn ở màn riêng; FAQ là bàn soạn hai khung vì câu hỏi ngắn, cần sửa liên tục và xếp thứ tự.
- * Tab đang mở nằm trên URL (?tab=faqs) để quay lại đúng chỗ sau khi soạn bài.
+ * Màn Cấu hình › Nội dung & FAQs: hai tab dùng chung đầu màn (bộ lọc + tìm kiếm, nút tạo mới mở dialog).
+ * Bài viết: lọc trạng thái + chuyên mục động (tạo mới qua nút +); bấm dòng mở dialog xem trước, chỉ Sửa mới mở chi tiết.
+ * FAQ: bàn soạn hai khung + nút + tạo chủ đề mới.
  */
 export function CmsBoard({ data, initialTab }: { data: CmsBoardData; initialTab: CmsTab }) {
   const t = useTranslations("AdminPage.cms");
   const tPage = useTranslations("AdminPage.pages.cms");
+  const locale = useLocale();
   const router = useRouter();
   const [prevInitialTab, setPrevInitialTab] = useState(initialTab);
+  const [prevData, setPrevData] = useState(data);
   const [tab, setTab] = useState<CmsTab>(initialTab);
   const [search, setSearch] = useState("");
   const [articleFilter, setArticleFilter] = useState<ArticleFilter>("ALL");
+  const [articleCategoryFilter, setArticleCategoryFilter] = useState<string>("ALL");
   const [topic, setTopic] = useState<TopicFilter>("ALL");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const [faqCreateNonce, setFaqCreateNonce] = useState(0);
+
+  const [articleCategories, setArticleCategories] = useState<AdminArticleCategory[]>(data.articleCategories);
+  const [faqs, setFaqs] = useState<AdminFaq[]>(data.faqs);
+  const [faqTopics, setFaqTopics] = useState<AdminFaqTopic[]>(data.faqTopics);
+  const [selectedFaqId, setSelectedFaqId] = useState<string | null>(null);
+
+  const [createArticleOpen, setCreateArticleOpen] = useState(false);
+  const [createCategoryOpen, setCreateCategoryOpen] = useState(false);
+  const [manageCategoriesOpen, setManageCategoriesOpen] = useState(false);
+  const [createFaqOpen, setCreateFaqOpen] = useState(false);
+  const [createTopicOpen, setCreateTopicOpen] = useState(false);
+  const [manageTopicsOpen, setManageTopicsOpen] = useState(false);
 
   if (prevInitialTab !== initialTab) {
     setPrevInitialTab(initialTab);
     setTab(initialTab);
+  }
+  if (prevData !== data) {
+    setPrevData(data);
+    setArticleCategories(data.articleCategories);
+    setFaqs(data.faqs);
+    setFaqTopics(data.faqTopics);
   }
 
   const switchTab = (next: CmsTab) => {
@@ -57,17 +82,22 @@ export function CmsBoard({ data, initialTab }: { data: CmsBoardData; initialTab:
   const articles = data.articles.filter(
     (article) =>
       (!keyword || `${article.title} ${article.slug} ${article.titleEn ?? ""}`.toLowerCase().includes(keyword)) &&
+      (articleCategoryFilter === "ALL" || article.category === articleCategoryFilter) &&
       (articleFilter === "ALL" ||
         (articleFilter === "PUBLISHED" ? article.isPublished : articleFilter === "DRAFT" ? !article.isPublished : !article.hasEnglish))
   );
-  const topicCount = (value: TopicFilter) =>
-    value === "ALL"
-      ? data.faqs.length
-      : value === "NONE"
-        ? data.faqs.filter((faq) => !isFaqTopic(faq.category)).length
-        : data.faqs.filter((faq) => faq.category === value).length;
 
-  const counts = { articles: data.articles.length, faqs: data.faqs.length };
+  const sortedCategories = [...articleCategories].sort((a, b) => a.order - b.order);
+  const categoryLabel = (item: AdminArticleCategory) => (locale === "en" && item.nameEn ? item.nameEn : item.name);
+
+  const topicCodes = new Set(faqTopics.map((item) => item.code));
+  const hasTopic = (code: string | null | undefined): code is string => Boolean(code && topicCodes.has(code));
+  const hasUncategorizedFaq = faqs.some((faq) => !hasTopic(faq.category));
+
+  const topicLabel = (item: AdminFaqTopic) => (locale === "en" && item.nameEn ? item.nameEn : item.name);
+  const sortedTopics = [...faqTopics].sort((a, b) => a.order - b.order);
+
+  const counts = { articles: data.articles.length, faqs: faqs.length };
   const totalPages = Math.max(1, Math.ceil(articles.length / pageSize));
   const safePage = Math.min(page, totalPages);
 
@@ -79,37 +109,91 @@ export function CmsBoard({ data, initialTab }: { data: CmsBoardData; initialTab:
         description={tPage("description")}
         actions={
           tab === "articles" ? (
-            <Link href="/admin/cms/articles/new" className={ADMIN_PRIMARY_BUTTON_CLASS}>
-              <Plus size={15} aria-hidden />
+            <AdminButton variant="primary" onClick={() => setCreateArticleOpen(true)}>
               {t("articles.create")}
-            </Link>
+            </AdminButton>
           ) : (
-            <AdminButton variant="primary" icon={<Plus size={15} aria-hidden />} onClick={() => setFaqCreateNonce((n) => n + 1)}>
+            <AdminButton variant="primary" onClick={() => setCreateFaqOpen(true)}>
               {t("faqs.add")}
             </AdminButton>
           )
         }
         filters={
           tab === "articles" ? (
-            <AdminFilterSelect<ArticleFilter>
-              label={t("filter.label")}
-              value={articleFilter}
-              onChange={(value) => {
-                setArticleFilter(value);
-                setPage(1);
-              }}
-              options={(["ALL", "PUBLISHED", "DRAFT", "NO_EN"] as const).map((value) => ({ value, label: t(`filter.${value}`) }))}
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <AdminFilterSelect<ArticleFilter>
+                label={t("filter.label")}
+                value={articleFilter}
+                onChange={(value) => {
+                  setArticleFilter(value);
+                  setPage(1);
+                }}
+                options={(["ALL", "PUBLISHED", "DRAFT", "NO_EN"] as const).map((value) => ({ value, label: t(`filter.${value}`) }))}
+              />
+              <AdminFilterSelect<string>
+                label={t("filter.category")}
+                value={articleCategoryFilter}
+                onChange={(value) => {
+                  setArticleCategoryFilter(value);
+                  setPage(1);
+                }}
+                options={[
+                  { value: "ALL", label: t("filter.ALL") },
+                  ...sortedCategories.map((item) => ({
+                    value: item.code,
+                    label: categoryLabel(item),
+                  })),
+                ]}
+                keepOpen={createCategoryOpen}
+                footerAction={{
+                  label: t("articles.addCategory"),
+                  icon: Plus,
+                  onSelect: () => setCreateCategoryOpen(true),
+                }}
+              />
+              <AdminTooltip content={t("taxonomyManager.manageCategories")}>
+                <button
+                  type="button"
+                  onClick={() => setManageCategoriesOpen(true)}
+                  aria-label={t("taxonomyManager.manageCategories")}
+                  className={cn(ADMIN_ROW_ICON_BUTTON_CLASS, "border border-[#E4E4E7] bg-white")}
+                >
+                  <FolderCog size={15} />
+                </button>
+              </AdminTooltip>
+            </div>
           ) : (
-            <AdminFilterSelect<TopicFilter>
-              label={t("filter.topic")}
-              value={topic}
-              onChange={setTopic}
-              options={(["ALL", ...CMS_FAQ_TOPICS, ...(topicCount("NONE") ? ["NONE" as const] : [])] as TopicFilter[]).map((value) => ({
-                value,
-                label: `${value === "ALL" ? t("filter.ALL") : value === "NONE" ? t("topics.none") : t(`topics.${value}`)} · ${topicCount(value)}`,
-              }))}
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <AdminFilterSelect<TopicFilter>
+                label={t("filter.topic")}
+                value={topic}
+                onChange={setTopic}
+                options={[
+                  { value: "ALL", label: t("filter.ALL") },
+                  ...sortedTopics.map((item) => ({
+                    value: item.code,
+                    label: topicLabel(item),
+                  })),
+                  ...(hasUncategorizedFaq ? [{ value: "NONE", label: t("topics.none") }] : []),
+                ]}
+                keepOpen={createTopicOpen}
+                footerAction={{
+                  label: t("faqs.addTopic"),
+                  icon: Plus,
+                  onSelect: () => setCreateTopicOpen(true),
+                }}
+              />
+              <AdminTooltip content={t("taxonomyManager.manageTopics")}>
+                <button
+                  type="button"
+                  onClick={() => setManageTopicsOpen(true)}
+                  aria-label={t("taxonomyManager.manageTopics")}
+                  className={cn(ADMIN_ROW_ICON_BUTTON_CLASS, "border border-[#E4E4E7] bg-white")}
+                >
+                  <FolderCog size={15} />
+                </button>
+              </AdminTooltip>
+            </div>
           )
         }
         search={{
@@ -162,10 +246,108 @@ export function CmsBoard({ data, initialTab }: { data: CmsBoardData; initialTab:
           }}
         />
       ) : (
-        <FaqDesk faqs={data.faqs} search={search} topic={topic} createNonce={faqCreateNonce} />
+        <FaqDesk
+          faqs={faqs}
+          topics={sortedTopics}
+          search={search}
+          topic={topic}
+          selectedId={selectedFaqId}
+          onSelectId={setSelectedFaqId}
+          onOpenAddTopic={() => setCreateTopicOpen(true)}
+          onTopicCreated={(created) => {
+            setFaqTopics((prev) => [...prev, created]);
+            router.refresh();
+          }}
+        />
       )}
 
       <p className="px-1 text-xs text-[#A1A1AA]">{t("storefrontNote")}</p>
+
+      <CreateArticleDialog
+        open={createArticleOpen}
+        onOpenChange={setCreateArticleOpen}
+        takenSlugs={data.articles.map((article) => article.slug)}
+        categories={sortedCategories}
+        defaultCategory={articleCategoryFilter !== "ALL" ? articleCategoryFilter : undefined}
+        onCategoryCreated={(created) => {
+          setArticleCategories((prev) => [...prev, created]);
+          router.refresh();
+        }}
+      />
+
+      <CreateArticleCategoryDialog
+        open={createCategoryOpen}
+        onOpenChange={setCreateCategoryOpen}
+        existingCodes={articleCategories.map((item) => item.code)}
+        onCreated={(created) => {
+          setArticleCategories((prev) => [...prev, created]);
+          router.refresh();
+        }}
+      />
+
+      <CreateFaqDialog
+        open={createFaqOpen}
+        onOpenChange={setCreateFaqOpen}
+        topics={sortedTopics}
+        defaultTopic={topic !== "ALL" && topic !== "NONE" ? topic : (sortedTopics[0]?.code ?? "sizing")}
+        onCreated={(created) => {
+          setFaqs((prev) => [...prev, created]);
+          setSelectedFaqId(created.id);
+          router.refresh();
+        }}
+        onTopicCreated={(created) => {
+          setFaqTopics((prev) => [...prev, created]);
+          router.refresh();
+        }}
+      />
+
+      <CreateFaqTopicDialog
+        open={createTopicOpen}
+        onOpenChange={setCreateTopicOpen}
+        existingCodes={faqTopics.map((item) => item.code)}
+        onCreated={(created) => {
+          setFaqTopics((prev) => [...prev, created]);
+          router.refresh();
+        }}
+      />
+
+      <TaxonomyManagerDialog
+        mode="categories"
+        open={manageCategoriesOpen}
+        onOpenChange={setManageCategoriesOpen}
+        items={sortedCategories.map((item) => ({
+          ...item,
+          count: data.articles.filter((article) => article.category === item.code).length,
+        }))}
+        onUpdated={(updated) => {
+          setArticleCategories((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+          router.refresh();
+        }}
+        onDeleted={(id, code) => {
+          setArticleCategories((prev) => prev.filter((item) => item.id !== id));
+          if (articleCategoryFilter === code) setArticleCategoryFilter("ALL");
+          router.refresh();
+        }}
+      />
+
+      <TaxonomyManagerDialog
+        mode="topics"
+        open={manageTopicsOpen}
+        onOpenChange={setManageTopicsOpen}
+        items={sortedTopics.map((item) => ({
+          ...item,
+          count: faqs.filter((faq) => faq.category === item.code).length,
+        }))}
+        onUpdated={(updated) => {
+          setFaqTopics((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+          router.refresh();
+        }}
+        onDeleted={(id, code) => {
+          setFaqTopics((prev) => prev.filter((item) => item.id !== id));
+          if (topic === code) setTopic("ALL");
+          router.refresh();
+        }}
+      />
     </>
   );
 }

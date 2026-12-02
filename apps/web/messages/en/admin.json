@@ -313,7 +313,11 @@
   },
   "rolePermissions": {
     "backToStaff": "Staff list",
-    "tabsLabel": "Staff filter",
+    "tabsLabel": "Permission views",
+    "tabs": {
+      "matrix": "Permissions matrix",
+      "history": "Change history"
+    },
     "toast": {
       "saved": "Permissions saved for {count, plural, one {# staff member} other {# staff members}}"
     },
@@ -345,13 +349,13 @@
     },
     "row": {
       "locked": "Locked",
-      "none": "No permissions — Dashboard only",
-      "template": "Matches: {name}",
-      "custom": "{count, plural, one {# permission} other {# permissions}} · custom",
+      "none": "No permissions",
+      "template": "{name}",
+      "custom": "{count, plural, one {# permission} other {# permissions}}",
       "changed": "unsaved"
     },
     "column": {
-      "holders": "{count}/{total} people",
+      "holders": "Held by {count}/{total} active staff",
       "actions": "Actions"
     },
     "filter": {
@@ -384,10 +388,12 @@
       "effect": "The admin area checks the session and permissions on every page load — revoked access ends on the next action, no re-login needed. Each person gets one before → after audit entry."
     },
     "preview": {
+      "openButton": "Preview menu",
       "title": "View as staff",
-      "as": "Person",
+      "description": "Preview the screens and Dashboard blocks this person can access with the current draft permissions.",
+      "as": "Staff member",
       "locked": "This account is locked — they cannot sign in regardless of permissions.",
-      "menu": "Side menu · {count, plural, one {# screen} other {# screens}}",
+      "menu": "Accessible screens ({count})",
       "menuLabel": "Menu of {name}",
       "new": "new",
       "lost": "Will lose: {names}",
@@ -704,6 +710,7 @@
       "PUBLISHED": "Published",
       "DRAFT": "Drafts",
       "NO_EN": "Missing English",
+      "category": "Category",
       "topic": "Topic"
     },
     "topics": {
@@ -713,23 +720,108 @@
       "refunds": "Returns & refunds",
       "none": "Uncategorised"
     },
+    "categories": {
+      "GUIDE": "Guide",
+      "TIPS": "Tips",
+      "CULTURE": "Culture",
+      "TRENDS": "Trends",
+      "TAILORING": "Tailoring"
+    },
     "toast": {
       "published": "Article published",
       "unpublished": "Article taken down",
       "duplicated": "Draft created from this article",
       "deleted": "Article deleted",
+      "articleCreated": "Draft article created",
       "articleSaved": "Article saved",
       "faqShown": "Question is now on the FAQs page",
       "faqHidden": "Question hidden",
       "faqSaved": "Question saved",
       "faqCreated": "Question added",
-      "faqDeleted": "Question deleted"
+      "faqDeleted": "Question deleted",
+      "topicCreated": "Topic created",
+      "topicUpdated": "Topic updated",
+      "topicDeleted": "Topic deleted",
+      "categoryCreated": "Category created",
+      "categoryUpdated": "Category updated",
+      "categoryDeleted": "Category deleted"
+    },
+    "createArticle": {
+      "title": "New article",
+      "description": "Enter the basic details to create a draft, then write the body and upload the cover on the detail screen.",
+      "submit": "Create & write content"
+    },
+    "previewDialog": {
+      "title": "Article preview",
+      "description": "How this article appears on the storefront",
+      "loading": "Loading article content…",
+      "loadError": "Could not load article preview.",
+      "author": "Author",
+      "close": "Close"
+    },
+    "topicDialog": {
+      "title": "Add FAQ topic",
+      "description": "Topics group frequently asked questions on the storefront FAQs page.",
+      "submit": "Add topic",
+      "name": "Topic name",
+      "namePlaceholder": "Please enter the topic name",
+      "nameRequired": "Please enter the topic name",
+      "nameEn": "English name",
+      "nameEnPlaceholder": "Please enter the topic name (English)",
+      "code": "Topic code",
+      "codeHint": "Lowercase without accents, joined by hyphens. Follows the name until you edit it.",
+      "codePlaceholder": "silk-care",
+      "codeInvalid": "Code may only contain lowercase letters, digits and hyphens",
+      "codeTaken": "This topic code already exists",
+      "regenerateCode": "Regenerate from topic name"
+    },
+    "categoryDialog": {
+      "title": "Add article category",
+      "description": "Categories organize articles in admin and on the News page.",
+      "submit": "Add category",
+      "name": "Category name",
+      "namePlaceholder": "Please enter the category name",
+      "nameRequired": "Please enter the category name",
+      "nameEn": "English name",
+      "nameEnPlaceholder": "Please enter the category name (English)",
+      "code": "Category code",
+      "codeHint": "Lowercase without accents, joined by hyphens. Follows the name until you edit it.",
+      "codePlaceholder": "tet-stories",
+      "codeInvalid": "Code may only contain lowercase letters, digits and hyphens",
+      "codeTaken": "This category code already exists",
+      "regenerateCode": "Regenerate from category name"
+    },
+    "taxonomyManager": {
+      "manageCategories": "Manage categories",
+      "manageTopics": "Manage FAQ topics",
+      "categoriesTitle": "Manage article categories",
+      "categoriesDescription": "Rename Vietnamese / English labels or delete custom categories that have no articles assigned.",
+      "topicsTitle": "Manage FAQ topics",
+      "topicsDescription": "Rename Vietnamese / English labels or delete custom topics that have no questions assigned.",
+      "systemBadge": "Default",
+      "usageArticles": "{count} articles",
+      "usageFaqs": "{count} questions",
+      "nameVi": "Vietnamese name",
+      "nameEn": "English name",
+      "edit": "Rename",
+      "delete": "Delete",
+      "deleteSystemHint": "Built-in items cannot be deleted",
+      "deleteInUseHint": "Still assigned to existing items — move them first",
+      "saveConfirm": "Save name",
+      "deleteDialog": {
+        "title": "Delete \"{name}\"?",
+        "body": "This permanently removes the item from the list and cannot be undone.",
+        "confirm": "Delete"
+      },
+      "close": "Close"
     },
     "articles": {
       "search": "Search title, slug…",
       "create": "New article",
+      "addCategory": "Add new category",
       "empty": "No articles yet. The first \"Chuyện Của Lụa & Mây\" story starts with New article.",
       "noMatch": "No articles match this filter.",
+      "featured": "Featured article",
       "column": {
         "title": "Article",
         "state": "Status",
@@ -744,6 +836,7 @@
       "noEn": "Missing English",
       "menu": {
         "label": "Actions for {title}",
+        "preview": "Preview",
         "edit": "Edit",
         "view": "View on store",
         "publish": "Publish",
@@ -756,13 +849,21 @@
       "deleteDialog": {
         "title": "Delete this article?",
         "body": "The draft is deleted permanently. The action is recorded in the audit log."
+      },
+      "toggleDialog": {
+        "publishTitle": "Publish this article?",
+        "publishBody": "The article will appear publicly on the storefront News page.",
+        "unpublishTitle": "Take down this article?",
+        "unpublishBody": "The article will revert to draft and no longer appear on the store."
       }
     },
     "faqs": {
       "search": "Search questions and answers…",
       "count": "{shown}/{total} questions",
       "add": "Add question",
+      "addTopic": "Add new topic",
       "empty": "No questions yet.",
+      "emptyTopic": "No questions in this topic yet.",
       "noMatch": "No questions match.",
       "hidden": "Hidden",
       "visible": "Visible",
@@ -772,7 +873,8 @@
       "pick": "Pick a question on the left to edit, or add a new one.",
       "back": "Back to list",
       "editTitle": "Edit question",
-      "newTitle": "New question",
+      "newTitle": "Add new question",
+      "createDescription": "Choose a topic and enter the FAQ question and answer.",
       "langHint": "Switch question and answer between Vietnamese and English",
       "field": {
         "topic": "Topic",
@@ -785,7 +887,9 @@
       },
       "placeholder": {
         "question": "Please enter the question",
-        "answer": "Please enter the answer"
+        "questionEn": "Please enter the question (English)",
+        "answer": "Please enter the answer",
+        "answerEn": "Please enter the answer (English)"
       },
       "errors": {
         "question": "Please enter the question",
@@ -799,6 +903,22 @@
       "deleteDialog": {
         "title": "Delete this question?",
         "body": "The question is deleted permanently. Use Hide to take it off the page temporarily."
+      },
+      "saveDialog": {
+        "title": "Save question changes?",
+        "body": "Your updates to the question, topic, and visibility will be saved."
+      },
+      "toggleDialog": {
+        "hideTitle": "Hide this question?",
+        "hideBody": "The question will be hidden from the storefront FAQs page.",
+        "showTitle": "Show this question?",
+        "showBody": "The question will be visible on the storefront FAQs page."
+      },
+      "unsavedDialog": {
+        "title": "Discard unsaved changes?",
+        "body": "This question has unsaved edits. Switching away will discard those changes.",
+        "confirm": "Discard changes",
+        "stay": "Keep editing"
       }
     },
     "editor": {
@@ -808,9 +928,21 @@
       "savedSubtitle": "{author} · updated {date}",
       "langHint": "Switch title, summary and body between Vietnamese and English",
       "view": "View on store",
+      "saveChanges": "Save changes",
+      "saveDialog": {
+        "title": "Save article changes?",
+        "body": "Your edited changes will be saved.",
+        "publishTitle": "Save and publish article?",
+        "publishBody": "Your changes will be saved and the article will be published to the storefront News page.",
+        "unpublishTitle": "Save and take down article?",
+        "unpublishBody": "Your changes will be saved and the article will move back to draft."
+      },
       "unpublish": "Take down",
       "saveDraft": "Save draft",
       "publish": "Publish",
+      "featuredOn": "Pinned as featured",
+      "featuredOff": "Standard placement",
+      "tocEmpty": "No section headings yet. Start a line with \"## \" to generate the table of contents.",
       "sections": {
         "main": "Title & summary",
         "content": "Body",
@@ -822,23 +954,36 @@
       "field": {
         "title": "Title",
         "slug": "Slug",
+        "category": "Category",
+        "featured": "Featured article",
+        "publish": "Publish article",
         "excerpt": "Summary"
       },
       "hint": {
         "slug": "Lowercase without accents, joined by hyphens. Follows the title until you edit it.",
         "slugPublished": "Published — changing the slug breaks links customers already shared.",
+        "featured": "Prioritize this article in the featured News slot.",
+        "publish": "Show publicly on the storefront News page.",
         "excerpt": "Shown under the title in the article list and on Google. About {min}–{max} characters is ideal."
       },
       "placeholder": {
         "title": "Please enter the article title",
+        "titleEn": "Please enter the article title (English)",
         "excerpt": "Please enter a one or two sentence summary",
-        "content": "Please enter the body. Leave a blank line between paragraphs; \"## \" starts a section heading; \"> \" is a quote."
+        "excerptEn": "Please enter a one or two sentence summary (English)",
+        "content": "Please enter the body. Leave a blank line between paragraphs; \"## \" starts a section heading; \"> \" is a quote.",
+        "contentEn": "Please enter the body (English). Leave a blank line between paragraphs; \"## \" starts a section heading; \"> \" is a quote."
       },
       "slugFromTitle": "Regenerate from title",
       "write": "Write",
       "previewMode": "Preview",
       "insertHeading": "Section heading",
       "insertQuote": "Quote",
+      "syntax": {
+        "heading": "Heading",
+        "quote": "Quote",
+        "paragraph": "New paragraph"
+      },
       "formatHint": "## heading · > quote · blank line between paragraphs",
       "previewEmpty": "Nothing to preview yet.",
       "words": "{words} words · ~{minutes} min read",

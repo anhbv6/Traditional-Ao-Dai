@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { type Prisma } from "@repo/db";
 import { prisma } from "./db.server";
 
-export type AuditTargetType = "USER" | "ORDER" | "APPROVAL" | "PRODUCT" | "COLLECTION" | "CATEGORY" | "SIZE_CHART" | "MATERIAL" | "FABRIC" | "ATTRIBUTE" | "ATTRIBUTE_GROUP" | "VOUCHER" | "ARTICLE" | "FAQ";
+export type AuditTargetType = "USER" | "ROLE_TEMPLATE" | "ORDER" | "APPROVAL" | "PRODUCT" | "COLLECTION" | "CATEGORY" | "SIZE_CHART" | "MATERIAL" | "FABRIC" | "ATTRIBUTE" | "ATTRIBUTE_GROUP" | "VOUCHER" | "ARTICLE" | "ARTICLE_CATEGORY" | "FAQ" | "FAQ_TOPIC";
 
 export interface AuditEntry {
   /** Người thực hiện — luôn lấy từ `auth.user.id` của phiên, không nhận từ client */

@@ -38,6 +38,8 @@ export interface AppMenuItem {
   active?: boolean;
   /** Phần tử cuối dòng: phím tắt, số lượng, badge… */
   trailing?: ReactNode;
+  /** Có đóng menu khi click vào mục không (mặc định true) */
+  closeOnClick?: boolean;
 }
 
 export type AppMenuEntry = AppMenuItem | { type: "separator"; key: string } | { type: "label"; key: string; label: ReactNode };
@@ -52,6 +54,8 @@ export interface AppMenuProps {
   header?: ReactNode;
   /** Khối cuối danh sách */
   footer?: ReactNode;
+  /** Một mục hành động tách biệt ở dòng cuối danh sách (không thuộc RadioGroup khi bật selection) */
+  footerItem?: AppMenuItem;
   /** Nội dung hiển thị khi danh sách trống */
   emptyText?: ReactNode;
   /**
@@ -78,6 +82,8 @@ export interface AppMenuProps {
   modal?: boolean;
   /** `default`: phong cách storefront (nền kem, đỏ đô). `admin`: đơn sắc khu quản trị (bo góc, không vạch / mũi tên) */
   tone?: AppMenuTone;
+  /** Tùy chỉnh z-index cho Menu.Positioner (vd. khi mở dropdown ở lớp dialog lồng nhau) */
+  positionerZIndex?: number;
 
   className?: string;
 }
@@ -148,6 +154,7 @@ export function AppMenu({
   items,
   header,
   footer,
+  footerItem,
   emptyText,
   selection,
   side = "bottom",
@@ -160,6 +167,7 @@ export function AppMenu({
   showArrow = true,
   modal = false,
   tone = "default",
+  positionerZIndex,
   className,
 }: AppMenuProps) {
   const isAdmin = tone === "admin";
@@ -277,7 +285,15 @@ export function AppMenu({
         closeDelay={160}
       />
       <Menu.Portal>
-        <Menu.Positioner side={side} align={align} sideOffset={sideOffset} collisionPadding={FLOATING_COLLISION_PADDING} positionMethod={positionMethod} className="z-50 outline-none">
+        <Menu.Positioner
+          side={side}
+          align={align}
+          sideOffset={sideOffset}
+          collisionPadding={FLOATING_COLLISION_PADDING}
+          positionMethod={positionMethod}
+          style={positionerZIndex !== undefined ? { zIndex: positionerZIndex } : undefined}
+          className="z-50 outline-none"
+        >
           <Menu.Popup
             style={widthStyle}
             className={cn(
@@ -311,6 +327,20 @@ export function AppMenu({
               <div className={cn("px-3.5 py-3 text-center text-xs text-[#71717A] select-none", isAdmin && "font-medium")}>
                 {emptyText}
               </div>
+            ) : null}
+
+            {footerItem ? (
+              <>
+                <Menu.Separator className={cn("my-1.5 h-px bg-[var(--border)]", isAdmin ? "-mx-1.5" : "mx-4")} />
+                <Menu.Item
+                  onClick={footerItem.onSelect}
+                  disabled={footerItem.disabled}
+                  closeOnClick={footerItem.closeOnClick ?? true}
+                  className={cn(ITEM_CLASS, TONE_CLASS[footerItem.tone ?? "default"], isAdmin && ADMIN_ITEM_CLASS)}
+                >
+                  {renderItemContent(footerItem, false)}
+                </Menu.Item>
+              </>
             ) : null}
 
             {footer ? <div className="mt-1.5 border-t border-[var(--border)] px-4 pb-1 pt-2.5">{footer}</div> : null}
