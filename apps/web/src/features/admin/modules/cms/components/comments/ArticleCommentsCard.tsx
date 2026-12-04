@@ -7,28 +7,22 @@ import { useRouter } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
 import { ADMIN_CARD_CLASS, ADMIN_ROW_ICON_BUTTON_CLASS, AdminStatusText, AdminTooltip } from "@/features/admin/core/ui";
 import { useModerateComment } from "../../hooks/useModerateComment";
-import { type AdminArticleComment } from "../../types/cms.types";
+import { type AdminArticleComment, type AdminArticleRow } from "../../types/cms.types";
 import { DeleteCommentDialog, type DeleteCommentTarget } from "../dialog/DeleteCommentDialog";
 import { ReplyCommentDialog } from "../dialog/ReplyCommentDialog";
 
 const SHOP_TIME_ZONE = "Asia/Ho_Chi_Minh";
 
-/** Thẻ tóm tắt đánh giá bài viết ở cột phải màn chi tiết bài */
-export function ArticleFeedbackSummaryCard({
+type ArticleFeedback = Pick<AdminArticleRow, "likeCount" | "dislikeCount" | "ratingSum" | "ratingCount" | "commentCount">;
+
+/** Thống kê tương tác đặt ngay trên danh sách bình luận. */
+function ArticleFeedbackSummary({
   likeCount,
   dislikeCount,
   ratingSum,
   ratingCount,
   commentCount,
-  className,
-}: {
-  likeCount: number;
-  dislikeCount: number;
-  ratingSum: number;
-  ratingCount: number;
-  commentCount: number;
-  className?: string;
-}) {
+}: ArticleFeedback) {
   const t = useTranslations("AdminPage.cms");
   const format = useFormatter();
   const avg =
@@ -37,29 +31,31 @@ export function ArticleFeedbackSummaryCard({
       : "—";
 
   return (
-    <section className={cn(ADMIN_CARD_CLASS, "p-4 sm:p-5", className)}>
-      <h2 className="mb-3 text-lg font-semibold text-[#09090B]">{t("editor.sections.feedback")}</h2>
-      <div className="grid grid-cols-2 gap-3 text-sm">
-        <div className="rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-3">
+    <div className="mb-4 flex flex-wrap items-center gap-x-7 gap-y-3 rounded-lg bg-[#FAFAFA] px-4 py-3">
+      <div className="flex items-center gap-2.5">
+        <Star size={16} className="fill-amber-400 text-amber-500" aria-hidden />
+        <div>
           <p className="text-xs text-[#71717A]">{t("comments.stats.rating")}</p>
-          <p className="mt-1 flex items-center gap-1.5 font-mono text-lg font-semibold text-[#09090B] tabular-nums">
-            <Star size={16} className="fill-amber-400 text-amber-500" aria-hidden />
-            <span>{avg}</span>
+          <p className="text-sm font-semibold text-[#09090B] tabular-nums">
+            {avg}
+            <span className="ml-1.5 text-2xs font-normal text-[#71717A]">
+              ({t("comments.stats.ratingCount", { count: ratingCount })})
+            </span>
           </p>
-          <p className="mt-0.5 text-2xs text-[#71717A]">{t("comments.stats.ratingCount", { count: ratingCount })}</p>
         </div>
-
-        <div className="rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-3">
+      </div>
+      <div className="flex items-center gap-2.5">
+        <MessageSquare size={15} className="text-[#71717A]" aria-hidden />
+        <div>
           <p className="text-xs text-[#71717A]">{t("comments.stats.comments")}</p>
-          <p className="mt-1 flex items-center gap-1.5 font-mono text-lg font-semibold text-[#09090B] tabular-nums">
-            <MessageSquare size={15} className="text-[#71717A]" aria-hidden />
-            <span>{format.number(commentCount)}</span>
+          <p className="text-sm font-semibold text-[#09090B] tabular-nums">
+            {format.number(commentCount)}
+            <span className="ml-1.5 text-2xs font-normal text-[#71717A]">{t("comments.stats.approvedHint")}</span>
           </p>
-          <p className="mt-0.5 text-2xs text-[#71717A]">{t("comments.stats.approvedHint")}</p>
         </div>
       </div>
 
-      <div className="mt-3 flex items-center justify-between gap-3 border-t border-dashed border-[#E4E4E7] pt-3 text-xs text-[#52525B]">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#52525B]">
         <span className="inline-flex items-center gap-1.5 tabular-nums">
           <ThumbsUp size={14} className="text-emerald-600" aria-hidden />
           {t("comments.stats.likes", { count: likeCount })}
@@ -69,12 +65,12 @@ export function ArticleFeedbackSummaryCard({
           {t("comments.stats.dislikes", { count: dislikeCount })}
         </span>
       </div>
-    </section>
+    </div>
   );
 }
 
 /** Danh sách bình luận của riêng bài viết đang soạn, hỗ trợ trả lời / ẩn / hiện / xóa */
-export function ArticleCommentsCard({ comments }: { comments: AdminArticleComment[] }) {
+export function ArticleCommentsCard({ comments, feedback }: { comments: AdminArticleComment[]; feedback: ArticleFeedback }) {
   const t = useTranslations("AdminPage.cms");
   const format = useFormatter();
   const router = useRouter();
@@ -102,6 +98,8 @@ export function ArticleCommentsCard({ comments }: { comments: AdminArticleCommen
             {t("editor.sections.comments")} <span className="font-mono text-sm font-normal text-[#71717A]">({comments.length})</span>
           </h2>
         </header>
+
+        <ArticleFeedbackSummary {...feedback} />
 
         {comments.length === 0 ? (
           <p className="rounded-xl border border-dashed border-[#E4E4E7] py-10 text-center text-sm text-[#71717A]">

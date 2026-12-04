@@ -45,6 +45,7 @@ export interface TextAreaFieldProps extends Omit<ComponentProps<"textarea">, "va
   error?: ReactNode | boolean;
   /** Hiện bộ đếm ký tự (kết hợp `maxLength` sẽ hiện dạng 12/500) */
   showCount?: boolean;
+  countPosition?: "below" | "inside";
   /** Cao theo nội dung (bắt đầu từ `rows`, tối đa ~10 dòng rồi cuộn) — gạch chân luôn sát chữ */
   autoResize?: boolean;
   /** Controlled: giá trị hiện tại */
@@ -84,6 +85,7 @@ export function TextAreaField({
   helperText,
   error,
   showCount = false,
+  countPosition = "below",
   rows = 3,
   autoResize = false,
   value,
@@ -115,7 +117,8 @@ export function TextAreaField({
 
   const hasError = Boolean(error);
   const errorMessage = typeof error === "boolean" ? null : error;
-  const hasBottom = Boolean(helperText || errorMessage || showCount);
+  const countInside = showCount && countPosition === "inside";
+  const hasBottom = Boolean(helperText || errorMessage || (showCount && !countInside));
   const describedBy =
     [ariaDescribedByProp, errorMessage && messageId, helperText && helperId, showCount && counterId].filter(Boolean).join(" ") || undefined;
 
@@ -168,6 +171,53 @@ export function TextAreaField({
     }
   };
 
+  const counter = showCount ? (
+    <span
+      id={counterId}
+      aria-label={
+        maxLength
+          ? t("counter", { count: currentValue.length, max: maxLength })
+          : t("counterNoMax", { count: currentValue.length })
+      }
+      className={cn(
+        "shrink-0 tabular-nums text-[var(--tf-muted)]",
+        countInside && "pointer-events-none absolute right-3 bottom-2 text-xs leading-4",
+        maxLength !== undefined && currentValue.length >= maxLength && "text-[var(--tf-invalid)]",
+      )}
+    >
+      {maxLength ? `${currentValue.length}/${maxLength}` : currentValue.length}
+    </span>
+  ) : null;
+
+  const textarea = (
+    <textarea
+      ref={setMergedRefs}
+      id={textareaId}
+      value={value}
+      defaultValue={value === undefined ? defaultValue : undefined}
+      onChange={handleChange}
+      onWheel={handleWheel}
+      rows={rows}
+      maxLength={maxLength}
+      disabled={disabled}
+      aria-invalid={hasError || undefined}
+      aria-describedby={describedBy}
+      /* Chỉ gắn data-lenis-prevent ở storefront (nơi có Lenis), khu vực admin không dùng Lenis */
+      {...(tone !== "admin" ? { "data-lenis-prevent": true } : {})}
+      className={cn(
+        "scrollbar-brand block w-full py-2.5 text-[15px] leading-7 text-[var(--tf-text)] outline-none transition-[border-color,box-shadow] duration-300",
+        autoResize ? "field-sizing-content max-h-[28rem] resize-none" : "resize-y overscroll-y-auto",
+        "border-[var(--tf-border)] placeholder:text-[var(--tf-placeholder)]",
+        "hover:not-focus:border-[var(--tf-border-hover)] focus:border-[var(--tf-border-focus)] disabled:cursor-not-allowed",
+        APPEARANCE_CLASS[appearance],
+        hasError && "border-[var(--tf-invalid)] hover:not-focus:border-[var(--tf-invalid)] focus:border-[var(--tf-invalid)]",
+        textareaClassName,
+        countInside && "pb-8",
+      )}
+      {...props}
+    />
+  );
+
   return (
     <div
       className={cn("group/field w-full", disabled && "cursor-not-allowed opacity-55", className)}
@@ -179,31 +229,12 @@ export function TextAreaField({
         </label>
       ) : null}
 
-      <textarea
-        ref={setMergedRefs}
-        id={textareaId}
-        value={value}
-        defaultValue={value === undefined ? defaultValue : undefined}
-        onChange={handleChange}
-        onWheel={handleWheel}
-        rows={rows}
-        maxLength={maxLength}
-        disabled={disabled}
-        aria-invalid={hasError || undefined}
-        aria-describedby={describedBy}
-        /* Chỉ gắn data-lenis-prevent ở storefront (nơi có Lenis), khu vực admin không dùng Lenis */
-        {...(tone !== "admin" ? { "data-lenis-prevent": true } : {})}
-        className={cn(
-          "scrollbar-brand block w-full py-2.5 text-[15px] leading-7 text-[var(--tf-text)] outline-none transition-[border-color,box-shadow] duration-300",
-          autoResize ? "field-sizing-content max-h-[28rem] resize-none" : "resize-y overscroll-y-auto",
-          "border-[var(--tf-border)] placeholder:text-[var(--tf-placeholder)]",
-          "hover:not-focus:border-[var(--tf-border-hover)] focus:border-[var(--tf-border-focus)] disabled:cursor-not-allowed",
-          APPEARANCE_CLASS[appearance],
-          hasError && "border-[var(--tf-invalid)] hover:not-focus:border-[var(--tf-invalid)] focus:border-[var(--tf-invalid)]",
-          textareaClassName,
-        )}
-        {...props}
-      />
+      {countInside ? (
+        <div className="relative">
+          {textarea}
+          {counter}
+        </div>
+      ) : textarea}
 
       {hasBottom ? (
         <div className="mt-1.5 flex items-start justify-between gap-4 text-xs leading-5">
@@ -220,22 +251,7 @@ export function TextAreaField({
               </p>
             ) : null}
           </div>
-          {showCount ? (
-            <span
-              id={counterId}
-              aria-label={
-                maxLength
-                  ? t("counter", { count: currentValue.length, max: maxLength })
-                  : t("counterNoMax", { count: currentValue.length })
-              }
-              className={cn(
-                "shrink-0 tabular-nums text-[var(--tf-muted)]",
-                maxLength !== undefined && currentValue.length >= maxLength && "text-[var(--tf-invalid)]",
-              )}
-            >
-              {maxLength ? `${currentValue.length}/${maxLength}` : currentValue.length}
-            </span>
-          ) : null}
+          {!countInside && counter}
         </div>
       ) : null}
     </div>

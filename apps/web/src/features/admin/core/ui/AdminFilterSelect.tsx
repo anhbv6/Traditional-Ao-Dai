@@ -29,6 +29,8 @@ interface AdminFilterSelectProps<T extends string> {
   disabled?: boolean;
   /** Mục hành động đặt ở dòng cuối danh sách xổ xuống (vd. "+ Thêm chuyên mục") */
   footerAction?: { label: ReactNode; icon?: LucideIcon; onSelect: () => void };
+  /** Số lựa chọn nhìn thấy trước khi cuộn, không tính hành động ở cuối menu. */
+  maxVisibleOptions?: number;
   /** Giữ danh sách xổ xuống không bị đóng khi có dialog phụ đang mở phía trên */
   keepOpen?: boolean;
   className?: string;
@@ -49,6 +51,7 @@ export function AdminFilterSelect<T extends string>({
   invalid,
   disabled = false,
   footerAction,
+  maxVisibleOptions,
   keepOpen,
   className,
 }: AdminFilterSelectProps<T>) {
@@ -60,6 +63,8 @@ export function AdminFilterSelect<T extends string>({
   const ariaText = selectedOption?.text ?? (typeof selectedLabel === "string" ? selectedLabel : "");
   const effectiveEmptyText = emptyText ?? placeholder ?? "Không có lựa chọn nào";
   const displayTitle = ariaText || placeholder || undefined;
+  // Mỗi dòng cao 2,25 rem, cách dòng 0,125 rem theo kiểu menu admin.
+  const maxListHeight = maxVisibleOptions === undefined ? undefined : `${maxVisibleOptions * 2.375 - 0.125}rem`;
 
   return (
     /*
@@ -73,26 +78,33 @@ export function AdminFilterSelect<T extends string>({
         width="trigger"
         align="start"
         sideOffset={6}
-        open={keepOpen !== undefined ? menuOpen : undefined}
-        onOpenChange={
-          keepOpen !== undefined
-            ? (next) => {
-                if (!next && keepOpen) return;
-                setMenuOpen(next);
-              }
-            : undefined
-        }
+        open={menuOpen}
+        onOpenChange={(next) => {
+          if (!next && keepOpen) return;
+          setMenuOpen(next);
+        }}
         positionerZIndex={positionerZIndex}
         emptyText={effectiveEmptyText}
+        maxListHeight={maxListHeight}
         // Danh sách dài tự cuộn; mục đang chọn luôn có nền xám để dễ nhận ra khi vừa mở
-        className="max-h-72 max-w-80 overflow-y-auto [&_[role=menuitemradio]]:text-sm [&_[role=menuitemradio][data-checked]]:bg-[#F4F4F5]"
+        className={cn(
+          "[&_[role=menuitemradio]]:text-sm [&_[role=menuitemradio][data-checked]]:bg-[#F4F4F5]",
+          maxListHeight === undefined
+            ? "max-h-72 max-w-80 overflow-y-auto"
+            : "w-[var(--anchor-width)] [&_[role=menuitemradio]]:h-9"
+        )}
         selection={options.length > 0 ? { value, onValueChange: (next) => onChange(next as T) } : undefined}
-        items={options.map((option) => ({ key: option.value, label: option.label }))}
+        items={options.map((option) => ({
+          key: option.value,
+          label: option.label,
+          title: option.text ?? (typeof option.label === "string" ? option.label : undefined),
+        }))}
         footerItem={
           footerAction
             ? {
                 key: "__footer_action__",
                 label: footerAction.label,
+                title: typeof footerAction.label === "string" ? footerAction.label : undefined,
                 icon: footerAction.icon,
                 closeOnClick: keepOpen === undefined,
                 onSelect: footerAction.onSelect,

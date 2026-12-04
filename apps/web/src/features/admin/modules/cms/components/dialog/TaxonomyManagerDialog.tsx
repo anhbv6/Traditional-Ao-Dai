@@ -2,37 +2,36 @@
 
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Check, Pencil, Trash2, X } from "lucide-react";
+import { Check, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useNotify } from "@/hooks/useNotify";
 import { cn } from "@/lib/utils";
 import {
   ADMIN_DIALOG_DANGER_BUTTON_CLASS,
+  ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
   ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
   ADMIN_PRIMARY_BUTTON_CLASS,
   ADMIN_ROW_ICON_BUTTON_CLASS,
   ADMIN_SECONDARY_BUTTON_CLASS,
   AdminDialog,
-  AdminTextField,
+  AdminSwitch,
   AdminTooltip,
+  type AdminContentLang,
 } from "@/features/admin/core/ui";
 import {
   deleteArticleCategoryAction,
   deleteFaqTopicAction,
+  setArticleCategoryVisibilityAction,
   updateArticleCategoryAction,
   updateFaqTopicAction,
 } from "../../actions/cms.actions";
-import { ARTICLE_CATEGORY_LIMITS, FAQ_TOPIC_LIMITS } from "../../utils/cmsRules";
+import { type AdminArticleCategory, type AdminFaqTopic } from "../../types/cms.types";
+import { CreateArticleCategoryDialog } from "./CreateArticleCategoryDialog";
+import { CreateFaqTopicDialog } from "./CreateFaqTopicDialog";
+import { TaxonomyNameField } from "./TaxonomyNameField";
 
-export interface TaxonomyItemSummary {
-  id: string;
-  code: string;
-  name: string;
-  nameEn: string | null;
-  order: number;
-  isSystem: boolean;
-  count: number;
-}
+type TaxonomyItem = AdminArticleCategory | AdminFaqTopic;
+type TaxonomyItemSummary = TaxonomyItem & { count: number };
 
 /** Dialog quản lý chuyên mục bài viết hoặc chủ đề FAQ: đổi tên VI / EN và xóa mục tạo thêm khi chưa có nội dung dùng */
 export function TaxonomyManagerDialog({
@@ -42,13 +41,15 @@ export function TaxonomyManagerDialog({
   items,
   onUpdated,
   onDeleted,
+  onCreated,
 }: {
   mode: "categories" | "topics";
   open: boolean;
   onOpenChange: (open: boolean) => void;
   items: TaxonomyItemSummary[];
-  onUpdated: (item: Omit<TaxonomyItemSummary, "count">) => void;
+  onUpdated: (item: TaxonomyItem) => void;
   onDeleted: (id: string, code: string) => void;
+  onCreated: (item: TaxonomyItem) => void;
 }) {
   const t = useTranslations("AdminPage.cms");
   const locale = useLocale();
@@ -58,6 +59,8 @@ export function TaxonomyManagerDialog({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [nameVi, setNameVi] = useState("");
   const [nameEn, setNameEn] = useState("");
+  const [lang, setLang] = useState<AdminContentLang>("vi");
+  const [createOpen, setCreateOpen] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<TaxonomyItemSummary | null>(null);
 
@@ -65,15 +68,14 @@ export function TaxonomyManagerDialog({
     setPrevOpen(open);
     if (!open) {
       setEditingId(null);
+      setCreateOpen(false);
       setDeleteTarget(null);
       setShowErrors(false);
     }
   }
 
-  const maxLen = mode === "categories" ? ARTICLE_CATEGORY_LIMITS.name : FAQ_TOPIC_LIMITS.name;
-
   const updateMutation = useMutation({
-    mutationFn: (payload: { id: string; name: string; nameEn: string }) =>
+    mutationFn: async (payload: { id: string; name: string; nameEn: string }) =>
       mode === "categories"
         ? updateArticleCategoryAction({ categoryId: payload.id, name: payload.name, nameEn: payload.nameEn })
         : updateFaqTopicAction({ topicId: payload.id, name: payload.name, nameEn: payload.nameEn }),
@@ -103,16 +105,30 @@ export function TaxonomyManagerDialog({
     onError: () => notify.error(mode === "categories" ? "ARTICLE_CATEGORY_DELETE_FAILED" : "FAQ_TOPIC_DELETE_FAILED"),
   });
 
+  const visibilityMutation = useMutation({
+    mutationFn: setArticleCategoryVisibilityAction,
+    onSuccess: (res) => {
+      if (!res.success) return notify.error(res.error, "ARTICLE_CATEGORY_UPDATE_FAILED");
+      onUpdated(res.data);
+    },
+    onError: () => notify.error("ARTICLE_CATEGORY_UPDATE_FAILED"),
+  });
+  const isSaving = updateMutation.isPending || deleteMutation.isPending || visibilityMutation.isPending;
+
   const startEdit = (item: TaxonomyItemSummary) => {
     setEditingId(item.id);
     setNameVi(item.name);
     setNameEn(item.nameEn ?? "");
+    setLang("vi");
     setShowErrors(false);
   };
 
   const handleSave = (id: string) => {
     setShowErrors(true);
-    if (!nameVi.trim()) return;
+    if (!nameVi.trim()) {
+      setLang("vi");
+      return;
+    }
     updateMutation.mutate({ id, name: nameVi.trim(), nameEn: nameEn.trim() });
   };
 
@@ -123,55 +139,65 @@ export function TaxonomyManagerDialog({
       <AdminDialog
         open={open}
         onOpenChange={(next) => {
-          if (!next && (updateMutation.isPending || deleteMutation.isPending)) return;
+          if (!next && isSaving) return;
           onOpenChange(next);
         }}
         size="lg"
         title={t(mode === "categories" ? "taxonomyManager.categoriesTitle" : "taxonomyManager.topicsTitle")}
         description={t(mode === "categories" ? "taxonomyManager.categoriesDescription" : "taxonomyManager.topicsDescription")}
         footer={
-          <button
-            type="button"
-            disabled={updateMutation.isPending || deleteMutation.isPending}
-            onClick={() => onOpenChange(false)}
-            className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}
-          >
-            {t("taxonomyManager.close")}
-          </button>
+          <>
+            <button
+              type="button"
+              disabled={isSaving}
+              onClick={() => onOpenChange(false)}
+              className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}
+            >
+              {t("taxonomyManager.close")}
+            </button>
+            <button
+              type="button"
+              disabled={isSaving}
+              onClick={() => setCreateOpen(true)}
+              className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}
+            >
+              {mode === "topics" && <Plus size={15} aria-hidden />}
+              {t(mode === "topics" ? "topicDialog.submit" : "categoryDialog.submit")}
+            </button>
+          </>
         }
       >
-        <ul className="divide-y divide-dashed divide-[#E4E4E7] rounded-xl border border-[#E4E4E7] bg-white">
+        <ul
+          className={cn(
+            "divide-y divide-dashed divide-[#E4E4E7] rounded-xl border border-[#E4E4E7] bg-white",
+            mode === "topics" && "max-h-[calc(20rem+2px)] overflow-y-auto"
+          )}
+        >
           {items.map((item) => {
             const isEditing = editingId === item.id;
-            const deleteBlockedReason = item.isSystem
+            const isSystem = "isSystem" in item && item.isSystem;
+            const deleteBlockedReason = isSystem
               ? t("taxonomyManager.deleteSystemHint")
               : item.count > 0
                 ? t("taxonomyManager.deleteInUseHint")
                 : null;
 
             return (
-              <li key={item.id} className="p-3">
+              <li key={item.id} className={cn("p-3", mode === "topics" && !isEditing && "flex h-16 items-center")}>
                 {isEditing ? (
                   <div className="space-y-3">
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <AdminTextField
-                        autoFocus
-                        required
-                        label={t("taxonomyManager.nameVi")}
-                        value={nameVi}
-                        onValueChange={(next) => setNameVi(next.slice(0, maxLen))}
-                        error={
-                          showErrors && !nameVi.trim()
-                            ? t(mode === "categories" ? "categoryDialog.nameRequired" : "topicDialog.nameRequired")
-                            : undefined
-                        }
-                      />
-                      <AdminTextField
-                        label={t("taxonomyManager.nameEn")}
-                        value={nameEn}
-                        onValueChange={(next) => setNameEn(next.slice(0, maxLen))}
-                      />
-                    </div>
+                    <TaxonomyNameField
+                      kind={mode === "topics" ? "topic" : "category"}
+                      lang={lang}
+                      onLangChange={setLang}
+                      names={{ vi: nameVi, en: nameEn }}
+                      onValueChange={lang === "vi" ? setNameVi : setNameEn}
+                      error={
+                        showErrors && !nameVi.trim()
+                          ? t(mode === "topics" ? "topicDialog.nameRequired" : "categoryDialog.nameRequired")
+                          : undefined
+                      }
+                    />
                     <div className="flex items-center justify-end gap-2">
                       <button
                         type="button"
@@ -182,7 +208,7 @@ export function TaxonomyManagerDialog({
                         }}
                         className={cn(ADMIN_SECONDARY_BUTTON_CLASS, "h-8 px-2.5 text-xs")}
                       >
-                        <X size={13} />
+                        {mode === "topics" && <X size={13} aria-hidden />}
                         {t("cancel")}
                       </button>
                       <button
@@ -191,24 +217,40 @@ export function TaxonomyManagerDialog({
                         onClick={() => handleSave(item.id)}
                         className={cn(ADMIN_PRIMARY_BUTTON_CLASS, "h-8 px-2.5 text-xs")}
                       >
-                        <Check size={13} />
+                        {mode === "topics" && <Check size={13} aria-hidden />}
                         {updateMutation.isPending ? t("saving") : t("taxonomyManager.saveConfirm")}
                       </button>
                     </div>
                   </div>
                 ) : (
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="flex w-full items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium text-[#09090B]">{displayName(item)}</span>
-                        <span className="rounded bg-[#F4F4F5] px-1.5 py-0.5 font-mono text-2xs text-[#71717A]">{item.code}</span>
-                        {item.isSystem && (
-                          <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-2xs font-medium text-[#52525B]">
+                      <div className={cn("flex items-center gap-2", mode === "categories" && "flex-wrap")}>
+                        <span
+                          className={cn("font-medium text-[#09090B]", mode === "topics" && "min-w-0 truncate")}
+                          title={displayName(item)}
+                        >
+                          {displayName(item)}
+                        </span>
+                        <span
+                          className={cn(
+                            "rounded bg-[#F4F4F5] px-1.5 py-0.5 font-mono text-2xs text-[#71717A]",
+                            mode === "topics" && "max-w-[40%] truncate"
+                          )}
+                          title={item.code}
+                        >
+                          {item.code}
+                        </span>
+                        {isSystem && (
+                          <span className="shrink-0 rounded bg-zinc-100 px-1.5 py-0.5 text-2xs font-medium text-[#52525B]">
                             {t("taxonomyManager.systemBadge")}
                           </span>
                         )}
+                        {"isActive" in item && !item.isActive && (
+                          <span className="text-xs text-[#71717A]">{t("taxonomyManager.categoryHidden")}</span>
+                        )}
                       </div>
-                      <p className="mt-0.5 text-xs text-[#71717A]">
+                      <p className={cn("mt-0.5 text-xs text-[#71717A]", mode === "topics" && "truncate")}>
                         {item.nameEn && locale !== "en" ? `${item.nameEn} · ` : item.name && locale === "en" ? `${item.name} · ` : ""}
                         {t(mode === "categories" ? "taxonomyManager.usageArticles" : "taxonomyManager.usageFaqs", {
                           count: item.count,
@@ -216,6 +258,19 @@ export function TaxonomyManagerDialog({
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-1">
+                      {"isActive" in item && (
+                        <AdminTooltip content={t("taxonomyManager.categoryVisibility", { name: displayName(item) })}>
+                          <span className="inline-flex">
+                            <AdminSwitch
+                              checked={item.isActive}
+                              disabled={visibilityMutation.isPending}
+                              onChange={(isActive) => visibilityMutation.mutate({ categoryId: item.id, isActive })}
+                              label={t("taxonomyManager.categoryVisibility", { name: displayName(item) })}
+                              className="scale-90"
+                            />
+                          </span>
+                        </AdminTooltip>
+                      )}
                       <AdminTooltip content={t("taxonomyManager.edit")}>
                         <button
                           type="button"
@@ -250,6 +305,21 @@ export function TaxonomyManagerDialog({
             );
           })}
         </ul>
+        {mode === "categories" ? (
+          <CreateArticleCategoryDialog
+            open={createOpen}
+            onOpenChange={setCreateOpen}
+            existingCodes={items.map((item) => item.code)}
+            onCreated={onCreated}
+          />
+        ) : (
+          <CreateFaqTopicDialog
+            open={createOpen}
+            onOpenChange={setCreateOpen}
+            existingCodes={items.map((item) => item.code)}
+            onCreated={onCreated}
+          />
+        )}
       </AdminDialog>
 
       {deleteTarget && (

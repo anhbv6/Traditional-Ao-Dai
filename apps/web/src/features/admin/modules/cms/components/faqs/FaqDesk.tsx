@@ -10,6 +10,7 @@ import { useNotify } from "@/hooks/useNotify";
 import { useRouter } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
 import {
+  ADMIN_CONTENT_LANGS,
   ADMIN_CARD_CLASS,
   ADMIN_DIALOG_DANGER_BUTTON_CLASS,
   ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
@@ -20,11 +21,9 @@ import {
   AdminDialog,
   AdminField,
   AdminFilterSelect,
-  AdminLangSwitch,
   AdminSwitch,
   AdminTextArea,
   AdminTextField,
-  AdminTooltip,
   type AdminContentLang,
 } from "@/features/admin/core/ui";
 import { deleteFaqAction, reorderFaqsAction, updateFaqAction } from "../../actions/cms.actions";
@@ -35,7 +34,7 @@ import { CreateFaqTopicDialog } from "../dialog/CreateFaqTopicDialog";
 type TopicFilter = string;
 
 /**
- * Bàn soạn FAQ hai khung: trái là câu hỏi gom theo chủ đề (có nút + tạo chủ đề mới ở góc phải tiêu đề và ↑↓ đổi thứ tự),
+ * Bàn soạn FAQ hai khung: trái là câu hỏi gom theo chủ đề và có nút đổi thứ tự,
  * phải là khung soạn của câu đang chọn kèm xem trước dạng accordion như khách thấy. Vùng hẹp: khung soạn thay chỗ danh sách.
  */
 export function FaqDesk({
@@ -45,7 +44,6 @@ export function FaqDesk({
   topic,
   selectedId,
   onSelectId,
-  onOpenAddTopic,
   onTopicCreated,
 }: {
   faqs: AdminFaq[];
@@ -54,7 +52,6 @@ export function FaqDesk({
   topic: TopicFilter;
   selectedId: string | null;
   onSelectId: (id: string | null) => void;
-  onOpenAddTopic: () => void;
   onTopicCreated: (topic: AdminFaqTopic) => void;
 }) {
   const t = useTranslations("AdminPage.cms");
@@ -175,23 +172,8 @@ export function FaqDesk({
     reorder.mutate({ category: group.code, ids, rollback });
   };
 
-  const matchedCount = groups.reduce((sum, group) => sum + group.items.filter(matches).length, 0);
-
   const list = (
     <div className="min-w-0">
-      <div className="flex items-center justify-between gap-3 border-b border-dashed border-[#E4E4E7] px-4 py-3">
-        <p className="text-sm text-[#71717A]">{t("faqs.count", { shown: matchedCount, total: items.length })}</p>
-        <AdminTooltip content={t("faqs.addTopic")}>
-          <button
-            type="button"
-            onClick={onOpenAddTopic}
-            aria-label={t("faqs.addTopic")}
-            className={ADMIN_ROW_ICON_BUTTON_CLASS}
-          >
-            <Plus size={16} />
-          </button>
-        </AdminTooltip>
-      </div>
       {groups.length === 0 ? (
         <p className="px-4 py-16 text-center text-sm text-[#71717A]">{items.length === 0 ? t("faqs.empty") : t("faqs.noMatch")}</p>
       ) : (
@@ -384,12 +366,11 @@ function FaqEditor({
     answer: !values.answer.trim() ? t("faqs.errors.answer") : null,
   };
   const field = (vi: "question" | "answer") => (lang === "vi" ? vi : (`${vi}En` as const));
-  const set = (key: keyof FaqFormValues, value: string | boolean) =>
-    setValues((current) => {
-      const next = { ...current, [key]: value };
-      onDirtyChange(JSON.stringify(next) !== JSON.stringify(initial));
-      return next;
-    });
+  const set = <Key extends keyof FaqFormValues>(key: Key, value: FaqFormValues[Key]) => {
+    const next = { ...values, [key]: value };
+    setValues(next);
+    onDirtyChange(JSON.stringify(next) !== JSON.stringify(initial));
+  };
 
   const save = useMutation({
     mutationFn: (payload: FaqFormValues) => updateFaqAction({ faqId: faq.id, values: payload }),
@@ -482,43 +463,13 @@ function FaqEditor({
               className="z-50 outline-none"
             >
               <Popover.Popup className="admin-shell w-72 origin-[var(--transform-origin)] rounded-xl border border-[#E4E4E7] bg-white p-3.5 shadow-[0_16px_40px_-16px_rgba(9,9,11,0.25)] outline-none transition-[opacity,scale] duration-150 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0">
-                <div className="space-y-3.5">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-sm font-medium text-[#09090B]">{t("lang")}</span>
-                    <AdminLangSwitch
-                      value={lang}
-                      onChange={setLang}
-                      label={t("lang")}
-                      status={{ en: missingEn ? "missing" : undefined }}
-                      missingLabel={t("missing")}
-                    />
-                  </div>
-
-                  <label className="flex cursor-pointer items-center justify-between gap-3 border-t border-dashed border-[#E4E4E7] pt-3">
-                    <span className="min-w-0">
-                      <span className="block text-sm font-medium text-[#09090B]">{t("faqs.field.active")}</span>
-                      <span className="mt-0.5 block text-2xs text-[#71717A]">
-                        {values.isActive ? t("faqs.visible") : t("faqs.hidden")}
-                      </span>
-                    </span>
-                    <AdminSwitch
-                      checked={values.isActive}
-                      onChange={(isActive) => set("isActive", isActive)}
-                      label={t("faqs.field.active")}
-                      className="origin-right scale-90"
-                    />
-                  </label>
-
-                  <div className="border-t border-dashed border-[#E4E4E7] pt-2">
-                    <Popover.Close
-                      onClick={() => setConfirmDelete(true)}
-                      className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-rose-600 transition-colors hover:bg-rose-50"
-                    >
-                      <Trash2 size={15} aria-hidden />
-                      <span>{t("faqs.delete")}</span>
-                    </Popover.Close>
-                  </div>
-                </div>
+                <Popover.Close
+                  onClick={() => setConfirmDelete(true)}
+                  className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-rose-600 transition-colors hover:bg-rose-50"
+                >
+                  <Trash2 size={15} aria-hidden />
+                  <span>{t("faqs.delete")}</span>
+                </Popover.Close>
               </Popover.Popup>
             </Popover.Positioner>
           </Popover.Portal>
@@ -547,13 +498,20 @@ function FaqEditor({
             />
           </AdminField>
           <AdminTextField
-            key={`q-${lang}`}
+            clearable
             required={lang === "vi"}
             label={t("faqs.field.question")}
             value={values[field("question")]}
             onValueChange={(next) => set(field("question"), next.slice(0, FAQ_LIMITS.question))}
             placeholder={t(lang === "vi" ? "faqs.placeholder.question" : "faqs.placeholder.questionEn")}
             error={lang === "vi" && showErrors ? (errors.question ?? undefined) : undefined}
+            languageSelector={{
+              value: lang,
+              languages: ADMIN_CONTENT_LANGS,
+              label: t("lang"),
+              onChange: setLang,
+              missing: missingEn ? { languages: ["en"], label: t("missing") } : undefined,
+            }}
           />
         </div>
         <AdminTextArea
@@ -587,6 +545,21 @@ function FaqEditor({
             {t("discard")}
           </button>
         )}
+        <label className="flex cursor-pointer items-center gap-2 px-1">
+          <span>
+            <span className="block text-sm font-medium text-[#09090B]">{t("faqs.field.active")}</span>
+            <span className="block text-2xs text-[#71717A]">
+              {values.isActive ? t("faqs.visible") : t("faqs.hidden")}
+            </span>
+          </span>
+          <AdminSwitch
+            checked={values.isActive}
+            onChange={(isActive) => set("isActive", isActive)}
+            label={t("faqs.field.active")}
+            disabled={save.isPending}
+            className="origin-right scale-90"
+          />
+        </label>
         <button type="button" disabled={save.isPending || !dirty} onClick={submit} className={ADMIN_PRIMARY_BUTTON_CLASS}>
           {save.isPending ? t("saving") : t("save")}
         </button>

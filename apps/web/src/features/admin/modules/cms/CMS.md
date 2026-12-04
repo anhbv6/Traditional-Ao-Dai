@@ -52,7 +52,7 @@ erDiagram
         string name "Tên chuyên mục tiếng Việt"
         string nameEn "Tên chuyên mục tiếng Anh"
         int order "Thứ tự hiển thị"
-        boolean isSystem "5 chuyên mục gốc hệ thống"
+        boolean isActive "Cho phép chọn chuyên mục khi gán bài viết"
         datetime createdAt "Ngày tạo"
         datetime updatedAt "Ngày cập nhật"
     }
@@ -118,12 +118,12 @@ erDiagram
 ```
 
 ### 2.1. Bảng `ArticleCategory`
-Lưu danh sách chuyên mục bài viết linh hoạt (5 chuyên mục mặc định khớp Storefront `/news`: `guide`, `tips`, `culture`, `trends`, `tailoring` đánh dấu `isSystem = true`), cho phép admin tạo thêm chuyên mục mới trực tiếp trong CMS qua `CreateArticleCategoryDialog`.
+Lưu các chuyên mục bài viết do admin quản lý. Chuyên mục ẩn vẫn giữ liên kết với bài cũ và bị loại khỏi danh sách gán mới. Có thể xóa chuyên mục khi không còn bài viết liên kết.
 
 ### 2.2. Bảng `Article`
 - **Khóa chính & Duy nhất:** `id` (`UUID`), `slug` (`@unique`).
 - **Phân loại & Hiển thị:**
-  - `category`: `String` (mặc định `"guide"`) khớp `ArticleCategory.code`. Dùng để lọc tab trên `/news`, chia khối nội dung, gợi ý bài viết liên quan cùng chuyên mục và chọn CTA cuối bài. Server Action kiểm tra tồn tại trong bảng `ArticleCategory` trước khi tạo/lưu.
+  - `category`: `String?` tham chiếu `ArticleCategory.code`. Bài mới có thể để trống. Server Action chỉ cho gán mới vào chuyên mục đang hiện.
   - `isPublished`: mặc định `false` (tạo mới / nhân bản luôn là bản nháp).
   - `isFeatured`: mặc định `false`, đánh dấu bài nổi bật đầu trang Tin tức / trang chủ.
   - `publishedAt`: `DateTime?`, lưu mốc công bố bài viết để sắp xếp bài mới → cũ mà không bị nhảy ngày khi sửa lỗi chính tả (`updatedAt`).
@@ -218,7 +218,7 @@ apps/web/src/features/admin/modules/cms/
 ```
 
 ### 4.2. Queries (`queries/cms.queries.ts`)
-- **`getCmsBoardQuery()`**: đọc song song toàn bộ `Article` (kèm `author.name`/`email`, sắp nháp lên trước rồi mới sửa lên trước), `ArticleCategory`, `Faq` (sắp theo `category asc`, `order asc`, `createdAt asc`) và `FaqTopic`. Chỉ gửi `words` và `hasEnglish` ra danh sách thay vì gửi toàn bộ `content`.
+- **`getCmsBoardQuery()`**: đọc song song toàn bộ `Article` (kèm `author.name`/`email`, sắp nháp lên trước rồi mới sửa lên trước), `ArticleCategory`, `Faq` (sắp theo `category asc`, `order asc`, `createdAt asc`) và `FaqTopic`. Danh sách nhận `words` và `missingTranslations` thay cho toàn bộ thân bài. Bộ lọc Thiếu nội dung dùng danh sách trường thiếu để lọc bài và hiển thị trong cột Trạng thái.
 - **`getArticleEditorQuery(articleId)`**: khi `articleId === null` trả về `{ article: null, takenSlugs, articleCategories }`; khi sửa trả về bài đầy đủ kèm danh sách `slug` của các bài khác để báo trùng ngay khi gõ.
 
 ### 4.3. Server Actions (`actions/cms.actions.ts`)
@@ -228,9 +228,10 @@ Mọi action đều kiểm tra `authorizeAdminAction(ADMIN_MODULE_ACCESS.cms)` (
 | :--- | :--- | :--- | :--- |
 | `createArticleCategoryAction` | `createArticleCategorySchema` | Kiểm tra trùng `code`, tạo `ArticleCategory` mới cuối danh sách (`order = max + 1`) | `ARTICLE_CATEGORY_CREATED` (`ARTICLE_CATEGORY`) |
 | `updateArticleCategoryAction` | `updateArticleCategorySchema` | Đổi tên tiếng Việt / tiếng Anh của chuyên mục | `ARTICLE_CATEGORY_UPDATED` (`ARTICLE_CATEGORY`) |
-| `deleteArticleCategoryAction` | `articleCategoryIdSchema` | Chặn nếu `isSystem = true` hoặc đang có bài viết thuộc chuyên mục đó | `ARTICLE_CATEGORY_DELETED` (`ARTICLE_CATEGORY`) |
-| `createArticleAction` | `createArticleSchema` | Kiểm tra `categoryExists`, `canPublish` nếu đăng ngay, kiểm tra trùng `slug`, gán `authorId = auth.user.id` | `ARTICLE_CREATED` (`ARTICLE`) |
-| `updateArticleAction` | `updateArticleSchema` | Kiểm tra tồn tại, `categoryExists`, `canPublish` nếu đăng, tự gán `publishedAt` khi đăng lần đầu, kiểm tra trùng `slug` khi đổi | `ARTICLE_PUBLISHED` / `ARTICLE_UNPUBLISHED` / `ARTICLE_UPDATED` (`ARTICLE`) |
+| `setArticleCategoryVisibilityAction` | `articleCategoryVisibilitySchema` | Ẩn hoặc hiện chuyên mục, giữ liên kết của bài đã gán | `ARTICLE_CATEGORY_UPDATED` (`ARTICLE_CATEGORY`) |
+| `deleteArticleCategoryAction` | `articleCategoryIdSchema` | Chặn nếu đang có bài viết thuộc chuyên mục đó | `ARTICLE_CATEGORY_DELETED` (`ARTICLE_CATEGORY`) |
+| `createArticleAction` | `createArticleSchema` | Kiểm tra chuyên mục khi có gán, `canPublish` nếu đăng ngay, kiểm tra trùng `slug`, gán `authorId = auth.user.id` | `ARTICLE_CREATED` (`ARTICLE`) |
+| `updateArticleAction` | `updateArticleSchema` | Kiểm tra tồn tại, kiểm tra chuyên mục khi đổi, `canPublish` nếu đăng, tự gán `publishedAt` khi đăng lần đầu, kiểm tra trùng `slug` khi đổi | `ARTICLE_PUBLISHED` / `ARTICLE_UNPUBLISHED` / `ARTICLE_UPDATED` (`ARTICLE`) |
 | `toggleArticlePublishAction` | `toggleArticlePublishSchema` | Chạy `articleIssues` trước khi cho chuyển `isPublished = true` | `ARTICLE_PUBLISHED` / `ARTICLE_UNPUBLISHED` (`ARTICLE`) |
 | `duplicateArticleAction` | `articleIdSchema` | Tạo bản nháp mới từ bài gốc, tự giải quyết trùng `slug` `-ban-sao[-n]` | `ARTICLE_CREATED` với `metadata.duplicatedFrom` (`ARTICLE`) |
 | `deleteArticleAction` | `articleIdSchema` | Chặn xóa nếu `isPublished = true` (`ARTICLE_DELETE_PUBLISHED`) | `ARTICLE_DELETED` (`ARTICLE`) |
@@ -255,13 +256,13 @@ Tất cả action gọi `revalidateCms(articleId?)` để làm mới cache Next.
 1. **Màn danh sách (`CmsBoard` — `/admin/cms`)**:
    - Hai tab `articles` và `faqs` đồng bộ với URL `?tab=faqs` để quay lại đúng tab sau khi soạn bài; bộ lọc không hiển thị tổng số lượng gây rối.
    - Nút **Quản lý chuyên mục / chủ đề** (`TaxonomyManagerDialog`) đặt cạnh bộ lọc **Chuyên mục** và **Chủ đề** để sửa tên VI/EN hoặc xóa mục tạo thêm (`!isSystem` và chưa có bài viết/câu hỏi sử dụng).
-   - Tab **Bài viết (`ArticlesTable`)**: nút **Viết bài mới** mở `CreateArticleDialog` (khi tạo ở ngôn ngữ `en` tự điền đồng thời `titleEn` / `excerptEn`); bộ lọc **Chuyên mục** có dòng cuối **`+ Thêm chuyên mục mới`** mở `CreateArticleCategoryDialog` (1 ô nhập tên theo ngôn ngữ giao diện); bấm trực tiếp vào dòng bài viết hoặc chọn **Xem trước** ở menu `⋯` mở `ArticlePreviewDialog` (tiêu đề chỉ hiện `/news/<slug>`, công tắc VI/EN ở góc trên phải khung đầu bài); **Đăng bài / Gỡ xuống** và **Xóa** đều có dialog xác nhận; chỉ **Sửa bài** mới điều hướng sang `/admin/cms/articles/[id]`.
+   - Tab **Bài viết (`ArticlesTable`)**: nút **Viết bài mới** mở `CreateArticleDialog` (khi tạo ở ngôn ngữ `en` tự điền đồng thời `titleEn` / `excerptEn`); bộ lọc **Chuyên mục** có dòng cuối **`+ Thêm chuyên mục mới`** mở `CreateArticleCategoryDialog` (1 ô nhập tên theo ngôn ngữ giao diện); bấm trực tiếp vào dòng bài viết hoặc chọn **Xem trước** ở menu `⋯` mở `ArticlePreviewDialog` (trạng thái sau `/news/<slug>`, công tắc VI/EN ở góc trên phải khung đầu bài, ảnh bìa liền với thân bài trong khung góc vuông); **Đăng bài / Gỡ xuống** và **Xóa** đều có dialog xác nhận; chỉ **Sửa bài** mới điều hướng sang `/admin/cms/articles/[id]`.
    - Tab **FAQs (`FaqDesk`)**: nút **Thêm câu hỏi** mở `CreateFaqDialog` (**Chủ đề** và **Câu hỏi** cùng 1 hàng, công tắc **Hiện trên trang FAQs** ở cuối, tự điền bản `en` nếu đang tạo ở locale `en`); bộ lọc **Chủ đề** và dropdown chủ đề đều có dòng cuối **`+ Thêm chủ đề mới`** mở `CreateFaqTopicDialog` (1 ô nhập tên theo ngôn ngữ giao diện); bàn hai khung (`@3xl:grid-cols-[5fr_7fr]`): trái đóng/mở từng chủ đề (không hiện total) & sắp xếp `↑`/`↓`, phải mặc định trống cho tới khi bấm chọn câu hỏi — có cảnh báo xác nhận nếu chuyển sang câu hỏi khác hoặc quay lại khi đang có sửa đổi chưa lưu; khi sửa, **Chủ đề** & **Câu hỏi** nằm cùng 1 dòng, góc phải tiêu đề có nút `⋯` mở popover chứa công tắc `VI/EN`, công tắc **Hiện trên trang FAQs** và **Xóa câu hỏi**; lưu thay đổi & xóa đều có dialog xác nhận.
 2. **Màn soạn bài viết (`ArticleEditor` — `/admin/cms/articles/[id]`)**:
    - Thanh `AdminDetailHeader` dính đầu trang chứa trạng thái, icon `ⓘ` (`AdminNoticeHint` — tự ẩn khi bài đã đủ điều kiện đăng), nút **Hoàn tác** (chỉ hiện khi có chỉnh sửa), và nút **Lưu chỉnh sửa** (mở dialog xác nhận trước khi lưu/đăng/gỡ).
-   - Thẻ **Tiêu đề & mô tả**: công tắc `AdminLangSwitch` (VI / EN) đặt ở góc phải tiêu đề thẻ; **Tiêu đề** chiếm 1 hàng riêng; **Đường dẫn** và **Chuyên mục** nằm chung 1 hàng bên dưới; **Mô tả ngắn** kèm thước độ dài 80–160 ký tự.
+   - Thẻ **Thông tin chung**: bộ chọn VI/EN trong ô **Tiêu đề** áp dụng cho tiêu đề và mô tả ngắn. **Thân bài** và dialog **Xem trước SEO** có lựa chọn ngôn ngữ riêng.
    - Thẻ **Thân bài**: đầu thẻ có nút **Mục lục** dạng tooltip/popover (`TocHint`) + công tắc Soạn/Xem trước; thanh công cụ có nút chèn `## ` / `> ` và chú thích cú pháp gọn gàng.
-   - Cột phải (sticky cách header hợp lý `xl:top-[8.5rem]`): **Ảnh bìa** 16:9 (`/api/upload`, folder `articles`) kèm 2 công tắc **Bài nổi bật** và **Đăng bài** bên dưới, cùng thẻ **Xem trước trên Google**.
+   - Cột phải: tác giả, lần cập nhật và đường dẫn; bên dưới có dialog **Xem trước SEO** cùng hai công tắc **Bài nổi bật** và **Đăng bài**. Ảnh bìa 16:9 (`/api/upload`, folder `articles`) nằm dưới thẻ bình luận và đánh giá ở cột chính.
 
 ---
 
@@ -269,7 +270,7 @@ Tất cả action gọi `revalidateCms(articleId?)` để làm mới cache Next.
 
 Các mã lỗi dưới đây được khai báo trong `cms.schemas.ts` / `cms.actions.ts` và dịch song ngữ tại `apps/web/messages/{vi,en}/errors.json`:
 
-- **Bài viết & Chuyên mục:** `ARTICLE_TITLE_REQUIRED`, `ARTICLE_SLUG_INVALID`, `ARTICLE_SLUG_TAKEN`, `ARTICLE_CATEGORY_REQUIRED`, `ARTICLE_CATEGORY_CODE_INVALID`, `ARTICLE_CATEGORY_CODE_TAKEN`, `ARTICLE_CATEGORY_NAME_REQUIRED`, `ARTICLE_CATEGORY_NOT_FOUND`, `ARTICLE_CATEGORY_SYSTEM_LOCKED`, `ARTICLE_CATEGORY_IN_USE`, `ARTICLE_CATEGORY_CREATE_FAILED`, `ARTICLE_CATEGORY_UPDATE_FAILED`, `ARTICLE_CATEGORY_DELETE_FAILED`, `ARTICLE_PUBLISH_INCOMPLETE`, `ARTICLE_SAVE_INVALID`, `ARTICLE_NOT_FOUND`, `ARTICLE_DELETE_PUBLISHED`, `ARTICLE_CREATE_FAILED`, `ARTICLE_UPDATE_FAILED`, `ARTICLE_DELETE_FAILED`.
+- **Bài viết & Chuyên mục:** `ARTICLE_TITLE_REQUIRED`, `ARTICLE_SLUG_INVALID`, `ARTICLE_SLUG_TAKEN`, `ARTICLE_CATEGORY_UNAVAILABLE`, `ARTICLE_CATEGORY_CODE_INVALID`, `ARTICLE_CATEGORY_CODE_TAKEN`, `ARTICLE_CATEGORY_NAME_REQUIRED`, `ARTICLE_CATEGORY_NOT_FOUND`, `ARTICLE_CATEGORY_IN_USE`, `ARTICLE_CATEGORY_CREATE_FAILED`, `ARTICLE_CATEGORY_UPDATE_FAILED`, `ARTICLE_CATEGORY_DELETE_FAILED`, `ARTICLE_PUBLISH_INCOMPLETE`, `ARTICLE_SAVE_INVALID`, `ARTICLE_NOT_FOUND`, `ARTICLE_DELETE_PUBLISHED`, `ARTICLE_CREATE_FAILED`, `ARTICLE_UPDATE_FAILED`, `ARTICLE_DELETE_FAILED`.
 - **FAQ & Chủ đề:** `FAQ_TOPIC_REQUIRED`, `FAQ_TOPIC_CODE_INVALID`, `FAQ_TOPIC_CODE_TAKEN`, `FAQ_TOPIC_NAME_REQUIRED`, `FAQ_TOPIC_NOT_FOUND`, `FAQ_TOPIC_SYSTEM_LOCKED`, `FAQ_TOPIC_IN_USE`, `FAQ_TOPIC_CREATE_FAILED`, `FAQ_TOPIC_UPDATE_FAILED`, `FAQ_TOPIC_DELETE_FAILED`, `FAQ_QUESTION_REQUIRED`, `FAQ_ANSWER_REQUIRED`, `FAQ_NOT_FOUND`, `FAQ_CREATE_FAILED`, `FAQ_UPDATE_FAILED`, `FAQ_REORDER_FAILED`, `FAQ_DELETE_FAILED`.
 - **Chung & Upload:** `TEXT_TOO_LONG`, `INVALID_URL`, `VALIDATION_ERROR`, `ONLY_IMAGE_FILES_ALLOWED`, `FILE_TOO_LARGE`, `IMAGE_UPLOAD_FAILED`.
 

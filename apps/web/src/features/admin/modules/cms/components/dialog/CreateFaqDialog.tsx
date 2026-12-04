@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useNotify } from "@/hooks/useNotify";
 import { cn } from "@/lib/utils";
 import {
+  ADMIN_CONTENT_LANGS,
   ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
   ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
   AdminDialog,
@@ -15,6 +16,7 @@ import {
   AdminSwitch,
   AdminTextArea,
   AdminTextField,
+  type AdminContentLang,
 } from "@/features/admin/core/ui";
 import { createFaqAction } from "../../actions/cms.actions";
 import { type AdminFaq, type AdminFaqTopic, type FaqFormValues } from "../../types/cms.types";
@@ -52,6 +54,7 @@ export function CreateFaqDialog({
     isActive: true,
   });
   const [showErrors, setShowErrors] = useState(false);
+  const [lang, setLang] = useState<AdminContentLang>("vi");
   const [previewOpen, setPreviewOpen] = useState(true);
   const [addTopicOpen, setAddTopicOpen] = useState(false);
 
@@ -59,6 +62,7 @@ export function CreateFaqDialog({
     setPrevOpen(open);
     if (open) {
       setShowErrors(false);
+      setLang("vi");
       setPreviewOpen(true);
       setValues({
         question: "",
@@ -71,7 +75,10 @@ export function CreateFaqDialog({
     }
   }
 
-  const set = (key: keyof FaqFormValues, value: string | boolean) => setValues((current) => ({ ...current, [key]: value }));
+  const set = <Key extends keyof FaqFormValues>(key: Key, value: FaqFormValues[Key]) =>
+    setValues((current) => ({ ...current, [key]: value }));
+  const questionKey = lang === "vi" ? "question" : "questionEn";
+  const answerKey = lang === "vi" ? "answer" : "answerEn";
 
   const errors = {
     topic: !topics.some((item) => item.code === values.category) ? t("faqs.field.topic") : null,
@@ -80,18 +87,14 @@ export function CreateFaqDialog({
   };
 
   const create = useMutation({
-    mutationFn: () => {
-      const trimmedQuestion = values.question.trim();
-      const trimmedAnswer = values.answer.trim();
-      const isEn = locale === "en";
-      return createFaqAction({
+    mutationFn: () =>
+      createFaqAction({
         ...values,
-        question: trimmedQuestion,
-        questionEn: isEn ? trimmedQuestion : "",
-        answer: trimmedAnswer,
-        answerEn: isEn ? trimmedAnswer : "",
-      });
-    },
+        question: values.question.trim(),
+        questionEn: values.questionEn.trim(),
+        answer: values.answer.trim(),
+        answerEn: values.answerEn.trim(),
+      }),
     onSuccess: (res) => {
       if (!res.success) return notify.error(res.error, "FAQ_CREATE_FAILED");
       notify.success(t("toast.faqCreated"));
@@ -105,7 +108,10 @@ export function CreateFaqDialog({
     event.preventDefault();
     setShowErrors(true);
     if (errors.topic) return notify.error("FAQ_TOPIC_REQUIRED");
-    if (errors.question || errors.answer) return;
+    if (errors.question || errors.answer) {
+      setLang("vi");
+      return;
+    }
     create.mutate();
   };
 
@@ -160,32 +166,34 @@ export function CreateFaqDialog({
             </AdminField>
             <AdminTextField
               autoFocus
-              required
+              clearable
+              required={lang === "vi"}
               label={t("faqs.field.question")}
-              value={values.question}
-              onValueChange={(next) => set("question", next.slice(0, FAQ_LIMITS.question))}
-              placeholder={t("faqs.placeholder.question")}
-              error={showErrors ? (errors.question ?? undefined) : undefined}
+              value={values[questionKey]}
+              onValueChange={(next) => set(questionKey, next.slice(0, FAQ_LIMITS.question))}
+              placeholder={t(lang === "vi" ? "faqs.placeholder.question" : "faqs.placeholder.questionEn")}
+              error={lang === "vi" && showErrors ? (errors.question ?? undefined) : undefined}
+              languageSelector={{ value: lang, languages: ADMIN_CONTENT_LANGS, label: t("lang"), onChange: setLang }}
             />
           </div>
 
           <div>
             <AdminTextArea
-              required
+              required={lang === "vi"}
               label={t("faqs.field.answer")}
               hint={t("faqs.field.answerHint")}
               rows={5}
-              value={values.answer}
-              onChange={(event) => set("answer", event.target.value.slice(0, FAQ_LIMITS.answer))}
-              placeholder={t("faqs.placeholder.answer")}
-              error={showErrors ? (errors.answer ?? undefined) : undefined}
+              value={values[answerKey]}
+              onChange={(event) => set(answerKey, event.target.value.slice(0, FAQ_LIMITS.answer))}
+              placeholder={t(lang === "vi" ? "faqs.placeholder.answer" : "faqs.placeholder.answerEn")}
+              error={lang === "vi" && showErrors ? (errors.answer ?? undefined) : undefined}
             />
             <p className="mt-1 text-right font-mono text-2xs text-[#A1A1AA]">
-              {values.answer.length}/{FAQ_LIMITS.answer}
+              {values[answerKey].length}/{FAQ_LIMITS.answer}
             </p>
           </div>
 
-          {values.question && (
+          {values[questionKey] && (
             <div>
               <p className="mb-1.5 text-xs font-medium text-[#71717A]">{t("faqs.preview")}</p>
               <div className="rounded-xl border border-[#E4E4E7] bg-(--bg-main) text-(--text-main)">
@@ -194,12 +202,12 @@ export function CreateFaqDialog({
                   onClick={() => setPreviewOpen((isOpen) => !isOpen)}
                   className="flex w-full cursor-pointer items-start justify-between gap-3 px-4 py-3 text-left"
                 >
-                  <span className="text-sm font-medium">{values.question}</span>
+                  <span className="text-sm font-medium">{values[questionKey]}</span>
                   <ChevronDown size={16} className={cn("mt-0.5 shrink-0 transition-transform", previewOpen && "rotate-180")} aria-hidden />
                 </button>
-                {previewOpen && values.answer && (
+                {previewOpen && values[answerKey] && (
                   <p className="whitespace-pre-line border-t border-[#E4E4E7] px-4 py-3 text-sm leading-relaxed text-(--text-light)">
-                    {values.answer}
+                    {values[answerKey]}
                   </p>
                 )}
               </div>

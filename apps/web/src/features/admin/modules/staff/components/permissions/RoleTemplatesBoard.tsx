@@ -12,7 +12,7 @@ import { STAFF_PERMISSIONS, type Permission } from "../../../../core/session/per
 import { deleteRoleTemplateAction, saveRoleTemplateAction } from "../../actions/staff.actions";
 import { type RoleTemplateItem } from "../../types/staff.types";
 
-function Editor({ template, onClose }: { template: RoleTemplateItem | null; onClose: () => void }) {
+export function RoleTemplateEditorDialog({ template, onClose }: { template: RoleTemplateItem | null; onClose: () => void }) {
   const t = useTranslations("AdminPage.rolePermissions.templates");
   const ts = useTranslations("AdminPage.staff");
   const notify = useNotify();
@@ -61,8 +61,8 @@ export function RoleTemplatesBoard({ templates, creating, onCreateClose }: { tem
         <div className="flex items-center gap-1"><AdminButton variant="secondary" icon={<Pencil size={14} />} onClick={() => setEditing(template)}>{t("edit")}</AdminButton>{!template.isSystem && <AdminButton variant="secondary" icon={<Trash2 size={14} />} onClick={() => setDeleting(template)}>{t("delete")}</AdminButton>}</div>
       </li>)}</ul>}
     </div>
-    {editing !== undefined && <Editor key={editing?.id ?? "new"} template={editing} onClose={() => setEditing(undefined)} />}
-    {creating && <Editor key="create" template={null} onClose={onCreateClose} />}
+    {editing !== undefined && <RoleTemplateEditorDialog key={editing?.id ?? "new"} template={editing} onClose={() => setEditing(undefined)} />}
+    {creating && <RoleTemplateEditorDialog key="create" template={null} onClose={onCreateClose} />}
     {deleting && <AdminDialog open onOpenChange={(open) => !open && !remove.isPending && setDeleting(null)} title={t("deleteTitle")} description={t("deleteDescription", { name: deleting.name })} tone="danger" footer={<><button type="button" className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS} onClick={() => setDeleting(null)} disabled={remove.isPending}>{t("cancel")}</button><button type="button" className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS} onClick={() => remove.mutate(deleting)} disabled={remove.isPending}>{t("delete")}</button></>}><p className="text-sm text-[#71717A]">{t("hint")}</p></AdminDialog>}
   </div>;
 }

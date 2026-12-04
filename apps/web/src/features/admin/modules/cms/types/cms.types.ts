@@ -4,7 +4,7 @@ export interface AdminArticleCategory {
   name: string;
   nameEn: string | null;
   order: number;
-  isSystem: boolean;
+  isActive: boolean;
 }
 
 /** Một dòng bài viết ở danh sách (ngày giờ dạng ISO để truyền qua Server Component) */
@@ -14,7 +14,7 @@ export interface AdminArticleRow {
   titleEn: string | null;
   slug: string;
   /** Mã chuyên mục khớp ArticleCategory.code */
-  category: string;
+  category: string | null;
   categoryName: string | null;
   categoryNameEn: string | null;
   excerpt: string | null;
@@ -25,7 +25,7 @@ export interface AdminArticleRow {
   authorName: string | null;
   /** Số từ phần tiếng Việt — để ước thời gian đọc mà không gửi cả thân bài ra danh sách */
   words: number;
-  hasEnglish: boolean;
+  missingTranslations: ("title" | "excerpt" | "content")[];
   likeCount: number;
   dislikeCount: number;
   ratingSum: number;

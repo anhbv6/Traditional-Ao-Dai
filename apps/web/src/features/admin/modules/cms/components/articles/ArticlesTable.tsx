@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Copy, ExternalLink, Eye, EyeOff, ImageOff, MessageSquare, MoreHorizontal, Pencil, Send, Star, Trash2 } from "lucide-react";
+import { Copy, ExternalLink, Eye, EyeOff, ImageOff, MessageSquare, MoreHorizontal, Pencil, Send, Trash2 } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { AppMenu, type AppMenuEntry } from "@/components/shared/AppMenu";
 import { useNotify } from "@/hooks/useNotify";
@@ -22,7 +22,6 @@ import {
 } from "@/features/admin/core/ui";
 import { deleteArticleAction, duplicateArticleAction, toggleArticlePublishAction } from "../../actions/cms.actions";
 import { type AdminArticleRow } from "../../types/cms.types";
-import { readingMinutes } from "../../utils/cmsRules";
 import { ArticlePreviewDialog } from "../dialog/ArticlePreviewDialog";
 
 const SHOP_TIME_ZONE = "Asia/Ho_Chi_Minh";
@@ -46,10 +45,12 @@ export function ArticlesTable({
   rows,
   emptyText,
   pagination,
+  showMissingTranslations = false,
 }: {
   rows: AdminArticleRow[];
   emptyText: string;
   pagination?: AdminTablePagination;
+  showMissingTranslations?: boolean;
 }) {
   const t = useTranslations("AdminPage.cms");
   const locale = useLocale();
@@ -119,6 +120,8 @@ export function ArticlesTable({
   ];
 
   const titleOf = (row: AdminArticleRow) => (locale === "en" && row.titleEn?.trim()) || row.title;
+  const categoryOf = (row: AdminArticleRow) =>
+    (locale === "en" && row.categoryNameEn) || row.categoryName || row.category || t("filter.noCategory");
 
   const titleCell = (row: AdminArticleRow) => (
     <button
@@ -128,72 +131,92 @@ export function ArticlesTable({
     >
       <ArticleThumb src={row.thumbnail} />
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5">
-          <span className="line-clamp-2 font-medium text-[#09090B] group-hover:underline">{titleOf(row)}</span>
-          {row.isFeatured && (
-            <AdminTooltip content={t("articles.featured")}>
-              <Star size={13} className="shrink-0 fill-amber-400 text-amber-500" aria-label={t("articles.featured")} />
-            </AdminTooltip>
+        <AdminTooltip content={titleOf(row)} onlyWhenTruncated>
+          <span className="block truncate font-medium text-[#09090B] group-hover:underline">{titleOf(row)}</span>
+        </AdminTooltip>
+        <div className="mt-0.5 flex items-center gap-1.5 text-2xs">
+          <AdminTooltip content={`/news/${row.slug}`} onlyWhenTruncated>
+            <span className="min-w-0 truncate font-mono text-[#A1A1AA]">/news/{row.slug}</span>
+          </AdminTooltip>
+          {row.commentCount > 0 && (
+            <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[#52525B] tabular-nums">
+              <span aria-hidden className="text-[#A1A1AA]">·</span>
+              <MessageSquare size={11} className="text-[#71717A]" aria-hidden />
+              {row.commentCount}
+              {row.unansweredCommentCount > 0 && (
+                <span className="text-amber-700">({t("articles.unanswered", { count: row.unansweredCommentCount })})</span>
+              )}
+            </span>
           )}
         </div>
-        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-2xs text-[#71717A]">
-          <span>{(locale === "en" && row.categoryNameEn) || row.categoryName || row.category}</span>
-          <span aria-hidden className="text-[#D4D4D8]">·</span>
-          <span className="truncate font-mono text-[#A1A1AA]">/news/{row.slug}</span>
-          {row.ratingCount > 0 && (
-            <>
-              <span aria-hidden className="text-[#D4D4D8]">·</span>
-              <span className="inline-flex items-center gap-0.5 text-[#52525B] tabular-nums">
-                <Star size={11} className="fill-amber-400 text-amber-500" aria-hidden />
-                {format.number(row.ratingSum / row.ratingCount, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ({row.ratingCount})
-              </span>
-            </>
-          )}
-          {row.commentCount > 0 && (
-            <>
-              <span aria-hidden className="text-[#D4D4D8]">·</span>
-              <span className="inline-flex items-center gap-1 text-[#52525B] tabular-nums">
-                <MessageSquare size={11} className="text-[#71717A]" aria-hidden />
-                {row.commentCount}
-              </span>
-            </>
-          )}
-          {row.unansweredCommentCount > 0 && (
-            <span className="text-amber-700 tabular-nums">({t("articles.unanswered", { count: row.unansweredCommentCount })})</span>
-          )}
-        </p>
       </div>
     </button>
   );
 
-  const stateCell = (row: AdminArticleRow) => (
-    <div className="whitespace-nowrap">
-      <AdminStatusText tone={row.isPublished ? "success" : "neutral"}>{row.isPublished ? t("articles.published") : t("articles.draft")}</AdminStatusText>
-      <p className="mt-0.5 text-xs text-[#71717A]">
-        {t("articles.updated", {
-          date: format.dateTime(new Date(row.updatedAt), {
-            day: "2-digit",
-            month: "2-digit",
-            year: "numeric",
-            timeZone: SHOP_TIME_ZONE,
-          }),
-        })}
-      </p>
-    </div>
-  );
+  const stateCell = (row: AdminArticleRow) => {
+    const status = (
+      <AdminStatusText tone={row.isPublished ? "success" : "neutral"}>
+        {row.isPublished ? t("articles.published") : t("articles.draft")}
+      </AdminStatusText>
+    );
+    if (!showMissingTranslations || row.missingTranslations.length === 0) return status;
 
-  const readCell = (row: AdminArticleRow) => (
-    <div className="whitespace-nowrap text-sm">
-      <p className="text-[#3F3F46]">{t("articles.minutes", { count: readingMinutes(row.words) })}</p>
-      <p className={cn("mt-0.5 text-xs", row.hasEnglish ? "text-[#71717A]" : "text-amber-700")}>{row.hasEnglish ? t("articles.hasEn") : t("articles.noEn")}</p>
-    </div>
+    return (
+      <AdminTooltip
+        content={
+          <ul className="list-disc space-y-0.5 pl-4" aria-label={t("articles.missingTranslation.label")}>
+            {row.missingTranslations.map((field) => (
+              <li key={field}>{t(`articles.missingTranslation.${field}`)}</li>
+            ))}
+          </ul>
+        }
+      >
+        <span
+          tabIndex={0}
+          className="inline-flex cursor-help items-center gap-1.5 whitespace-nowrap rounded-full bg-amber-50 px-2 py-1 text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600"
+        >
+          {status}
+          <span className="font-semibold text-amber-700 tabular-nums">+{row.missingTranslations.length}</span>
+        </span>
+      </AdminTooltip>
+    );
+  };
+
+  const updatedCell = (row: AdminArticleRow) => (
+    <time dateTime={row.updatedAt} className="whitespace-nowrap text-xs text-[#71717A] tabular-nums">
+      {format.dateTime(new Date(row.updatedAt), {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        timeZone: SHOP_TIME_ZONE,
+      })}
+    </time>
   );
 
   const columns: AdminTableColumn<AdminArticleRow>[] = [
     { key: "title", header: t("articles.column.title"), cell: titleCell },
-    { key: "state", header: t("articles.column.state"), className: "w-40", cell: stateCell },
-    { key: "read", header: t("articles.column.read"), className: "hidden w-32 @2xl:table-cell", cell: readCell },
-    { key: "author", header: t("articles.column.author"), className: "hidden w-36 @3xl:table-cell", cell: (row) => <span className="truncate text-sm text-[#3F3F46]">{row.authorName ?? "—"}</span> },
+    {
+      key: "category",
+      header: t("articles.column.category"),
+      className: "w-32",
+      cell: (row) => (
+        <AdminTooltip content={categoryOf(row)} onlyWhenTruncated>
+          <span className="block truncate text-sm text-[#3F3F46]">{categoryOf(row)}</span>
+        </AdminTooltip>
+      ),
+    },
+    { key: "state", header: t("articles.column.state"), className: showMissingTranslations ? "w-32" : "w-28", cell: stateCell },
+    { key: "updated", header: t("articles.column.updated"), className: "w-28", cell: updatedCell },
+    {
+      key: "author",
+      header: t("articles.column.author"),
+      className: "w-32",
+      cell: (row) => (
+        <AdminTooltip content={row.authorName} onlyWhenTruncated>
+          <span className="block truncate text-sm text-[#3F3F46]">{row.authorName ?? "-"}</span>
+        </AdminTooltip>
+      ),
+    },
   ];
 
   return (
@@ -202,7 +225,7 @@ export function ArticlesTable({
         rows={rows}
         columns={columns}
         getRowId={(row) => row.id}
-        minWidth={560}
+        className="[&_table]:table-fixed"
         actionsLabel={t("actions")}
         empty={emptyText}
         pagination={pagination}
@@ -222,9 +245,17 @@ export function ArticlesTable({
         mobileRow={(row) => (
           <div className="space-y-2.5">
             {titleCell(row)}
-            <div className="flex items-start justify-between gap-3 pl-19 text-sm">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pl-19 text-xs text-[#71717A]">
+              <AdminTooltip content={categoryOf(row)} onlyWhenTruncated>
+                <span className="max-w-full truncate">{categoryOf(row)}</span>
+              </AdminTooltip>
               {stateCell(row)}
-              <div className="text-right">{readCell(row)}</div>
+              {updatedCell(row)}
+              {row.authorName && (
+                <AdminTooltip content={row.authorName} onlyWhenTruncated>
+                  <span className="max-w-full truncate">{row.authorName}</span>
+                </AdminTooltip>
+              )}
             </div>
           </div>
         )}

@@ -8,11 +8,12 @@ import { Link } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
 import {
   ADMIN_DIALOG_BODY_CLASS,
+  ADMIN_CONTENT_LANGS,
   ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
   ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
   AdminDialog,
   AdminDialogFooter,
-  AdminLangSwitch,
+  AdminLanguageMenu,
   AdminStatusText,
   type AdminContentLang,
 } from "@/features/admin/core/ui";
@@ -75,7 +76,18 @@ export function ArticlePreviewDialog({
       onOpenChange={onOpenChange}
       size="3xl"
       bare
-      title={article ? `/news/${article.slug}` : t("previewDialog.loading")}
+      title={
+        article ? (
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="wrap-anywhere">/news/{article.slug}</span>
+            <AdminStatusText tone={article.isPublished ? "success" : "neutral"}>
+              {article.isPublished ? t("articles.published") : t("articles.draft")}
+            </AdminStatusText>
+          </span>
+        ) : (
+          t("previewDialog.loading")
+        )
+      }
     >
       <div className={cn(ADMIN_DIALOG_BODY_CLASS, "bg-(--bg-main)")}>
         {query.isPending ? (
@@ -86,34 +98,34 @@ export function ArticlePreviewDialog({
         ) : query.isError || !article ? (
           <div className="py-16 text-center text-sm text-rose-600">{t("previewDialog.loadError")}</div>
         ) : (
-          <article className="mx-auto max-w-3xl space-y-6">
-            {/* Đầu bài phỏng theo NewsHeader */}
-            <header className="relative rounded-xl border border-(--border) bg-(--bg-card) p-6 sm:p-8">
-              <div className="mb-3 flex justify-end sm:absolute sm:right-6 sm:top-6 sm:mb-0">
-                <AdminLangSwitch
-                  value={lang}
-                  onChange={setLang}
-                  label={t("lang")}
-                  status={{ en: !hasEn ? "missing" : undefined }}
-                  missingLabel={t("missing")}
-                />
-              </div>
+          <article className="relative border border-(--border) bg-(--bg-card)">
+            <div className="flex justify-end px-5 pt-4 sm:absolute sm:right-8 sm:top-6 sm:p-0">
+              <AdminLanguageMenu
+                value={lang}
+                languages={ADMIN_CONTENT_LANGS}
+                onChange={setLang}
+                label={t("lang")}
+                missing={!hasEn ? { languages: ["en"], label: t("missing") } : undefined}
+              />
+            </div>
+            <header className="font-[family-name:var(--font-lora)]">
+              <div className="mx-auto flex max-w-3xl flex-col items-center px-5 pb-7 pt-7 text-center sm:px-8 sm:pt-8">
+                {article.category && (
+                  <p className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[3px] text-(--primary-ink)">
+                    <span aria-hidden className="h-px w-8 shrink-0 bg-(--primary-color)" />
+                    {(lang === "en" && article.categoryNameEn) || article.categoryName || article.category}
+                    <span aria-hidden className="h-px w-8 shrink-0 bg-(--primary-color)" />
+                  </p>
+                )}
 
-              <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
-                <p className="flex items-center gap-3 text-2xs font-semibold uppercase tracking-[3px] text-(--primary-ink)">
-                  <span aria-hidden className="h-px w-8 bg-(--primary-color)" />
-                  {(lang === "en" && article.categoryNameEn) || article.categoryName || article.category}
-                  <span aria-hidden className="h-px w-8 bg-(--primary-color)" />
-                </p>
-
-                <h2 className="mt-4 font-[family-name:var(--font-playfair)] text-2xl font-semibold leading-tight text-(--primary-ink) sm:text-3xl">
+                <h2 className="wrap-anywhere text-balance font-[family-name:var(--font-playfair)] text-2xl font-semibold leading-tight text-(--primary-ink) not-first:mt-4 sm:text-4xl">
                   {title}
                 </h2>
 
-                {excerpt && <p className="mt-3 max-w-xl text-sm leading-7 text-(--text-light)">{excerpt}</p>}
+                {excerpt && <p className="mt-4 max-w-2xl text-body leading-7 text-(--text-light)">{excerpt}</p>}
               </div>
 
-              <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-y border-(--border) py-3 text-xs text-(--text-light)">
+              <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-y border-(--border) px-4 py-3.5 text-center text-2xs text-(--text-light)">
                 <span>
                   <span className="uppercase tracking-[2px]">{t("previewDialog.author")} </span>
                   <span className="font-semibold text-(--text-main)">{article.authorName ?? "Thiên Canh"}</span>
@@ -121,10 +133,10 @@ export function ArticlePreviewDialog({
                 <span aria-hidden className="size-1 rotate-45 bg-(--accent-color)" />
                 {displayDate && (
                   <>
-                    <time>
+                    <time dateTime={displayDate}>
                       {format.dateTime(new Date(displayDate), {
                         day: "2-digit",
-                        month: "2-digit",
+                        month: "long",
                         year: "numeric",
                         timeZone: SHOP_TIME_ZONE,
                       })}
@@ -133,22 +145,17 @@ export function ArticlePreviewDialog({
                   </>
                 )}
                 <span>{t("articles.minutes", { count: readingMinutes(words) })}</span>
-                <span aria-hidden className="size-1 rotate-45 bg-(--accent-color)" />
-                <AdminStatusText tone={article.isPublished ? "success" : "neutral"}>
-                  {article.isPublished ? t("articles.published") : t("articles.draft")}
-                </AdminStatusText>
               </div>
-
-              {article.thumbnail && (
-                <div className="relative mt-6 aspect-[16/9] w-full overflow-hidden rounded-lg bg-(--bg-secondary)">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- ảnh bìa từ DB/Cloudinary */}
-                  <img src={article.thumbnail} alt={title} className="size-full object-cover" />
-                </div>
-              )}
             </header>
 
-            {/* Thân bài phỏng theo NewsBody */}
-            <div className="rounded-xl border border-(--border) bg-(--bg-card) p-6 text-(--text-main) sm:p-8">
+            {article.thumbnail && (
+              <div className="px-5 pt-6 sm:px-8 sm:pt-8">
+                {/* eslint-disable-next-line @next/next/no-img-element -- Ảnh bìa từ URL tùy ý do admin lưu. */}
+                <img src={article.thumbnail} alt={title} className="block h-auto w-full" />
+              </div>
+            )}
+
+            <div className="px-5 pb-7 pt-6 text-(--text-main) sm:px-8 sm:pb-8">
               {blocks.length === 0 ? (
                 <p className="py-10 text-center text-sm text-[#A1A1AA]">{t("editor.previewEmpty")}</p>
               ) : (

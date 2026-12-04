@@ -8,6 +8,7 @@ import { useNotify } from "@/hooks/useNotify";
 import { useRouter } from "@/i18n/routing";
 import { toSlug } from "@/features/admin/modules/products";
 import {
+  ADMIN_CONTENT_LANGS,
   ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
   ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
   AdminDialog,
@@ -16,6 +17,7 @@ import {
   AdminTextArea,
   AdminTextField,
   AdminTooltip,
+  type AdminContentLang,
 } from "@/features/admin/core/ui";
 import { createArticleAction } from "../../actions/cms.actions";
 import { type AdminArticleCategory } from "../../types/cms.types";
@@ -28,14 +30,12 @@ export function CreateArticleDialog({
   onOpenChange,
   takenSlugs,
   categories,
-  defaultCategory,
   onCategoryCreated,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   takenSlugs: readonly string[];
   categories: AdminArticleCategory[];
-  defaultCategory?: string;
   onCategoryCreated: (category: AdminArticleCategory) => void;
 }) {
   const t = useTranslations("AdminPage.cms");
@@ -43,13 +43,15 @@ export function CreateArticleDialog({
   const notify = useNotify();
   const router = useRouter();
 
-  const initialCategory = defaultCategory || categories[0]?.code || "guide";
   const [prevOpen, setPrevOpen] = useState(open);
   const [title, setTitle] = useState("");
+  const [titleEn, setTitleEn] = useState("");
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
-  const [category, setCategory] = useState(initialCategory);
+  const [category, setCategory] = useState("");
   const [excerpt, setExcerpt] = useState("");
+  const [excerptEn, setExcerptEn] = useState("");
+  const [lang, setLang] = useState<AdminContentLang>("vi");
   const [showErrors, setShowErrors] = useState(false);
   const [addCategoryOpen, setAddCategoryOpen] = useState(false);
 
@@ -57,10 +59,13 @@ export function CreateArticleDialog({
     setPrevOpen(open);
     if (open) {
       setTitle("");
+      setTitleEn("");
       setSlug("");
       setSlugTouched(false);
-      setCategory(initialCategory);
+      setCategory("");
       setExcerpt("");
+      setExcerptEn("");
+      setLang("vi");
       setShowErrors(false);
     }
   }
@@ -68,26 +73,24 @@ export function CreateArticleDialog({
   const effectiveSlug = (slugTouched ? slug : toSlug(title)).slice(0, ARTICLE_LIMITS.slug);
   const slugInvalid = !ARTICLE_SLUG_REGEX.test(effectiveSlug);
   const slugTaken = Boolean(effectiveSlug) && takenSlugs.includes(effectiveSlug);
+  const isVietnamese = lang === "vi";
+  const activeTitle = isVietnamese ? title : titleEn;
 
   const create = useMutation({
-    mutationFn: () => {
-      const trimmedTitle = title.trim();
-      const trimmedExcerpt = excerpt.trim();
-      const isEn = locale === "en";
-      return createArticleAction({
-        title: trimmedTitle,
-        titleEn: isEn ? trimmedTitle : "",
+    mutationFn: () =>
+      createArticleAction({
+        title: title.trim(),
+        titleEn: titleEn.trim(),
         slug: effectiveSlug,
         category,
-        excerpt: trimmedExcerpt,
-        excerptEn: isEn ? trimmedExcerpt : "",
+        excerpt: excerpt.trim(),
+        excerptEn: excerptEn.trim(),
         content: "",
         contentEn: "",
         thumbnail: null,
         isPublished: false,
         isFeatured: false,
-      });
-    },
+      }),
     onSuccess: (res) => {
       if (!res.success) return notify.error(res.error, "ARTICLE_CREATE_FAILED");
       notify.success(t("toast.articleCreated"));
@@ -100,7 +103,11 @@ export function CreateArticleDialog({
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setShowErrors(true);
-    if (!title.trim() || slugInvalid) return notify.error("ARTICLE_SAVE_INVALID");
+    if (!title.trim()) {
+      setLang("vi");
+      return notify.error("ARTICLE_SAVE_INVALID");
+    }
+    if (slugInvalid) return notify.error("ARTICLE_SAVE_INVALID");
     if (slugTaken) return notify.error("ARTICLE_SLUG_TAKEN");
     create.mutate();
   };
@@ -136,13 +143,16 @@ export function CreateArticleDialog({
         <div className="space-y-4">
           <AdminTextField
             autoFocus
-            required
+            clearable
+            required={isVietnamese}
             label={t("editor.field.title")}
-            value={title}
-            onValueChange={(next) => setTitle(next.slice(0, ARTICLE_LIMITS.title))}
-            placeholder={t("editor.placeholder.title")}
-            error={showErrors && !title.trim() ? t("issue.TITLE") : undefined}
-            suffix={<span className="font-mono text-2xs text-[#A1A1AA]">{title.length}/{ARTICLE_LIMITS.title}</span>}
+            value={activeTitle}
+            onValueChange={isVietnamese ? setTitle : setTitleEn}
+            maxLength={ARTICLE_LIMITS.title}
+            placeholder={t(isVietnamese ? "editor.placeholder.title" : "editor.placeholder.titleEn")}
+            error={isVietnamese && showErrors && !title.trim() ? t("issue.TITLE") : undefined}
+            suffix={<span className="font-mono text-2xs text-[#A1A1AA]">{activeTitle.length}/{ARTICLE_LIMITS.title}</span>}
+            languageSelector={{ value: lang, languages: ADMIN_CONTENT_LANGS, label: t("lang"), onChange: setLang }}
           />
           <div className="grid gap-4 sm:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
             <AdminTextField
@@ -183,15 +193,19 @@ export function CreateArticleDialog({
                 </AdminTooltip>
               }
             />
-            <AdminField label={t("editor.field.category")} required>
+            <AdminField label={t("editor.field.category")}>
               <AdminFilterSelect
                 value={category}
                 onChange={setCategory}
-                options={categories.map((item) => ({
-                  value: item.code,
-                  label: locale === "en" && item.nameEn ? item.nameEn : item.name,
-                }))}
+                options={[
+                  { value: "", label: t("filter.noCategory") },
+                  ...categories.filter((item) => item.isActive).map((item) => ({
+                    value: item.code,
+                    label: locale === "en" && item.nameEn ? item.nameEn : item.name,
+                  })),
+                ]}
                 keepOpen={addCategoryOpen}
+                maxVisibleOptions={5}
                 footerAction={{
                   label: t("articles.addCategory"),
                   icon: Plus,
@@ -205,9 +219,9 @@ export function CreateArticleDialog({
             label={t("editor.field.excerpt")}
             hint={t("editor.hint.excerpt", { min: ARTICLE_LIMITS.excerptIdealMin, max: ARTICLE_LIMITS.excerptIdealMax })}
             rows={3}
-            value={excerpt}
-            onChange={(event) => setExcerpt(event.target.value.slice(0, ARTICLE_LIMITS.excerpt))}
-            placeholder={t("editor.placeholder.excerpt")}
+            value={isVietnamese ? excerpt : excerptEn}
+            onChange={(event) => (isVietnamese ? setExcerpt : setExcerptEn)(event.target.value.slice(0, ARTICLE_LIMITS.excerpt))}
+            placeholder={t(isVietnamese ? "editor.placeholder.excerpt" : "editor.placeholder.excerptEn")}
           />
         </div>
       </AdminDialog>

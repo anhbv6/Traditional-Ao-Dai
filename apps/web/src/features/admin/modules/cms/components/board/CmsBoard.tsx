@@ -33,7 +33,7 @@ type TopicFilter = string;
 /**
  * Màn Cấu hình › Nội dung & FAQs: hai tab dùng chung đầu màn (bộ lọc + tìm kiếm, nút tạo mới mở dialog).
  * Bài viết: lọc trạng thái + chuyên mục động (tạo mới qua nút +); bấm dòng mở dialog xem trước, chỉ Sửa mới mở chi tiết.
- * FAQ: bàn soạn hai khung + nút + tạo chủ đề mới.
+ * FAQ: bàn soạn hai khung, tạo chủ đề từ menu chọn chủ đề.
  */
 export function CmsBoard({ data, initialTab }: { data: CmsBoardData; initialTab: CmsTab }) {
   const t = useTranslations("AdminPage.cms");
@@ -74,6 +74,16 @@ export function CmsBoard({ data, initialTab }: { data: CmsBoardData; initialTab:
     setFaqTopics(data.faqTopics);
   }
 
+  const handleCategoryCreated = (created: AdminArticleCategory) => {
+    setArticleCategories((prev) => [...prev, created]);
+    router.refresh();
+  };
+
+  const handleTopicCreated = (created: AdminFaqTopic) => {
+    setFaqTopics((prev) => [...prev, created]);
+    router.refresh();
+  };
+
   const switchTab = (next: CmsTab) => {
     setTab(next);
     setSearch("");
@@ -86,9 +96,9 @@ export function CmsBoard({ data, initialTab }: { data: CmsBoardData; initialTab:
   const articles = data.articles.filter(
     (article) =>
       (!keyword || `${article.title} ${article.slug} ${article.titleEn ?? ""}`.toLowerCase().includes(keyword)) &&
-      (articleCategoryFilter === "ALL" || article.category === articleCategoryFilter) &&
+      (articleCategoryFilter === "ALL" || (article.category ?? "") === articleCategoryFilter) &&
       (articleFilter === "ALL" ||
-        (articleFilter === "PUBLISHED" ? article.isPublished : articleFilter === "DRAFT" ? !article.isPublished : !article.hasEnglish))
+        (articleFilter === "PUBLISHED" ? article.isPublished : articleFilter === "DRAFT" ? !article.isPublished : article.missingTranslations.length > 0))
   );
 
   const comments = data.comments.filter((comment) => {
@@ -129,9 +139,17 @@ export function CmsBoard({ data, initialTab }: { data: CmsBoardData; initialTab:
         description={tPage("description")}
         actions={
           tab === "articles" ? (
-            <AdminButton variant="primary" onClick={() => setCreateArticleOpen(true)}>
-              {t("articles.create")}
-            </AdminButton>
+            <>
+              <AdminButton
+                variant="secondary"
+                onClick={() => setManageCategoriesOpen(true)}
+              >
+                {t("taxonomyManager.manageCategories")}
+              </AdminButton>
+              <AdminButton variant="primary" onClick={() => setCreateArticleOpen(true)}>
+                {t("articles.create")}
+              </AdminButton>
+            </>
           ) : tab === "faqs" ? (
             <AdminButton variant="primary" onClick={() => setCreateFaqOpen(true)}>
               {t("faqs.add")}
@@ -141,46 +159,41 @@ export function CmsBoard({ data, initialTab }: { data: CmsBoardData; initialTab:
         filters={
           tab === "articles" ? (
             <div className="flex flex-wrap items-center gap-2">
-              <AdminFilterSelect<ArticleFilter>
-                label={t("filter.label")}
-                value={articleFilter}
-                onChange={(value) => {
-                  setArticleFilter(value);
-                  setPage(1);
-                }}
-                options={(["ALL", "PUBLISHED", "DRAFT", "NO_EN"] as const).map((value) => ({ value, label: t(`filter.${value}`) }))}
-              />
               <AdminFilterSelect<string>
-                label={t("filter.category")}
+                label={t("filter.topic")}
                 value={articleCategoryFilter}
+                className="w-48 max-w-full"
                 onChange={(value) => {
                   setArticleCategoryFilter(value);
                   setPage(1);
                 }}
                 options={[
                   { value: "ALL", label: t("filter.ALL") },
+                  { value: "", label: t("filter.noCategory") },
                   ...sortedCategories.map((item) => ({
                     value: item.code,
-                    label: categoryLabel(item),
+                    label: item.isActive ? categoryLabel(item) : t("taxonomyManager.hiddenCategory", { name: categoryLabel(item) }),
                   })),
                 ]}
                 keepOpen={createCategoryOpen}
+                maxVisibleOptions={5}
                 footerAction={{
                   label: t("articles.addCategory"),
                   icon: Plus,
                   onSelect: () => setCreateCategoryOpen(true),
                 }}
               />
-              <AdminTooltip content={t("taxonomyManager.manageCategories")}>
-                <button
-                  type="button"
-                  onClick={() => setManageCategoriesOpen(true)}
-                  aria-label={t("taxonomyManager.manageCategories")}
-                  className={cn(ADMIN_ROW_ICON_BUTTON_CLASS, "border border-[#E4E4E7] bg-white")}
-                >
-                  <FolderCog size={15} />
-                </button>
-              </AdminTooltip>
+              <AdminFilterSelect<ArticleFilter>
+                label={t("filter.status")}
+                value={articleFilter}
+                className="w-44 max-w-full"
+                maxVisibleOptions={5}
+                onChange={(value) => {
+                  setArticleFilter(value);
+                  setPage(1);
+                }}
+                options={(["ALL", "DRAFT", "PUBLISHED", "NO_EN"] as const).map((value) => ({ value, label: t(`filter.${value}`) }))}
+              />
             </div>
           ) : tab === "comments" ? (
             <AdminFilterSelect<CommentFilter>
@@ -266,6 +279,7 @@ export function CmsBoard({ data, initialTab }: { data: CmsBoardData; initialTab:
 
       {tab === "articles" ? (
         <ArticlesTable
+          showMissingTranslations={articleFilter === "NO_EN"}
           rows={articles}
           emptyText={data.articles.length === 0 ? t("articles.empty") : t("articles.noMatch")}
           pagination={{
@@ -302,11 +316,7 @@ export function CmsBoard({ data, initialTab }: { data: CmsBoardData; initialTab:
           topic={topic}
           selectedId={selectedFaqId}
           onSelectId={setSelectedFaqId}
-          onOpenAddTopic={() => setCreateTopicOpen(true)}
-          onTopicCreated={(created) => {
-            setFaqTopics((prev) => [...prev, created]);
-            router.refresh();
-          }}
+          onTopicCreated={handleTopicCreated}
         />
       )}
 
@@ -317,21 +327,14 @@ export function CmsBoard({ data, initialTab }: { data: CmsBoardData; initialTab:
         onOpenChange={setCreateArticleOpen}
         takenSlugs={data.articles.map((article) => article.slug)}
         categories={sortedCategories}
-        defaultCategory={articleCategoryFilter !== "ALL" ? articleCategoryFilter : undefined}
-        onCategoryCreated={(created) => {
-          setArticleCategories((prev) => [...prev, created]);
-          router.refresh();
-        }}
+        onCategoryCreated={handleCategoryCreated}
       />
 
       <CreateArticleCategoryDialog
         open={createCategoryOpen}
         onOpenChange={setCreateCategoryOpen}
         existingCodes={articleCategories.map((item) => item.code)}
-        onCreated={(created) => {
-          setArticleCategories((prev) => [...prev, created]);
-          router.refresh();
-        }}
+        onCreated={handleCategoryCreated}
       />
 
       <CreateFaqDialog
@@ -344,31 +347,29 @@ export function CmsBoard({ data, initialTab }: { data: CmsBoardData; initialTab:
           setSelectedFaqId(created.id);
           router.refresh();
         }}
-        onTopicCreated={(created) => {
-          setFaqTopics((prev) => [...prev, created]);
-          router.refresh();
-        }}
+        onTopicCreated={handleTopicCreated}
       />
 
       <CreateFaqTopicDialog
         open={createTopicOpen}
         onOpenChange={setCreateTopicOpen}
         existingCodes={faqTopics.map((item) => item.code)}
-        onCreated={(created) => {
-          setFaqTopics((prev) => [...prev, created]);
-          router.refresh();
-        }}
+        onCreated={handleTopicCreated}
       />
 
       <TaxonomyManagerDialog
         mode="categories"
         open={manageCategoriesOpen}
         onOpenChange={setManageCategoriesOpen}
+        onCreated={(created) => {
+          if ("isActive" in created) handleCategoryCreated(created);
+        }}
         items={sortedCategories.map((item) => ({
           ...item,
           count: data.articles.filter((article) => article.category === item.code).length,
         }))}
         onUpdated={(updated) => {
+          if (!("isActive" in updated)) return;
           setArticleCategories((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
           router.refresh();
         }}
@@ -383,11 +384,15 @@ export function CmsBoard({ data, initialTab }: { data: CmsBoardData; initialTab:
         mode="topics"
         open={manageTopicsOpen}
         onOpenChange={setManageTopicsOpen}
+        onCreated={(created) => {
+          if ("isSystem" in created) handleTopicCreated(created);
+        }}
         items={sortedTopics.map((item) => ({
           ...item,
           count: faqs.filter((faq) => faq.category === item.code).length,
         }))}
         onUpdated={(updated) => {
+          if (!("isSystem" in updated)) return;
           setFaqTopics((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
           router.refresh();
         }}

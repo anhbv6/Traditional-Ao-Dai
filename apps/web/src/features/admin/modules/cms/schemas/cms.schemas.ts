@@ -37,13 +37,14 @@ export const updateArticleCategorySchema = z.object({
 });
 
 export const articleCategoryIdSchema = z.object({ categoryId: z.uuid() });
+export const articleCategoryVisibilitySchema = articleCategoryIdSchema.extend({ isActive: z.boolean() });
 
 export const articleFormSchema = z.object({
   title: z.string().trim().min(1, "ARTICLE_TITLE_REQUIRED").max(ARTICLE_LIMITS.title, "TEXT_TOO_LONG"),
   titleEn: optionalText(ARTICLE_LIMITS.title),
   slug: z.string().trim().regex(ARTICLE_SLUG_REGEX, "ARTICLE_SLUG_INVALID").max(ARTICLE_LIMITS.slug, "ARTICLE_SLUG_INVALID"),
   // Mã chuyên mục — action kiểm tra lại với bảng ArticleCategory
-  category: z.string().trim().min(1, "ARTICLE_CATEGORY_REQUIRED").max(ARTICLE_CATEGORY_LIMITS.code),
+  category: z.string().trim().max(ARTICLE_CATEGORY_LIMITS.code),
   excerpt: optionalText(ARTICLE_LIMITS.excerpt),
   excerptEn: optionalText(ARTICLE_LIMITS.excerpt),
   content: optionalText(ARTICLE_LIMITS.content),

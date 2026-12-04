@@ -489,8 +489,17 @@ export function TextField({
           <span className={SLOT_CLASS}>
             {loading ? <Spinner aria-hidden="true" className="size-4 text-[var(--tf-muted)]" /> : null}
             {showClear ? (
-              <button type="button" onClick={handleClear} aria-label={t("clear")} title={t("clear")} className={ICON_BUTTON_CLASS}>
-                <X strokeWidth={1.6} />
+              <button
+                type="button"
+                onClick={handleClear}
+                aria-label={t("clear")}
+                title={t("clear")}
+                className={cn(ICON_BUTTON_CLASS, tone === "admin" && "group/clear hover:bg-transparent")}
+              >
+                <X
+                  strokeWidth={1.6}
+                  className={tone === "admin" ? "size-3 transition-transform group-hover/clear:scale-125" : undefined}
+                />
               </button>
             ) : null}
             {showCopy ? (

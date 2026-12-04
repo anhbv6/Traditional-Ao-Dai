@@ -6,6 +6,7 @@ import { TextField, type TextFieldProps } from "@/components/shared/TextField";
 import { TextAreaField, type TextAreaFieldProps } from "@/components/shared/TextAreaField";
 import { cn } from "@/lib/utils";
 import { AdminInfoTip } from "./AdminInfoTip";
+import { AdminLanguageMenu, type AdminLanguageMenuProps } from "./AdminLanguageMenu";
 
 /*
  * Ô nhập khu quản trị = TextField / TextAreaField của storefront + preset admin.
@@ -38,10 +39,12 @@ function FieldLabel({ label, hint }: { label: ReactNode; hint?: ReactNode }) {
   );
 }
 
-export interface AdminTextFieldProps
+export interface AdminTextFieldProps<Language extends string = string>
   extends Omit<TextFieldProps, "tone" | "appearance" | "layout" | "labelWidth" | "helperText"> {
   /** Hướng dẫn hiện trong ⓘ cạnh nhãn (admin không đặt gợi ý dưới ô) */
   hint?: ReactNode;
+  /** Bộ chọn ngôn ngữ nội dung tùy chọn ở cuối ô nhập. */
+  languageSelector?: Omit<AdminLanguageMenuProps<Language>, "disabled">;
 }
 
 /**
@@ -50,7 +53,16 @@ export interface AdminTextFieldProps
  * @example
  * <AdminTextField label={t("code")} hint={t("codeHint")} placeholder={t("codePlaceholder")} error={error} {...register("code")} />
  */
-export function AdminTextField({ label, hint, size = "md", fieldClassName, labelClassName, ...props }: AdminTextFieldProps) {
+export function AdminTextField<Language extends string = string>({
+  label,
+  hint,
+  size = "md",
+  fieldClassName,
+  labelClassName,
+  suffix,
+  languageSelector,
+  ...props
+}: AdminTextFieldProps<Language>) {
   return (
     <TextField
       {...props}
@@ -60,6 +72,18 @@ export function AdminTextField({ label, hint, size = "md", fieldClassName, label
       label={label ? <FieldLabel label={label} hint={hint} /> : undefined}
       fieldClassName={cn(ADMIN_FIELD_RADIUS_CLASS, "text-sm", fieldClassName)}
       labelClassName={cn(LABEL_OVERRIDE_CLASS, labelClassName)}
+      suffix={
+        languageSelector ? (
+          <span className="flex items-center gap-1.5">
+            {suffix}
+            <span className="flex border-l border-[#E4E4E7] pl-1.5">
+              <AdminLanguageMenu {...languageSelector} disabled={props.disabled} />
+            </span>
+          </span>
+        ) : (
+          suffix
+        )
+      }
     />
   );
 }

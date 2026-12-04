@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Sparkles } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useNotify } from "@/hooks/useNotify";
 import { toSlug } from "@/features/admin/modules/products";
 import {
@@ -12,12 +12,14 @@ import {
   AdminDialog,
   AdminTextField,
   AdminTooltip,
+  type AdminContentLang,
 } from "@/features/admin/core/ui";
 import { createFaqTopicAction } from "../../actions/cms.actions";
 import { type AdminFaqTopic } from "../../types/cms.types";
 import { FAQ_TOPIC_CODE_REGEX, FAQ_TOPIC_LIMITS } from "../../utils/cmsRules";
+import { TaxonomyNameField } from "./TaxonomyNameField";
 
-/** Dialog tạo chủ đề FAQ mới — mở từ nút + trên tiêu đề danh sách câu hỏi */
+/** Dialog tạo chủ đề FAQ với tên tiếng Việt bắt buộc và bản dịch tiếng Anh tùy chọn. */
 export function CreateFaqTopicDialog({
   open,
   onOpenChange,
@@ -30,11 +32,12 @@ export function CreateFaqTopicDialog({
   onCreated: (topic: AdminFaqTopic) => void;
 }) {
   const t = useTranslations("AdminPage.cms");
-  const locale = useLocale();
   const notify = useNotify();
 
   const [prevOpen, setPrevOpen] = useState(open);
-  const [name, setName] = useState("");
+  const [nameVi, setNameVi] = useState("");
+  const [nameEn, setNameEn] = useState("");
+  const [lang, setLang] = useState<AdminContentLang>("vi");
   const [code, setCode] = useState("");
   const [codeTouched, setCodeTouched] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
@@ -42,26 +45,21 @@ export function CreateFaqTopicDialog({
   if (prevOpen !== open) {
     setPrevOpen(open);
     if (open) {
-      setName("");
+      setNameVi("");
+      setNameEn("");
+      setLang("vi");
       setCode("");
       setCodeTouched(false);
       setShowErrors(false);
     }
   }
 
-  const effectiveCode = (codeTouched ? code : toSlug(name)).slice(0, FAQ_TOPIC_LIMITS.code);
+  const effectiveCode = (codeTouched ? code : toSlug(nameVi)).slice(0, FAQ_TOPIC_LIMITS.code);
   const codeInvalid = !FAQ_TOPIC_CODE_REGEX.test(effectiveCode);
   const codeTaken = Boolean(effectiveCode) && existingCodes.includes(effectiveCode);
 
   const create = useMutation({
-    mutationFn: () => {
-      const trimmed = name.trim();
-      return createFaqTopicAction({
-        name: trimmed,
-        nameEn: locale === "en" ? trimmed : "",
-        code: effectiveCode,
-      });
-    },
+    mutationFn: () => createFaqTopicAction({ name: nameVi.trim(), nameEn: nameEn.trim(), code: effectiveCode }),
     onSuccess: (res) => {
       if (!res.success) return notify.error(res.error, "FAQ_TOPIC_CREATE_FAILED");
       notify.success(t("toast.topicCreated"));
@@ -74,7 +72,11 @@ export function CreateFaqTopicDialog({
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setShowErrors(true);
-    if (!name.trim() || codeInvalid) return;
+    if (!nameVi.trim()) {
+      setLang("vi");
+      return;
+    }
+    if (codeInvalid) return;
     if (codeTaken) return notify.error("FAQ_TOPIC_CODE_TAKEN");
     create.mutate();
   };
@@ -107,14 +109,13 @@ export function CreateFaqTopicDialog({
       }
     >
       <div className="space-y-4">
-        <AdminTextField
-          autoFocus
-          required
-          label={t("topicDialog.name")}
-          value={name}
-          onValueChange={(next) => setName(next.slice(0, FAQ_TOPIC_LIMITS.name))}
-          placeholder={t("topicDialog.namePlaceholder")}
-          error={showErrors && !name.trim() ? t("topicDialog.nameRequired") : undefined}
+        <TaxonomyNameField
+          kind="topic"
+          lang={lang}
+          onLangChange={setLang}
+          names={{ vi: nameVi, en: nameEn }}
+          onValueChange={lang === "vi" ? setNameVi : setNameEn}
+          error={showErrors && !nameVi.trim() ? t("topicDialog.nameRequired") : undefined}
         />
         <AdminTextField
           required
@@ -144,7 +145,7 @@ export function CreateFaqTopicDialog({
                 type="button"
                 onClick={() => {
                   setCodeTouched(true);
-                  setCode(toSlug(name).slice(0, FAQ_TOPIC_LIMITS.code));
+                  setCode(toSlug(nameVi).slice(0, FAQ_TOPIC_LIMITS.code));
                 }}
                 aria-label={t("topicDialog.regenerateCode")}
                 className="grid size-7 cursor-pointer place-items-center rounded-md text-[#71717A] hover:bg-[#F4F4F5] hover:text-[#09090B]"

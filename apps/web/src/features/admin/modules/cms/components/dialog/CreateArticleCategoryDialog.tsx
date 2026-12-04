@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Sparkles } from "lucide-react";
-import { useTranslations, useLocale } from "next-intl";
+import { Pencil, RotateCcw } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useNotify } from "@/hooks/useNotify";
 import { toSlug } from "@/features/admin/modules/products";
 import {
@@ -12,10 +12,12 @@ import {
   AdminDialog,
   AdminTextField,
   AdminTooltip,
+  type AdminContentLang,
 } from "@/features/admin/core/ui";
 import { createArticleCategoryAction } from "../../actions/cms.actions";
 import { type AdminArticleCategory } from "../../types/cms.types";
 import { ARTICLE_CATEGORY_CODE_REGEX, ARTICLE_CATEGORY_LIMITS } from "../../utils/cmsRules";
+import { TaxonomyNameField } from "./TaxonomyNameField";
 
 /** Dialog tạo chuyên mục bài viết mới */
 export function CreateArticleCategoryDialog({
@@ -30,38 +32,37 @@ export function CreateArticleCategoryDialog({
   onCreated: (category: AdminArticleCategory) => void;
 }) {
   const t = useTranslations("AdminPage.cms");
-  const locale = useLocale();
   const notify = useNotify();
+  const codeInputRef = useRef<HTMLInputElement>(null);
 
   const [prevOpen, setPrevOpen] = useState(open);
   const [name, setName] = useState("");
+  const [nameEn, setNameEn] = useState("");
+  const [lang, setLang] = useState<AdminContentLang>("vi");
   const [code, setCode] = useState("");
-  const [codeTouched, setCodeTouched] = useState(false);
+  const [editingCode, setEditingCode] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
 
   if (prevOpen !== open) {
     setPrevOpen(open);
     if (open) {
       setName("");
+      setNameEn("");
+      setLang("vi");
       setCode("");
-      setCodeTouched(false);
+      setEditingCode(false);
       setShowErrors(false);
     }
   }
 
-  const effectiveCode = (codeTouched ? code : toSlug(name)).slice(0, ARTICLE_CATEGORY_LIMITS.code);
+  const autoCode = toSlug(name).slice(0, ARTICLE_CATEGORY_LIMITS.code).replace(/-+$/, "");
+  const effectiveCode = editingCode ? code : autoCode;
   const codeInvalid = !ARTICLE_CATEGORY_CODE_REGEX.test(effectiveCode);
   const codeTaken = Boolean(effectiveCode) && existingCodes.includes(effectiveCode);
+  const codeModeLabel = t(editingCode ? "categoryDialog.useAutoCode" : "categoryDialog.editCode");
 
   const create = useMutation({
-    mutationFn: () => {
-      const trimmed = name.trim();
-      return createArticleCategoryAction({
-        name: trimmed,
-        nameEn: locale === "en" ? trimmed : "",
-        code: effectiveCode,
-      });
-    },
+    mutationFn: () => createArticleCategoryAction({ name: name.trim(), nameEn: nameEn.trim(), code: effectiveCode }),
     onSuccess: (res) => {
       if (!res.success) return notify.error(res.error, "ARTICLE_CATEGORY_CREATE_FAILED");
       notify.success(t("toast.categoryCreated"));
@@ -74,7 +75,11 @@ export function CreateArticleCategoryDialog({
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setShowErrors(true);
-    if (!name.trim() || codeInvalid) return;
+    if (!name.trim()) {
+      setLang("vi");
+      return;
+    }
+    if (codeInvalid) return;
     if (codeTaken) return notify.error("ARTICLE_CATEGORY_CODE_TAKEN");
     create.mutate();
   };
@@ -107,26 +112,27 @@ export function CreateArticleCategoryDialog({
       }
     >
       <div className="space-y-4">
-        <AdminTextField
-          autoFocus
-          required
-          label={t("categoryDialog.name")}
-          value={name}
-          onValueChange={(next) => setName(next.slice(0, ARTICLE_CATEGORY_LIMITS.name))}
-          placeholder={t("categoryDialog.namePlaceholder")}
+        <TaxonomyNameField
+          kind="category"
+          lang={lang}
+          onLangChange={setLang}
+          names={{ vi: name, en: nameEn }}
+          onValueChange={lang === "vi" ? setName : setNameEn}
           error={showErrors && !name.trim() ? t("categoryDialog.nameRequired") : undefined}
         />
         <AdminTextField
+          ref={codeInputRef}
           required
+          disabled={!editingCode || create.isPending}
           label={t("categoryDialog.code")}
           hint={t("categoryDialog.codeHint")}
           value={effectiveCode}
           onValueChange={(next) => {
-            setCodeTouched(true);
             setCode(next.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, ARTICLE_CATEGORY_LIMITS.code));
           }}
-          placeholder={t("categoryDialog.codePlaceholder")}
-          inputClassName="font-mono text-sm"
+          placeholder={t(editingCode ? "categoryDialog.codeManualPlaceholder" : "categoryDialog.codePlaceholder")}
+          fieldClassName={!editingCode ? "cursor-default bg-[#FAFAFA] opacity-100" : undefined}
+          inputClassName="font-mono text-sm disabled:cursor-default disabled:text-[#71717A]"
           error={
             showErrors
               ? codeInvalid
@@ -139,17 +145,23 @@ export function CreateArticleCategoryDialog({
                 : undefined
           }
           suffix={
-            <AdminTooltip content={t("categoryDialog.regenerateCode")}>
+            <AdminTooltip content={codeModeLabel}>
               <button
                 type="button"
+                disabled={create.isPending}
                 onClick={() => {
-                  setCodeTouched(true);
-                  setCode(toSlug(name).slice(0, ARTICLE_CATEGORY_LIMITS.code));
+                  if (editingCode) {
+                    setEditingCode(false);
+                    return;
+                  }
+                  setCode(autoCode);
+                  setEditingCode(true);
+                  requestAnimationFrame(() => codeInputRef.current?.focus());
                 }}
-                aria-label={t("categoryDialog.regenerateCode")}
+                aria-label={codeModeLabel}
                 className="grid size-7 cursor-pointer place-items-center rounded-md text-[#71717A] hover:bg-[#F4F4F5] hover:text-[#09090B]"
               >
-                <Sparkles size={14} />
+                {editingCode ? <RotateCcw size={14} aria-hidden /> : <Pencil size={14} aria-hidden />}
               </button>
             </AdminTooltip>
           }

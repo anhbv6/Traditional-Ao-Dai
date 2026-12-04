@@ -1,13 +1,14 @@
 "use client";
 
-import React, { useState } from "react";
-import { UserPlus } from "lucide-react";
+import React, { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useNotify } from "@/hooks/useNotify";
 import {
   ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
   ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
   AdminDialog,
+  AdminField,
+  AdminMultiSelect,
   AdminTextField,
 } from "@/features/admin/core/ui";
 import { createStaffAction } from "../../actions/staff.actions";
@@ -31,6 +32,7 @@ const DEFAULT_PERMISSIONS: Permission[] = ["MANAGE_ORDERS", "UPDATE_TAILORING"];
 export function CreateStaffDialog({ open, onOpenChange, onCreated }: CreateStaffDialogProps) {
   const t = useTranslations("AdminPage.staff");
   const notify = useNotify();
+  const permissionsId = useId();
   const [form, setForm] = useState(EMPTY_FORM);
   const [permissions, setPermissions] = useState<Permission[]>(DEFAULT_PERMISSIONS);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -62,6 +64,7 @@ export function CreateStaffDialog({ open, onOpenChange, onCreated }: CreateStaff
     <AdminTextField
       type={type}
       label={t(`form.${key}`)}
+      placeholder={t(`form.${key}Placeholder`)}
       value={form[key]}
       required={required}
       passwordToggle={type === "password"}
@@ -74,7 +77,6 @@ export function CreateStaffDialog({ open, onOpenChange, onCreated }: CreateStaff
     <AdminDialog
       open={open}
       onOpenChange={(next) => (next ? onOpenChange(true) : close())}
-      icon={UserPlus}
       title={t("createTitle")}
       description={t("createDescription")}
       onSubmit={handleSubmit}
@@ -97,24 +99,21 @@ export function CreateStaffDialog({ open, onOpenChange, onCreated }: CreateStaff
           <div className="sm:col-span-2">{field("password", "password")}</div>
         </div>
 
-        <fieldset className="space-y-2">
-          <legend className="text-sm font-medium text-[#3F3F46]">{t("form.permissions")}</legend>
-          {STAFF_PERMISSIONS.map((permission) => (
-            <label key={permission} className="flex cursor-pointer items-center gap-2 text-xs text-[#09090B]">
-              <input
-                type="checkbox"
-                checked={permissions.includes(permission)}
-                onChange={() =>
-                  setPermissions((prev) =>
-                    prev.includes(permission) ? prev.filter((p) => p !== permission) : [...prev, permission]
-                  )
-                }
-                className="size-4 rounded border-zinc-300 accent-zinc-900"
-              />
-              {t(`permissions.${permission}`)}
-            </label>
-          ))}
-        </fieldset>
+        <AdminField label={<label htmlFor={permissionsId}>{t("form.permissions")}</label>}>
+          <AdminMultiSelect
+            id={permissionsId}
+            value={permissions}
+            onChange={setPermissions}
+            options={STAFF_PERMISSIONS.map((permission) => ({
+              value: permission,
+              label: t(`permissions.${permission}`),
+            }))}
+            placeholder={t("form.permissionsPlaceholder")}
+            selectAllText={t("form.selectAll")}
+            deselectAllText={t("form.deselectAll")}
+            summaryFormatter={(count) => t("form.selectedCount", { count })}
+          />
+        </AdminField>
       </div>
     </AdminDialog>
   );

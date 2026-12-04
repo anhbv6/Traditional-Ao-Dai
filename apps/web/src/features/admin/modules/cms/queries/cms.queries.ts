@@ -46,12 +46,17 @@ export function toAdminArticleCategory(
     name: category.name,
     nameEn: category.nameEn,
     order: category.order,
-    isSystem: category.isSystem,
+    isActive: category.isActive,
   };
 }
 
 function toArticleRow(article: ArticleRecord, categoryMap: CategoryMap, unansweredCommentCount = 0): AdminArticleRow {
-  const cat = categoryMap.get(article.category);
+  const cat = article.category ? categoryMap.get(article.category) : undefined;
+  const missingTranslations: AdminArticleRow["missingTranslations"] = [];
+  if (!article.titleEn?.trim()) missingTranslations.push("title");
+  if (article.excerpt?.trim() && !article.excerptEn?.trim()) missingTranslations.push("excerpt");
+  if (!article.contentEn?.trim()) missingTranslations.push("content");
+
   return {
     id: article.id,
     title: article.title,
@@ -67,7 +72,7 @@ function toArticleRow(article: ArticleRecord, categoryMap: CategoryMap, unanswer
     publishedAt: article.publishedAt?.toISOString() ?? null,
     authorName: article.author?.name || article.author?.email || null,
     words: countWords(article.content),
-    hasEnglish: Boolean(article.titleEn?.trim() && article.contentEn?.trim()),
+    missingTranslations,
     likeCount: article.likeCount,
     dislikeCount: article.dislikeCount,
     ratingSum: article.ratingSum,

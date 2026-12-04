@@ -24,6 +24,7 @@ export interface AppMenuItem {
   /** Khoá duy nhất — cũng là giá trị khi menu ở chế độ chọn (`selection`) */
   key: string;
   label: ReactNode;
+  title?: string;
   icon?: LucideIcon;
   /** Dòng phụ nhỏ dưới nhãn */
   description?: ReactNode;
@@ -56,6 +57,8 @@ export interface AppMenuProps {
   footer?: ReactNode;
   /** Một mục hành động tách biệt ở dòng cuối danh sách (không thuộc RadioGroup khi bật selection) */
   footerItem?: AppMenuItem;
+  /** Giới hạn chiều cao phần lựa chọn, giữ thao tác cuối menu ngoài vùng cuộn. */
+  maxListHeight?: CSSProperties["maxHeight"];
   /** Nội dung hiển thị khi danh sách trống */
   emptyText?: ReactNode;
   /**
@@ -155,6 +158,7 @@ export function AppMenu({
   header,
   footer,
   footerItem,
+  maxListHeight,
   emptyText,
   selection,
   side = "bottom",
@@ -241,7 +245,7 @@ export function AppMenu({
 
     if (selection) {
       return (
-        <Menu.RadioItem key={entry.key} value={entry.key} disabled={entry.disabled} closeOnClick className={itemClass}>
+        <Menu.RadioItem key={entry.key} value={entry.key} title={entry.title} disabled={entry.disabled} closeOnClick className={itemClass}>
           {renderItemContent(entry, true)}
         </Menu.RadioItem>
       );
@@ -267,6 +271,19 @@ export function AppMenu({
   };
 
   const list = items.map(renderEntry);
+  const listContent = list.length > 0 ? (
+    selection ? (
+      <Menu.RadioGroup value={selection.value} onValueChange={(value) => selection.onValueChange(String(value))}>
+        {list}
+      </Menu.RadioGroup>
+    ) : (
+      <Fragment>{list}</Fragment>
+    )
+  ) : emptyText ? (
+    <div className={cn("px-3.5 py-3 text-center text-xs text-[#71717A] select-none", isAdmin && "font-medium")}>
+      {emptyText}
+    </div>
+  ) : null;
 
   return (
     <Menu.Root
@@ -302,6 +319,7 @@ export function AppMenu({
               width === "auto" && "min-w-56",
               width === "trigger" && "min-w-[var(--anchor-width)]",
               isAdmin && ADMIN_SURFACE_CLASS,
+              maxListHeight !== undefined && "flex max-h-[var(--available-height)] flex-col overflow-hidden",
               className,
             )}
           >
@@ -315,28 +333,23 @@ export function AppMenu({
               </div>
             ) : null}
 
-            {list.length > 0 ? (
-              selection ? (
-                <Menu.RadioGroup value={selection.value} onValueChange={(value) => selection.onValueChange(String(value))}>
-                  {list}
-                </Menu.RadioGroup>
-              ) : (
-                <Fragment>{list}</Fragment>
-              )
-            ) : emptyText ? (
-              <div className={cn("px-3.5 py-3 text-center text-xs text-[#71717A] select-none", isAdmin && "font-medium")}>
-                {emptyText}
+            {maxListHeight !== undefined ? (
+              <div className="min-h-0 overflow-y-auto overscroll-contain" style={{ maxHeight: maxListHeight }}>
+                {listContent}
               </div>
-            ) : null}
+            ) : (
+              listContent
+            )}
 
             {footerItem ? (
               <>
-                <Menu.Separator className={cn("my-1.5 h-px bg-[var(--border)]", isAdmin ? "-mx-1.5" : "mx-4")} />
+                <Menu.Separator className={cn("my-1.5 h-px shrink-0 bg-[var(--border)]", isAdmin ? "-mx-1.5" : "mx-4")} />
                 <Menu.Item
                   onClick={footerItem.onSelect}
+                  title={footerItem.title}
                   disabled={footerItem.disabled}
                   closeOnClick={footerItem.closeOnClick ?? true}
-                  className={cn(ITEM_CLASS, TONE_CLASS[footerItem.tone ?? "default"], isAdmin && ADMIN_ITEM_CLASS)}
+                  className={cn(ITEM_CLASS, "shrink-0", TONE_CLASS[footerItem.tone ?? "default"], isAdmin && ADMIN_ITEM_CLASS)}
                 >
                   {renderItemContent(footerItem, false)}
                 </Menu.Item>

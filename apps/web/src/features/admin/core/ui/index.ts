@@ -11,6 +11,7 @@ export * from "./AdminButton";
 export * from "./AdminDetailHeader";
 export * from "./AdminDataTable";
 export * from "./AdminLangSwitch";
+export * from "./AdminLanguageMenu";
 export * from "./AdminSwitch";
 export * from "./AdminTextField";
 export * from "./AdminSearchInput";

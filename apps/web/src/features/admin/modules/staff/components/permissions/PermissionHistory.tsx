@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { History, ShieldAlert, ShieldCheck, ShieldPlus, UserPlus } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
@@ -10,32 +9,10 @@ import { type PermissionChangeLog } from "../../types/staff.types";
 
 const SHOP_TIME_ZONE = "Asia/Ho_Chi_Minh";
 
-function timelineNode(log: PermissionChangeLog) {
-  if (log.kind === "CREATED") {
-    return {
-      icon: UserPlus,
-      cls: "border-[#E4E4E7] bg-[#F4F4F5] text-[#09090B]",
-    };
-  }
-  if (log.added.length > 0 && log.removed.length === 0) {
-    return {
-      icon: ShieldPlus,
-      cls: "border-emerald-200 bg-emerald-50 text-emerald-700",
-    };
-  }
-  if (log.removed.length > 0 && log.added.length === 0) {
-    return {
-      icon: ShieldAlert,
-      cls: "border-rose-200 bg-rose-50 text-rose-600",
-    };
-  }
-  return {
-    icon: ShieldCheck,
-    cls: "border-[#E4E4E7] bg-white text-[#3F3F46]",
-  };
-}
-
-/** Lịch sử cấp / đổi quyền dạng timeline dọc (mốc thời gian + trục dọc nét đứt + thay đổi +/−) */
+/**
+ * Lịch sử cấp / đổi quyền dạng timeline nối: cột ngày giờ bên trái, một đường kẻ mảnh nối các chấm nhỏ,
+ * nội dung + quyền thêm (+) / bớt (−) bên phải. Chấm đậm là thay đổi mới nhất.
+ */
 export function PermissionHistory({ history, className }: { history: PermissionChangeLog[]; className?: string }) {
   const t = useTranslations("AdminPage.rolePermissions");
   const tStaff = useTranslations("AdminPage.staff");
@@ -49,107 +26,94 @@ export function PermissionHistory({ history, className }: { history: PermissionC
 
   return (
     <section className={cn(ADMIN_CARD_CLASS, "overflow-hidden", className)}>
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4E4E7] px-4 py-3.5 sm:px-5">
-        <div className="flex items-center gap-2">
-          <History size={16} className="text-[#71717A]" aria-hidden />
-          <h2 className="text-base font-semibold text-[#09090B]">{t("history.title")}</h2>
-        </div>
-      </header>
-
       {history.length === 0 ? (
         <p className="px-4 py-10 text-center text-sm text-[#71717A] sm:px-5">{t("history.empty")}</p>
       ) : (
         <>
-          <div className="px-5 py-6 sm:px-7">
-            <ol className="relative ml-4 space-y-4 border-l-2 border-[#E4E4E7] pl-7 sm:ml-28">
-              {shown.map((log) => {
-                const node = timelineNode(log);
-                const Icon = node.icon;
-                const shortTime = format.dateTime(new Date(log.createdAt), {
-                  day: "2-digit",
-                  month: "2-digit",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                  hourCycle: "h23",
-                  timeZone: SHOP_TIME_ZONE,
-                });
-                const fullTime = format.dateTime(new Date(log.createdAt), {
-                  day: "2-digit",
-                  month: "2-digit",
-                  year: "numeric",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                  hourCycle: "h23",
-                  timeZone: SHOP_TIME_ZONE,
-                });
+          <ol className="px-4 py-5 sm:px-6">
+            {shown.map((log, index) => {
+              const isLast = index === shown.length - 1;
+              const isLatest = safePage === 1 && index === 0;
+              const date = format.dateTime(new Date(log.createdAt), {
+                day: "2-digit",
+                month: "2-digit",
+                year: "numeric",
+                timeZone: SHOP_TIME_ZONE,
+              });
+              const time = format.dateTime(new Date(log.createdAt), {
+                hour: "2-digit",
+                minute: "2-digit",
+                hourCycle: "h23",
+                timeZone: SHOP_TIME_ZONE,
+              });
+              const messageKey =
+                log.kind === "CREATED"
+                  ? "history.created"
+                  : log.kind === "TEMPLATE_CREATED"
+                    ? "history.templateCreated"
+                    : log.kind === "TEMPLATE_UPDATED"
+                      ? "history.templateUpdated"
+                      : log.kind === "TEMPLATE_DELETED"
+                        ? "history.templateDeleted"
+                        : "history.updated";
 
-                return (
-                  <li key={log.id} className="relative">
-                    <time
-                      dateTime={log.createdAt}
-                      title={fullTime}
-                      className="hidden font-mono text-xs tabular-nums text-[#71717A] sm:absolute sm:-left-36 sm:top-4 sm:block sm:w-24 sm:text-right"
-                    >
-                      {shortTime}
-                    </time>
+              return (
+                <li key={log.id} className="flex gap-3 sm:gap-4">
+                  <time
+                    dateTime={log.createdAt}
+                    className="w-16 shrink-0 pt-px text-right sm:w-24"
+                  >
+                    <span className="block font-mono text-xs font-medium tabular-nums text-[#09090B]">{time}</span>
+                    <span className="block font-mono text-2xs tabular-nums text-[#A1A1AA]">{date}</span>
+                  </time>
 
+                  {/* Đường nối: chấm cố định ở đầu dòng, đường kẻ kéo xuống hết chiều cao đến dòng kế tiếp */}
+                  <div className="relative flex w-3 shrink-0 justify-center" aria-hidden>
+                    {!isLast && <span className="absolute bottom-[-4px] top-3 w-px bg-[#E4E4E7]" />}
                     <span
-                      aria-hidden
                       className={cn(
-                        "absolute -left-[45px] top-3 grid size-8 place-items-center rounded-full border ring-4 ring-white",
-                        node.cls
+                        "relative mt-1 size-2.5 rounded-full border-2 bg-white",
+                        isLatest ? "border-[#18181B] bg-[#18181B]" : "border-[#D4D4D8]"
                       )}
-                    >
-                      <Icon size={15} />
-                    </span>
+                    />
+                  </div>
 
-                    <div className="min-w-0 rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-4 py-3 text-sm">
-                      <p className="text-[#3F3F46]">
-                        {t.rich(log.kind === "CREATED" ? "history.created" : log.kind === "TEMPLATE_CREATED" ? "history.templateCreated" : log.kind === "TEMPLATE_UPDATED" ? "history.templateUpdated" : log.kind === "TEMPLATE_DELETED" ? "history.templateDeleted" : "history.updated", {
-                          actor: log.actorName ?? t("history.unknown"),
-                          target: log.targetName ?? t("history.unknown"),
-                          who: (chunks) =>
-                            log.targetId ? (
-                              <Link href={`/admin/staff/${log.targetId}`} className="font-medium text-[#09090B] hover:underline">
-                                {chunks}
-                              </Link>
-                            ) : (
-                              <span className="font-medium text-[#09090B]">{chunks}</span>
-                            ),
-                        })}
+                  <div className={cn("min-w-0 flex-1 text-sm", isLast ? "pb-0" : "pb-6")}>
+                    <p className="leading-5 text-[#3F3F46]">
+                      {t.rich(messageKey, {
+                        actor: log.actorName ?? t("history.unknown"),
+                        target: log.targetName ?? t("history.unknown"),
+                        who: (chunks) =>
+                          log.targetId ? (
+                            <Link href={`/admin/staff/${log.targetId}`} className="font-medium text-[#09090B] hover:underline">
+                              {chunks}
+                            </Link>
+                          ) : (
+                            <span className="font-medium text-[#09090B]">{chunks}</span>
+                          ),
+                      })}
+                    </p>
+                    {log.added.length + log.removed.length > 0 ? (
+                      <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                        {log.added.map((permission) => (
+                          <span key={`+${permission}`} className="font-medium text-emerald-700">
+                            + {tStaff(`permissionShort.${permission}`)}
+                          </span>
+                        ))}
+                        {log.removed.map((permission) => (
+                          <span key={`-${permission}`} className="font-medium text-rose-600">
+                            − {tStaff(`permissionShort.${permission}`)}
+                          </span>
+                        ))}
                       </p>
-                      <time dateTime={log.createdAt} className="mt-0.5 block font-mono text-2xs tabular-nums text-[#A1A1AA] sm:hidden">
-                        {fullTime}
-                      </time>
-
-                      {log.added.length + log.removed.length > 0 ? (
-                        <p className="mt-1.5 flex flex-wrap gap-1.5">
-                          {log.added.map((permission) => (
-                            <span
-                              key={`+${permission}`}
-                              className="rounded-md bg-emerald-50 px-2 py-0.5 text-2xs font-medium text-emerald-700"
-                            >
-                              + {tStaff(`permissionShort.${permission}`)}
-                            </span>
-                          ))}
-                          {log.removed.map((permission) => (
-                            <span
-                              key={`-${permission}`}
-                              className="rounded-md bg-rose-50 px-2 py-0.5 text-2xs font-medium text-rose-700"
-                            >
-                              − {tStaff(`permissionShort.${permission}`)}
-                            </span>
-                          ))}
-                        </p>
-                      ) : (
-                        <p className="mt-1 text-xs text-[#A1A1AA]">{t("history.noChange")}</p>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
+                    ) : (
+                      <p className="mt-1 text-xs text-[#A1A1AA]">{t("history.noChange")}</p>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
 
           {history.length > 10 && (
             <AdminPaginationBar

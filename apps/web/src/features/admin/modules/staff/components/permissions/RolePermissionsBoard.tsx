@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { useMutation } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -32,7 +33,6 @@ import {
   AdminFilterSelect,
   AdminInfoTip,
   AdminListPanel,
-  AdminSearchInput,
   AdminTabs,
   AdminTabsContent,
   AdminTabsList,
@@ -53,7 +53,11 @@ import {
 import { StaffAvatar } from "../shared/StaffParts";
 import { PermissionHistory } from "./PermissionHistory";
 import { StaffPermissionDialog } from "./StaffPermissionDialog";
-import { RoleTemplatesBoard } from "./RoleTemplatesBoard";
+
+const CreateStaffDialog = dynamic(() => import("../shared/CreateStaffDialog").then((m) => m.CreateStaffDialog));
+const RoleTemplatesManagerDialog = dynamic(() =>
+  import("./RoleTemplatesManagerDialog").then((m) => m.RoleTemplatesManagerDialog)
+);
 
 const ROW_FILTERS = ["ALL", "CHANGED", "NONE", "LOCKED"] as const;
 type RowFilter = (typeof ROW_FILTERS)[number];
@@ -74,7 +78,7 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
   const notify = useNotify();
   const router = useRouter();
 
-  const [activeTab, setActiveTab] = useState<"matrix" | "templates" | "history">("matrix");
+  const [activeTab, setActiveTab] = useState<"matrix" | "history">("matrix");
   const [drafts, setDrafts] = useState<Record<string, Permission[]>>({});
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<RowFilter>("ALL");
@@ -85,7 +89,8 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [reviewing, setReviewing] = useState(false);
   const [conflicted, setConflicted] = useState(false);
-  const [creatingTemplate, setCreatingTemplate] = useState(false);
+  const [creatingStaff, setCreatingStaff] = useState(false);
+  const [manageTemplatesOpen, setManageTemplatesOpen] = useState(false);
 
   const draftOf = (member: StaffRow) => drafts[member.id] ?? member.permissions;
   const isChanged = (member: StaffRow) => member.id in drafts && !samePermissions(drafts[member.id]!, member.permissions);
@@ -266,14 +271,49 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
         icon={ShieldCheck}
         title={tPage("title")}
         description={tPage("description")}
-        actions={activeTab === "templates" ? (
-          <AdminButton variant="primary" icon={<Plus size={16} />} onClick={() => setCreatingTemplate(true)}>
-            {t("templates.create")}
-          </AdminButton>
-        ) : undefined}
+        actions={
+          activeTab === "matrix" ? (
+            <>
+              <AdminButton variant="secondary" onClick={() => setManageTemplatesOpen(true)}>
+                {t("templates.manage")}
+              </AdminButton>
+              <AdminButton variant="primary" icon={<Plus size={16} />} onClick={() => setCreatingStaff(true)}>
+                {tStaff("create")}
+              </AdminButton>
+            </>
+          ) : undefined
+        }
+        filters={
+          activeTab === "matrix" ? (
+            <AdminFilterSelect
+              label={t("filter.label")}
+              value={filter}
+              onChange={(next) => {
+                setFilter(next as RowFilter);
+                setPage(1);
+              }}
+              options={ROW_FILTERS.map((value) => ({
+                value,
+                label: t(`filter.${value}`),
+              }))}
+            />
+          ) : undefined
+        }
+        search={
+          activeTab === "matrix"
+            ? {
+                value: search,
+                onChange: (value) => {
+                  setSearch(value);
+                  setPage(1);
+                },
+                placeholder: tStaff("searchPlaceholder"),
+              }
+            : undefined
+        }
       />
 
-      <AdminTabs value={activeTab} onValueChange={(next) => setActiveTab(next as "matrix" | "templates" | "history")}>
+      <AdminTabs value={activeTab} onValueChange={(next) => setActiveTab(next as "matrix" | "history")}>
         <AdminTabsList aria-label={t("tabsLabel")}>
           <AdminTabsTrigger
             value="matrix"
@@ -281,7 +321,6 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
           >
             {t("tabs.matrix")}
           </AdminTabsTrigger>
-          <AdminTabsTrigger value="templates">{t("templates.tab")}</AdminTabsTrigger>
           <AdminTabsTrigger
             value="history"
             badge={<span className="font-mono text-xs tabular-nums text-[#71717A]">{data.history.length}</span>}
@@ -300,30 +339,6 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
               </AdminButton>
             </div>
           )}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <AdminFilterSelect
-              label={t("filter.label")}
-              value={filter}
-              onChange={(next) => {
-                setFilter(next as RowFilter);
-                setPage(1);
-              }}
-              options={ROW_FILTERS.map((value) => ({
-                value,
-                label: t(`filter.${value}`),
-              }))}
-            />
-            <AdminSearchInput
-              value={search}
-              onChange={(value) => {
-                setSearch(value);
-                setPage(1);
-              }}
-              placeholder={tStaff("searchPlaceholder")}
-              className="w-full sm:w-72"
-            />
-          </div>
-
           {orphaned.length > 0 && (
             <div className={cn(ADMIN_CARD_CLASS, "flex items-start gap-2.5 border-amber-200 bg-amber-50/60 px-4 py-2.5 text-xs text-amber-900 sm:text-sm")}>
               <AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600" aria-hidden />
@@ -442,12 +457,15 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
           />
         </AdminTabsContent>
 
-        <AdminTabsContent value="templates"><RoleTemplatesBoard templates={data.templates} creating={creatingTemplate} onCreateClose={() => setCreatingTemplate(false)} /></AdminTabsContent>
         <AdminTabsContent value="history">
           <PermissionHistory history={data.history} />
         </AdminTabsContent>
       </AdminTabs>
 
+      {creatingStaff && <CreateStaffDialog open onOpenChange={setCreatingStaff} onCreated={() => router.refresh()} />}
+      {manageTemplatesOpen && (
+        <RoleTemplatesManagerDialog open onOpenChange={setManageTemplatesOpen} templates={data.templates} />
+      )}
       <StaffPermissionDialog member={previewOpen ? data.staff.find((member) => member.id === previewId) ?? null : null} onClose={() => setPreviewOpen(false)} />
 
       {/* Thanh lưu: chỉ hiện khi có người đổi quyền */}

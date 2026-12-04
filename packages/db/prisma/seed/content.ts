@@ -7,7 +7,7 @@ interface ArticleCategorySeed {
   order: number
 }
 
-const DEFAULT_ARTICLE_CATEGORIES: ArticleCategorySeed[] = [
+const DEMO_ARTICLE_CATEGORIES: ArticleCategorySeed[] = [
   { code: 'guide', name: 'Cẩm nang', nameEn: 'Guide', order: 0 },
   { code: 'tips', name: 'Kinh nghiệm', nameEn: 'Tips', order: 1 },
   { code: 'culture', name: 'Văn hóa', nameEn: 'Culture', order: 2 },
@@ -310,11 +310,11 @@ const DEMO_FAQS: FaqSeed[] = [
  * Dữ liệu mẫu Nội dung & FAQ (bài viết tin tức, đánh giá/bình luận mẫu + câu hỏi thường gặp cho admin)
  */
 export async function seedContent(authorId: string, customerId?: string | null) {
-  for (const cat of DEFAULT_ARTICLE_CATEGORIES) {
+  for (const cat of DEMO_ARTICLE_CATEGORIES) {
     await prisma.articleCategory.upsert({
       where: { code: cat.code },
-      update: { name: cat.name, nameEn: cat.nameEn, order: cat.order, isSystem: true },
-      create: { ...cat, isSystem: true },
+      update: { name: cat.name, nameEn: cat.nameEn, order: cat.order },
+      create: cat,
     })
   }
 

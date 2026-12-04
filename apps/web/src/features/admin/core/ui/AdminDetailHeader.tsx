@@ -3,6 +3,7 @@
 import { type ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Link } from "@/i18n/routing";
+import { cn } from "@/lib/utils";
 import { AdminUnsavedChangesDialog } from "./AdminUnsavedChangesDialog";
 
 interface AdminDetailHeaderProps {
@@ -10,6 +11,7 @@ interface AdminDetailHeaderProps {
   backHref: string;
   backLabel: string;
   title: string;
+  titleClassName?: string;
   /** Ô icon trước tiêu đề (VD phân biệt loại đối tượng) */
   icon?: ReactNode;
   /** Nhãn trạng thái cạnh tiêu đề */
@@ -32,6 +34,7 @@ export function AdminDetailHeader({
   backHref,
   backLabel,
   title,
+  titleClassName,
   icon,
   badge,
   subtitle,
@@ -54,7 +57,7 @@ export function AdminDetailHeader({
             </Link>
             <div className="flex min-w-0 items-center gap-2">
               {icon}
-              <h1 className="truncate text-3xl font-semibold tracking-tight text-[#09090B]">{title}</h1>
+              <h1 className={cn("truncate text-3xl font-semibold tracking-tight text-[#09090B]", titleClassName)}>{title}</h1>
               {badge}
             </div>
             {subtitle && <p className="mt-0.5 text-sm text-[#71717A]">{subtitle}</p>}
