@@ -267,13 +267,6 @@
   to { transform: scaleX(1); }
 }
 
-/* Cánh hoa rơi theo gió (components/effects/FallingPetals, inline style).
-   Mỗi cánh gồm 3 lớp lồng nhau, mỗi lớp một chuyển động riêng → quỹ đạo tự nhiên, không lặp đều:
-   - petal-drift   : rơi xuống hết lớp chứa + bị gió đẩy chéo (--petal-drift). Đơn vị cqh/cqw theo lớp chứa
-                     (lớp chứa đặt container-type: size).
-   - petal-sway    : đung đưa trái ↔ phải (--petal-sway), ease-in-out, chạy xen kẽ.
-   - petal-flutter : xoay tròn (--petal-spin) + nghiêng qua lại tối đa --petal-tilt như cánh hoa bập bềnh trong gió
-                     (không lật hẳn 360° để cánh không bị nhìn thấy cạnh mỏng như một vạch). */
 /* Thanh cuộn thương hiệu cho vùng cuộn nhỏ (giỏ mini, thân AppDialog…): mảnh, ray trong suốt,
    con trượt đỏ đô nhạt — đậm lên khi rê chuột. Dùng: class `scrollbar-brand`. */
 @utility scrollbar-brand {
@@ -323,26 +316,6 @@
   22% { opacity: 1; transform: scale(1.1) rotate(50deg); }
   32% { opacity: 0.6; transform: scale(0.7) rotate(75deg); }
   45% { opacity: 0; transform: scale(0.2) rotate(100deg); }
-}
-
-@keyframes petal-drift {
-  0% { transform: translate3d(0, -12cqh, 0); opacity: 0; }
-  8% { opacity: var(--petal-opacity, 1); }
-  88% { opacity: var(--petal-opacity, 1); }
-  100% { transform: translate3d(var(--petal-drift, 20cqw), 108cqh, 0); opacity: 0; }
-}
-
-@keyframes petal-sway {
-  from { transform: translate3d(calc(var(--petal-sway, 24px) * -1), 0, 0); }
-  to { transform: translate3d(var(--petal-sway, 24px), 0, 0); }
-}
-
-@keyframes petal-flutter {
-  0% { transform: rotateZ(0deg) rotateX(0deg) rotateY(0deg); }
-  25% { transform: rotateZ(calc(var(--petal-spin, 200deg) * 0.25)) rotateX(var(--petal-tilt, 55deg)) rotateY(18deg); }
-  50% { transform: rotateZ(calc(var(--petal-spin, 200deg) * 0.5)) rotateX(0deg) rotateY(-24deg); }
-  75% { transform: rotateZ(calc(var(--petal-spin, 200deg) * 0.75)) rotateX(calc(var(--petal-tilt, 55deg) * -1)) rotateY(14deg); }
-  100% { transform: rotateZ(var(--petal-spin, 200deg)) rotateX(0deg) rotateY(0deg); }
 }
 
 

@@ -1,202 +1,356 @@
-import type { CSSProperties } from 'react';
+'use client';
 
-/**
- * Cánh hoa rơi theo gió — lớp trang trí phủ toàn khối chứa (Hero trang chủ, banner màn Đăng ký...).
- * Khối cha cần `relative` (hoặc absolute/fixed) để lớp phủ `absolute inset-0` bám đúng.
- *
- * CSS thuần (keyframes petal-drift / petal-sway / petal-flutter trong globals.css):
- * không cần JS phía client, chạy trên GPU (chỉ animate transform + opacity), không lệch hydrate.
- *
- * Cảm giác tự nhiên đến từ:
- *  - 3 tầng xa / giữa / gần: cánh xa nhỏ, mờ, nhoè nhẹ, rơi chậm; cánh gần to, rõ, rơi nhanh → chiều sâu.
- *  - Gió thổi chéo từ trái sang phải, cộng đung đưa ease-in-out, xoay tròn và nghiêng qua lại trong không gian 3D.
- *  - Mỗi cánh có thông số riêng (sinh từ PRNG cố định → server luôn ra cùng kết quả).
- *  - delay âm: vừa mở trang đã có cánh đang lơ lửng, không phải chờ.
- * Tắt hoàn toàn khi người dùng bật "giảm chuyển động". Trên mobile chỉ giữ khoảng một nửa số cánh.
- *
- * Chỉnh nhanh: số lượng / kích thước / tốc độ ở PETAL_LAYERS, màu ở PETAL_GRADIENTS.
- */
+import { useEffect, useRef } from 'react';
+import { cn } from '@/lib/utils';
 
-/* ---------- Màu: gradient gốc đậm → mép nhạt cho giống cánh thật ---------- */
-const PETAL_GRADIENTS = [
-  { id: 'hero-petal-lotus', from: '#DC6F8E', to: '#F7C7D3' }, // hồng sen
-  { id: 'hero-petal-blush', from: '#E897AC', to: '#FCE3EA' }, // hồng phấn
-  { id: 'hero-petal-gold', from: '#D4A13F', to: '#F5DFA0' }, // điểm vàng kim (ít)
-] as const;
-
-/* Tỉ lệ màu: hồng chiếm đa số, vàng kim thỉnh thoảng mới xuất hiện */
-const COLOR_WEIGHTS = [0, 0, 0, 1, 1, 1, 2];
-
-/* ---------- Hình cánh (viewBox 24×24) ---------- */
-const PETAL_SHAPES = [
-  /* Cánh sen thuôn */
-  'M12 1.5 C 18.5 7, 18 16.5, 12 22.5 C 6 16.5, 5.5 7, 12 1.5 Z',
-  /* Cánh tròn có khía đầu (đào / anh đào) */
-  'M12 22 C 4 16, 3.5 7, 9 3 C 10.5 2, 11.5 3.5, 12 5 C 12.5 3.5, 13.5 2, 15 3 C 20.5 7, 20 16, 12 22 Z',
-  /* Cánh cong lệch như vừa bị gió cuốn */
-  'M5 20 C 3 12, 8 4, 18 2 C 20 9, 15 18, 5 20 Z',
-];
-
-/* ---------- Tầng chiều sâu ---------- */
-const PETAL_LAYERS = [
-  /* Xa   */ { depth: 'back', count: 18, size: [12, 16], fall: [24, 32], sway: [16, 26], opacity: 0.55, blur: 1 },
-  /* Giữa */ { depth: 'back', count: 18, size: [18, 24], fall: [16, 22], sway: [24, 38], opacity: 0.85, blur: 0 },
-  /* Gần  */ { depth: 'front', count: 10, size: [26, 34], fall: [11, 15], sway: [34, 54], opacity: 0.95, blur: 0.5 },
-] as const;
-
-/** PRNG mulberry32 — seed cố định để mọi lần render ra cùng bộ cánh */
-function createRandom(seed: number) {
-  let a = seed;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-type PetalDepth = (typeof PETAL_LAYERS)[number]['depth'];
-
-interface Petal {
-  depth: PetalDepth;
-  left: number;
-  size: number;
-  fall: number;
-  delay: number;
-  drift: number;
-  sway: number;
-  swayDuration: number;
-  flutterDuration: number;
-  spin: number;
-  tilt: number;
-  shape: string;
-  gradientId: string;
-  opacity: number;
-  blur: number;
-  hideOnMobile: boolean;
-}
-
-function buildPetals(): Petal[] {
-  const random = createRandom(20261014);
-  const between = ([min, max]: readonly [number, number]) => min + random() * (max - min);
-  const petals: Petal[] = [];
-
-  for (const layer of PETAL_LAYERS) {
-    for (let i = 0; i < layer.count; i++) {
-      const fall = between(layer.fall);
-      petals.push({
-        depth: layer.depth,
-        /* Rải ĐỀU theo chiều ngang (mỗi cánh một ô, lệch ngẫu nhiên trong ô) để cánh to / nhỏ không dồn về một phía.
-           Xuất phát lệch trái một chút vì gió đẩy sang phải. */
-        left: -15 + ((i + random()) / layer.count) * 110,
-        size: between(layer.size),
-        fall,
-        delay: -random() * fall,
-        drift: 12 + random() * 22,
-        sway: between(layer.sway),
-        swayDuration: 2.6 + random() * 2.4,
-        flutterDuration: 4 + random() * 4,
-        /* Chiều xoay ngẫu nhiên (âm = ngược kim đồng hồ) */
-        spin: (random() < 0.5 ? -1 : 1) * (140 + random() * 160),
-        tilt: 35 + random() * 25,
-        shape: PETAL_SHAPES[Math.floor(random() * PETAL_SHAPES.length)],
-        gradientId: PETAL_GRADIENTS[COLOR_WEIGHTS[Math.floor(random() * COLOR_WEIGHTS.length)]].id,
-        opacity: layer.opacity,
-        blur: layer.blur,
-        hideOnMobile: i % 2 === 1,
-      });
-    }
-  }
-  return petals;
-}
-
-/* Tính một lần khi nạp module */
-const PETALS = buildPetals();
-
-const round = (n: number) => Math.round(n * 100) / 100;
+type PetalDepth = 'all' | 'back' | 'front';
 
 interface FallingPetalsProps {
   /**
    * `back` (mặc định): tầng xa + giữa, nằm SAU nội dung.
-   * `front`: tầng gần (cánh to), nằm TRƯỚC nội dung — bay qua cả ảnh slider để cột phải không bị trống hoa.
+   * `front`: tầng gần (cánh lớn rõ hơn), nằm TRƯỚC nội dung — bay qua cả ảnh slider để tạo chiều sâu.
+   * `all`: vẽ đủ 3 tầng trong một canvas duy nhất.
    */
   depth?: PetalDepth;
+  /** Hệ số mật độ cánh hoa (1 = mặc định). */
+  density?: number;
   className?: string;
 }
 
-export function FallingPetals({ depth = 'back', className }: FallingPetalsProps) {
-  const petals = PETALS.filter((petal) => petal.depth === depth);
-  /* Gradient chỉ khai báo một lần (ở tầng sau) — id dùng chung toàn trang */
-  const withGradients = depth === 'back';
+/** Bảng màu cánh hoa đào phai Tây Bắc: gốc đậm → thân hồng phấn → mép trắng hồng trong mờ */
+const PETAL_PALETTES = [
+  /* Đào thắm */
+  { base: '#D45279', mid: '#F09CB7', tip: '#FFEBF1', vein: 'rgba(186, 56, 96, 0.16)', edge: 'rgba(255, 240, 245, 0.65)' },
+  /* Đào phai */
+  { base: '#E47B9B', mid: '#F7BFD0', tip: '#FFF4F7', vein: 'rgba(198, 86, 122, 0.14)', edge: 'rgba(255, 248, 250, 0.7)' },
+  /* Hồng sương mai (nhạt, mỏng manh) */
+  { base: '#EC9AB3', mid: '#FBD7E3', tip: '#FFF9FB', vein: 'rgba(205, 110, 140, 0.12)', edge: 'rgba(255, 252, 253, 0.75)' },
+] as const;
+
+type PetalShapeKind = 0 | 1 | 2;
+
+interface Petal {
+  x: number;
+  y: number;
+  size: number;
+  vy: number;
+  vx: number;
+  /** Đung đưa chính + phụ để quỹ đạo lượn tự nhiên, không lặp cơ học */
+  swayAmp: number;
+  swayFreq: number;
+  swayPhase: number;
+  secondaryFreq: number;
+  secondaryPhase: number;
+  /** Góc nghiêng gốc & biên độ chao lượn qua lại (không xoay tròn 360°) */
+  baseAngle: number;
+  rockAmp: number;
+  /** Chuyển động lật 3D & uốn cong mềm theo sin/cos */
+  flipPhase: number;
+  flipSpeed: number;
+  bendPhase: number;
+  bendSpeed: number;
+  opacity: number;
+  spriteIndex: number;
+}
+
+/**
+ * Vẽ đường viền cánh hoa đào mềm mại (tâm ở gốc toạ độ, hướng dọc từ cuống dưới lên đỉnh trên).
+ * Đỉnh có khía nhẹ tự nhiên đặc trưng của cánh đào / anh đào.
+ */
+function tracePetalPath(ctx: CanvasRenderingContext2D, kind: PetalShapeKind, r: number) {
+  ctx.beginPath();
+  if (kind === 0) {
+    /* Cánh đào tròn đầy có khía mềm ở đỉnh */
+    ctx.moveTo(0, r * 0.92);
+    ctx.bezierCurveTo(-r * 0.72, r * 0.56, -r * 0.88, -r * 0.34, -r * 0.3, -r * 0.86);
+    ctx.bezierCurveTo(-r * 0.14, -r * 0.98, -r * 0.05, -r * 0.82, 0, -r * 0.68);
+    ctx.bezierCurveTo(r * 0.05, -r * 0.82, r * 0.14, -r * 0.98, r * 0.3, -r * 0.86);
+    ctx.bezierCurveTo(r * 0.88, -r * 0.34, r * 0.72, r * 0.56, 0, r * 0.92);
+  } else if (kind === 1) {
+    /* Cánh đào hơi thuôn, nghiêng nhẹ như đang uốn trong gió */
+    ctx.moveTo(-r * 0.06, r * 0.92);
+    ctx.bezierCurveTo(-r * 0.68, r * 0.48, -r * 0.72, -r * 0.38, -r * 0.18, -r * 0.9);
+    ctx.bezierCurveTo(-r * 0.04, -r * 0.96, r * 0.04, -r * 0.78, r * 0.1, -r * 0.72);
+    ctx.bezierCurveTo(r * 0.2, -r * 0.84, r * 0.36, -r * 0.9, r * 0.46, -r * 0.74);
+    ctx.bezierCurveTo(r * 0.84, -r * 0.16, r * 0.58, r * 0.58, -r * 0.06, r * 0.92);
+  } else {
+    /* Cánh đào phai bầu mảnh, đầu lượn mềm */
+    ctx.moveTo(0, r * 0.9);
+    ctx.bezierCurveTo(-r * 0.58, r * 0.52, -r * 0.68, -r * 0.3, -r * 0.22, -r * 0.84);
+    ctx.bezierCurveTo(-r * 0.08, -r * 0.94, r * 0.08, -r * 0.94, r * 0.22, -r * 0.84);
+    ctx.bezierCurveTo(r * 0.68, -r * 0.3, r * 0.58, r * 0.52, 0, r * 0.9);
+  }
+  ctx.closePath();
+}
+
+/**
+ * Vẽ sẵn bộ sprite cánh hoa đào độ phân giải cao (offscreen canvas) để mỗi frame chỉ `drawImage` —
+ * giúp cánh hoa mịn, không răng cưa và chạy mượt 60fps ngay cả khi xoay/lật liên tục.
+ */
+function createPetalSprites(): HTMLCanvasElement[] {
+  const sprites: HTMLCanvasElement[] = [];
+  const canvasSize = 96;
+  const half = canvasSize / 2;
+  const r = 38;
+
+  for (const palette of PETAL_PALETTES) {
+    for (const kind of [0, 1, 2] as const) {
+      const offscreen = document.createElement('canvas');
+      offscreen.width = canvasSize;
+      offscreen.height = canvasSize;
+      const ctx = offscreen.getContext('2d');
+      if (!ctx) continue;
+
+      ctx.save();
+      ctx.translate(half, half);
+
+      /* 1. Thân cánh: radial gradient từ cuống đậm → thân hồng phấn → mép trắng hồng mềm */
+      tracePetalPath(ctx, kind, r);
+      const fillGrad = ctx.createRadialGradient(0, r * 0.72, r * 0.08, 0, 0, r * 1.65);
+      fillGrad.addColorStop(0, palette.base);
+      fillGrad.addColorStop(0.38, palette.mid);
+      fillGrad.addColorStop(0.82, palette.tip);
+      fillGrad.addColorStop(1, palette.edge);
+      ctx.fillStyle = fillGrad;
+      ctx.fill();
+
+      /* 2. Clip bên trong cánh để vẽ gân mảnh và ánh cong tự nhiên */
+      ctx.save();
+      ctx.clip();
+
+      /* Ánh cong mềm ở nửa trên cánh tạo độ nổi lòng mo */
+      const sheen = ctx.createRadialGradient(-r * 0.18, -r * 0.15, 1, -r * 0.1, -r * 0.1, r * 0.95);
+      sheen.addColorStop(0, 'rgba(255, 255, 255, 0.34)');
+      sheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = sheen;
+      ctx.fillRect(-half, -half, canvasSize, canvasSize);
+
+      /* 3 đường gân hoa mảnh toả nhẹ từ cuống (cùng tông hồng dịu, không vạch trắng cứng) */
+      ctx.strokeStyle = palette.vein;
+      ctx.lineWidth = 1.1;
+      ctx.lineCap = 'round';
+
+      ctx.beginPath();
+      ctx.moveTo(0, r * 0.85);
+      ctx.quadraticCurveTo(-r * 0.04, r * 0.1, 0, -r * 0.52);
+      ctx.stroke();
+
+      ctx.lineWidth = 0.85;
+      ctx.beginPath();
+      ctx.moveTo(0, r * 0.72);
+      ctx.quadraticCurveTo(-r * 0.22, r * 0.15, -r * 0.28, -r * 0.42);
+      ctx.moveTo(0, r * 0.72);
+      ctx.quadraticCurveTo(r * 0.22, r * 0.15, r * 0.28, -r * 0.42);
+      ctx.stroke();
+
+      ctx.restore();
+
+      /* Viền mép cánh siêu mảnh tạo độ trong trẻo khi bay qua nền tối hoặc ảnh */
+      tracePetalPath(ctx, kind, r);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+
+      ctx.restore();
+      sprites.push(offscreen);
+    }
+  }
+
+  return sprites;
+}
+
+function createPetal(
+  width: number,
+  height: number,
+  depth: PetalDepth,
+  spriteCount: number,
+  randomY: boolean,
+): Petal {
+  const roll = Math.random();
+  let tier: 0 | 1 | 2;
+  if (depth === 'back') {
+    tier = roll < 0.5 ? 0 : 1;
+  } else if (depth === 'front') {
+    tier = 2;
+  } else {
+    tier = roll < 0.4 ? 0 : roll < 0.78 ? 1 : 2;
+  }
+
+  const size =
+    tier === 0 ? 16 + Math.random() * 5 : tier === 1 ? 21 + Math.random() * 6 : 27 + Math.random() * 8;
+  const vy =
+    tier === 0 ? 18 + Math.random() * 12 : tier === 1 ? 28 + Math.random() * 16 : 40 + Math.random() * 20;
+  const opacity =
+    tier === 0 ? 0.52 + Math.random() * 0.18 : tier === 1 ? 0.78 + Math.random() * 0.16 : 0.9 + Math.random() * 0.1;
+
+  return {
+    x: -width * 0.12 + Math.random() * width * 1.18,
+    y: randomY ? Math.random() * height : -size - Math.random() * 48,
+    size,
+    vy,
+    /* Gió thổi nhẹ từ trái sang phải */
+    vx: 8 + Math.random() * 14,
+    swayAmp: tier === 0 ? 14 + Math.random() * 12 : tier === 1 ? 22 + Math.random() * 18 : 30 + Math.random() * 22,
+    swayFreq: 0.55 + Math.random() * 0.45,
+    swayPhase: Math.random() * Math.PI * 2,
+    secondaryFreq: 1.15 + Math.random() * 0.7,
+    secondaryPhase: Math.random() * Math.PI * 2,
+    baseAngle: -0.5 + Math.random() * 1.0,
+    rockAmp: 0.4 + Math.random() * 0.28,
+    flipPhase: Math.random() * Math.PI * 2,
+    flipSpeed: 0.65 + Math.random() * 0.55,
+    bendPhase: Math.random() * Math.PI * 2,
+    bendSpeed: 0.9 + Math.random() * 0.65,
+    opacity,
+    spriteIndex: Math.floor(Math.random() * Math.max(1, spriteCount)),
+  };
+}
+
+/**
+ * Cánh hoa đào rơi theo gió trên `<canvas>` (60fps, chuyển động liên tục không giật lặp).
+ * Khối cha cần `relative` (hoặc absolute/fixed) để lớp phủ `absolute inset-0` bám đúng.
+ * Tự dừng khi khuất màn hình hoặc khi người dùng bật "giảm chuyển động".
+ */
+export function FallingPetals({ depth = 'back', density = 1, className }: FallingPetalsProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    const canvas = canvasRef.current;
+    if (!container || !canvas) return;
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const sprites = createPetalSprites();
+    if (sprites.length === 0) return;
+
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+    let petals: Petal[] = [];
+    let rafId = 0;
+    let isVisible = true;
+    let lastTime = performance.now();
+    let elapsed = 0;
+
+    const syncSize = () => {
+      const rect = container.getBoundingClientRect();
+      const nextW = Math.max(1, Math.round(rect.width));
+      const nextH = Math.max(1, Math.round(rect.height));
+      if (nextW === width && nextH === height) return;
+
+      width = nextW;
+      height = nextH;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const isMobile = width < 640;
+      const ratio = depth === 'front' ? 0.28 : depth === 'back' ? 0.72 : 1;
+      const rawCount = Math.round(((width * height) / 24000) * density * ratio);
+      const minCount = depth === 'front' ? (isMobile ? 4 : 8) : isMobile ? 12 : 24;
+      const maxCount = depth === 'front' ? (isMobile ? 8 : 16) : isMobile ? 22 : 44;
+      const targetCount = Math.max(minCount, Math.min(maxCount, rawCount));
+
+      if (petals.length === 0) {
+        petals = Array.from({ length: targetCount }, () => createPetal(width, height, depth, sprites.length, true));
+      } else if (petals.length < targetCount) {
+        while (petals.length < targetCount) {
+          petals.push(createPetal(width, height, depth, sprites.length, true));
+        }
+      } else {
+        petals.length = targetCount;
+      }
+    };
+
+    syncSize();
+
+    const resizeObserver = new ResizeObserver(syncSize);
+    resizeObserver.observe(container);
+
+    const intersectionObserver = new IntersectionObserver(
+      ([entry]) => {
+        isVisible = entry.isIntersecting;
+        if (isVisible) lastTime = performance.now();
+      },
+      { threshold: 0.01 },
+    );
+    intersectionObserver.observe(container);
+
+    const tick = (now: number) => {
+      rafId = window.requestAnimationFrame(tick);
+      if (!isVisible || width === 0 || height === 0) return;
+
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+      elapsed += dt;
+
+      ctx.clearRect(0, 0, width, height);
+
+      for (let i = 0; i < petals.length; i++) {
+        const p = petals[i];
+
+        const swayWave = Math.sin(elapsed * p.swayFreq + p.swayPhase);
+        const swayVel =
+          Math.cos(elapsed * p.swayFreq + p.swayPhase) * p.swayAmp * 0.65 +
+          Math.sin(elapsed * p.secondaryFreq + p.secondaryPhase) * p.swayAmp * 0.2;
+
+        p.x += (p.vx + swayVel) * dt;
+        /* Khi lượn ngang mạnh, cánh hoa hơi nâng nhẹ rồi chao xuống giống lực nâng không khí */
+        p.y += Math.max(10, p.vy + swayWave * 5) * dt;
+
+        /* Hết khung → tái sinh mượt ở đỉnh */
+        if (p.y > height + p.size * 1.5 || p.x > width + p.size * 2.5) {
+          petals[i] = createPetal(width, height, depth, sprites.length, false);
+          continue;
+        }
+
+        /* Mờ dần ở 8% đầu và 12% cuối để cánh xuất hiện/biến mất tự nhiên */
+        const fadeIn = Math.min(1, Math.max(0, (p.y + p.size) / (height * 0.08 + p.size)));
+        const fadeOut = Math.min(1, Math.max(0, (height + p.size - p.y) / (height * 0.14 + p.size)));
+        const alpha = p.opacity * fadeIn * fadeOut;
+        if (alpha <= 0.01) continue;
+
+        /* Chao nghiêng qua lại đồng bộ nhịp lượn (không xoay 360°) + uốn cong mềm theo gió */
+        const currentAngle = p.baseAngle + swayWave * p.rockAmp;
+        const bendWave = Math.sin(elapsed * p.bendSpeed + p.bendPhase);
+        const skewX = bendWave * 0.16;
+        const skewY = Math.cos(elapsed * p.bendSpeed + p.bendPhase) * 0.08;
+        const flipY = 0.52 + 0.48 * Math.abs(Math.cos(elapsed * p.flipSpeed + p.flipPhase));
+
+        const sprite = sprites[p.spriteIndex];
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(p.x, p.y);
+        ctx.rotate(currentAngle);
+        ctx.transform(1, skewY, skewX, flipY, 0, 0);
+        ctx.drawImage(sprite, -p.size / 2, -p.size / 2, p.size, p.size);
+        ctx.restore();
+      }
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      resizeObserver.disconnect();
+      intersectionObserver.disconnect();
+    };
+  }, [depth, density]);
 
   return (
     <div
+      ref={containerRef}
       aria-hidden="true"
-      style={{ containerType: 'size' }}
-      className={`pointer-events-none absolute inset-0 overflow-hidden motion-reduce:hidden ${className ?? ''}`}
+      className={cn('pointer-events-none absolute inset-0 overflow-hidden motion-reduce:hidden', className)}
     >
-      {/* Khai báo gradient dùng chung cho mọi cánh */}
-      {withGradients ? (
-        <svg width="0" height="0" className="absolute">
-          <defs>
-            {PETAL_GRADIENTS.map((gradient) => (
-              <linearGradient key={gradient.id} id={gradient.id} x1="0.5" y1="1" x2="0.5" y2="0">
-                <stop offset="0%" stopColor={gradient.from} />
-                <stop offset="100%" stopColor={gradient.to} />
-              </linearGradient>
-            ))}
-          </defs>
-        </svg>
-      ) : null}
-
-      {petals.map((petal, i) => (
-        /* Lớp 1 — rơi + gió đẩy chéo */
-        <span
-          key={i}
-          className={petal.hideOnMobile ? 'absolute top-0 max-sm:hidden' : 'absolute top-0'}
-          style={
-            {
-              left: `${round(petal.left)}%`,
-              width: round(petal.size),
-              height: round(petal.size),
-              '--petal-drift': `${round(petal.drift)}cqw`,
-              '--petal-opacity': petal.opacity,
-              animation: `petal-drift ${round(petal.fall)}s linear ${round(petal.delay)}s infinite`,
-              willChange: 'transform, opacity',
-            } as CSSProperties
-          }
-        >
-          {/* Lớp 2 — đung đưa trái ↔ phải */}
-          <span
-            className="block size-full"
-            style={
-              {
-                '--petal-sway': `${round(petal.sway)}px`,
-                animation: `petal-sway ${round(petal.swayDuration)}s ease-in-out ${round(petal.delay)}s infinite alternate`,
-                perspective: '600px',
-              } as CSSProperties
-            }
-          >
-            {/* Lớp 3 — lật 3D */}
-            <svg
-              viewBox="0 0 24 24"
-              className="block size-full"
-              style={
-                {
-                  '--petal-spin': `${round(petal.spin)}deg`,
-                  '--petal-tilt': `${round(petal.tilt)}deg`,
-                  animation: `petal-flutter ${round(petal.flutterDuration)}s ease-in-out ${round(petal.delay)}s infinite`,
-                  filter: petal.blur ? `blur(${petal.blur}px)` : undefined,
-                } as CSSProperties
-              }
-            >
-              <path d={petal.shape} fill={`url(#${petal.gradientId})`} />
-              {/* Gân cánh mảnh cho có chất liệu */}
-              <path d="M12 5 C 12.6 10, 12.4 15, 11.6 20" stroke="#fff" strokeOpacity="0.5" strokeWidth="0.7" fill="none" strokeLinecap="round" />
-            </svg>
-          </span>
-        </span>
-      ))}
+      <canvas ref={canvasRef} className="block size-full" />
     </div>
   );
 }
