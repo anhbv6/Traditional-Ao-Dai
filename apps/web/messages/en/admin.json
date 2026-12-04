@@ -959,7 +959,6 @@
       "newTitle": "New article",
       "newSubtitle": "Not saved · save a draft to continue later",
       "updatedAt": "Last updated",
-      "bodyLangHint": "Switch the article body between Vietnamese and English",
       "view": "View on store",
       "saveChanges": "Save changes",
       "saveDialog": {
@@ -979,7 +978,7 @@
       "tocEmpty": "No section headings yet. Start a line with \"## \" to generate the table of contents.",
       "sections": {
         "main": "General information",
-        "content": "Body",
+        "content": "Article content",
         "comments": "Comments",
         "feedback": "Article feedback",
         "cover": "Cover image",
@@ -1022,8 +1021,6 @@
       "useAutoSlug": "Use the generated slug",
       "write": "Write",
       "previewMode": "Preview",
-      "insertHeading": "Section heading",
-      "insertQuote": "Quote",
       "syntax": {
         "heading": "Heading",
         "quote": "Quote",
@@ -1060,8 +1057,9 @@
     },
     "comments": {
       "search": "Search comment, author, article…",
+      "articleSearch": "Search by text or author…",
       "empty": "No comments on any articles yet.",
-      "noMatch": "No comments match this filter.",
+      "noMatch": "No matching comments.",
       "emptyArticle": "This article has no comments yet.",
       "authorBadge": "Thiên Canh",
       "unanswered": "Unanswered",
@@ -1094,8 +1092,9 @@
       "stats": {
         "rating": "Average rating",
         "ratingCount": "{count, plural, one {# rating} other {# ratings}}",
-        "comments": "Visible comments",
-        "approvedHint": "Shown publicly",
+        "comments": "Visible to readers",
+        "includesReplies": "including replies",
+        "helpfulness": "Article helpfulness",
         "likes": "{count, plural, one {# helpful} other {# helpful}}",
         "dislikes": "{count, plural, one {# not helpful} other {# not helpful}}"
       },

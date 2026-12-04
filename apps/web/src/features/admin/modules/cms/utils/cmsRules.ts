@@ -2,6 +2,13 @@
  * Luật nội dung dùng chung cho màn soạn (kiểm tra, xem trước) và Server Action (server kiểm tra lại khi lưu / đăng).
  */
 
+import type { AdminArticleComment } from "../types/cms.types";
+
+/** Bình luận đang hiện cần phản hồi cho đến khi có phản hồi công khai của Thiên Canh. */
+export function needsArticleCommentReply(comment: AdminArticleComment): boolean {
+  return comment.status === "APPROVED" && !comment.replies.some((reply) => reply.isAuthorReply && reply.status === "APPROVED");
+}
+
 export const FAQ_TOPIC_CODE_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const FAQ_TOPIC_LIMITS = { code: 40, name: 80 } as const;
 

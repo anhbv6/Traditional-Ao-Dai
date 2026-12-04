@@ -16,6 +16,7 @@ import {
   AdminTooltip,
 } from "@/features/admin/core/ui";
 import { type AdminArticleCategory, type AdminFaq, type AdminFaqTopic, type CmsBoardData } from "../../types/cms.types";
+import { needsArticleCommentReply } from "../../utils/cmsRules";
 import { ArticlesTable } from "../articles/ArticlesTable";
 import { CommentsBoard } from "../comments/CommentsBoard";
 import { CreateArticleCategoryDialog } from "../dialog/CreateArticleCategoryDialog";
@@ -111,7 +112,7 @@ export function CmsBoard({ data, initialTab }: { data: CmsBoardData; initialTab:
     if (commentFilter === "APPROVED") return comment.status === "APPROVED";
     if (commentFilter === "HIDDEN") return comment.status === "HIDDEN";
     if (commentFilter === "UNANSWERED") {
-      return comment.status === "APPROVED" && !comment.replies.some((reply) => reply.isAuthorReply && reply.status === "APPROVED");
+      return needsArticleCommentReply(comment);
     }
     return true;
   });

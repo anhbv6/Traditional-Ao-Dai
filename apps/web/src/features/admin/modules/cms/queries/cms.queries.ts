@@ -10,7 +10,7 @@ import {
   type ArticleEditorData,
   type CmsBoardData,
 } from "../types/cms.types";
-import { countWords } from "../utils/cmsRules";
+import { countWords, needsArticleCommentReply } from "../utils/cmsRules";
 
 type ArticleRecord = Awaited<ReturnType<typeof findArticles>>[number];
 type CommentRecord = Awaited<ReturnType<typeof findRootComments>>[number];
@@ -130,9 +130,7 @@ export function toAdminArticleComment(comment: CommentRecord): AdminArticleComme
 function countUnansweredByArticle(comments: readonly AdminArticleComment[]): Map<string, number> {
   const counts = new Map<string, number>();
   for (const comment of comments) {
-    if (comment.status !== "APPROVED") continue;
-    const hasReply = comment.replies.some((reply) => reply.isAuthorReply && reply.status === "APPROVED");
-    if (!hasReply) counts.set(comment.articleId, (counts.get(comment.articleId) ?? 0) + 1);
+    if (needsArticleCommentReply(comment)) counts.set(comment.articleId, (counts.get(comment.articleId) ?? 0) + 1);
   }
   return counts;
 }

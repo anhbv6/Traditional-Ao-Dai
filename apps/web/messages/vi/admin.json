@@ -959,7 +959,6 @@
       "newTitle": "Bài viết mới",
       "newSubtitle": "Chưa lưu · lưu nháp để viết tiếp sau",
       "updatedAt": "Cập nhật lần cuối",
-      "bodyLangHint": "Đổi ngôn ngữ của thân bài giữa tiếng Việt và tiếng Anh",
       "view": "Xem trên cửa hàng",
       "saveChanges": "Lưu chỉnh sửa",
       "saveDialog": {
@@ -979,7 +978,7 @@
       "tocEmpty": "Chưa có tiêu đề mục. Dùng tiền tố \"## \" ở đầu dòng để tạo mục lục tự động.",
       "sections": {
         "main": "Thông tin chung",
-        "content": "Thân bài",
+        "content": "Nội dung bài viết",
         "comments": "Bình luận",
         "feedback": "Đánh giá bài viết",
         "cover": "Ảnh bìa",
@@ -1022,8 +1021,6 @@
       "useAutoSlug": "Dùng đường dẫn tự sinh",
       "write": "Soạn",
       "previewMode": "Xem trước",
-      "insertHeading": "Tiêu đề mục",
-      "insertQuote": "Lời trích",
       "syntax": {
         "heading": "Tiêu đề mục",
         "quote": "Lời trích",
@@ -1060,8 +1057,9 @@
     },
     "comments": {
       "search": "Tìm theo nội dung, người gửi, tên bài…",
+      "articleSearch": "Tìm theo nội dung hoặc người gửi…",
       "empty": "Chưa có bình luận nào trên các bài viết.",
-      "noMatch": "Không có bình luận khớp bộ lọc.",
+      "noMatch": "Không tìm thấy bình luận phù hợp.",
       "emptyArticle": "Bài viết này chưa có bình luận nào.",
       "authorBadge": "Thiên Canh",
       "unanswered": "Chưa phản hồi",
@@ -1094,8 +1092,9 @@
       "stats": {
         "rating": "Điểm trung bình",
         "ratingCount": "{count} lượt chấm sao",
-        "comments": "Bình luận hiển thị",
-        "approvedHint": "Đang mở công khai",
+        "comments": "Đang hiển thị công khai",
+        "includesReplies": "gồm cả phản hồi",
+        "helpfulness": "Mức độ hữu ích của bài viết",
         "likes": "{count} hữu ích",
         "dislikes": "{count} chưa hữu ích"
       },

@@ -6,13 +6,11 @@ import { useMutation } from "@tanstack/react-query";
 import {
   ChevronRight,
   ExternalLink,
-  Heading2,
   ImagePlus,
   ListTree,
   Loader2,
   Pencil,
   Plus,
-  Quote,
   RotateCcw,
   Save,
   Search,
@@ -37,7 +35,6 @@ import {
   AdminDialog,
   AdminField,
   AdminFilterSelect,
-  AdminInfoTip,
   AdminLanguageMenu,
   AdminNoticeHint,
   AdminSegmentedControl,
@@ -136,13 +133,12 @@ function TocHint({
         closeDelay={150}
         aria-label={title}
         className={cn(
-          "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-2.5 text-xs font-medium text-[#3F3F46] outline-none transition-colors hover:bg-[#FAFAFA] hover:text-[#09090B] focus-visible:ring-2 focus-visible:ring-[#18181B]/15 data-popup-open:bg-[#F4F4F5]",
+          "inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-[#E4E4E7] bg-white px-2 text-xs font-medium text-[#3F3F46] outline-none transition-colors hover:bg-[#FAFAFA] hover:text-[#09090B] focus-visible:ring-2 focus-visible:ring-[#18181B]/15 data-popup-open:bg-[#F4F4F5]",
           headings.length === 0 && "text-[#A1A1AA]"
         )}
       >
         <ListTree size={14} aria-hidden />
-        <span>{title}</span>
-        <span className="font-mono text-2xs text-[#71717A]">({headings.length})</span>
+        <span aria-hidden className="font-mono text-2xs text-[#71717A]">{headings.length}</span>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner
@@ -190,7 +186,6 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
   const notify = useNotify();
   const router = useRouter();
   const existing = data.article;
-  const contentRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const slugInputRef = useRef<HTMLInputElement>(null);
 
@@ -260,20 +255,6 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
     }
     setSlugMode("manual");
     requestAnimationFrame(() => slugInputRef.current?.focus());
-  };
-
-  const insert = (prefix: string) => {
-    const area = contentRef.current;
-    const text = values[bodyField];
-    const at = area?.selectionStart ?? text.length;
-    const before = text.slice(0, at).replace(/\s*$/, "");
-    const next = `${before}${before ? "\n\n" : ""}${prefix}${text.slice(at).replace(/^\s*/, before ? "\n\n" : "")}`;
-    set(bodyField, next);
-    requestAnimationFrame(() => {
-      const cursor = before.length + (before ? 2 : 0) + prefix.length;
-      area?.focus();
-      area?.setSelectionRange(cursor, cursor);
-    });
   };
 
   const onFile = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -355,6 +336,7 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    if (event.target !== event.currentTarget) return;
     event.preventDefault();
     submit();
   };
@@ -537,12 +519,6 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
               aside={
                 <div className="flex flex-wrap items-center justify-end gap-2">
                   <AdminLanguageMenu {...languageSelector(bodyLang, setBodyLang, !values.contentEn.trim())} />
-                  <AdminInfoTip content={t("editor.bodyLangHint")} />
-                  <TocHint
-                    headings={headings}
-                    title={t("editor.sections.toc")}
-                    emptyText={t("editor.tocEmpty")}
-                  />
                   <AdminSegmentedControl
                     value={mode}
                     onChange={setMode}
@@ -556,29 +532,18 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
             >
               {mode === "write" ? (
                 <>
-                  <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <button type="button" onClick={() => insert("## ")} className={cn(ADMIN_SECONDARY_BUTTON_CLASS, "h-8 px-2.5 text-xs")}>
-                        <Heading2 size={14} aria-hidden /> {t("editor.insertHeading")}
-                      </button>
-                      <button type="button" onClick={() => insert("> ")} className={cn(ADMIN_SECONDARY_BUTTON_CLASS, "h-8 px-2.5 text-xs")}>
-                        <Quote size={14} aria-hidden /> {t("editor.insertQuote")}
-                      </button>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#71717A]">
-                      <span>
-                        <code className="rounded bg-[#F4F4F5] px-1.5 py-0.5 font-mono text-2xs text-[#09090B]">## </code> {t("editor.syntax.heading")}
-                      </span>
-                      <span>
-                        <code className="rounded bg-[#F4F4F5] px-1.5 py-0.5 font-mono text-2xs text-[#09090B]">&gt; </code> {t("editor.syntax.quote")}
-                      </span>
-                      <span>
-                        <code className="rounded bg-[#F4F4F5] px-1.5 py-0.5 font-mono text-2xs text-[#09090B]">Enter ×2</code> {t("editor.syntax.paragraph")}
-                      </span>
-                    </div>
+                  <div className="mb-2.5 flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-xs text-[#71717A]">
+                    <span>
+                      <code className="rounded bg-[#F4F4F5] px-1.5 py-0.5 font-mono text-2xs text-[#09090B]">## </code> {t("editor.syntax.heading")}
+                    </span>
+                    <span>
+                      <code className="rounded bg-[#F4F4F5] px-1.5 py-0.5 font-mono text-2xs text-[#09090B]">&gt; </code> {t("editor.syntax.quote")}
+                    </span>
+                    <span>
+                      <code className="rounded bg-[#F4F4F5] px-1.5 py-0.5 font-mono text-2xs text-[#09090B]">Enter ×2</code> {t("editor.syntax.paragraph")}
+                    </span>
                   </div>
                   <textarea
-                    ref={contentRef}
                     aria-label={t("editor.sections.content")}
                     value={values[bodyField]}
                     onChange={(event) => set(bodyField, event.target.value.slice(0, ARTICLE_LIMITS.content))}
@@ -593,7 +558,14 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
                   />
                 </>
               ) : (
-                <article className="min-h-80 rounded-xl border border-[#E4E4E7] bg-(--bg-main) px-5 py-5 text-(--text-main) sm:px-8">
+                <article className="relative min-h-80 rounded-xl border border-[#E4E4E7] bg-(--bg-main) px-5 pt-12 pb-5 text-(--text-main) sm:px-8">
+                  <div className="absolute top-3 right-3">
+                    <TocHint
+                      headings={headings}
+                      title={t("editor.sections.toc")}
+                      emptyText={t("editor.tocEmpty")}
+                    />
+                  </div>
                   {blocks.length === 0 ? (
                     <p className="py-16 text-center text-sm text-[#A1A1AA]">{t("editor.previewEmpty")}</p>
                   ) : (
@@ -617,63 +589,20 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
                   )}
                 </article>
               )}
-              <p className="mt-2 flex justify-between text-xs text-[#71717A]">
-                <span>{t("editor.words", { words, minutes: readingMinutes(words) })}</span>
+              <p className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs text-[#71717A]">
                 {words < ARTICLE_LIMITS.minPublishWords && (
                   <span className={contentError ? "font-medium text-rose-600" : "text-amber-700"}>
                     {t("editor.minWords", { count: ARTICLE_LIMITS.minPublishWords })}
                   </span>
                 )}
+                <span className="ml-auto text-right">{t("editor.words", { words, minutes: readingMinutes(words) })}</span>
               </p>
             </Card>
 
             {existing && <ArticleCommentsCard comments={data.comments} feedback={existing} />}
-
-            <Card title={t("editor.sections.cover")}>
-              <div className="max-w-xl">
-                <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onFile} />
-                <div className="relative aspect-[16/9] overflow-hidden rounded-xl border border-dashed border-[#D4D4D8] bg-[#FAFAFA]">
-                  {values.thumbnail ? (
-                    <>
-                      {/* eslint-disable-next-line @next/next/no-img-element -- ảnh bìa do admin tải lên, URL tùy ý */}
-                      <img src={values.thumbnail} alt="" className="size-full object-cover" />
-                      <button
-                        type="button"
-                        onClick={() => set("thumbnail", null)}
-                        aria-label={t("editor.removeCover")}
-                        className="absolute right-2 top-2 grid size-7 cursor-pointer place-items-center rounded-full bg-white/90 text-[#3F3F46] shadow-2xs hover:text-[#09090B]"
-                      >
-                        <X size={14} aria-hidden />
-                      </button>
-                    </>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => fileRef.current?.click()}
-                      disabled={uploading}
-                      className="flex size-full cursor-pointer flex-col items-center justify-center gap-1.5 text-sm text-[#71717A] hover:text-[#09090B]"
-                    >
-                      {uploading ? <Loader2 size={20} className="animate-spin" aria-hidden /> : <ImagePlus size={20} aria-hidden />}
-                      {uploading ? t("editor.uploading") : t("editor.uploadCover")}
-                    </button>
-                  )}
-                </div>
-                <p className="mt-2 text-xs text-[#71717A]">{t("editor.coverHint")}</p>
-                {values.thumbnail && (
-                  <button
-                    type="button"
-                    onClick={() => fileRef.current?.click()}
-                    disabled={uploading}
-                    className={cn(ADMIN_SECONDARY_BUTTON_CLASS, "mt-2 w-full")}
-                  >
-                    {uploading ? t("editor.uploading") : t("editor.replaceCover")}
-                  </button>
-                )}
-              </div>
-            </Card>
           </div>
 
-          <aside className="min-w-0 lg:sticky lg:top-[8.5rem]">
+          <aside className="min-w-0 space-y-6 lg:sticky lg:top-[8.5rem]">
             <Card title={t("editor.sections.details")}>
               <dl className="text-xs">
                 <div className="flex items-start justify-between gap-3 py-2.5">
@@ -722,6 +651,49 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
                   checked={values.isPublished}
                   onChange={(checked) => set("isPublished", checked)}
                 />
+              </div>
+            </Card>
+
+            <Card title={t("editor.sections.cover")}>
+              <div className="max-w-xl">
+                <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onFile} />
+                <div className="relative aspect-[16/9] overflow-hidden rounded-xl border border-dashed border-[#D4D4D8] bg-[#FAFAFA]">
+                  {values.thumbnail ? (
+                    <>
+                      {/* eslint-disable-next-line @next/next/no-img-element -- ảnh bìa do admin tải lên, URL tùy ý */}
+                      <img src={values.thumbnail} alt="" className="size-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => set("thumbnail", null)}
+                        aria-label={t("editor.removeCover")}
+                        className="absolute right-2 top-2 grid size-7 cursor-pointer place-items-center rounded-full bg-white/90 text-[#3F3F46] shadow-2xs hover:text-[#09090B]"
+                      >
+                        <X size={14} aria-hidden />
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => fileRef.current?.click()}
+                      disabled={uploading}
+                      className="flex size-full cursor-pointer flex-col items-center justify-center gap-1.5 text-sm text-[#71717A] hover:text-[#09090B]"
+                    >
+                      {uploading ? <Loader2 size={20} className="animate-spin" aria-hidden /> : <ImagePlus size={20} aria-hidden />}
+                      {uploading ? t("editor.uploading") : t("editor.uploadCover")}
+                    </button>
+                  )}
+                </div>
+                <p className="mt-2 text-xs text-[#71717A]">{t("editor.coverHint")}</p>
+                {values.thumbnail && (
+                  <button
+                    type="button"
+                    onClick={() => fileRef.current?.click()}
+                    disabled={uploading}
+                    className={cn(ADMIN_SECONDARY_BUTTON_CLASS, "mt-2 w-full")}
+                  >
+                    {uploading ? t("editor.uploading") : t("editor.replaceCover")}
+                  </button>
+                )}
               </div>
             </Card>
           </aside>

@@ -260,9 +260,9 @@ Tất cả action gọi `revalidateCms(articleId?)` để làm mới cache Next.
    - Tab **FAQs (`FaqDesk`)**: nút **Thêm câu hỏi** mở `CreateFaqDialog` (**Chủ đề** và **Câu hỏi** cùng 1 hàng, công tắc **Hiện trên trang FAQs** ở cuối, tự điền bản `en` nếu đang tạo ở locale `en`); bộ lọc **Chủ đề** và dropdown chủ đề đều có dòng cuối **`+ Thêm chủ đề mới`** mở `CreateFaqTopicDialog` (1 ô nhập tên theo ngôn ngữ giao diện); bàn hai khung (`@3xl:grid-cols-[5fr_7fr]`): trái đóng/mở từng chủ đề (không hiện total) & sắp xếp `↑`/`↓`, phải mặc định trống cho tới khi bấm chọn câu hỏi — có cảnh báo xác nhận nếu chuyển sang câu hỏi khác hoặc quay lại khi đang có sửa đổi chưa lưu; khi sửa, **Chủ đề** & **Câu hỏi** nằm cùng 1 dòng, góc phải tiêu đề có nút `⋯` mở popover chứa công tắc `VI/EN`, công tắc **Hiện trên trang FAQs** và **Xóa câu hỏi**; lưu thay đổi & xóa đều có dialog xác nhận.
 2. **Màn soạn bài viết (`ArticleEditor` — `/admin/cms/articles/[id]`)**:
    - Thanh `AdminDetailHeader` dính đầu trang chứa trạng thái, icon `ⓘ` (`AdminNoticeHint` — tự ẩn khi bài đã đủ điều kiện đăng), nút **Hoàn tác** (chỉ hiện khi có chỉnh sửa), và nút **Lưu chỉnh sửa** (mở dialog xác nhận trước khi lưu/đăng/gỡ).
-   - Thẻ **Thông tin chung**: bộ chọn VI/EN trong ô **Tiêu đề** áp dụng cho tiêu đề và mô tả ngắn. **Thân bài** và dialog **Xem trước SEO** có lựa chọn ngôn ngữ riêng.
+   - Thẻ **Thông tin chung**: bộ chọn VI/EN trong ô **Tiêu đề** áp dụng cho tiêu đề và mô tả ngắn. **Nội dung bài viết** và dialog **Xem trước SEO** có lựa chọn ngôn ngữ riêng.
    - Thẻ **Thân bài**: đầu thẻ có nút **Mục lục** dạng tooltip/popover (`TocHint`) + công tắc Soạn/Xem trước; thanh công cụ có nút chèn `## ` / `> ` và chú thích cú pháp gọn gàng.
-   - Cột phải: tác giả, lần cập nhật và đường dẫn; bên dưới có dialog **Xem trước SEO** cùng hai công tắc **Bài nổi bật** và **Đăng bài**. Ảnh bìa 16:9 (`/api/upload`, folder `articles`) nằm dưới thẻ bình luận và đánh giá ở cột chính.
+   - Cột phải: tác giả, lần cập nhật và đường dẫn; bên dưới có dialog **Xem trước SEO** cùng hai công tắc **Bài nổi bật** và **Đăng bài**. Ảnh bìa 16:9 (`/api/upload`, folder `articles`) nằm dưới thẻ **Thông tin bài viết** ở cột phải.
 
 ---
 
