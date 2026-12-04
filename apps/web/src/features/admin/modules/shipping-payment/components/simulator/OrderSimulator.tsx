@@ -23,6 +23,7 @@ export function OrderSimulator({ settings, provinces, now, className }: { settin
   const [subtotal, setSubtotal] = useState<number | null>(1_890_000);
   const [items, setItems] = useState(1);
   const [hasTailored, setHasTailored] = useState(false);
+  const [verifiedPhone, setVerifiedPhone] = useState(false);
   const [pickup, setPickup] = useState(false);
   const [giftWrap, setGiftWrap] = useState(false);
 
@@ -32,7 +33,7 @@ export function OrderSimulator({ settings, provinces, now, className }: { settin
   const quote = quoteShipping(settings, { provinceCode, subtotal: value, items, hasTailored, pickup: usePickup });
   const wrapFee = giftWrap && settings.fulfillment.giftWrapEnabled ? settings.fulfillment.giftWrapFee : 0;
   const total = value + quote.fee + wrapFee;
-  const options = paymentOptions(settings, { total, hasTailored });
+  const options = paymentOptions(settings, { total, hasTailored, verifiedPhone });
   const deliverable = usePickup || quote.zone !== null;
   const eta = deliveryWindow(now, settings.fulfillment.prepDays, settings.fulfillment.cutoffTime, quote.etaMinDays, quote.etaMaxDays);
   const pause = settings.fulfillment.pause;
@@ -93,6 +94,7 @@ export function OrderSimulator({ settings, provinces, now, className }: { settin
           {(
             [
               ["tailored", hasTailored, setHasTailored, true],
+              ["verifiedPhone", verifiedPhone, setVerifiedPhone, settings.cod.verifiedPhoneOnly],
               ["pickup", pickup, setPickup, Boolean(pickupCarrier)],
               ["giftWrap", giftWrap, setGiftWrap, settings.fulfillment.giftWrapEnabled],
             ] as const

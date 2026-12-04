@@ -18,7 +18,8 @@ export function useStaffActions(onPatch: (patch: StaffPatch) => void) {
   const router = useRouter();
 
   const setPermissions = useMutation({
-    mutationFn: (input: { userId: string; permissions: Permission[] }) => updateStaffPermissionAction(input.userId, input.permissions),
+    mutationFn: (input: { userId: string; permissions: Permission[]; expectedPermissions: Permission[] }) =>
+      updateStaffPermissionAction(input.userId, input.permissions, input.expectedPermissions),
     onSuccess: (res) => {
       if (!res.success) return notify.error(res.error, "STAFF_PERMISSION_UPDATE_FAILED");
       notify.success(tToast("permissionUpdateSuccess"));

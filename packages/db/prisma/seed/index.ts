@@ -45,7 +45,7 @@ async function main() {
 
   if (config.demo) {
     await seedOperations({ catalog, accounts, materials })
-    await seedContent(accounts.admin.id)
+    await seedContent(accounts.admin.id, accounts.customer?.id)
   }
 
   console.log('🎉 Seed hoàn tất.')

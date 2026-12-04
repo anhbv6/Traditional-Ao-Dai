@@ -48,8 +48,8 @@ export function AdminTabsList({ className, ...props }: TabsPrimitive.List.Props)
       className={(state) =>
         cn(
           variant === "line"
-            ? "flex h-auto w-full items-center justify-start gap-1 border-b border-[#E4E4E7] p-0"
-            : "inline-flex h-9 items-center gap-1 rounded-lg border border-[#E4E4E7] bg-[#F4F4F5] p-1",
+            ? "flex h-auto w-full items-center justify-start gap-1 overflow-x-auto border-b border-[#E4E4E7] p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            : "inline-flex h-9 max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-[#E4E4E7] bg-[#F4F4F5] p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
           typeof className === "function" ? className(state) : className
         )
       }
@@ -75,8 +75,8 @@ export function AdminTabsTrigger({
         cn(
           "cursor-pointer outline-none transition-colors select-none text-[#71717A]",
           variant === "line"
-            ? "-mb-px relative inline-flex items-center gap-2 border-b-2 border-transparent px-3 py-2.5 text-body transition-colors sm:px-4 hover:text-[#09090B] data-active:border-[#18181B] data-active:font-semibold data-active:text-[#09090B] focus-visible:ring-2 focus-visible:ring-[#18181B]/15"
-            : "inline-flex h-full items-center justify-center gap-1.5 rounded-md px-3 text-xs font-medium hover:bg-white/60 hover:text-[#09090B] data-active:bg-white data-active:text-[#09090B] data-active:font-semibold data-active:shadow-xs focus-visible:ring-2 focus-visible:ring-[#18181B]/15",
+            ? "-mb-px relative inline-flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 border-transparent px-3 py-2.5 text-body transition-colors sm:px-4 hover:text-[#09090B] data-active:border-[#18181B] data-active:font-semibold data-active:text-[#09090B] focus-visible:ring-2 focus-visible:ring-[#18181B]/15"
+            : "inline-flex h-full shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 text-xs font-medium hover:bg-white/60 hover:text-[#09090B] data-active:bg-white data-active:text-[#09090B] data-active:font-semibold data-active:shadow-xs focus-visible:ring-2 focus-visible:ring-[#18181B]/15",
           typeof className === "function" ? className(state) : className
         )
       }

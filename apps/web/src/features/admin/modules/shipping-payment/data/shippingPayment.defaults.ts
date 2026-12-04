@@ -1,13 +1,5 @@
 import { type Province, type ShippingPaymentData } from "../types/shippingPayment.types";
 
-/*
- * DỮ LIỆU MOCK TẠM — màn Vận chuyển & thanh toán dựng giao diện trước. Hiện API tính phí cố định
- * `STANDARD_SHIPPING_FEE` và đọc tài khoản nhận tiền từ biến môi trường `BANK_*`. Khi nối DB: bảng cấu hình một dòng
- * (hoặc ShippingZone + Carrier + ShopSetting), thay `getMockShippingPayment()` bằng query Prisma, lưu bằng Server Action
- * `authorizeAdminAction({ role: "ADMIN" })` + `recordAudit("SHIPPING_PAYMENT_UPDATED")`, rồi `orders.service` tính phí
- * bằng `quoteShipping` / `paymentOptions` thay cho hằng số.
- */
-
 /** 34 tỉnh / thành theo địa giới mới từ 07/2025 */
 const PROVINCES: Province[] = [
   ["HN", "Hà Nội", "NORTH"],
@@ -59,13 +51,14 @@ const BANKS = [
   { bin: "970403", name: "Sacombank" },
 ];
 
-export function getMockShippingPayment(): ShippingPaymentData {
+export function initialShippingPayment(): ShippingPaymentData {
   const now = Date.now();
   return {
     provinces: PROVINCES,
     banks: BANKS,
-    updatedAt: new Date(now - 3 * 24 * 60 * 60 * 1000).toISOString(),
-    updatedBy: "Thu Hà",
+    updatedAt: new Date(now).toISOString(),
+    version: 0,
+    updatedBy: "",
     now: new Date(now).toISOString(),
     settings: {
       zones: [
@@ -77,11 +70,11 @@ export function getMockShippingPayment(): ShippingPaymentData {
         { id: "z-highland", name: "Vùng cao Tây Bắc", provinceCodes: ["LC", "SL", "DB", "LCH"], baseFee: 55_000, extraItemFee: 10_000, etaMinDays: 4, etaMaxDays: 7, carrierId: "c-vtp", freeShipEligible: false },
       ],
       carriers: [
-        { id: "c-shop", name: "Tiệm tự giao", kind: "SHOP_DELIVERY", isActive: true, note: "Anh Tuấn giao chiều 15:00–19:00, gọi khách trước 30 phút." },
-        { id: "c-ghn", name: "Giao Hàng Nhanh", kind: "COURIER", isActive: true, note: "Lấy hàng 10:00 hằng ngày tại showroom." },
-        { id: "c-vtp", name: "Viettel Post", kind: "COURIER", isActive: true, note: "Gửi tại bưu cục gần tiệm trước 16:00." },
-        { id: "c-ghtk", name: "Giao Hàng Tiết Kiệm", kind: "COURIER", isActive: false, note: "Tạm ngưng từ 09/2026 — hay làm nhăn áo dài." },
-        { id: "c-pickup", name: "Nhận tại showroom", kind: "PICKUP", isActive: true, note: "Showroom Quận 1, mở 9:00–21:00 — nhắn khách khi áo đã là phẳng." },
+        { id: "c-shop", name: "Tiệm tự giao", kind: "SHOP_DELIVERY", isActive: true, note: "" },
+        { id: "c-ghn", name: "Giao Hàng Nhanh", kind: "COURIER", isActive: true, note: "" },
+        { id: "c-vtp", name: "Viettel Post", kind: "COURIER", isActive: true, note: "" },
+        { id: "c-ghtk", name: "Giao Hàng Tiết Kiệm", kind: "COURIER", isActive: false, note: "" },
+        { id: "c-pickup", name: "Nhận tại showroom", kind: "PICKUP", isActive: true, note: "" },
       ],
       freeShipping: { enabled: true, threshold: 2_000_000, tailoredAlwaysFree: true },
       fulfillment: {
@@ -89,7 +82,7 @@ export function getMockShippingPayment(): ShippingPaymentData {
         cutoffTime: "15:00",
         giftWrapEnabled: true,
         giftWrapFee: 30_000,
-        pause: { from: "2027-02-01", to: "2027-02-12", message: "Tiệm nghỉ Tết Đinh Mùi — đơn đặt trong thời gian này giao từ 13/02." },
+        pause: null,
       },
       methods: [
         { method: "BANK_TRANSFER", enabled: true, customerNote: "Quét mã VietQR — tiệm xác nhận đơn trong giờ làm việc." },

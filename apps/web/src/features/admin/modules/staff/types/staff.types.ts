@@ -67,7 +67,7 @@ export interface StaffDetailData extends StaffRow {
 /** Một lần đổi quyền (AuditLog STAFF_PERMISSIONS_UPDATED / STAFF_CREATED) cho màn Phân quyền */
 export interface PermissionChangeLog {
   id: string;
-  kind: "UPDATED" | "CREATED";
+  kind: "UPDATED" | "CREATED" | "TEMPLATE_CREATED" | "TEMPLATE_UPDATED" | "TEMPLATE_DELETED";
   actorName: string | null;
   targetId: string | null;
   targetName: string | null;
@@ -86,6 +86,7 @@ export interface RoleTemplateItem {
   permissions: Permission[];
   order: number;
   isSystem: boolean;
+  updatedAt: string;
 }
 
 export interface RolePermissionsData extends StaffBoardData {

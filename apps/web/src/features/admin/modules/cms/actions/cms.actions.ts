@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { type z } from "zod";
+import { type Prisma } from "@repo/db";
 import { prisma } from "../../../core/server/db.server";
 import { authorizeAdminAction } from "../../../core/server/adminAuth.server";
 import { recordAudit } from "../../../core/server/audit.server";
@@ -10,6 +11,7 @@ import { parseActionInput } from "@/features/admin/core/server/actionInput";
 import { toAdminArticle, toAdminArticleCategory, toAdminFaq, toAdminFaqTopic } from "../queries/cms.queries";
 import {
   articleCategoryIdSchema,
+  articleCommentIdSchema,
   articleIdSchema,
   createArticleCategorySchema,
   createArticleSchema,
@@ -17,7 +19,9 @@ import {
   createFaqTopicSchema,
   faqIdSchema,
   faqTopicIdSchema,
+  moderateArticleCommentSchema,
   reorderFaqsSchema,
+  replyArticleCommentSchema,
   toggleArticlePublishSchema,
   toggleFaqActiveSchema,
   updateArticleCategorySchema,
@@ -239,9 +243,9 @@ export async function duplicateArticleAction(raw: z.input<typeof articleIdSchema
       const head = rootSlug.slice(0, Math.max(1, ARTICLE_LIMITS.slug - suffix.length)).replace(/-+$/, "");
       return `${head || "bai-viet"}${suffix}`;
     };
-    const prefix = buildCopySlug("-ban-sao").replace(/-ban-sao$/, "");
+    const searchPrefix = rootSlug.slice(0, Math.max(1, ARTICLE_LIMITS.slug - "-ban-sao-999".length)).replace(/-+$/, "") || "bai-viet";
     const taken = new Set(
-      (await prisma.article.findMany({ where: { slug: { startsWith: prefix } }, select: { slug: true } })).map((item) => item.slug)
+      (await prisma.article.findMany({ where: { slug: { startsWith: searchPrefix } }, select: { slug: true } })).map((item) => item.slug)
     );
     let slug = buildCopySlug("-ban-sao");
     for (let n = 2; taken.has(slug); n++) slug = buildCopySlug(`-ban-sao-${n}`);
@@ -445,6 +449,12 @@ export async function reorderFaqsAction(raw: z.input<typeof reorderFaqsSchema>) 
     const inTopic = await prisma.faq.count({ where: { id: { in: input.data.ids }, category: input.data.category } });
     if (inTopic !== input.data.ids.length) return { success: false as const, error: "FAQ_REORDER_FAILED" };
     await prisma.$transaction(input.data.ids.map((id, order) => prisma.faq.update({ where: { id }, data: { order } })));
+    await recordAudit({
+      actorId: auth.user.id,
+      action: "FAQ_REORDERED",
+      targetType: "FAQ",
+      metadata: { category: input.data.category, count: input.data.ids.length },
+    });
     revalidateCms();
     return { success: true as const, data: { ids: input.data.ids } };
   } catch (error) {
@@ -592,5 +602,154 @@ export async function deleteFaqTopicAction(raw: z.input<typeof faqTopicIdSchema>
   } catch (error) {
     console.error("Lỗi deleteFaqTopicAction:", error);
     return { success: false as const, error: "FAQ_TOPIC_DELETE_FAILED" };
+  }
+}
+
+// ─── Bình luận bài viết ──────────────────────────────────────────────────────
+
+/** Đồng bộ số bình luận đang hiển thị trên Article (chỉ tính bình luận gốc APPROVED và reply APPROVED của cha APPROVED) */
+async function syncArticleCommentCount(tx: Prisma.TransactionClient, articleId: string) {
+  const commentCount = await tx.articleComment.count({
+    where: {
+      articleId,
+      status: "APPROVED",
+      OR: [{ parentId: null }, { parent: { status: "APPROVED" } }],
+    },
+  });
+  await tx.article.update({ where: { id: articleId }, data: { commentCount } });
+  return commentCount;
+}
+
+/** Server Action: Admin/Staff trả lời 1 cấp dưới bình luận gốc với nhãn tác giả / Thiên Canh */
+export async function replyArticleCommentAction(raw: z.input<typeof replyArticleCommentSchema>) {
+  const auth = await authorizeAdminAction(ACCESS);
+  if (!auth.success) return auth;
+  const input = parseActionInput(replyArticleCommentSchema, raw);
+  if (!input.success) return input;
+  const { commentId, content } = input.data;
+
+  try {
+    const parent = await prisma.articleComment.findUnique({
+      where: { id: commentId },
+      select: { id: true, articleId: true, parentId: true },
+    });
+    if (!parent) return { success: false as const, error: "ARTICLE_COMMENT_NOT_FOUND" };
+    if (parent.parentId !== null) return { success: false as const, error: "ARTICLE_COMMENT_REPLY_NESTED" };
+
+    const created = await prisma.$transaction(async (tx) => {
+      const reply = await tx.articleComment.create({
+        data: {
+          articleId: parent.articleId,
+          parentId: parent.id,
+          userId: auth.user.id,
+          isAuthorReply: true,
+          content,
+          status: "APPROVED",
+        },
+        include: { user: { select: { id: true, name: true, email: true, avatarUrl: true } } },
+      });
+      await syncArticleCommentCount(tx, parent.articleId);
+      return reply;
+    });
+
+    await recordAudit({
+      actorId: auth.user.id,
+      action: "ARTICLE_COMMENT_REPLIED",
+      targetType: "ARTICLE_COMMENT",
+      targetId: created.id,
+      metadata: { articleId: parent.articleId, parentId: parent.id },
+    });
+    revalidateCms(parent.articleId);
+    return {
+      success: true as const,
+      data: {
+        id: created.id,
+        userId: created.user.id,
+        authorName: created.user.name || created.user.email || "—",
+        authorEmail: created.user.email,
+        authorAvatar: created.user.avatarUrl,
+        isAuthorReply: created.isAuthorReply,
+        content: created.content,
+        status: created.status,
+        likeCount: created.likeCount,
+        createdAt: created.createdAt.toISOString(),
+        updatedAt: created.updatedAt.toISOString(),
+      },
+    };
+  } catch (error) {
+    console.error("Lỗi replyArticleCommentAction:", error);
+    return { success: false as const, error: "ARTICLE_COMMENT_REPLY_FAILED" };
+  }
+}
+
+/** Server Action: ẩn hoặc hiện lại bình luận / phản hồi, đồng bộ bộ đếm bài viết */
+export async function moderateArticleCommentAction(raw: z.input<typeof moderateArticleCommentSchema>) {
+  const auth = await authorizeAdminAction(ACCESS);
+  if (!auth.success) return auth;
+  const input = parseActionInput(moderateArticleCommentSchema, raw);
+  if (!input.success) return input;
+  const { commentId, status } = input.data;
+
+  try {
+    const existing = await prisma.articleComment.findUnique({
+      where: { id: commentId },
+      select: { id: true, articleId: true, status: true },
+    });
+    if (!existing) return { success: false as const, error: "ARTICLE_COMMENT_NOT_FOUND" };
+
+    await prisma.$transaction(async (tx) => {
+      await tx.articleComment.update({
+        where: { id: existing.id },
+        data: { status, moderatedById: auth.user.id, moderatedAt: new Date() },
+      });
+      await syncArticleCommentCount(tx, existing.articleId);
+    });
+
+    await recordAudit({
+      actorId: auth.user.id,
+      action: status === "APPROVED" ? "ARTICLE_COMMENT_APPROVED" : "ARTICLE_COMMENT_HIDDEN",
+      targetType: "ARTICLE_COMMENT",
+      targetId: existing.id,
+      metadata: { articleId: existing.articleId, statusBefore: existing.status, statusAfter: status },
+    });
+    revalidateCms(existing.articleId);
+    return { success: true as const, data: { id: existing.id, status } };
+  } catch (error) {
+    console.error("Lỗi moderateArticleCommentAction:", error);
+    return { success: false as const, error: "ARTICLE_COMMENT_UPDATE_FAILED" };
+  }
+}
+
+/** Server Action: xóa vĩnh viễn bình luận (kèm phản hồi con nếu là bình luận gốc) */
+export async function deleteArticleCommentAction(raw: z.input<typeof articleCommentIdSchema>) {
+  const auth = await authorizeAdminAction(ACCESS);
+  if (!auth.success) return auth;
+  const input = parseActionInput(articleCommentIdSchema, raw);
+  if (!input.success) return input;
+
+  try {
+    const existing = await prisma.articleComment.findUnique({
+      where: { id: input.data.commentId },
+      select: { id: true, articleId: true, parentId: true, content: true },
+    });
+    if (!existing) return { success: false as const, error: "ARTICLE_COMMENT_NOT_FOUND" };
+
+    await prisma.$transaction(async (tx) => {
+      await tx.articleComment.delete({ where: { id: existing.id } });
+      await syncArticleCommentCount(tx, existing.articleId);
+    });
+
+    await recordAudit({
+      actorId: auth.user.id,
+      action: "ARTICLE_COMMENT_DELETED",
+      targetType: "ARTICLE_COMMENT",
+      targetId: existing.id,
+      metadata: { articleId: existing.articleId, parentId: existing.parentId },
+    });
+    revalidateCms(existing.articleId);
+    return { success: true as const, data: { id: existing.id } };
+  } catch (error) {
+    console.error("Lỗi deleteArticleCommentAction:", error);
+    return { success: false as const, error: "ARTICLE_COMMENT_DELETE_FAILED" };
   }
 }

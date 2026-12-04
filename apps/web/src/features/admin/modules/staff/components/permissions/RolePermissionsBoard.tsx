@@ -6,11 +6,11 @@ import {
   AlertTriangle,
   Eye,
   MoreHorizontal,
+  Plus,
   RotateCcw,
   ShieldCheck,
   ShieldOff,
   ShieldPlus,
-  UserCog,
   UserRound,
   Wand2,
 } from "lucide-react";
@@ -25,7 +25,6 @@ import {
   ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
   ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
   ADMIN_ROW_ICON_BUTTON_CLASS,
-  ADMIN_SECONDARY_BUTTON_CLASS,
   AdminButton,
   AdminCheckbox,
   AdminDataTable,
@@ -53,7 +52,8 @@ import {
 } from "../../utils/roleTemplates";
 import { StaffAvatar } from "../shared/StaffParts";
 import { PermissionHistory } from "./PermissionHistory";
-import { PermissionPreviewDialog } from "./PermissionPreview";
+import { StaffPermissionDialog } from "./StaffPermissionDialog";
+import { RoleTemplatesBoard } from "./RoleTemplatesBoard";
 
 const ROW_FILTERS = ["ALL", "CHANGED", "NONE", "LOCKED"] as const;
 type RowFilter = (typeof ROW_FILTERS)[number];
@@ -74,7 +74,7 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
   const notify = useNotify();
   const router = useRouter();
 
-  const [activeTab, setActiveTab] = useState<"matrix" | "history">("matrix");
+  const [activeTab, setActiveTab] = useState<"matrix" | "templates" | "history">("matrix");
   const [drafts, setDrafts] = useState<Record<string, Permission[]>>({});
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<RowFilter>("ALL");
@@ -84,6 +84,8 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
   const [previewId, setPreviewId] = useState<string | null>(data.staff[0]?.id ?? null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [reviewing, setReviewing] = useState(false);
+  const [conflicted, setConflicted] = useState(false);
+  const [creatingTemplate, setCreatingTemplate] = useState(false);
 
   const draftOf = (member: StaffRow) => drafts[member.id] ?? member.permissions;
   const isChanged = (member: StaffRow) => member.id in drafts && !samePermissions(drafts[member.id]!, member.permissions);
@@ -131,10 +133,16 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
   const save = useMutation({
     mutationFn: () =>
       updateStaffPermissionsBatchAction({
-        changes: changed.map((member) => ({ userId: member.id, permissions: draftOf(member) })),
+        changes: changed.map((member) => ({ userId: member.id, permissions: draftOf(member), expectedPermissions: member.permissions })),
       }),
     onSuccess: (res) => {
-      if (!res.success) return notify.error(res.error, "STAFF_PERMISSION_UPDATE_FAILED");
+      if (!res.success) {
+        if (res.error === "STAFF_PERMISSION_CONFLICT") {
+          setReviewing(false);
+          setConflicted(true);
+        }
+        return notify.error(res.error, "STAFF_PERMISSION_UPDATE_FAILED");
+      }
       notify.success(t("toast.saved", { count: res.data.length }));
       setReviewing(false);
       setDrafts({});
@@ -162,7 +170,7 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
     }));
 
   const rowMenu = (member: StaffRow): AppMenuEntry[] => [
-    { key: "preview", label: t("menu.preview"), icon: Eye, onSelect: () => openPreview(member.id) },
+    { key: "preview", label: t("staffDialog.title"), icon: Eye, onSelect: () => openPreview(member.id) },
     { key: "profile", label: t("menu.profile"), icon: UserRound, href: `/admin/staff/${member.id}` },
     { type: "label", key: "tpl-label", label: t("menu.applyTemplate") },
     ...templateItems((permissions) => setDraft(member, permissions)),
@@ -258,22 +266,14 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
         icon={ShieldCheck}
         title={tPage("title")}
         description={tPage("description")}
-        actions={
-          <>
-            {data.staff.length > 0 && (
-              <AdminButton variant="secondary" icon={<Eye size={15} aria-hidden />} onClick={() => openPreview()}>
-                {t("preview.openButton")}
-              </AdminButton>
-            )}
-            <Link href="/admin/staff" className={ADMIN_SECONDARY_BUTTON_CLASS}>
-              <UserCog size={15} aria-hidden />
-              {t("backToStaff")}
-            </Link>
-          </>
-        }
+        actions={activeTab === "templates" ? (
+          <AdminButton variant="primary" icon={<Plus size={16} />} onClick={() => setCreatingTemplate(true)}>
+            {t("templates.create")}
+          </AdminButton>
+        ) : undefined}
       />
 
-      <AdminTabs value={activeTab} onValueChange={(next) => setActiveTab(next as "matrix" | "history")}>
+      <AdminTabs value={activeTab} onValueChange={(next) => setActiveTab(next as "matrix" | "templates" | "history")}>
         <AdminTabsList aria-label={t("tabsLabel")}>
           <AdminTabsTrigger
             value="matrix"
@@ -281,6 +281,7 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
           >
             {t("tabs.matrix")}
           </AdminTabsTrigger>
+          <AdminTabsTrigger value="templates">{t("templates.tab")}</AdminTabsTrigger>
           <AdminTabsTrigger
             value="history"
             badge={<span className="font-mono text-xs tabular-nums text-[#71717A]">{data.history.length}</span>}
@@ -290,6 +291,15 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
         </AdminTabsList>
 
         <AdminTabsContent value="matrix" className="space-y-4">
+          {conflicted && (
+            <div role="alert" className={cn(ADMIN_CARD_CLASS, "flex flex-wrap items-center gap-3 border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900")}>
+              <AlertTriangle size={16} aria-hidden />
+              <p className="flex-1">{t("conflict.description")}</p>
+              <AdminButton variant="secondary" onClick={() => { setDrafts({}); setConflicted(false); router.refresh(); }}>
+                {t("conflict.reload")}
+              </AdminButton>
+            </div>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <AdminFilterSelect
               label={t("filter.label")}
@@ -300,7 +310,7 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
               }}
               options={ROW_FILTERS.map((value) => ({
                 value,
-                label: `${t(`filter.${value}`)} (${data.staff.filter((member) => matchesFilter(member, value)).length})`,
+                label: t(`filter.${value}`),
               }))}
             />
             <AdminSearchInput
@@ -432,19 +442,13 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
           />
         </AdminTabsContent>
 
+        <AdminTabsContent value="templates"><RoleTemplatesBoard templates={data.templates} creating={creatingTemplate} onCreateClose={() => setCreatingTemplate(false)} /></AdminTabsContent>
         <AdminTabsContent value="history">
           <PermissionHistory history={data.history} />
         </AdminTabsContent>
       </AdminTabs>
 
-      <PermissionPreviewDialog
-        open={previewOpen}
-        onOpenChange={setPreviewOpen}
-        staff={data.staff}
-        selectedId={previewId}
-        onSelect={setPreviewId}
-        draftOf={draftOf}
-      />
+      <StaffPermissionDialog member={previewOpen ? data.staff.find((member) => member.id === previewId) ?? null : null} onClose={() => setPreviewOpen(false)} />
 
       {/* Thanh lưu: chỉ hiện khi có người đổi quyền */}
       {changed.length > 0 && (
@@ -454,7 +458,7 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
             <AdminButton variant="secondary" disabled={save.isPending} onClick={() => setDrafts({})}>
               {t("bar.discard")}
             </AdminButton>
-            <AdminButton variant="primary" disabled={save.isPending} onClick={() => setReviewing(true)}>
+            <AdminButton variant="primary" disabled={save.isPending || conflicted} onClick={() => setReviewing(true)}>
               {t("bar.review")}
             </AdminButton>
           </div>

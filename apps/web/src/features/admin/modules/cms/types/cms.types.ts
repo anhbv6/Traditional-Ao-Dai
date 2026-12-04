@@ -26,8 +26,48 @@ export interface AdminArticleRow {
   /** Số từ phần tiếng Việt — để ước thời gian đọc mà không gửi cả thân bài ra danh sách */
   words: number;
   hasEnglish: boolean;
+  likeCount: number;
+  dislikeCount: number;
+  ratingSum: number;
+  ratingCount: number;
+  commentCount: number;
+  unansweredCommentCount: number;
   createdAt: string;
   updatedAt: string;
+}
+
+/** Phản hồi 1 cấp dưới bình luận bài viết */
+export interface AdminArticleCommentReply {
+  id: string;
+  userId: string;
+  authorName: string;
+  authorEmail: string | null;
+  authorAvatar: string | null;
+  isAuthorReply: boolean;
+  content: string;
+  status: "APPROVED" | "HIDDEN";
+  likeCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Bình luận gốc trên bài viết kèm danh sách phản hồi 1 cấp */
+export interface AdminArticleComment {
+  id: string;
+  articleId: string;
+  articleTitle: string;
+  articleTitleEn: string | null;
+  articleSlug: string;
+  userId: string;
+  authorName: string;
+  authorEmail: string | null;
+  authorAvatar: string | null;
+  content: string;
+  status: "APPROVED" | "HIDDEN";
+  likeCount: number;
+  createdAt: string;
+  updatedAt: string;
+  replies: AdminArticleCommentReply[];
 }
 
 /** Bài viết đầy đủ cho màn soạn và xem trước */
@@ -43,6 +83,8 @@ export interface ArticleEditorData {
   /** Slug các bài khác — báo trùng ngay khi gõ (server vẫn kiểm tra lại) */
   takenSlugs: string[];
   articleCategories: AdminArticleCategory[];
+  /** Bình luận & phản hồi của bài viết này (rỗng khi viết bài mới) */
+  comments: AdminArticleComment[];
 }
 
 export interface AdminFaqTopic {
@@ -72,6 +114,7 @@ export interface CmsBoardData {
   articleCategories: AdminArticleCategory[];
   faqs: AdminFaq[];
   faqTopics: AdminFaqTopic[];
+  comments: AdminArticleComment[];
 }
 
 /** Giá trị form bài viết (gửi lên Server Action) */

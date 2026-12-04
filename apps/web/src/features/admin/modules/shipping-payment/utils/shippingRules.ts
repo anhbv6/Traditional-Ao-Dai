@@ -67,7 +67,7 @@ export function quoteShipping(
   };
 }
 
-export type MethodBlock = "DISABLED" | "TAILORED_NO_COD" | "COD_LIMIT" | "DEPOSIT_REQUIRED" | null;
+export type MethodBlock = "DISABLED" | "TAILORED_NO_COD" | "COD_LIMIT" | "PHONE_REQUIRED" | "DEPOSIT_REQUIRED" | null;
 
 export interface PaymentOption {
   method: PaymentMethod;
@@ -79,11 +79,12 @@ export interface PaymentOption {
 }
 
 /** Phương thức khách được chọn cho một đơn + số tiền chuyển trước / thu khi nhận (dùng đúng `computePrepayAmount` của API) */
-export function paymentOptions(settings: ShippingPaymentSettings, input: { total: number; hasTailored: boolean }): PaymentOption[] {
+export function paymentOptions(settings: ShippingPaymentSettings, input: { total: number; hasTailored: boolean; verifiedPhone: boolean }): PaymentOption[] {
   return settings.methods.map(({ method, enabled }) => {
     let block: MethodBlock = null;
     if (!enabled) block = "DISABLED";
     else if (!isPaymentMethodAllowed(method, input.hasTailored)) block = "TAILORED_NO_COD";
+    else if (method === "COD" && settings.cod.verifiedPhoneOnly && !input.verifiedPhone) block = "PHONE_REQUIRED";
     else if (method === "COD" && settings.cod.maxOrderValue !== null && input.total > settings.cod.maxOrderValue) block = "COD_LIMIT";
     else if (method === "COD" && settings.deposit.requiredAbove !== null && input.total >= settings.deposit.requiredAbove) block = "DEPOSIT_REQUIRED";
     const prepay = computePrepayAmount(input.total, method, settings.deposit.percent);

@@ -4,6 +4,7 @@ import {
   ARTICLE_CATEGORY_LIMITS,
   ARTICLE_LIMITS,
   ARTICLE_SLUG_REGEX,
+  COMMENT_LIMITS,
   FAQ_LIMITS,
   FAQ_TOPIC_CODE_REGEX,
   FAQ_TOPIC_LIMITS,
@@ -87,3 +88,15 @@ export const faqIdSchema = z.object({ faqId: z.uuid() });
 export const toggleFaqActiveSchema = z.object({ faqId: z.uuid(), isActive: z.boolean() });
 /** Thứ tự mới của các câu trong MỘT chủ đề (id theo thứ tự hiển thị) */
 export const reorderFaqsSchema = z.object({ category: z.string().trim().min(1).max(FAQ_TOPIC_LIMITS.code), ids: z.array(z.uuid()).min(1).max(200) });
+
+export const replyArticleCommentSchema = z.object({
+  commentId: z.uuid(),
+  content: z.string().trim().min(1, "ARTICLE_COMMENT_REPLY_REQUIRED").max(COMMENT_LIMITS.reply, "TEXT_TOO_LONG"),
+});
+
+export const moderateArticleCommentSchema = z.object({
+  commentId: z.uuid(),
+  status: z.enum(["APPROVED", "HIDDEN"]),
+});
+
+export const articleCommentIdSchema = z.object({ commentId: z.uuid() });

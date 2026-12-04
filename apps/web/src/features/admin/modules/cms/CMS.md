@@ -33,6 +33,13 @@ erDiagram
     User ||--o{ Article : "tác giả bài viết (authorId)"
     User ||--o{ AuditLog : "thực hiện thao tác (actorId)"
     Article ||--o{ AuditLog : "ghi nhận biến động (ARTICLE)"
+    Article ||--o{ ArticleFeedback : "đánh giá hữu ích & sao (articleId)"
+    Article ||--o{ ArticleComment : "bình luận & phản hồi (articleId)"
+    ArticleComment ||--o{ ArticleComment : "phản hồi 1 cấp (parentId)"
+    ArticleComment ||--o{ ArticleCommentLike : "lượt thích bình luận (commentId)"
+    User ||--o{ ArticleFeedback : "người đánh giá (userId)"
+    User ||--o{ ArticleComment : "tác giả bình luận (userId)"
+    User ||--o{ ArticleCommentLike : "người thích (userId)"
     ArticleCategory ||--o{ AuditLog : "ghi nhận biến động (ARTICLE_CATEGORY)"
     ArticleCategory ||--o{ Article : "phân loại theo code (category)"
     Faq ||--o{ AuditLog : "ghi nhận biến động (FAQ)"
@@ -183,20 +190,27 @@ Dùng chung một hàm ở cả Client (`ArticleEditor`) lẫn Server (`createAr
 ### 4.1. Cấu trúc thư mục
 ```text
 apps/web/src/features/admin/modules/cms/
-├── actions/cms.actions.ts               # 12 Server Actions (Article, ArticleCategory, FAQ, FaqTopic)
+├── actions/cms.actions.ts               # 19 Server Actions (Article, ArticleCategory, Comment, FAQ, FaqTopic)
+├── hooks/useModerateComment.ts          # Hook ẩn / hiện bình luận dùng chung
 ├── queries/cms.queries.ts               # 2 Prisma read queries (CmsBoard + ArticleEditor)
 ├── schemas/cms.schemas.ts               # Zod validation schemas (không export qua index.ts)
-├── types/cms.types.ts                   # AdminArticleRow, AdminArticle, AdminFaq, FormValues
+├── types/cms.types.ts                   # AdminArticleRow, AdminArticle, AdminArticleComment, AdminFaq, FormValues
 ├── utils/cmsRules.ts                    # Luật nội dung, parser, articleIssues, FAQ topics
 ├── components/
-│   ├── board/CmsBoard.tsx               # Khung chung 2 tab (?tab=faqs) + bộ lọc + các dialog tạo mới
+│   ├── board/CmsBoard.tsx               # Khung chung 3 tab (?tab=comments | ?tab=faqs) + bộ lọc + các dialog tạo mới
 │   ├── articles/ArticlesTable.tsx       # Bảng bài viết (bấm mở preview) + menu ⋯ + xóa
+│   ├── comments/
+│   │   ├── CommentsBoard.tsx            # Bảng quản lý tập trung bình luận trên CmsBoard
+│   │   └── ArticleCommentsCard.tsx      # Thống kê đánh giá & danh sách bình luận trong chi tiết bài viết
 │   ├── dialog/
 │   │   ├── CreateArticleCategoryDialog.tsx # Dialog tạo chuyên mục bài viết mới
 │   │   ├── CreateArticleDialog.tsx      # Dialog tạo nhanh bài viết nháp
 │   │   ├── ArticlePreviewDialog.tsx     # Dialog xem trước bài viết kiểu storefront
+│   │   ├── ReplyCommentDialog.tsx       # Dialog trả lời bình luận với tư cách Thiên Canh
+│   │   ├── DeleteCommentDialog.tsx      # Dialog xác nhận xóa bình luận / phản hồi
 │   │   ├── CreateFaqDialog.tsx          # Dialog thêm câu hỏi mới
-│   │   └── CreateFaqTopicDialog.tsx     # Dialog tạo chủ đề FAQ mới
+│   │   ├── CreateFaqTopicDialog.tsx     # Dialog tạo chủ đề FAQ mới
+│   │   └── TaxonomyManagerDialog.tsx    # Dialog quản lý chuyên mục / chủ đề FAQ
 │   ├── editor/ArticleEditor.tsx         # Màn soạn/chỉnh sửa bài viết 2 cột + preview
 │   └── faqs/FaqDesk.tsx                 # Bàn soạn FAQ 2 khung + nút + tạo chủ đề + sắp xếp ↑↓
 ├── index.ts                             # Barrel duy nhất: xuất CmsBoard, ArticleEditor, queries, types
@@ -226,8 +240,11 @@ Mọi action đều kiểm tra `authorizeAdminAction(ADMIN_MODULE_ACCESS.cms)` (
 | `createFaqAction` | `createFaqSchema` | Kiểm tra `topicExists(category)`, gán `order = max(order) + 1` trong chủ đề | `FAQ_CREATED` (`FAQ`) |
 | `updateFaqAction` | `updateFaqSchema` | Kiểm tra `topicExists(category)`, đổi chủ đề thì đưa xuống cuối chủ đề mới | `FAQ_UPDATED` (`FAQ`) |
 | `toggleFaqActiveAction` | `toggleFaqActiveSchema` | Đổi trạng thái `isActive` kèm metadata `activeBefore` / `activeAfter` | `FAQ_UPDATED` (`FAQ`) |
-| `reorderFaqsAction` | `reorderFaqsSchema` | Kiểm tra không trùng ID, đủ số lượng thuộc đúng `category` (`topicExists`), cập nhật `order = 0..n` trong `prisma.$transaction` | *(Chưa gọi `recordAudit`)* |
+| `reorderFaqsAction` | `reorderFaqsSchema` | Kiểm tra không trùng ID, đủ số lượng thuộc đúng `category` (`topicExists`), cập nhật `order = 0..n` trong `prisma.$transaction` | `FAQ_REORDERED` (`FAQ`) |
 | `deleteFaqAction` | `faqIdSchema` | Xóa vĩnh viễn FAQ theo ID | `FAQ_DELETED` (`FAQ`) |
+| `replyArticleCommentAction` | `replyArticleCommentSchema` | Kiểm tra bình luận gốc (`parentId === null`), tạo phản hồi `isAuthorReply = true` với `userId = auth.user.id` và đồng bộ `Article.commentCount` trong `$transaction` | `ARTICLE_COMMENT_REPLIED` (`ARTICLE_COMMENT`) |
+| `moderateArticleCommentAction` | `moderateArticleCommentSchema` | Đổi trạng thái `APPROVED` / `HIDDEN`, ghi `moderatedById`/`moderatedAt` và đồng bộ `Article.commentCount` trong `$transaction` | `ARTICLE_COMMENT_APPROVED` / `ARTICLE_COMMENT_HIDDEN` (`ARTICLE_COMMENT`) |
+| `deleteArticleCommentAction` | `articleCommentIdSchema` | Xóa vĩnh viễn bình luận (cascade reply con) và đồng bộ `Article.commentCount` trong `$transaction` | `ARTICLE_COMMENT_DELETED` (`ARTICLE_COMMENT`) |
 
 Tất cả action gọi `revalidateCms(articleId?)` để làm mới cache Next.js tại `/admin/cms` và `/admin/cms/articles/[id]`.
 
@@ -262,6 +279,5 @@ Các mã lỗi dưới đây được khai báo trong `cms.schemas.ts` / `cms.ac
 
 - **Kết nối Storefront qua Express API (`/api/*`):**
   - Theo quy chuẩn kiến trúc (§1 `AGENTS.md`), Storefront (`/news`, `/news/[slug]`, `/faqs`, và bản tin Trang chủ) gọi Express API qua `apiClient` thay vì đọc Prisma trực tiếp.
-  - Hiện đã hoàn tác phần Storefront về trạng thái mẫu cũ; khi triển khai backend module nội dung (`apps/api/src/modules/cms` hoặc `content`) và làm lại giao diện Storefront sẽ nối `apiClient` sang API tương ứng.
-   - Bổ sung `revalidatePath("/news")`, `revalidatePath("/news/[slug]", "page")`, `revalidatePath("/faqs")` và trang chủ vào `revalidateCms()` khi Storefront đã đọc DB.
-3. **Bổ sung AuditLog cho sắp xếp FAQ:** `reorderFaqsAction` hiện chưa gọi `recordAudit` như các thao tác FAQ khác.
+  - Hiện đã hoàn tác phần Storefront về trạng thái mẫu cũ; khi triển khai backend module nội dung (`apps/api/src/modules/cms` hoặc `articles`) sẽ nối `GET /api/articles`, `GET /api/articles/:slug` cùng các endpoint `feedback`, `comments`, `like` cho tài khoản đã đăng nhập.
+  - Bổ sung `revalidatePath("/news")`, `revalidatePath("/news/[slug]", "page")`, `revalidatePath("/faqs")` và trang chủ vào `revalidateCms()` khi Storefront đã đọc DB.

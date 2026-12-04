@@ -106,6 +106,7 @@ export interface Province {
 }
 
 export interface ShippingPaymentData {
+  version: number;
   settings: ShippingPaymentSettings;
   provinces: Province[];
   /** Ngân hàng phổ biến (BIN theo NAPAS) để chọn nhanh */

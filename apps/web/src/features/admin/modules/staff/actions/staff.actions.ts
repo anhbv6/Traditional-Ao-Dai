@@ -1,7 +1,9 @@
 "use server";
 
 import bcrypt from "bcryptjs";
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { type z } from "zod";
 import { normalizeEmail, normalizeVietnamPhone, type Permission } from "@repo/shared";
 import { prisma } from "../../../core/server/db.server";
@@ -10,7 +12,6 @@ import { recordAudit } from "../../../core/server/audit.server";
 import { ADMIN_MODULE_ACCESS } from "../../../core/session/permissions";
 import { type CreateStaffInput } from "../types/staff.types";
 import { getStaffListQuery, STAFF_MEMBER_SELECT } from "../queries/staff.queries";
-import { samePermissions } from "../utils/roleTemplates";
 import { parseActionInput } from "@/features/admin/core/server/actionInput";
 import {
   createStaffSchema,
@@ -18,6 +19,8 @@ import {
   toggleStaffActiveSchema,
   updateStaffPermissionSchema,
   updateStaffPermissionsBatchSchema,
+  saveRoleTemplateSchema,
+  deleteRoleTemplateSchema,
 } from "../schemas/staff.schemas";
 
 /** Tài khoản nhân viên đang tồn tại (không tác động lên ADMIN hay tài khoản đã xóa) */
@@ -32,6 +35,96 @@ async function findStaff(userId: string) {
   return prisma.user.findFirst({
     where: { id: userId, role: "STAFF", status: { not: "DELETED" } },
     select: { id: true, permissions: true, status: true },
+  });
+}
+
+class PermissionConflictError extends Error {}
+
+/** Tạo hoặc sửa mẫu quyền và ghi audit trong cùng transaction. */
+export async function saveRoleTemplateAction(raw: z.input<typeof saveRoleTemplateSchema>) {
+  const auth = await authorizeAdminAction(ADMIN_MODULE_ACCESS.rolePermissions);
+  if (!auth.success) return auth;
+  const parsed = parseActionInput(saveRoleTemplateSchema, raw);
+  if (!parsed.success) return parsed;
+  const { id, expectedUpdatedAt, name, nameEn, description, descriptionEn, permissions } = parsed.data;
+  try {
+    const ipAddress = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || null;
+    await prisma.$transaction(async (tx) => {
+      const data = { name, nameEn: nameEn || null, description: description || null, descriptionEn: descriptionEn || null, permissions };
+      let targetId = id;
+      if (id && expectedUpdatedAt) {
+        const previous = await tx.roleTemplate.findUnique({ where: { id } });
+        const result = await tx.roleTemplate.updateMany({ where: { id, updatedAt: new Date(expectedUpdatedAt) }, data });
+        if (!result.count || !previous) throw new PermissionConflictError();
+        await tx.auditLog.create({ data: { actorId: auth.user.id, action: "ROLE_TEMPLATE_UPDATED", targetType: "ROLE_TEMPLATE", targetId: id, metadata: { before: previous.permissions, after: permissions, name }, ipAddress } });
+      } else {
+        const created = await tx.roleTemplate.create({ data: { ...data, code: `CUSTOM_${randomUUID().toUpperCase()}`, isSystem: false } });
+        targetId = created.id;
+        await tx.auditLog.create({ data: { actorId: auth.user.id, action: "ROLE_TEMPLATE_CREATED", targetType: "ROLE_TEMPLATE", targetId, metadata: { name, permissions }, ipAddress } });
+      }
+    });
+    revalidatePath("/admin/settings/permissions");
+    return { success: true as const };
+  } catch (error) {
+    if (error instanceof PermissionConflictError) return { success: false as const, error: "STAFF_PERMISSION_CONFLICT" };
+    console.error("Lỗi saveRoleTemplateAction:", error);
+    return { success: false as const, error: "STAFF_PERMISSION_UPDATE_FAILED" };
+  }
+}
+
+/** Xóa mẫu do quản trị viên tạo; mẫu hệ thống được giữ ổn định. */
+export async function deleteRoleTemplateAction(raw: z.input<typeof deleteRoleTemplateSchema>) {
+  const auth = await authorizeAdminAction(ADMIN_MODULE_ACCESS.rolePermissions);
+  if (!auth.success) return auth;
+  const parsed = parseActionInput(deleteRoleTemplateSchema, raw);
+  if (!parsed.success) return parsed;
+  try {
+    const ipAddress = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || null;
+    await prisma.$transaction(async (tx) => {
+      const template = await tx.roleTemplate.findUnique({ where: { id: parsed.data.id } });
+      if (!template || template.isSystem) throw new PermissionConflictError();
+      const result = await tx.roleTemplate.deleteMany({ where: { id: template.id, isSystem: false, updatedAt: new Date(parsed.data.expectedUpdatedAt) } });
+      if (!result.count) throw new PermissionConflictError();
+      await tx.auditLog.create({ data: { actorId: auth.user.id, action: "ROLE_TEMPLATE_DELETED", targetType: "ROLE_TEMPLATE", targetId: template.id, metadata: { name: template.name, permissions: template.permissions }, ipAddress } });
+    });
+    revalidatePath("/admin/settings/permissions");
+    return { success: true as const };
+  } catch (error) {
+    if (error instanceof PermissionConflictError) return { success: false as const, error: "STAFF_PERMISSION_CONFLICT" };
+    console.error("Lỗi deleteRoleTemplateAction:", error);
+    return { success: false as const, error: "STAFF_PERMISSION_UPDATE_FAILED" };
+  }
+}
+
+/** Cập nhật và ghi lịch sử cùng giao dịch; từ chối dữ liệu đã thay đổi sau khi mở màn hình. */
+async function savePermissions(
+  changes: { userId: string; permissions: Permission[]; expectedPermissions: Permission[] }[],
+  actorId: string
+) {
+  const requestHeaders = await headers();
+  const ipAddress = requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() || null;
+  return prisma.$transaction(async (tx) => {
+    const updated = [];
+    // Thứ tự cố định giúp tránh deadlock khi hai quản trị viên lưu cùng nhiều nhân viên.
+    for (const change of [...changes].sort((a, b) => a.userId.localeCompare(b.userId))) {
+      const result = await tx.user.updateMany({
+        where: { id: change.userId, role: "STAFF", status: { not: "DELETED" }, permissions: { equals: change.expectedPermissions } },
+        data: { permissions: change.permissions, permissionsUpdatedAt: new Date() },
+      });
+      if (result.count !== 1) throw new PermissionConflictError();
+      await tx.auditLog.create({
+        data: {
+          actorId,
+          action: "STAFF_PERMISSIONS_UPDATED",
+          targetType: "USER",
+          targetId: change.userId,
+          metadata: { before: change.expectedPermissions, after: change.permissions },
+          ipAddress,
+        },
+      });
+      updated.push({ id: change.userId, permissions: change.permissions });
+    }
+    return updated;
   });
 }
 
@@ -53,37 +146,21 @@ export async function getStaffListAction() {
 /**
  * Server Action: Thay toàn bộ bộ quyền chi tiết của nhân viên
  */
-export async function updateStaffPermissionAction(userId: string, permissions: Permission[]) {
+export async function updateStaffPermissionAction(userId: string, permissions: Permission[], expectedPermissions: Permission[]) {
   const auth = await authorizeAdminAction(ADMIN_MODULE_ACCESS.staff);
   if (!auth.success) return auth;
 
-  const input = parseActionInput(updateStaffPermissionSchema, { userId, permissions });
+  const input = parseActionInput(updateStaffPermissionSchema, { userId, permissions, expectedPermissions });
   if (!input.success) return input;
 
   try {
-    const target = await findStaff(userId);
-    if (!target) {
-      return { success: false as const, error: "STAFF_ONLY_OPERATION" };
-    }
-
-    const updated = await prisma.user.update({
-      where: { id: userId },
-      data: { permissions: input.data.permissions, permissionsUpdatedAt: new Date() },
-      select: { id: true, permissions: true },
-    });
-
-    await recordAudit({
-      actorId: auth.user.id,
-      action: "STAFF_PERMISSIONS_UPDATED",
-      targetType: "USER",
-      targetId: userId,
-      metadata: { before: target.permissions, after: updated.permissions },
-    });
+    const [updated] = await savePermissions([input.data], auth.user.id);
 
     revalidateStaff(userId);
 
     return { success: true as const, data: updated };
   } catch (error) {
+    if (error instanceof PermissionConflictError) return { success: false as const, error: "STAFF_PERMISSION_CONFLICT" };
     console.error("Lỗi Action updateStaffPermissionAction:", error);
     return { success: false as const, error: "STAFF_PERMISSION_UPDATE_FAILED" };
   }
@@ -238,42 +315,14 @@ export async function updateStaffPermissionsBatchAction(raw: z.input<typeof upda
   if (!input.success) return input;
 
   try {
-    const ids = input.data.changes.map((change) => change.userId);
-    const targets = await prisma.user.findMany({
-      where: { id: { in: ids }, role: "STAFF", status: { not: "DELETED" } },
-      select: { id: true, permissions: true },
-    });
-    if (targets.length !== ids.length) return { success: false as const, error: "STAFF_ONLY_OPERATION" };
-    const before = new Map(targets.map((target) => [target.id, target.permissions]));
-    const actualChanges = input.data.changes.filter((change) => !samePermissions(change.permissions, before.get(change.userId) ?? []));
-    if (actualChanges.length === 0) return { success: true as const, data: [] };
-
-    const updatedAt = new Date();
-    const updated = await prisma.$transaction(
-      actualChanges.map((change) =>
-        prisma.user.update({
-          where: { id: change.userId },
-          data: { permissions: change.permissions, permissionsUpdatedAt: updatedAt },
-          select: { id: true, permissions: true },
-        })
-      )
-    );
-
-    for (const user of updated) {
-      await recordAudit({
-        actorId: auth.user.id,
-        action: "STAFF_PERMISSIONS_UPDATED",
-        targetType: "USER",
-        targetId: user.id,
-        metadata: { before: before.get(user.id) ?? [], after: user.permissions },
-      });
-    }
+    const updated = await savePermissions(input.data.changes, auth.user.id);
 
     revalidateStaff();
     for (const user of updated) revalidatePath(`/admin/staff/${user.id}`);
 
     return { success: true as const, data: updated };
   } catch (error) {
+    if (error instanceof PermissionConflictError) return { success: false as const, error: "STAFF_PERMISSION_CONFLICT" };
     console.error("Lỗi Action updateStaffPermissionsBatchAction:", error);
     return { success: false as const, error: "STAFF_PERMISSION_UPDATE_FAILED" };
   }

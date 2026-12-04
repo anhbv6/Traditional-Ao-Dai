@@ -181,11 +181,15 @@ export async function getRolePermissionsQuery(currentUserId: string): Promise<Ro
         permissions: true,
         order: true,
         isSystem: true,
+        updatedAt: true,
       },
       orderBy: [{ order: "asc" }, { createdAt: "asc" }],
     }),
     prisma.auditLog.findMany({
-      where: { action: { in: ["STAFF_PERMISSIONS_UPDATED", "STAFF_CREATED"] }, targetType: "USER" },
+      where: { OR: [
+        { action: { in: ["STAFF_PERMISSIONS_UPDATED", "STAFF_CREATED"] }, targetType: "USER" },
+        { action: { in: ["ROLE_TEMPLATE_CREATED", "ROLE_TEMPLATE_UPDATED", "ROLE_TEMPLATE_DELETED"] }, targetType: "ROLE_TEMPLATE" },
+      ] },
       select: { id: true, action: true, targetId: true, metadata: true, createdAt: true, actor: { select: { name: true, email: true } } },
       orderBy: { createdAt: "desc" },
       take: 20,
@@ -197,20 +201,25 @@ export async function getRolePermissionsQuery(currentUserId: string): Promise<Ro
   const targetName = new Map(targets.map((user) => [user.id, user.name || user.email]));
 
   const history: PermissionChangeLog[] = logs.map((log) => {
+    const isTemplate = log.action.startsWith("ROLE_TEMPLATE_");
     const created = log.action === "STAFF_CREATED";
-    const before = created ? [] : permissionsIn(log.metadata, "before");
-    const after = permissionsIn(log.metadata, created ? "permissions" : "after");
+    const templateCreated = log.action === "ROLE_TEMPLATE_CREATED";
+    const templateDeleted = log.action === "ROLE_TEMPLATE_DELETED";
+    const before = created || templateCreated ? [] : permissionsIn(log.metadata, templateDeleted ? "permissions" : "before");
+    const after = templateDeleted ? [] : permissionsIn(log.metadata, created || templateCreated ? "permissions" : "after");
+    const metadata = log.metadata && typeof log.metadata === "object" && !Array.isArray(log.metadata) ? log.metadata : null;
+    const templateName = metadata && typeof metadata.name === "string" ? metadata.name : null;
     return {
       id: log.id,
-      kind: created ? "CREATED" : "UPDATED",
+      kind: isTemplate ? (templateCreated ? "TEMPLATE_CREATED" : templateDeleted ? "TEMPLATE_DELETED" : "TEMPLATE_UPDATED") : created ? "CREATED" : "UPDATED",
       actorName: log.actor?.name || log.actor?.email || null,
-      targetId: log.targetId,
-      targetName: log.targetId ? (targetName.get(log.targetId) ?? null) : null,
+      targetId: isTemplate ? null : log.targetId,
+      targetName: isTemplate ? templateName : log.targetId ? (targetName.get(log.targetId) ?? null) : null,
       added: after.filter((permission) => !before.includes(permission)),
       removed: before.filter((permission) => !after.includes(permission)),
       createdAt: log.createdAt.toISOString(),
     };
   });
 
-  return { ...board, templates, history };
+  return { ...board, templates: templates.map((template) => ({ ...template, updatedAt: template.updatedAt.toISOString() })), history };
 }

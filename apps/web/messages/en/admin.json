@@ -312,6 +312,13 @@
     }
   },
   "rolePermissions": {
+    "staffDialog": { "title": "Staff details", "email": "Email", "phone": "Phone", "permissions": "Current permissions", "empty": "No permissions granted.", "count": "{count} permissions" },
+    "templates": { "tab": "Role templates", "hint": "Changing a template does not change permissions already granted to staff.", "save": "Save", "reload": "Reload page", "saved": "Role template saved.", "deleted": "Role template deleted.", "empty": "No role templates.", "create": "Add role template", "edit": "Edit", "delete": "Delete", "cancel": "Cancel", "system": "System", "noPermissions": "No permissions", "nameVi": "Vietnamese name", "nameEn": "English name", "descriptionVi": "Vietnamese description", "descriptionEn": "English description", "permissions": "Permissions", "deleteTitle": "Delete role template", "deleteDescription": "Delete the role template {name}?", "languageLabel": "Content language", "nameViPlaceholder": "Please enter a Vietnamese name", "nameEnPlaceholder": "Please enter an English name", "descriptionViPlaceholder": "Please enter a Vietnamese description", "descriptionEnPlaceholder": "Please enter an English description", "permissionsPlaceholder": "Please select permissions", "selectAll": "Select all", "deselectAll": "Clear selection", "selectedCount": "{count} permissions selected" },
+    "draftHint": "Changes take effect after review and save. Green marks permissions to grant; red marks permissions to revoke.",
+    "conflict": {
+      "description": "Permissions changed in another session. Reload to continue; your current draft will be discarded.",
+      "reload": "Reload permissions"
+    },
     "backToStaff": "Staff list",
     "tabsLabel": "Permission views",
     "tabs": {
@@ -411,6 +418,9 @@
     "history": {
       "title": "Permission history",
       "subtitle": "Last 20 changes",
+      "templateCreated": "{actor} created role template <who>{target}</who>",
+      "templateUpdated": "{actor} updated role template <who>{target}</who>",
+      "templateDeleted": "{actor} deleted role template <who>{target}</who>",
       "empty": "No permission changes recorded yet.",
       "created": "{actor} created the account <who>{target}</who>",
       "updated": "{actor} changed permissions of <who>{target}</who>",
@@ -595,7 +605,7 @@
     },
     "rolePermissions": {
       "title": "Permissions",
-      "description": "Who can do what in the admin area — draft changes, preview each person's menu, then save once."
+      "description": "Manage staff permissions and role templates in the admin area."
     },
     "staff": {
       "title": "Staff",
@@ -701,6 +711,7 @@
     "tabsLabel": "Content type",
     "tab": {
       "articles": "Articles",
+      "comments": "Comments",
       "faqs": "FAQs"
     },
     "storefrontNote": "The storefront News and FAQs pages still show sample content — what you write here goes live once the storefront is connected to the content API.",
@@ -744,7 +755,11 @@
       "topicDeleted": "Topic deleted",
       "categoryCreated": "Category created",
       "categoryUpdated": "Category updated",
-      "categoryDeleted": "Category deleted"
+      "categoryDeleted": "Category deleted",
+      "commentReplied": "Reply posted",
+      "commentShown": "Comment is visible again",
+      "commentHidden": "Comment hidden",
+      "commentDeleted": "Comment deleted"
     },
     "createArticle": {
       "title": "New article",
@@ -822,6 +837,7 @@
       "empty": "No articles yet. The first \"Chuyện Của Lụa & Mây\" story starts with New article.",
       "noMatch": "No articles match this filter.",
       "featured": "Featured article",
+      "unanswered": "{count} unanswered",
       "column": {
         "title": "Article",
         "state": "Status",
@@ -946,6 +962,8 @@
       "sections": {
         "main": "Title & summary",
         "content": "Body",
+        "comments": "Comments",
+        "feedback": "Article feedback",
         "cover": "Cover image",
         "check": "Before publishing",
         "google": "On Google",
@@ -1011,6 +1029,60 @@
       "NO_HEADING": "No section headings (##) — long articles will have no table of contents",
       "EXCERPT_LENGTH": "Keep the summary at 80–160 characters to show fully on Google",
       "NO_ENGLISH": "No English version — English visitors will see Vietnamese"
+    },
+    "comments": {
+      "search": "Search comment, author, article…",
+      "empty": "No comments on any articles yet.",
+      "noMatch": "No comments match this filter.",
+      "emptyArticle": "This article has no comments yet.",
+      "authorBadge": "Thiên Canh",
+      "unanswered": "Unanswered",
+      "repliedCount": "{count, plural, one {# reply} other {# replies}}",
+      "replySummary": "{count, plural, one {# reply} other {# replies}}",
+      "delete": "Delete comment",
+      "filter": {
+        "ALL": "All",
+        "UNANSWERED": "Unanswered",
+        "APPROVED": "Visible",
+        "HIDDEN": "Hidden"
+      },
+      "status": {
+        "APPROVED": "Visible",
+        "HIDDEN": "Hidden"
+      },
+      "column": {
+        "comment": "Comment",
+        "state": "Status",
+        "engagement": "Engagement"
+      },
+      "menu": {
+        "label": "Actions for {author}'s comment",
+        "reply": "Reply",
+        "hide": "Hide comment",
+        "show": "Restore",
+        "openArticle": "Open article",
+        "delete": "Delete comment"
+      },
+      "stats": {
+        "rating": "Average rating",
+        "ratingCount": "{count, plural, one {# rating} other {# ratings}}",
+        "comments": "Visible comments",
+        "approvedHint": "Shown publicly",
+        "likes": "{count, plural, one {# helpful} other {# helpful}}",
+        "dislikes": "{count, plural, one {# not helpful} other {# not helpful}}"
+      },
+      "replyDialog": {
+        "title": "Reply to comment",
+        "label": "Reply from Thiên Canh",
+        "placeholder": "Please enter your reply…",
+        "required": "Please enter a reply",
+        "submit": "Send reply"
+      },
+      "deleteDialog": {
+        "title": "Delete this comment?",
+        "body": "This comment will be permanently removed and cannot be recovered.",
+        "bodyWithReplies": "This comment and {count, plural, one {# reply} other {# replies}} under it will be permanently deleted."
+      }
     }
   },
   "customers": {
@@ -2412,7 +2484,7 @@
     "on": "On",
     "off": "Off",
     "hours": "hours",
-    "mockNote": "This screen uses sample data — saving only changes your browser; real orders still use the fixed 30,000 ₫ fee and the bank account from environment variables until the database is connected.",
+    "policyScope": "Settings apply to admin and order simulations. Checkout currently uses a fixed shipping fee and the configured system bank account.",
     "toast": {
       "saved": "Shipping & payment settings saved"
     },
@@ -2647,6 +2719,7 @@
       "webhookHint": "Record payments automatically from the THIENCANH [order code] reference via a balance-notification service — not connected."
     },
     "sim": {
+      "verifiedPhone": "Verified phone",
       "title": "Try an order",
       "description": "Uses the settings you are editing, even unsaved.",
       "province": "Ship to",
@@ -2677,6 +2750,7 @@
       "onDelivery": "{amount} on delivery",
       "paidUpfront": "Fully paid before shipping",
       "block": {
+        "PHONE_REQUIRED": "Verified phone required",
         "DISABLED": "Turned off",
         "TAILORED_NO_COD": "Not for made-to-measure",
         "COD_LIMIT": "Above the COD maximum",

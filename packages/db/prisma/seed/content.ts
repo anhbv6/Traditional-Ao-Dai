@@ -307,9 +307,9 @@ const DEMO_FAQS: FaqSeed[] = [
 ]
 
 /**
- * Dữ liệu mẫu Nội dung & FAQ (bài viết tin tức + câu hỏi thường gặp cho admin)
+ * Dữ liệu mẫu Nội dung & FAQ (bài viết tin tức, đánh giá/bình luận mẫu + câu hỏi thường gặp cho admin)
  */
-export async function seedContent(authorId: string) {
+export async function seedContent(authorId: string, customerId?: string | null) {
   for (const cat of DEFAULT_ARTICLE_CATEGORIES) {
     await prisma.articleCategory.upsert({
       where: { code: cat.code },
@@ -326,12 +326,134 @@ export async function seedContent(authorId: string) {
     })
   }
 
+  const seededArticles: Record<string, string> = {}
   for (const article of DEMO_ARTICLES) {
-    await prisma.article.upsert({
+    const saved = await prisma.article.upsert({
       where: { slug: article.slug },
       update: { ...article, authorId },
       create: { ...article, authorId },
+      select: { id: true, slug: true },
     })
+    seededArticles[saved.slug] = saved.id
+  }
+
+  if (customerId) {
+    const silkCareId = seededArticles['giu-nep-lua-to-tam-trong-mua-am']
+    const measureId = seededArticles['cach-do-ba-vong-tai-nha-truoc-khi-dat-may']
+
+    if (silkCareId) {
+      await prisma.articleFeedback.upsert({
+        where: { articleId_userId: { articleId: silkCareId, userId: customerId } },
+        update: { vote: 'LIKE', rating: 5 },
+        create: {
+          id: '7f1c2a70-0000-4000-8000-000000000001',
+          articleId: silkCareId,
+          userId: customerId,
+          vote: 'LIKE',
+          rating: 5,
+        },
+      })
+
+      const rootCommentId = '7f1c2a80-0000-4000-8000-000000000001'
+      await prisma.articleComment.upsert({
+        where: { id: rootCommentId },
+        update: {},
+        create: {
+          id: rootCommentId,
+          articleId: silkCareId,
+          userId: customerId,
+          content: 'Bài viết rất chi tiết và dễ hiểu. Mình đã áp dụng cách phơi trong bóng râm, áo lụa giữ màu tốt hơn hẳn.',
+          status: 'APPROVED',
+          likeCount: 1,
+        },
+      })
+
+      await prisma.articleComment.upsert({
+        where: { id: '7f1c2a80-0000-4000-8000-000000000002' },
+        update: {},
+        create: {
+          id: '7f1c2a80-0000-4000-8000-000000000002',
+          articleId: silkCareId,
+          parentId: rootCommentId,
+          userId: authorId,
+          isAuthorReply: true,
+          content: 'Cảm ơn chị đã chia sẻ! Chúc chị luôn giữ được tà áo đẹp như mới.',
+          status: 'APPROVED',
+        },
+      })
+
+      await prisma.articleComment.upsert({
+        where: { id: '7f1c2a80-0000-4000-8000-000000000003' },
+        update: {},
+        create: {
+          id: '7f1c2a80-0000-4000-8000-000000000003',
+          articleId: silkCareId,
+          userId: customerId,
+          content: 'Có thể làm thêm bài về cách chọn chất liệu cho mùa hè không ạ? Mình hay bị nóng khi mặc gấm.',
+          status: 'APPROVED',
+        },
+      })
+
+      await prisma.articleCommentLike.upsert({
+        where: { commentId_userId: { commentId: rootCommentId, userId: authorId } },
+        update: {},
+        create: {
+          id: '7f1c2a90-0000-4000-8000-000000000001',
+          commentId: rootCommentId,
+          userId: authorId,
+        },
+      })
+    }
+
+    if (measureId) {
+      await prisma.articleFeedback.upsert({
+        where: { articleId_userId: { articleId: measureId, userId: customerId } },
+        update: { vote: 'LIKE', rating: 4 },
+        create: {
+          id: '7f1c2a70-0000-4000-8000-000000000002',
+          articleId: measureId,
+          userId: customerId,
+          vote: 'LIKE',
+          rating: 4,
+        },
+      })
+
+      await prisma.articleComment.upsert({
+        where: { id: '7f1c2a80-0000-4000-8000-000000000004' },
+        update: {},
+        create: {
+          id: '7f1c2a80-0000-4000-8000-000000000004',
+          articleId: measureId,
+          userId: customerId,
+          content: 'Nhờ hướng dẫn đo đốt sống cổ gáy mình đã tự đo cho mẹ khá chuẩn.',
+          status: 'APPROVED',
+        },
+      })
+    }
+
+    // Đồng bộ bộ đếm cache theo dữ liệu thực tế trong DB
+    for (const articleId of Object.values(seededArticles)) {
+      const [likeCount, dislikeCount, ratingAgg, commentCount] = await Promise.all([
+        prisma.articleFeedback.count({ where: { articleId, vote: 'LIKE' } }),
+        prisma.articleFeedback.count({ where: { articleId, vote: 'DISLIKE' } }),
+        prisma.articleFeedback.aggregate({
+          where: { articleId, rating: { not: null } },
+          _sum: { rating: true },
+          _count: { rating: true },
+        }),
+        prisma.articleComment.count({ where: { articleId, status: 'APPROVED' } }),
+      ])
+      await prisma.article.update({
+        where: { id: articleId },
+        data: {
+          likeCount,
+          dislikeCount,
+          ratingSum: ratingAgg._sum.rating ?? 0,
+          ratingCount: ratingAgg._count.rating,
+          commentCount,
+        },
+      })
+    }
   }
 
   for (const faq of DEMO_FAQS) {

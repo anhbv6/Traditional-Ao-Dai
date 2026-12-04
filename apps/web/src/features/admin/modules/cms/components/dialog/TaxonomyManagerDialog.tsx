@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Check, FolderCog, Pencil, Trash2, X } from "lucide-react";
+import { Check, Pencil, Trash2, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useNotify } from "@/hooks/useNotify";
 import { cn } from "@/lib/utils";
@@ -127,7 +127,6 @@ export function TaxonomyManagerDialog({
           onOpenChange(next);
         }}
         size="lg"
-        icon={FolderCog}
         title={t(mode === "categories" ? "taxonomyManager.categoriesTitle" : "taxonomyManager.topicsTitle")}
         description={t(mode === "categories" ? "taxonomyManager.categoriesDescription" : "taxonomyManager.topicsDescription")}
         footer={
@@ -257,7 +256,6 @@ export function TaxonomyManagerDialog({
         <AdminDialog
           open
           onOpenChange={(next) => !next && !deleteMutation.isPending && setDeleteTarget(null)}
-          icon={Trash2}
           tone="danger"
           title={t("taxonomyManager.deleteDialog.title", { name: displayName(deleteTarget) })}
           description={deleteTarget.code}

@@ -6,6 +6,7 @@ import { Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAnchorPositionMethod } from "@/hooks/useAnchorPositionMethod";
 import { ADMIN_FIELD_RADIUS_CLASS } from "./AdminTextField";
+import { useAdminDialogDepth } from "./AdminDialog";
 
 export interface AdminMultiSelectOption<T extends string = string> {
   value: T;
@@ -54,6 +55,7 @@ export function AdminMultiSelect<T extends string = string>({
   const generatedId = useId();
   const selectId = id ?? generatedId;
   const [open, setOpen] = useState(false);
+  const dialogDepth = useAdminDialogDepth();
   const { positionMethod, captureAnchor } = useAnchorPositionMethod();
 
   const selectedSet = useMemo(() => new Set(value), [value]);
@@ -144,7 +146,7 @@ export function AdminMultiSelect<T extends string = string>({
             sideOffset={6}
             collisionPadding={12}
             className="z-50 outline-none"
-            style={{ width: "var(--anchor-width)" }}
+            style={{ width: "var(--anchor-width)", zIndex: dialogDepth > 0 ? 50 + (dialogDepth - 1) * 10 + 5 : 40 }}
           >
             <Popover.Popup className="admin-shell w-full min-w-full origin-[var(--transform-origin)] rounded-xl border border-[#E4E4E7] bg-white p-2 shadow-[0_16px_40px_-16px_rgba(9,9,11,0.25)] outline-none transition-[opacity,scale] duration-150 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0">
               {/* Thanh thao tác nhanh */}

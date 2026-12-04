@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, CircleX, CreditCard, Truck } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
+import { saveShippingPaymentSettings } from "../../actions/settings.actions";
+import { AdminTabs, AdminTabsList, AdminTabsContent, AdminTabsTrigger } from "@/features/admin/core/ui";
+import { AlertTriangle, CircleX, Truck } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useNotify } from "@/hooks/useNotify";
 import { cn } from "@/lib/utils";
@@ -17,7 +20,7 @@ import { PaymentTab } from "../payment/PaymentTab";
 import { ShippingTab } from "../shipping/ShippingTab";
 import { OrderSimulator } from "../simulator/OrderSimulator";
 
-type Tab = "shipping" | "payment";
+type Tab = "shipping" | "payment" | "simulator";
 
 /** Vấn đề cấu hình thuộc tab nào — để chấm báo trên tab và nút "Xem" nhảy đúng chỗ */
 const ISSUE_TARGET: Record<SettingsIssue["kind"], { tab: Tab; anchor: string }> = {
@@ -46,7 +49,7 @@ export function ShippingPaymentBoard({ data }: { data: ShippingPaymentData }) {
   const notify = useNotify();
   const [saved, setSaved] = useState(data.settings);
   const [settings, setSettings] = useState(data.settings);
-  const [savedMeta, setSavedMeta] = useState({ at: data.updatedAt, by: data.updatedBy });
+  const [savedMeta, setSavedMeta] = useState({ version: data.version, at: data.updatedAt, by: data.updatedBy });
   const [tab, setTab] = useState<Tab>("shipping");
 
   const update = (change: (current: ShippingPaymentSettings) => ShippingPaymentSettings) => setSettings((current) => change(current));
@@ -55,15 +58,16 @@ export function ShippingPaymentBoard({ data }: { data: ShippingPaymentData }) {
   const blocking = issues.filter((issue) => issue.level === "block");
   const tabIssues = (value: Tab) => issues.filter((issue) => ISSUE_TARGET[issue.kind].tab === value);
 
-  const save = () => {
-    if (blocking.length) {
-      notify.error("SHIPPING_PAYMENT_INVALID");
-      return;
-    }
-    setSaved(settings);
-    setSavedMeta({ at: new Date().toISOString(), by: t("you") });
-    notify.success(t("toast.saved"));
-  };
+  const save = useMutation({
+    mutationFn: (snapshot: ShippingPaymentSettings) => saveShippingPaymentSettings({ settings: snapshot, version: savedMeta.version }),
+    onSuccess: (result, snapshot) => {
+      if (!result.success) return notify.error(result.error, "SHIPPING_PAYMENT_SAVE_FAILED");
+      setSaved(snapshot);
+      setSavedMeta(result);
+      notify.success(t("toast.saved"));
+    },
+    onError: () => notify.error("SHIPPING_PAYMENT_SAVE_FAILED"),
+  });
 
   const jump = (issue: SettingsIssue) => {
     const target = ISSUE_TARGET[issue.kind];
@@ -95,7 +99,7 @@ export function ShippingPaymentBoard({ data }: { data: ShippingPaymentData }) {
         eyebrow={t("eyebrow")}
         title={tPage("title")}
         description={tPage("description")}
-        meta={
+        meta={savedMeta.version > 0 &&
           <span>
             {t("lastSaved", {
               by: savedMeta.by,
@@ -128,49 +132,19 @@ export function ShippingPaymentBoard({ data }: { data: ShippingPaymentData }) {
         </section>
       )}
 
-      {/* Điểm ngắt theo bề rộng vùng nội dung (khung admin có thêm cột phải) */}
-      <div className="@container">
-        <div className="grid items-start gap-5 @5xl:grid-cols-[minmax(0,1fr)_340px]">
-          <div className="@container min-w-0 space-y-5">
-            <div role="tablist" aria-label={t("tabsLabel")} className="flex gap-1 border-b border-[#E4E4E7]">
-              {(
-                [
-                  ["shipping", Truck],
-                  ["payment", CreditCard],
-                ] as const
-              ).map(([value, Icon]) => {
-                const count = tabIssues(value).length;
-                const hasBlock = tabIssues(value).some((issue) => issue.level === "block");
-                return (
-                  <button
-                    key={value}
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === value}
-                    onClick={() => setTab(value)}
-                    className={cn(
-                      "-mb-px inline-flex cursor-pointer items-center gap-2 border-b-2 px-3 py-2.5 text-body transition-colors sm:px-4",
-                      tab === value ? "border-[#18181B] font-semibold text-[#09090B]" : "border-transparent text-[#71717A] hover:text-[#09090B]"
-                    )}
-                  >
-                    <Icon size={16} aria-hidden />
-                    {t(`tab.${value}`)}
-                    {count > 0 && (
-                      <span className={cn("grid h-5 min-w-5 place-items-center rounded-full px-1 font-mono text-2xs text-white", hasBlock ? "bg-rose-600" : "bg-amber-500")}>{count}</span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-
-            {tab === "shipping" ? <ShippingTab settings={settings} provinces={data.provinces} update={update} /> : <PaymentTab data={data} settings={settings} update={update} />}
-          </div>
-
-          <OrderSimulator settings={settings} provinces={data.provinces} now={data.now} className="@5xl:sticky @5xl:top-6" />
-        </div>
-      </div>
-
-      <p className="px-1 text-xs text-[#A1A1AA]">{t("mockNote")}</p>
+      <AdminTabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
+        <AdminTabsList aria-label={t("tabsLabel")}>
+          {(["shipping", "payment", "simulator"] as const).map((value) => (
+            <AdminTabsTrigger key={value} value={value} badge={tabIssues(value).length || undefined}>
+              {t(value === "simulator" ? "sim.title" : `tab.${value}`)}
+            </AdminTabsTrigger>
+          ))}
+        </AdminTabsList>
+        <AdminTabsContent value="shipping" className="@container"><ShippingTab settings={settings} provinces={data.provinces} update={update} /></AdminTabsContent>
+        <AdminTabsContent value="payment"><PaymentTab settings={settings} data={data} update={update} /></AdminTabsContent>
+        <AdminTabsContent value="simulator"><OrderSimulator settings={settings} provinces={data.provinces} now={data.now} /></AdminTabsContent>
+      </AdminTabs>
+      <p className="text-sm text-[#71717A]">{t("policyScope")}</p>
 
       {/* Thanh lưu: chỉ hiện khi có thay đổi, dính đáy vùng nội dung */}
       {dirty && (
@@ -179,10 +153,10 @@ export function ShippingPaymentBoard({ data }: { data: ShippingPaymentData }) {
             <span className="mr-auto text-sm text-[#3F3F46]">
               {blocking.length ? <span className="text-rose-700">{t("bar.blocked", { count: blocking.length })}</span> : t("bar.unsaved")}
             </span>
-            <button type="button" onClick={() => setSettings(saved)} className={ADMIN_SECONDARY_BUTTON_CLASS}>
+            <button type="button" disabled={save.isPending} onClick={() => setSettings(saved)} className={ADMIN_SECONDARY_BUTTON_CLASS}>
               {t("bar.discard")}
             </button>
-            <button type="button" onClick={save} disabled={blocking.length > 0} className={ADMIN_PRIMARY_BUTTON_CLASS}>
+            <button type="button" onClick={() => save.mutate(settings)} disabled={save.isPending || blocking.length > 0} className={ADMIN_PRIMARY_BUTTON_CLASS}>
               {t("bar.save")}
             </button>
           </div>

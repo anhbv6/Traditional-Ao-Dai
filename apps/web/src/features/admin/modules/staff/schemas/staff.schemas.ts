@@ -7,7 +7,23 @@ const permissionsSchema = z
   .array(z.enum(PERMISSIONS))
   .transform((items) => Array.from(new Set(items)));
 
-export const updateStaffPermissionSchema = z.object({ userId: z.uuid(), permissions: permissionsSchema });
+export const updateStaffPermissionSchema = z.object({
+  userId: z.uuid(),
+  permissions: permissionsSchema,
+  expectedPermissions: z.array(z.enum(PERMISSIONS)).max(PERMISSIONS.length),
+});
+export const roleTemplateFieldsSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  nameEn: z.string().trim().max(100),
+  description: z.string().trim().max(500),
+  descriptionEn: z.string().trim().max(500),
+  permissions: permissionsSchema,
+});
+export const saveRoleTemplateSchema = roleTemplateFieldsSchema.extend({
+  id: z.uuid().optional(),
+  expectedUpdatedAt: z.iso.datetime().optional(),
+}).refine((value) => !value.id || Boolean(value.expectedUpdatedAt));
+export const deleteRoleTemplateSchema = z.object({ id: z.uuid(), expectedUpdatedAt: z.iso.datetime() });
 export const toggleStaffActiveSchema = z.object({ userId: z.uuid(), isActive: z.boolean() });
 export const resetStaffPasswordSchema = z.object({ userId: z.uuid(), newPassword: newPasswordSchema });
 

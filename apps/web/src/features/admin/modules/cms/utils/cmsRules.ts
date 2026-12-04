@@ -21,6 +21,7 @@ export const ARTICLE_LIMITS = {
   minPublishWords: 120,
 } as const;
 export const FAQ_LIMITS = { question: 200, answer: 2_000 } as const;
+export const COMMENT_LIMITS = { comment: 500, reply: 300 } as const;
 
 const WORDS_PER_MINUTE = 200;
 

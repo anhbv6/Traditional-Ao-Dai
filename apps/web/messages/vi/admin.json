@@ -312,6 +312,13 @@
     }
   },
   "rolePermissions": {
+    "staffDialog": { "title": "Chi tiết nhân viên", "email": "Email", "phone": "Số điện thoại", "permissions": "Quyền hiện tại", "empty": "Chưa được cấp quyền.", "count": "{count} quyền" },
+    "templates": { "tab": "Vai trò mẫu", "hint": "Thay đổi vai trò mẫu không ảnh hưởng đến quyền đã cấp cho nhân viên.", "save": "Lưu", "reload": "Tải lại trang", "saved": "Đã lưu vai trò mẫu.", "deleted": "Đã xóa vai trò mẫu.", "empty": "Chưa có vai trò mẫu.", "create": "Thêm vai trò mẫu", "edit": "Chỉnh sửa", "delete": "Xóa", "cancel": "Hủy", "system": "Hệ thống", "noPermissions": "Chưa có quyền", "nameVi": "Tên tiếng Việt", "nameEn": "Tên tiếng Anh", "descriptionVi": "Mô tả tiếng Việt", "descriptionEn": "Mô tả tiếng Anh", "permissions": "Quyền", "deleteTitle": "Xóa vai trò mẫu", "deleteDescription": "Bạn có chắc muốn xóa vai trò mẫu {name}?", "languageLabel": "Ngôn ngữ nội dung", "nameViPlaceholder": "Vui lòng nhập tên tiếng Việt", "nameEnPlaceholder": "Vui lòng nhập tên tiếng Anh", "descriptionViPlaceholder": "Vui lòng nhập mô tả tiếng Việt", "descriptionEnPlaceholder": "Vui lòng nhập mô tả tiếng Anh", "permissionsPlaceholder": "Vui lòng chọn quyền", "selectAll": "Chọn tất cả", "deselectAll": "Bỏ chọn", "selectedCount": "Đã chọn {count} quyền" },
+    "draftHint": "Thay đổi chỉ có hiệu lực sau khi xem lại và lưu. Ô xanh là quyền sẽ cấp, ô đỏ là quyền sẽ thu hồi.",
+    "conflict": {
+      "description": "Quyền đã thay đổi ở phiên khác. Tải lại dữ liệu để tiếp tục; bản nháp hiện tại sẽ bị xóa.",
+      "reload": "Tải lại quyền"
+    },
     "backToStaff": "Danh sách nhân sự",
     "tabsLabel": "Chế độ xem phân quyền",
     "tabs": {
@@ -411,6 +418,9 @@
     "history": {
       "title": "Lịch sử phân quyền",
       "subtitle": "20 lần gần nhất",
+      "templateCreated": "{actor} tạo vai trò mẫu <who>{target}</who>",
+      "templateUpdated": "{actor} cập nhật vai trò mẫu <who>{target}</who>",
+      "templateDeleted": "{actor} xóa vai trò mẫu <who>{target}</who>",
       "empty": "Chưa có lần đổi quyền nào được ghi lại.",
       "created": "{actor} tạo tài khoản <who>{target}</who>",
       "updated": "{actor} đổi quyền của <who>{target}</who>",
@@ -595,7 +605,7 @@
     },
     "rolePermissions": {
       "title": "Phân quyền",
-      "description": "Ai được làm gì trong khu quản trị — soạn thay đổi, xem trước menu từng người, rồi lưu một lần."
+      "description": "Quản lý quyền nhân viên và các vai trò mẫu trong khu quản trị."
     },
     "staff": {
       "title": "Nhân sự",
@@ -701,6 +711,7 @@
     "tabsLabel": "Loại nội dung",
     "tab": {
       "articles": "Bài viết",
+      "comments": "Bình luận",
       "faqs": "Câu hỏi thường gặp"
     },
     "storefrontNote": "Trang Tin tức và FAQs ở cửa hàng vẫn đang hiển thị nội dung mẫu — bài và câu hỏi soạn ở đây sẽ lên trang khi storefront nối API nội dung.",
@@ -744,7 +755,11 @@
       "topicDeleted": "Đã xóa chủ đề",
       "categoryCreated": "Đã thêm chuyên mục mới",
       "categoryUpdated": "Đã cập nhật chuyên mục",
-      "categoryDeleted": "Đã xóa chuyên mục"
+      "categoryDeleted": "Đã xóa chuyên mục",
+      "commentReplied": "Đã gửi phản hồi bình luận",
+      "commentShown": "Đã hiện lại bình luận",
+      "commentHidden": "Đã ẩn bình luận",
+      "commentDeleted": "Đã xóa bình luận"
     },
     "createArticle": {
       "title": "Tạo bài viết mới",
@@ -822,6 +837,7 @@
       "empty": "Chưa có bài viết nào. Bài đầu tiên của \"Chuyện Của Lụa & Mây\" bắt đầu từ nút Viết bài mới.",
       "noMatch": "Không có bài khớp bộ lọc.",
       "featured": "Bài nổi bật",
+      "unanswered": "{count} chưa trả lời",
       "column": {
         "title": "Bài viết",
         "state": "Trạng thái",
@@ -946,6 +962,8 @@
       "sections": {
         "main": "Tiêu đề & mô tả",
         "content": "Thân bài",
+        "comments": "Bình luận",
+        "feedback": "Đánh giá bài viết",
         "cover": "Ảnh bìa",
         "check": "Trước khi đăng",
         "google": "Trên Google",
@@ -1011,6 +1029,60 @@
       "NO_HEADING": "Chưa có tiêu đề mục (##) — bài dài sẽ không có mục lục",
       "EXCERPT_LENGTH": "Mô tả nên dài 80–160 ký tự để hiện trọn trên Google",
       "NO_ENGLISH": "Chưa có bản tiếng Anh — khách xem bản EN sẽ thấy tiếng Việt"
+    },
+    "comments": {
+      "search": "Tìm theo nội dung, người gửi, tên bài…",
+      "empty": "Chưa có bình luận nào trên các bài viết.",
+      "noMatch": "Không có bình luận khớp bộ lọc.",
+      "emptyArticle": "Bài viết này chưa có bình luận nào.",
+      "authorBadge": "Thiên Canh",
+      "unanswered": "Chưa phản hồi",
+      "repliedCount": "Đã phản hồi ({count})",
+      "replySummary": "{count} phản hồi",
+      "delete": "Xóa bình luận",
+      "filter": {
+        "ALL": "Tất cả",
+        "UNANSWERED": "Chưa phản hồi",
+        "APPROVED": "Đang hiện",
+        "HIDDEN": "Đã ẩn"
+      },
+      "status": {
+        "APPROVED": "Đang hiện",
+        "HIDDEN": "Đã ẩn"
+      },
+      "column": {
+        "comment": "Bình luận",
+        "state": "Trạng thái",
+        "engagement": "Tương tác"
+      },
+      "menu": {
+        "label": "Thao tác cho bình luận của {author}",
+        "reply": "Trả lời",
+        "hide": "Ẩn bình luận",
+        "show": "Hiện lại",
+        "openArticle": "Mở bài viết",
+        "delete": "Xóa bình luận"
+      },
+      "stats": {
+        "rating": "Điểm trung bình",
+        "ratingCount": "{count} lượt chấm sao",
+        "comments": "Bình luận hiển thị",
+        "approvedHint": "Đang mở công khai",
+        "likes": "{count} hữu ích",
+        "dislikes": "{count} chưa hữu ích"
+      },
+      "replyDialog": {
+        "title": "Trả lời bình luận",
+        "label": "Phản hồi từ Thiên Canh",
+        "placeholder": "Vui lòng nhập nội dung phản hồi…",
+        "required": "Vui lòng nhập nội dung phản hồi",
+        "submit": "Gửi phản hồi"
+      },
+      "deleteDialog": {
+        "title": "Xóa bình luận này?",
+        "body": "Bình luận sẽ bị xóa vĩnh viễn khỏi bài viết và không thể khôi phục.",
+        "bodyWithReplies": "Bình luận này cùng {count} phản hồi bên dưới sẽ bị xóa vĩnh viễn và không thể khôi phục."
+      }
     }
   },
   "customers": {
@@ -2412,7 +2484,7 @@
     "on": "Bật",
     "off": "Tắt",
     "hours": "giờ",
-    "mockNote": "Màn đang dùng dữ liệu mẫu — lưu chỉ đổi trên trình duyệt; đơn thật vẫn tính phí 30.000 ₫ cố định và tài khoản nhận tiền từ biến môi trường cho tới khi nối cơ sở dữ liệu.",
+    "policyScope": "Cấu hình dùng cho quản trị và thử tính đơn. Checkout hiện dùng phí giao cố định và tài khoản nhận tiền của hệ thống.",
     "toast": {
       "saved": "Đã lưu cấu hình vận chuyển & thanh toán"
     },
@@ -2647,6 +2719,7 @@
       "webhookHint": "Tự ghi nhận tiền theo nội dung THIENCANH [mã đơn] qua dịch vụ đọc biến động số dư — chưa kết nối."
     },
     "sim": {
+      "verifiedPhone": "Số điện thoại đã xác minh",
       "title": "Thử tính đơn",
       "description": "Theo cấu hình đang soạn, kể cả chưa lưu.",
       "province": "Giao tới",
@@ -2677,6 +2750,7 @@
       "onDelivery": "Thu khi nhận {amount}",
       "paidUpfront": "Đã trả đủ trước khi giao",
       "block": {
+        "PHONE_REQUIRED": "Cần số điện thoại đã xác minh",
         "DISABLED": "Đang tắt",
         "TAILORED_NO_COD": "Không áp cho đơn may đo",
         "COD_LIMIT": "Vượt mức COD tối đa",

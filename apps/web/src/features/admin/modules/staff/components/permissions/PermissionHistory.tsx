@@ -54,15 +54,14 @@ export function PermissionHistory({ history, className }: { history: PermissionC
           <History size={16} className="text-[#71717A]" aria-hidden />
           <h2 className="text-base font-semibold text-[#09090B]">{t("history.title")}</h2>
         </div>
-        <span className="text-xs text-[#71717A]">{t("history.subtitle")}</span>
       </header>
 
       {history.length === 0 ? (
         <p className="px-4 py-10 text-center text-sm text-[#71717A] sm:px-5">{t("history.empty")}</p>
       ) : (
         <>
-          <div className="p-4 sm:p-5">
-            <ol className="relative ml-3 space-y-5 border-l border-dashed border-[#E4E4E7] pl-6 sm:ml-24">
+          <div className="px-5 py-6 sm:px-7">
+            <ol className="relative ml-4 space-y-4 border-l-2 border-[#E4E4E7] pl-7 sm:ml-28">
               {shown.map((log) => {
                 const node = timelineNode(log);
                 const Icon = node.icon;
@@ -89,7 +88,7 @@ export function PermissionHistory({ history, className }: { history: PermissionC
                     <time
                       dateTime={log.createdAt}
                       title={fullTime}
-                      className="hidden font-mono text-xs tabular-nums text-[#71717A] sm:absolute sm:-left-28 sm:top-0.5 sm:block sm:w-20 sm:text-right"
+                      className="hidden font-mono text-xs tabular-nums text-[#71717A] sm:absolute sm:-left-36 sm:top-4 sm:block sm:w-24 sm:text-right"
                     >
                       {shortTime}
                     </time>
@@ -97,16 +96,16 @@ export function PermissionHistory({ history, className }: { history: PermissionC
                     <span
                       aria-hidden
                       className={cn(
-                        "absolute -left-[37px] top-0 grid size-6 place-items-center rounded-full border ring-4 ring-white",
+                        "absolute -left-[45px] top-3 grid size-8 place-items-center rounded-full border ring-4 ring-white",
                         node.cls
                       )}
                     >
-                      <Icon size={12} />
+                      <Icon size={15} />
                     </span>
 
-                    <div className="min-w-0 text-sm">
+                    <div className="min-w-0 rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-4 py-3 text-sm">
                       <p className="text-[#3F3F46]">
-                        {t.rich(log.kind === "CREATED" ? "history.created" : "history.updated", {
+                        {t.rich(log.kind === "CREATED" ? "history.created" : log.kind === "TEMPLATE_CREATED" ? "history.templateCreated" : log.kind === "TEMPLATE_UPDATED" ? "history.templateUpdated" : log.kind === "TEMPLATE_DELETED" ? "history.templateDeleted" : "history.updated", {
                           actor: log.actorName ?? t("history.unknown"),
                           target: log.targetName ?? t("history.unknown"),
                           who: (chunks) =>

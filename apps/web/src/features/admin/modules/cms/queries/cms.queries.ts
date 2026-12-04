@@ -2,6 +2,8 @@ import { prisma } from "../../../core/server/db.server";
 import {
   type AdminArticle,
   type AdminArticleCategory,
+  type AdminArticleComment,
+  type AdminArticleCommentReply,
   type AdminArticleRow,
   type AdminFaq,
   type AdminFaqTopic,
@@ -11,6 +13,7 @@ import {
 import { countWords } from "../utils/cmsRules";
 
 type ArticleRecord = Awaited<ReturnType<typeof findArticles>>[number];
+type CommentRecord = Awaited<ReturnType<typeof findRootComments>>[number];
 type CategoryMap = ReadonlyMap<string, AdminArticleCategory>;
 
 const findArticles = (where: { id?: string } = {}) =>
@@ -18,6 +21,20 @@ const findArticles = (where: { id?: string } = {}) =>
     where,
     include: { author: { select: { name: true, email: true } } },
     orderBy: [{ isPublished: "asc" }, { updatedAt: "desc" }],
+  });
+
+const findRootComments = (where: { articleId?: string } = {}) =>
+  prisma.articleComment.findMany({
+    where: { parentId: null, ...where },
+    include: {
+      article: { select: { id: true, title: true, titleEn: true, slug: true } },
+      user: { select: { id: true, name: true, email: true, avatarUrl: true } },
+      replies: {
+        include: { user: { select: { id: true, name: true, email: true, avatarUrl: true } } },
+        orderBy: { createdAt: "asc" },
+      },
+    },
+    orderBy: { createdAt: "desc" },
   });
 
 export function toAdminArticleCategory(
@@ -33,7 +50,7 @@ export function toAdminArticleCategory(
   };
 }
 
-function toArticleRow(article: ArticleRecord, categoryMap: CategoryMap): AdminArticleRow {
+function toArticleRow(article: ArticleRecord, categoryMap: CategoryMap, unansweredCommentCount = 0): AdminArticleRow {
   const cat = categoryMap.get(article.category);
   return {
     id: article.id,
@@ -51,18 +68,68 @@ function toArticleRow(article: ArticleRecord, categoryMap: CategoryMap): AdminAr
     authorName: article.author?.name || article.author?.email || null,
     words: countWords(article.content),
     hasEnglish: Boolean(article.titleEn?.trim() && article.contentEn?.trim()),
+    likeCount: article.likeCount,
+    dislikeCount: article.dislikeCount,
+    ratingSum: article.ratingSum,
+    ratingCount: article.ratingCount,
+    commentCount: article.commentCount,
+    unansweredCommentCount,
     createdAt: article.createdAt.toISOString(),
     updatedAt: article.updatedAt.toISOString(),
   };
 }
 
-export function toAdminArticle(article: ArticleRecord, categoryMap: CategoryMap): AdminArticle {
+export function toAdminArticle(article: ArticleRecord, categoryMap: CategoryMap, unansweredCommentCount = 0): AdminArticle {
   return {
-    ...toArticleRow(article, categoryMap),
+    ...toArticleRow(article, categoryMap, unansweredCommentCount),
     excerptEn: article.excerptEn,
     content: article.content,
     contentEn: article.contentEn,
   };
+}
+
+export function toAdminArticleComment(comment: CommentRecord): AdminArticleComment {
+  const replies: AdminArticleCommentReply[] = comment.replies.map((reply) => ({
+    id: reply.id,
+    userId: reply.user.id,
+    authorName: reply.user.name || reply.user.email || "—",
+    authorEmail: reply.user.email,
+    authorAvatar: reply.user.avatarUrl,
+    isAuthorReply: reply.isAuthorReply,
+    content: reply.content,
+    status: reply.status,
+    likeCount: reply.likeCount,
+    createdAt: reply.createdAt.toISOString(),
+    updatedAt: reply.updatedAt.toISOString(),
+  }));
+
+  return {
+    id: comment.id,
+    articleId: comment.article.id,
+    articleTitle: comment.article.title,
+    articleTitleEn: comment.article.titleEn,
+    articleSlug: comment.article.slug,
+    userId: comment.user.id,
+    authorName: comment.user.name || comment.user.email || "—",
+    authorEmail: comment.user.email,
+    authorAvatar: comment.user.avatarUrl,
+    content: comment.content,
+    status: comment.status,
+    likeCount: comment.likeCount,
+    createdAt: comment.createdAt.toISOString(),
+    updatedAt: comment.updatedAt.toISOString(),
+    replies,
+  };
+}
+
+function countUnansweredByArticle(comments: readonly AdminArticleComment[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const comment of comments) {
+    if (comment.status !== "APPROVED") continue;
+    const hasReply = comment.replies.some((reply) => reply.isAuthorReply && reply.status === "APPROVED");
+    if (!hasReply) counts.set(comment.articleId, (counts.get(comment.articleId) ?? 0) + 1);
+  }
+  return counts;
 }
 
 export function toAdminFaq(faq: Awaited<ReturnType<typeof prisma.faq.findMany>>[number]): AdminFaq {
@@ -90,38 +157,46 @@ export function toAdminFaqTopic(topic: Awaited<ReturnType<typeof prisma.faqTopic
   };
 }
 
-/** Màn Nội dung & FAQs: mọi bài viết (nháp lên trước, mới sửa lên trước), chuyên mục bài viết, chủ đề FAQ và mọi câu hỏi */
+/** Màn Nội dung & FAQs: mọi bài viết (nháp lên trước, mới sửa lên trước), chuyên mục bài viết, chủ đề FAQ, câu hỏi và bình luận */
 export async function getCmsBoardQuery(): Promise<CmsBoardData> {
-  const [articles, rawCategories, faqs, faqTopics] = await Promise.all([
+  const [articles, rawCategories, faqs, faqTopics, rawComments] = await Promise.all([
     findArticles(),
     prisma.articleCategory.findMany({ orderBy: [{ order: "asc" }, { createdAt: "asc" }] }),
     prisma.faq.findMany({ orderBy: [{ category: "asc" }, { order: "asc" }, { createdAt: "asc" }] }),
     prisma.faqTopic.findMany({ orderBy: [{ order: "asc" }, { createdAt: "asc" }] }),
+    findRootComments(),
   ]);
   const articleCategories = rawCategories.map(toAdminArticleCategory);
   const categoryMap = new Map(articleCategories.map((item) => [item.code, item]));
+  const comments = rawComments.map(toAdminArticleComment);
+  const unansweredByArticle = countUnansweredByArticle(comments);
   return {
-    articles: articles.map((article) => toArticleRow(article, categoryMap)),
+    articles: articles.map((article) => toArticleRow(article, categoryMap, unansweredByArticle.get(article.id) ?? 0)),
     articleCategories,
     faqs: faqs.map(toAdminFaq),
     faqTopics: faqTopics.map(toAdminFaqTopic),
+    comments,
   };
 }
 
-/** Màn soạn bài: bài đầy đủ (null khi viết mới) + slug đã dùng + danh sách chuyên mục */
+/** Màn soạn bài: bài đầy đủ (null khi viết mới) + slug đã dùng + danh sách chuyên mục + bình luận bài */
 export async function getArticleEditorQuery(articleId: string | null): Promise<ArticleEditorData | null> {
-  const [found, slugs, rawCategories] = await Promise.all([
+  const [found, slugs, rawCategories, rawComments] = await Promise.all([
     articleId ? findArticles({ id: articleId }) : Promise.resolve([]),
     prisma.article.findMany({ where: articleId ? { id: { not: articleId } } : {}, select: { slug: true } }),
     prisma.articleCategory.findMany({ orderBy: [{ order: "asc" }, { createdAt: "asc" }] }),
+    articleId ? findRootComments({ articleId }) : Promise.resolve([]),
   ]);
   const record = found[0];
   if (articleId && !record) return null;
   const articleCategories = rawCategories.map(toAdminArticleCategory);
   const categoryMap = new Map(articleCategories.map((item) => [item.code, item]));
+  const comments = rawComments.map(toAdminArticleComment);
+  const unansweredByArticle = countUnansweredByArticle(comments);
   return {
-    article: record ? toAdminArticle(record, categoryMap) : null,
+    article: record ? toAdminArticle(record, categoryMap, unansweredByArticle.get(record.id) ?? 0) : null,
     takenSlugs: slugs.map((item) => item.slug),
     articleCategories,
+    comments,
   };
 }

@@ -1,3 +1,3 @@
 export * from "./types/shippingPayment.types";
-export * from "./data/shippingPayment.mock";
+export * from "./queries/settings.queries";
 export * from "./components/board/ShippingPaymentBoard";

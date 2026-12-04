@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Copy, ExternalLink, Eye, EyeOff, ImageOff, MoreHorizontal, Pencil, Send, Star, Trash2 } from "lucide-react";
+import { Copy, ExternalLink, Eye, EyeOff, ImageOff, MessageSquare, MoreHorizontal, Pencil, Send, Star, Trash2 } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { AppMenu, type AppMenuEntry } from "@/components/shared/AppMenu";
 import { useNotify } from "@/hooks/useNotify";
@@ -140,6 +140,27 @@ export function ArticlesTable({
           <span>{(locale === "en" && row.categoryNameEn) || row.categoryName || row.category}</span>
           <span aria-hidden className="text-[#D4D4D8]">·</span>
           <span className="truncate font-mono text-[#A1A1AA]">/news/{row.slug}</span>
+          {row.ratingCount > 0 && (
+            <>
+              <span aria-hidden className="text-[#D4D4D8]">·</span>
+              <span className="inline-flex items-center gap-0.5 text-[#52525B] tabular-nums">
+                <Star size={11} className="fill-amber-400 text-amber-500" aria-hidden />
+                {format.number(row.ratingSum / row.ratingCount, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ({row.ratingCount})
+              </span>
+            </>
+          )}
+          {row.commentCount > 0 && (
+            <>
+              <span aria-hidden className="text-[#D4D4D8]">·</span>
+              <span className="inline-flex items-center gap-1 text-[#52525B] tabular-nums">
+                <MessageSquare size={11} className="text-[#71717A]" aria-hidden />
+                {row.commentCount}
+              </span>
+            </>
+          )}
+          {row.unansweredCommentCount > 0 && (
+            <span className="text-amber-700 tabular-nums">({t("articles.unanswered", { count: row.unansweredCommentCount })})</span>
+          )}
         </p>
       </div>
     </button>

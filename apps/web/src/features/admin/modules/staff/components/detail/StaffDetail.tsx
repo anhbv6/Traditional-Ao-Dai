@@ -165,6 +165,7 @@ export function StaffDetail({ data, isSelf }: { data: StaffDetailData; isSelf: b
                       onChange={(checked) =>
                         setPermissions.mutate({
                           userId: member.id,
+                          expectedPermissions: member.permissions,
                           permissions: checked
                             ? [...member.permissions, permission]
                             : member.permissions.filter((item) => item !== permission),

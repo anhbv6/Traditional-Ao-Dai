@@ -44,6 +44,7 @@ import {
   readingMinutes,
 } from "../../utils/cmsRules";
 import { CreateArticleCategoryDialog } from "../dialog/CreateArticleCategoryDialog";
+import { ArticleCommentsCard, ArticleFeedbackSummaryCard } from "../comments/ArticleCommentsCard";
 
 const SHOP_TIME_ZONE = "Asia/Ho_Chi_Minh";
 
@@ -564,6 +565,8 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
                 )}
               </p>
             </Card>
+
+            {existing && <ArticleCommentsCard comments={data.comments} />}
           </div>
 
           <aside className="grid min-w-0 items-start gap-5 md:grid-cols-2 xl:sticky xl:top-[8.5rem] xl:grid-cols-1 xl:self-start">
@@ -621,6 +624,17 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
                 <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-[#4d5156]">{values[key("excerpt")] || t("editor.googleEmpty")}</p>
               </div>
             </Card>
+
+            {existing && (
+              <ArticleFeedbackSummaryCard
+                likeCount={existing.likeCount}
+                dislikeCount={existing.dislikeCount}
+                ratingSum={existing.ratingSum}
+                ratingCount={existing.ratingCount}
+                commentCount={existing.commentCount}
+                className="md:col-span-2 xl:col-span-1"
+              />
+            )}
           </aside>
         </div>
 
