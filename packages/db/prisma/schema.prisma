@@ -173,6 +173,20 @@ enum ArticleCommentStatus {
   HIDDEN
 }
 
+// Trạng thái kiểm duyệt đánh giá cửa hàng (khách gửi mặc định PENDING để chống spam trước khi lên trang chủ)
+enum StoreReviewStatus {
+  PENDING
+  APPROVED
+  HIDDEN
+  REJECTED
+}
+
+// Nguồn gốc đánh giá cửa hàng: khách tự gửi qua website hoặc quản trị nhập lại từ phản hồi tại tiệm / Zalo
+enum StoreReviewSource {
+  CUSTOMER
+  ADMIN_CURATED
+}
+
 // Nhóm thuộc tính dùng chung: biến thể SKU (màu, size) và đặc tính thiết kế để lọc / mô tả sản phẩm
 // ==========================================
 // USER & AUTHENTICATION
@@ -217,6 +231,11 @@ model User {
   articleComments    ArticleComment[]  @relation("ArticleCommentAuthor")
   moderatedComments  ArticleComment[]  @relation("ArticleCommentModerator")
   articleCommentLikes ArticleCommentLike[]
+  storeReviews         StoreReview[]     @relation("StoreReviewAuthor")
+  createdStoreReviews  StoreReview[]     @relation("StoreReviewCreator")
+  moderatedStoreReviews StoreReview[]    @relation("StoreReviewModerator")
+  repliedStoreReviews  StoreReview[]     @relation("StoreReviewReplier")
+  deletedStoreReviews  StoreReview[]     @relation("StoreReviewDeleter")
   auditLogs          AuditLog[]        @relation("AuditActor")
   fabricMovements    FabricMovement[]  @relation("FabricMovementActor")
 
@@ -675,6 +694,7 @@ model Order {
   tailoringLogs   TailoringLog[]
   appointments    Appointment[]
   accessTokens    OrderAccessToken[]
+  storeReviews    StoreReview[]
 
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
@@ -804,6 +824,68 @@ model ReviewMedia {
   reviewId     String
   review       Review    @relation(fields: [reviewId], references: [id], onDelete: Cascade)
   createdAt    DateTime  @default(now())
+}
+
+// Đánh giá chung về cửa hàng / dịch vụ may đo (hiển thị tổng điểm & carousel "Khoảnh khắc ý nghĩa" ở storefront)
+model StoreReview {
+  id                 String            @id @default(uuid())
+  source             StoreReviewSource @default(CUSTOMER)
+  status             StoreReviewStatus @default(PENDING)
+
+  // Tác giả & xác thực mua hàng (PII như email/SĐT/IP chỉ phục vụ kiểm duyệt, KHÔNG trả ra API public)
+  userId             String?
+  user               User?             @relation("StoreReviewAuthor", fields: [userId], references: [id], onDelete: SetNull)
+  orderId            String?
+  order              Order?            @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  isVerifiedPurchase Boolean           @default(false)
+
+  authorName         String
+  authorRole         String?           // Nghề nghiệp / vai trò hiển thị dưới tên (VD: Doanh nhân, Cô dâu)
+  authorRoleEn       String?
+  authorEmail        String?           // Chỉ lưu nội bộ để đối chiếu, không hiển thị công khai
+
+  // Nội dung đánh giá & ảnh chân dung hiển thị cạnh lời trích
+  rating             Int               // 1–5 sao (CHECK constraint ở migration)
+  content            String            @db.Text
+  contentEn          String?           @db.Text // Bản dịch EN tùy chọn cho storefront tiếng Anh
+  photoUrl           String?           // Ảnh khách mặc áo dài (chỉ URL đã qua upload hợp lệ)
+
+  // Ghim hiển thị nổi bật trên trang chủ (carousel "Khoảnh khắc ý nghĩa", tối đa 6 mục)
+  isFeatured         Boolean           @default(false)
+  featuredOrder      Int               @default(0)
+
+  // Phản hồi từ Thiên Canh
+  reply              String?           @db.Text
+  repliedById        String?
+  repliedBy          User?             @relation("StoreReviewReplier", fields: [repliedById], references: [id], onDelete: SetNull)
+  repliedAt          DateTime?
+
+  // Truy vết kiểm duyệt, nguồn gửi & xóa mềm (mọi thay đổi quản trị còn ghi thêm vào AuditLog)
+  createdById        String?           // Nhân viên/Admin tạo hộ khi source = ADMIN_CURATED
+  createdBy          User?             @relation("StoreReviewCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  moderatedById      String?
+  moderatedBy        User?             @relation("StoreReviewModerator", fields: [moderatedById], references: [id], onDelete: SetNull)
+  moderatedAt        DateTime?
+  moderationNote     String?           // Lý do ẩn / từ chối nội bộ
+
+  ipAddress          String?           // IP lúc khách gửi (chống spam / truy vết)
+  userAgent          String?           // Trình duyệt lúc khách gửi
+
+  deletedAt          DateTime?         // Xóa mềm để giữ lịch sử kiểm toán
+  deletedById        String?
+  deletedBy          User?             @relation("StoreReviewDeleter", fields: [deletedById], references: [id], onDelete: SetNull)
+
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  @@index([status, deletedAt, createdAt])
+  @@index([status, isFeatured, featuredOrder, deletedAt])
+  @@index([userId])
+  @@index([orderId])
+  @@index([createdById])
+  @@index([moderatedById])
+  @@index([repliedById])
+  @@index([deletedById])
 }
 
 // ==========================================
@@ -1193,6 +1275,15 @@ model ProductAttribute {
 
 /// Bộ chính sách admin lưu và thử tính cùng một phiên bản.
 model ShippingPaymentPolicy {
+  id        Int      @id @default(1)
+  version   Int      @default(1)
+  settings  Json
+  updatedBy String
+  updatedAt DateTime @updatedAt
+}
+
+/// Cấu hình chung của storefront: giao diện theo mùa, thông tin tiệm, mạng xã hội, SEO và chế độ bảo trì.
+model StorefrontSettings {
   id        Int      @id @default(1)
   version   Int      @default(1)
   settings  Json

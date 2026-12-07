@@ -30,8 +30,8 @@ import { DueText, SignalText, StageLabel, TailoringThumb } from "../shared/Tailo
 function Card({ title, aside, children, className }: { title: string; aside?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section className={cn(ADMIN_CARD_CLASS, "p-4 sm:p-5", className)}>
-      <header className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold text-[#09090B]">{title}</h2>
+      <header className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="min-w-0 text-lg font-semibold text-[#09090B]">{title}</h2>
         {aside}
       </header>
       {children}
@@ -160,7 +160,7 @@ export function TailoringOrderDetail({ data }: { data: TailoringOrderDetailData 
                 </div>
 
                 {/* Dây công đoạn có nhãn — biết rõ món đang ở đâu và còn mấy bước */}
-                <ol className="mt-5 grid grid-cols-3 gap-x-2 gap-y-3 sm:grid-cols-6">
+                <ol className="mt-5 grid grid-cols-2 gap-x-2.5 gap-y-3 sm:grid-cols-3 md:grid-cols-6">
                   {TAILORING_STAGES.map((stage, stageIdx) => {
                     const Icon = STAGE_ICONS[stage];
                     const state = stageIdx < current ? "done" : stageIdx === current ? "current" : "todo";
@@ -300,7 +300,7 @@ export function TailoringOrderDetail({ data }: { data: TailoringOrderDetailData 
             {order.logs.length === 0 ? (
               <p className="text-sm text-[#A1A1AA]">{t("detail.noLogs")}</p>
             ) : (
-              <ol className="relative space-y-5 border-l border-dashed border-[#E4E4E7] pl-5">
+              <ol className="relative ml-2 space-y-5 border-l border-dashed border-[#E4E4E7] pl-5">
                 {order.logs.map((log) => {
                   const stage = isTailoringStage(log.status) ? log.status : null;
                   const Icon = stage ? STAGE_ICONS[stage] : STAGE_ICONS.WAITING_FABRIC;
@@ -375,7 +375,7 @@ export function TailoringOrderDetail({ data }: { data: TailoringOrderDetailData 
                 <span className="break-all font-normal">{order.customerEmail}</span>
               </InfoRow>
               <InfoRow label={t("detail.address")}>
-                <span className="font-normal">{order.shippingAddress}</span>
+                <span className="break-words font-normal">{order.shippingAddress}</span>
               </InfoRow>
               {order.readyMadeCount > 0 && <InfoRow label={t("detail.readyMadeLabel")}>{t("readyMade", { count: order.readyMadeCount })}</InfoRow>}
             </div>

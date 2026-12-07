@@ -52,7 +52,7 @@ import {
 import { SaleBadge, SaleStateText, useSaleDateText, useSaleOfferText } from "../shared/SaleParts";
 import { PublishChecklist, SaleActivityLog, SaleResults, StorefrontPreview, type CheckItem } from "./SaleAside";
 import { SaleProductsCard, buildProductRows } from "./SaleProductsCard";
-import { ScopePickerDialog, type PickerOption } from "./ScopePickerDialog";
+import { ScopePickerDialog, type PickerOption } from "../dialog/ScopePickerDialog";
 
 const MOCK_ACTOR = "Bạn";
 const BADGE_MAX = 18;

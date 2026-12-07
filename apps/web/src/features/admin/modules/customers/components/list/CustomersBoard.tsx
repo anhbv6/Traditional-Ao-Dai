@@ -112,7 +112,7 @@ export function CustomersBoard({ data }: { data: AdminCustomersData }) {
     return (
       <div className="flex min-w-0 items-center gap-3">
         <CustomerAvatar name={customer.name} src={customer.avatarUrl} muted={customer.status === "LOCKED"} />
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           {href && customer.kind === "ACCOUNT" ? (
             <Link href={href} className="block truncate font-medium text-[#09090B] hover:underline">
               {customer.name}
@@ -292,13 +292,13 @@ export function CustomersBoard({ data }: { data: AdminCustomersData }) {
           },
         }}
         mobileRow={(customer) => (
-          <div className="space-y-2.5">
+          <div className="space-y-2">
             {customerCell(customer)}
-            <div className="flex items-start justify-between gap-3 pl-12">
+            <div className="flex flex-wrap items-start justify-between gap-2 sm:pl-12">
               {ordersCell(customer)}
               {spentCell(customer)}
             </div>
-            <div className="pl-12">{statusCell(customer)}</div>
+            <div className="sm:pl-12">{statusCell(customer)}</div>
           </div>
         )}
       />

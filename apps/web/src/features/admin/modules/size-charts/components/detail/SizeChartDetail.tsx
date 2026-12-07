@@ -20,8 +20,8 @@ import { type AdminSizeChartDetail } from "../../types/sizeCharts.types";
 import { SizeChartTable } from "../shared/SizeChartTable";
 
 // Dialog chỉ cần khi thao tác nên tách khỏi bundle đầu trang
-const SizeChartInfoDialog = dynamic(() => import("../shared/SizeChartInfoDialog").then((m) => m.SizeChartInfoDialog));
-const SizeChartGridDialog = dynamic(() => import("./SizeChartGridDialog").then((m) => m.SizeChartGridDialog));
+const SizeChartInfoDialog = dynamic(() => import("../dialog/SizeChartInfoDialog").then((m) => m.SizeChartInfoDialog));
+const SizeChartGridDialog = dynamic(() => import("../dialog/SizeChartGridDialog").then((m) => m.SizeChartGridDialog));
 
 function Card({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
   return (

@@ -203,3 +203,9 @@ export async function getArticleEditorQuery(articleId: string | null): Promise<A
     comments,
   };
 }
+
+/** Danh sách toàn bộ bình luận bài viết cho màn Bình luận & đánh giá › Bình luận bài viết */
+export async function getArticleCommentsQuery(): Promise<AdminArticleComment[]> {
+  const rawComments = await findRootComments();
+  return rawComments.map(toAdminArticleComment);
+}

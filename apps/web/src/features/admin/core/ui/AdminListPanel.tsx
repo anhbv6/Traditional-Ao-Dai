@@ -70,7 +70,12 @@ export function AdminListPanel({
       {hasToolbar && (
         <section>
           <div className="flex flex-wrap items-center gap-3">
-            {filters && <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap">{filters}</div>}
+            {/* Đồng bộ chiều rộng từng filter (13.5rem = 216px), tối đa 4 filter mỗi dòng rồi tự xuống dòng */}
+            {filters && (
+              <div className="flex w-full flex-col gap-3 sm:w-auto sm:max-w-[calc(4*13.5rem+3*0.75rem)] sm:flex-row sm:flex-wrap sm:items-center [&>*]:w-full! sm:[&>*]:w-54!">
+                {filters}
+              </div>
+            )}
 
             {/* Cụm tìm kiếm + nút tạo luôn dạt phải; thiếu chỗ thì tự xuống dòng */}
             {(search || action) && (

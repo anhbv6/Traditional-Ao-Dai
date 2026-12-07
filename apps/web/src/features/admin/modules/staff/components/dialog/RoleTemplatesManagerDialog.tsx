@@ -18,7 +18,7 @@ import {
 } from "@/features/admin/core/ui";
 import { deleteRoleTemplateAction } from "../../actions/staff.actions";
 import { type RoleTemplateItem } from "../../types/staff.types";
-import { RoleTemplateEditorDialog } from "./RoleTemplatesBoard";
+import { RoleTemplateEditorDialog } from "../permissions/RoleTemplatesBoard";
 
 interface RoleTemplatesManagerDialogProps {
   open: boolean;
@@ -107,14 +107,14 @@ export function RoleTemplatesManagerDialog({ open, onOpenChange, templates }: Ro
               const deleteBlocked = template.isSystem;
               return (
                 <li key={template.id} className="p-3">
-                  <div className="flex w-full items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium text-[#09090B]" title={name}>
+                  <div className="flex w-full items-start justify-between gap-2 sm:items-center sm:gap-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="min-w-0 truncate text-sm font-medium text-[#09090B]" title={name}>
                           {name}
                         </span>
                         <span
-                          className="max-w-[140px] truncate rounded bg-[#F4F4F5] px-1.5 py-0.5 font-mono text-2xs text-[#71717A]"
+                          className="max-w-full truncate rounded bg-[#F4F4F5] px-1.5 py-0.5 font-mono text-2xs text-[#71717A]"
                           title={template.code}
                         >
                           {template.code}

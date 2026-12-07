@@ -206,11 +206,11 @@ export function ArticlesTable({
       ),
     },
     { key: "state", header: t("articles.column.state"), className: showMissingTranslations ? "w-32" : "w-28", cell: stateCell },
-    { key: "updated", header: t("articles.column.updated"), className: "w-28", cell: updatedCell },
+    { key: "updated", header: t("articles.column.updated"), className: "hidden w-28 @2xl:table-cell", cell: updatedCell },
     {
       key: "author",
       header: t("articles.column.author"),
-      className: "w-32",
+      className: "hidden w-32 @3xl:table-cell",
       cell: (row) => (
         <AdminTooltip content={row.authorName} onlyWhenTruncated>
           <span className="block truncate text-sm text-[#3F3F46]">{row.authorName ?? "-"}</span>
@@ -225,6 +225,7 @@ export function ArticlesTable({
         rows={rows}
         columns={columns}
         getRowId={(row) => row.id}
+        minWidth={540}
         className="[&_table]:table-fixed"
         actionsLabel={t("actions")}
         empty={emptyText}
@@ -243,9 +244,9 @@ export function ArticlesTable({
           />
         )}
         mobileRow={(row) => (
-          <div className="space-y-2.5">
+          <div className="space-y-2">
             {titleCell(row)}
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pl-19 text-xs text-[#71717A]">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#71717A] sm:pl-19">
               <AdminTooltip content={categoryOf(row)} onlyWhenTruncated>
                 <span className="max-w-full truncate">{categoryOf(row)}</span>
               </AdminTooltip>

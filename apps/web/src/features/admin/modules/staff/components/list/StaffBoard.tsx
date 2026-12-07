@@ -2,14 +2,14 @@
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
-import { Eye, KeyRound, Lock, LockOpen, MoreHorizontal, ShieldCheck, UserCog } from "lucide-react";
+import { Eye, KeyRound, Lock, LockOpen, MoreHorizontal, Plus, UserCog } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { AppMenu, type AppMenuEntry } from "@/components/shared/AppMenu";
 import { Link, useRouter } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
 import {
   ADMIN_ROW_ICON_BUTTON_CLASS,
-  ADMIN_SECONDARY_BUTTON_CLASS,
+  AdminButton,
   AdminDataTable,
   AdminFilterSelect,
   AdminListPanel,
@@ -24,8 +24,8 @@ import { useStaffActions } from "../../hooks/useStaffActions";
 import { type StaffBoardData, type StaffRow } from "../../types/staff.types";
 import { LockStaffDialog, PermissionSummary, StaffAvatar } from "../shared/StaffParts";
 
-const CreateStaffDialog = dynamic(() => import("../shared/CreateStaffDialog").then((m) => m.CreateStaffDialog));
-const ResetStaffPasswordDialog = dynamic(() => import("../shared/ResetStaffPasswordDialog").then((m) => m.ResetStaffPasswordDialog));
+const CreateStaffDialog = dynamic(() => import("../dialog/CreateStaffDialog").then((m) => m.CreateStaffDialog));
+const ResetStaffPasswordDialog = dynamic(() => import("../dialog/ResetStaffPasswordDialog").then((m) => m.ResetStaffPasswordDialog));
 
 const STATUS_TABS = ["ALL", "ACTIVE", "NO_PERMISSION", "LOCKED"] as const;
 type StatusTab = (typeof STATUS_TABS)[number];
@@ -146,7 +146,7 @@ export function StaffBoard({ data }: { data: StaffBoardData }) {
       className: "hidden @3xl:table-cell",
       cell: (member) => <PermissionSummary permissions={member.permissions} className="text-sm" />,
     },
-    { key: "activity", header: t("columns.activity"), className: "w-52", cell: activityCell },
+    { key: "activity", header: t("columns.activity"), className: "w-44 @3xl:w-52", cell: activityCell },
     { key: "status", header: t("columns.status"), className: "hidden w-32 @2xl:table-cell", cell: statusCell },
   ];
 
@@ -157,10 +157,9 @@ export function StaffBoard({ data }: { data: StaffBoardData }) {
         title={tPage("title")}
         description={tPage("description")}
         actions={
-          <Link href="/admin/settings/permissions" className={ADMIN_SECONDARY_BUTTON_CLASS}>
-            <ShieldCheck size={15} aria-hidden />
-            {t("permissionsLink")}
-          </Link>
+          <AdminButton variant="primary" icon={<Plus size={16} />} onClick={() => setCreating(true)}>
+            {t("create")}
+          </AdminButton>
         }
         search={{
           value: search,
@@ -170,7 +169,6 @@ export function StaffBoard({ data }: { data: StaffBoardData }) {
           },
           placeholder: t("searchPlaceholder"),
         }}
-        action={{ label: t("create"), onClick: () => setCreating(true) }}
         filters={
           <AdminFilterSelect
             label={t("filter.permission")}
@@ -249,7 +247,7 @@ export function StaffBoard({ data }: { data: StaffBoardData }) {
         mobileRow={(member) => (
           <div className="space-y-2">
             {memberCell(member)}
-            <div className="space-y-1.5 pl-12 text-xs">
+            <div className="space-y-1.5 text-xs sm:pl-12">
               <PermissionSummary permissions={member.permissions} />
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[#71717A]">
                 {statusCell(member)}

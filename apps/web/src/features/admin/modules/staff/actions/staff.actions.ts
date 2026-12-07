@@ -17,11 +17,13 @@ import {
   createStaffSchema,
   resetStaffPasswordSchema,
   toggleStaffActiveSchema,
+  updateStaffDetailSchema,
   updateStaffPermissionSchema,
   updateStaffPermissionsBatchSchema,
   saveRoleTemplateSchema,
   deleteRoleTemplateSchema,
 } from "../schemas/staff.schemas";
+import { samePermissions } from "../utils/roleTemplates";
 
 /** Tài khoản nhân viên đang tồn tại (không tác động lên ADMIN hay tài khoản đã xóa) */
 /** Màn Nhân sự, hồ sơ và Phân quyền đọc dữ liệu ở Server Component — tải lại sau mỗi thay đổi */
@@ -210,6 +212,101 @@ export async function toggleStaffActiveAction(userId: string, isActive: boolean)
   } catch (error) {
     console.error("Lỗi Action toggleStaffActiveAction:", error);
     return { success: false as const, error: "STAFF_STATUS_UPDATE_FAILED" };
+  }
+}
+
+/**
+ * Server Action: Lưu thay đổi quyền và trạng thái khóa/mở khóa ở màn chi tiết nhân viên trong một transaction.
+ * Chỉ ghi dữ liệu và AuditLog cho phần thực sự thay đổi; khóa tài khoản sẽ thu hồi ngay mọi phiên đăng nhập.
+ */
+export async function updateStaffDetailAction(raw: z.input<typeof updateStaffDetailSchema>) {
+  const auth = await authorizeAdminAction(ADMIN_MODULE_ACCESS.staff);
+  if (!auth.success) return auth;
+
+  const input = parseActionInput(updateStaffDetailSchema, raw);
+  if (!input.success) return input;
+
+  const { userId, permissions, expectedPermissions, isLocked } = input.data;
+
+  try {
+    const target = await findStaff(userId);
+    if (!target) {
+      return { success: false as const, error: "STAFF_ONLY_OPERATION" };
+    }
+
+    const permissionsChanged = !samePermissions(permissions, target.permissions);
+    const currentLocked = target.status === "LOCKED";
+    const lockChanged = isLocked !== currentLocked;
+
+    if (lockChanged && userId === auth.user.id) {
+      return { success: false as const, error: "CANNOT_DEACTIVATE_SELF" };
+    }
+
+    const ipAddress = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || null;
+    const now = new Date();
+
+    const updated = await prisma.$transaction(async (tx) => {
+      if (permissionsChanged) {
+        const result = await tx.user.updateMany({
+          where: {
+            id: userId,
+            role: "STAFF",
+            status: { not: "DELETED" },
+            permissions: { equals: expectedPermissions },
+          },
+          data: { permissions, permissionsUpdatedAt: now },
+        });
+        if (result.count !== 1) throw new PermissionConflictError();
+
+        await tx.auditLog.create({
+          data: {
+            actorId: auth.user.id,
+            action: "STAFF_PERMISSIONS_UPDATED",
+            targetType: "USER",
+            targetId: userId,
+            metadata: { before: expectedPermissions, after: permissions },
+            ipAddress,
+          },
+        });
+      }
+
+      if (lockChanged) {
+        await tx.user.update({
+          where: { id: userId },
+          data: isLocked
+            ? { status: "LOCKED", lockedAt: now }
+            : { status: "ACTIVE", lockedAt: null, lockedReason: null },
+        });
+        if (isLocked) {
+          await tx.userSession.deleteMany({ where: { userId } });
+        }
+        await tx.auditLog.create({
+          data: {
+            actorId: auth.user.id,
+            action: isLocked ? "STAFF_LOCKED" : "STAFF_UNLOCKED",
+            targetType: "USER",
+            targetId: userId,
+            ipAddress,
+          },
+        });
+      }
+
+      return {
+        id: userId,
+        permissions: permissionsChanged ? permissions : target.permissions,
+        status: (lockChanged ? (isLocked ? "LOCKED" : "ACTIVE") : target.status) as "ACTIVE" | "LOCKED",
+      };
+    });
+
+    revalidateStaff(userId);
+
+    return { success: true as const, data: updated };
+  } catch (error) {
+    if (error instanceof PermissionConflictError) {
+      return { success: false as const, error: "STAFF_PERMISSION_CONFLICT" };
+    }
+    console.error("Lỗi Action updateStaffDetailAction:", error);
+    return { success: false as const, error: "STAFF_PERMISSION_UPDATE_FAILED" };
   }
 }
 

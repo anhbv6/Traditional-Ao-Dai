@@ -20,8 +20,8 @@ import { applyOrderPatch } from "../../utils/applyOrderPatch";
 import { isWorkshopDone, nextOrderStatus, orderTabOf } from "../../utils/orderFlow";
 import { NextStepText, OrderMoney, OrderStatusText, SHOP_TIME_ZONE } from "../shared/OrderParts";
 
-const RecordPaymentDialog = dynamic(() => import("../shared/RecordPaymentDialog").then((m) => m.RecordPaymentDialog));
-const RequestCancelDialog = dynamic(() => import("../shared/RequestCancelDialog").then((m) => m.RequestCancelDialog));
+const RecordPaymentDialog = dynamic(() => import("../dialog/RecordPaymentDialog").then((m) => m.RecordPaymentDialog));
+const RequestCancelDialog = dynamic(() => import("../dialog/RequestCancelDialog").then((m) => m.RequestCancelDialog));
 
 type KindFilter = "ALL" | "READY_MADE" | "TAILORED";
 type PaymentFilter = "ALL" | "UNPAID" | "PARTIALLY_PAID" | "PAID" | "REFUNDED";

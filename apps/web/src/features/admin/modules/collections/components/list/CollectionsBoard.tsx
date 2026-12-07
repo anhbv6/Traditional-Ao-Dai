@@ -14,10 +14,10 @@ import { CollectionCard } from "./CollectionCard";
 // Hộp thoại chỉ cần khi thao tác nên tách khỏi bundle đầu trang
 const CreateCollectionDialog = dynamic(() => import("../dialog/CreateCollectionDialog").then((m) => m.CreateCollectionDialog));
 const ChangeCollectionStatusDialog = dynamic(() =>
-  import("../shared/ChangeCollectionStatusDialog").then((m) => m.ChangeCollectionStatusDialog)
+  import("../dialog/ChangeCollectionStatusDialog").then((m) => m.ChangeCollectionStatusDialog)
 );
 const ConfirmDeleteCollectionDialog = dynamic(() =>
-  import("../shared/ConfirmDeleteCollectionDialog").then((m) => m.ConfirmDeleteCollectionDialog)
+  import("../dialog/ConfirmDeleteCollectionDialog").then((m) => m.ConfirmDeleteCollectionDialog)
 );
 
 type StatusFilter = "ALL" | CollectionStatus;

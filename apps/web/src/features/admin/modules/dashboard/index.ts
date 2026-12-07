@@ -3,7 +3,7 @@ export * from "./queries/dashboard.queries";
 export * from "./components/AdminDashboard";
 export * from "./components/DashboardFabricAlerts";
 export * from "./components/DashboardKpiCards";
-export * from "./components/DashboardMeasurementDialog";
+export * from "./components/dialog/DashboardMeasurementDialog";
 export * from "./components/DashboardPipelineBoard";
 export * from "./components/DashboardSchedule";
 export * from "./types/dashboard.types";

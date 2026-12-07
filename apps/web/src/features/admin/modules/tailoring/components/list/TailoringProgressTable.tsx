@@ -387,7 +387,7 @@ export function TailoringProgressTable({
                         {/* Khung hẹp: thanh tiến độ gọn + nút lùi / tiến */}
                         <div className="mt-3 px-2 @4xl:hidden">
                           <StageTrack stage={item.status} muted={cancelled} />
-                          <div className="mt-1.5 flex items-center justify-between gap-2">
+                          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                             <div className="flex min-w-0 items-center gap-2">
                               {canMove && prev && prevButton(item, prev)}
                               <p className="truncate text-xs text-[#3F3F46]">

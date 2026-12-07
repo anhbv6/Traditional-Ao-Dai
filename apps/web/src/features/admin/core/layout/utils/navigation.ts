@@ -1,6 +1,7 @@
 import {
   FolderTree,
   LayoutDashboard,
+  MessageSquareText,
   Settings,
   Shirt,
   ShoppingBag,
@@ -56,6 +57,15 @@ export const ADMIN_NAV_CONFIG: NavConfig[] = [
     ],
   },
   {
+    group: "reviews",
+    icon: MessageSquareText,
+    children: [
+      { key: "articleComments", href: "/admin/reviews/articles" },
+      { key: "productReviews", href: "/admin/reviews/products" },
+      { key: "storeReviews", href: "/admin/reviews/store" },
+    ],
+  },
+  {
     group: "people",
     icon: Users,
     children: [
@@ -84,6 +94,7 @@ export const ADMIN_NAV_CONFIG: NavConfig[] = [
     group: "settings",
     icon: Settings,
     children: [
+      { key: "siteSettings", href: "/admin/settings/general" },
       { key: "shippingPayment", href: "/admin/settings/shipping-payment" },
       { key: "rolePermissions", href: "/admin/settings/permissions" },
       { key: "cms", href: "/admin/cms" },

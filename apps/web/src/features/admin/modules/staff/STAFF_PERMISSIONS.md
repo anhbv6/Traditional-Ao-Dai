@@ -183,9 +183,9 @@ Request / Action từ trình duyệt
   - Ghi `AuditLog` (`action: "STAFF_CREATED"`, `targetType: "USER"`, `metadata: { permissions }`).
 
 ### 4.2. Hồ sơ nhân viên (`/admin/staff/[id]` — `StaffDetail`)
-- Điều chỉnh từng quyền riêng lẻ bằng công tắc `AdminSwitch` (`updateStaffPermissionAction`): mỗi quyền hiển thị sẵn danh sách màn hình mở được (tính tự động qua `modulesForPermission()` từ `ADMIN_MODULE_ACCESS`).
-- Xem số phiên quản trị đang hoạt động (`activeSessions`), 30 hoạt động gần nhất (gộp `AuditLog` + `TailoringLog`), khóa/mở khóa tài khoản và đặt lại mật khẩu.
-- **Bảo vệ tự khóa**: `toggleStaffActiveAction` từ chối nếu `userId === auth.user.id` (`CANNOT_DEACTIVATE_SELF`), và chỉ thao tác trên `role = STAFF` (`STAFF_ONLY_OPERATION`).
+- Điều chỉnh từng quyền riêng lẻ bằng công tắc `AdminSwitch` và công tắc **Khóa tài khoản** trên bản nháp ở client — chỉ gọi `updateStaffDetailAction` (chạy trong một transaction) khi bấm **Lưu thay đổi**; có nút **Hoàn tác** để khôi phục về trạng thái đã lưu. Mỗi quyền hiển thị sẵn danh sách màn hình mở được (tính tự động qua `modulesForPermission()` từ `ADMIN_MODULE_ACCESS`).
+- Xem số phiên quản trị đang hoạt động (`activeSessions`), 30 hoạt động gần nhất (gộp `AuditLog` + `TailoringLog`) hiển thị dạng **timeline**, nút **Đặt lại mật khẩu** (mở dialog) và công tắc **Khóa tài khoản** đặt ngay dưới khối **Truy cập & phiên**.
+- **Bảo vệ tự khóa**: `toggleStaffActiveAction` và `updateStaffDetailAction` từ chối nếu `userId === auth.user.id` (`CANNOT_DEACTIVATE_SELF`), và chỉ thao tác trên `role = STAFF` (`STAFF_ONLY_OPERATION`).
 - **Hiệu lực thu hồi tức thì**: khi khóa tài khoản (`LOCKED`) hoặc đặt lại mật khẩu, `userSession.deleteMany({ where: { userId } })` xóa toàn bộ phiên ở **cả khu Storefront lẫn Admin**, nên request kế tiếp vào `/admin` bị chặn ngay lập tức.
 
 ### 4.3. Ma trận phân quyền (`/admin/settings/permissions` — `RolePermissionsBoard`)
@@ -199,7 +199,7 @@ Request / Action từ trình duyệt
   - Trước khi lưu, hiện hộp thoại xác nhận tóm tắt những nhân viên nào được thêm/bớt quyền nào.
   - Server lọc bỏ các dòng không thực sự thay đổi (`samePermissions`), kiểm tra toàn bộ `userId` đều là `STAFF` chưa xóa, cập nhật `permissions` và `permissionsUpdatedAt` trong một `prisma.$transaction(...)`, rồi ghi từng dòng `AuditLog` (`STAFF_PERMISSIONS_UPDATED`, `metadata: { before, after }`).
 - **Xem trước menu ("Xem như nhân viên" — `PermissionPreviewDialog`)**:
-  - Mở dưới dạng dialog khi bấm nút **Xem thử menu**, bấm vào tên nhân viên hoặc chọn **Xem như người này** trong menu `⋯`; dựng đúng thanh điều hướng trái (`getAdminNavEntries`) và các khối Tổng quan (`canAccess`) theo bộ quyền nháp của nhân viên đang chọn.
+  - Mở dưới dạng dialog khi chọn **Chi tiết nhân viên** trong menu `⋯`; bấm trực tiếp vào tên nhân sự trên bảng sẽ chuyển sang màn hồ sơ chi tiết `/admin/staff/[id]`.
 - **Lịch sử phân quyền (`PermissionHistory`)**:
   - Đặt ở tab **Lịch sử thay đổi**, đọc 20 bản ghi `AuditLog` gần nhất (`STAFF_PERMISSIONS_UPDATED` & `STAFF_CREATED`, `targetType = "USER"`), tính toán chênh lệch `added` / `removed` để hiển thị dạng timeline có phân trang.
 

@@ -14,7 +14,7 @@ import {
 import { type AfterSalesTicket, type TicketAction } from "../../types/returns.types";
 import { SHOP_TIME_ZONE, checkEligibility, primaryStep } from "../../utils/ticketFlow";
 import { ServiceMark, TicketStatusText, TicketThumb } from "../shared/TicketParts";
-import { type DialogKind } from "./TicketActionDialog";
+import { type DialogKind } from "../dialog/TicketActionDialog";
 
 /** Một phần của phiếu — tiêu đề nhỏ + nội dung, ngăn bằng nét đứt */
 function Section({ title, children, aside }: { title: string; children: ReactNode; aside?: ReactNode }) {

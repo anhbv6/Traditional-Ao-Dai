@@ -120,7 +120,7 @@ export function DueText({
   else fullText = t("due.left", { days: daysLeft, date: date ?? "" });
 
   if (!compact) {
-    return <span className={cn("whitespace-nowrap", DUE_CLASS[dueState], className)}>{fullText}</span>;
+    return <span className={cn("break-words", DUE_CLASS[dueState], className)}>{fullText}</span>;
   }
 
   let shortText: string;

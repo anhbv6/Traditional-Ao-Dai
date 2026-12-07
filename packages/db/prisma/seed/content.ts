@@ -321,8 +321,8 @@ export async function seedContent(authorId: string, customerId?: string | null) 
   for (const topic of DEFAULT_FAQ_TOPICS) {
     await prisma.faqTopic.upsert({
       where: { code: topic.code },
-      update: { name: topic.name, nameEn: topic.nameEn, order: topic.order, isSystem: true },
-      create: { ...topic, isSystem: true },
+      update: { name: topic.name, nameEn: topic.nameEn, order: topic.order, isSystem: false },
+      create: { ...topic, isSystem: false },
     })
   }
 

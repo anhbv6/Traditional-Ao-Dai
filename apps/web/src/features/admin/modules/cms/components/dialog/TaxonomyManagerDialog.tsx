@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Check, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useNotify } from "@/hooks/useNotify";
 import { cn } from "@/lib/utils";
@@ -161,7 +161,6 @@ export function TaxonomyManagerDialog({
               onClick={() => setCreateOpen(true)}
               className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}
             >
-              {mode === "topics" && <Plus size={15} aria-hidden />}
               {t(mode === "topics" ? "topicDialog.submit" : "categoryDialog.submit")}
             </button>
           </>
@@ -175,15 +174,10 @@ export function TaxonomyManagerDialog({
         >
           {items.map((item) => {
             const isEditing = editingId === item.id;
-            const isSystem = "isSystem" in item && item.isSystem;
-            const deleteBlockedReason = isSystem
-              ? t("taxonomyManager.deleteSystemHint")
-              : item.count > 0
-                ? t("taxonomyManager.deleteInUseHint")
-                : null;
+            const deleteBlockedReason = item.count > 0 ? t("taxonomyManager.deleteInUseHint") : null;
 
             return (
-              <li key={item.id} className={cn("p-3", mode === "topics" && !isEditing && "flex h-16 items-center")}>
+              <li key={item.id} className={cn("p-3", mode === "topics" && !isEditing && "flex min-h-16 items-center")}>
                 {isEditing ? (
                   <div className="space-y-3">
                     <TaxonomyNameField
@@ -208,7 +202,6 @@ export function TaxonomyManagerDialog({
                         }}
                         className={cn(ADMIN_SECONDARY_BUTTON_CLASS, "h-8 px-2.5 text-xs")}
                       >
-                        {mode === "topics" && <X size={13} aria-hidden />}
                         {t("cancel")}
                       </button>
                       <button
@@ -217,35 +210,26 @@ export function TaxonomyManagerDialog({
                         onClick={() => handleSave(item.id)}
                         className={cn(ADMIN_PRIMARY_BUTTON_CLASS, "h-8 px-2.5 text-xs")}
                       >
-                        {mode === "topics" && <Check size={13} aria-hidden />}
                         {updateMutation.isPending ? t("saving") : t("taxonomyManager.saveConfirm")}
                       </button>
                     </div>
                   </div>
                 ) : (
-                  <div className="flex w-full items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className={cn("flex items-center gap-2", mode === "categories" && "flex-wrap")}>
+                  <div className="flex w-full items-start justify-between gap-2 sm:items-center sm:gap-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span
-                          className={cn("font-medium text-[#09090B]", mode === "topics" && "min-w-0 truncate")}
+                          className="min-w-0 truncate text-sm font-medium text-[#09090B]"
                           title={displayName(item)}
                         >
                           {displayName(item)}
                         </span>
                         <span
-                          className={cn(
-                            "rounded bg-[#F4F4F5] px-1.5 py-0.5 font-mono text-2xs text-[#71717A]",
-                            mode === "topics" && "max-w-[40%] truncate"
-                          )}
+                          className="max-w-full truncate rounded bg-[#F4F4F5] px-1.5 py-0.5 font-mono text-2xs text-[#71717A]"
                           title={item.code}
                         >
                           {item.code}
                         </span>
-                        {isSystem && (
-                          <span className="shrink-0 rounded bg-zinc-100 px-1.5 py-0.5 text-2xs font-medium text-[#52525B]">
-                            {t("taxonomyManager.systemBadge")}
-                          </span>
-                        )}
                         {"isActive" in item && !item.isActive && (
                           <span className="text-xs text-[#71717A]">{t("taxonomyManager.categoryHidden")}</span>
                         )}

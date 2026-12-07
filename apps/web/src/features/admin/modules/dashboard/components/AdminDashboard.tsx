@@ -13,7 +13,7 @@ import { DashboardKpiCards } from "./DashboardKpiCards";
 import { DashboardPipelineBoard } from "./DashboardPipelineBoard";
 import { DashboardSchedule } from "./DashboardSchedule";
 import { DashboardFabricAlerts } from "./DashboardFabricAlerts";
-import { DashboardMeasurementDialog } from "./DashboardMeasurementDialog";
+import { DashboardMeasurementDialog } from "./dialog/DashboardMeasurementDialog";
 
 interface AdminDashboardProps {
   /** Người dùng đã xác thực ở page (server) — dùng chung cho SSR và client nên không lệch hydrate */

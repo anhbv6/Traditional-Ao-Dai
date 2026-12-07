@@ -1,24 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { FileText, FolderCog, HelpCircle, MessageSquare, Newspaper, Plus } from "lucide-react";
+import { FileText, HelpCircle, Newspaper, Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
 import {
-  ADMIN_ROW_ICON_BUTTON_CLASS,
   AdminButton,
   AdminFilterSelect,
   AdminListPanel,
   AdminTabs,
   AdminTabsList,
   AdminTabsTrigger,
-  AdminTooltip,
 } from "@/features/admin/core/ui";
 import { type AdminArticleCategory, type AdminFaq, type AdminFaqTopic, type CmsBoardData } from "../../types/cms.types";
-import { needsArticleCommentReply } from "../../utils/cmsRules";
 import { ArticlesTable } from "../articles/ArticlesTable";
-import { CommentsBoard } from "../comments/CommentsBoard";
 import { CreateArticleCategoryDialog } from "../dialog/CreateArticleCategoryDialog";
 import { CreateArticleDialog } from "../dialog/CreateArticleDialog";
 import { CreateFaqDialog } from "../dialog/CreateFaqDialog";
@@ -26,9 +22,8 @@ import { CreateFaqTopicDialog } from "../dialog/CreateFaqTopicDialog";
 import { TaxonomyManagerDialog } from "../dialog/TaxonomyManagerDialog";
 import { FaqDesk } from "../faqs/FaqDesk";
 
-export type CmsTab = "articles" | "faqs" | "comments";
+export type CmsTab = "articles" | "faqs";
 type ArticleFilter = "ALL" | "PUBLISHED" | "DRAFT" | "NO_EN";
-type CommentFilter = "ALL" | "UNANSWERED" | "APPROVED" | "HIDDEN";
 type TopicFilter = string;
 
 /**
@@ -47,7 +42,6 @@ export function CmsBoard({ data, initialTab }: { data: CmsBoardData; initialTab:
   const [search, setSearch] = useState("");
   const [articleFilter, setArticleFilter] = useState<ArticleFilter>("ALL");
   const [articleCategoryFilter, setArticleCategoryFilter] = useState<string>("ALL");
-  const [commentFilter, setCommentFilter] = useState<CommentFilter>("ALL");
   const [topic, setTopic] = useState<TopicFilter>("ALL");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -89,7 +83,7 @@ export function CmsBoard({ data, initialTab }: { data: CmsBoardData; initialTab:
     setTab(next);
     setSearch("");
     setPage(1);
-    const query = next === "faqs" ? "?tab=faqs" : next === "comments" ? "?tab=comments" : "";
+    const query = next === "faqs" ? "?tab=faqs" : "";
     router.replace(`/admin/cms${query}`, { scroll: false });
   };
 
@@ -102,21 +96,6 @@ export function CmsBoard({ data, initialTab }: { data: CmsBoardData; initialTab:
         (articleFilter === "PUBLISHED" ? article.isPublished : articleFilter === "DRAFT" ? !article.isPublished : article.missingTranslations.length > 0))
   );
 
-  const comments = data.comments.filter((comment) => {
-    const matchesKeyword =
-      !keyword ||
-      `${comment.authorName} ${comment.authorEmail ?? ""} ${comment.content} ${comment.articleTitle} ${comment.articleSlug} ${comment.replies.map((r) => r.content).join(" ")}`
-        .toLowerCase()
-        .includes(keyword);
-    if (!matchesKeyword) return false;
-    if (commentFilter === "APPROVED") return comment.status === "APPROVED";
-    if (commentFilter === "HIDDEN") return comment.status === "HIDDEN";
-    if (commentFilter === "UNANSWERED") {
-      return needsArticleCommentReply(comment);
-    }
-    return true;
-  });
-
   const sortedCategories = [...articleCategories].sort((a, b) => a.order - b.order);
   const categoryLabel = (item: AdminArticleCategory) => (locale === "en" && item.nameEn ? item.nameEn : item.name);
 
@@ -127,9 +106,8 @@ export function CmsBoard({ data, initialTab }: { data: CmsBoardData; initialTab:
   const topicLabel = (item: AdminFaqTopic) => (locale === "en" && item.nameEn ? item.nameEn : item.name);
   const sortedTopics = [...faqTopics].sort((a, b) => a.order - b.order);
 
-  const counts = { articles: data.articles.length, faqs: faqs.length, comments: data.comments.length };
-  const activeCount = tab === "articles" ? articles.length : comments.length;
-  const totalPages = Math.max(1, Math.ceil(activeCount / pageSize));
+  const counts = { articles: data.articles.length, faqs: faqs.length };
+  const totalPages = Math.max(1, Math.ceil(articles.length / pageSize));
   const safePage = Math.min(page, totalPages);
 
   return (
@@ -151,19 +129,26 @@ export function CmsBoard({ data, initialTab }: { data: CmsBoardData; initialTab:
                 {t("articles.create")}
               </AdminButton>
             </>
-          ) : tab === "faqs" ? (
-            <AdminButton variant="primary" onClick={() => setCreateFaqOpen(true)}>
-              {t("faqs.add")}
-            </AdminButton>
-          ) : undefined
+          ) : (
+            <>
+              <AdminButton
+                variant="secondary"
+                onClick={() => setManageTopicsOpen(true)}
+              >
+                {t("taxonomyManager.manageTopics")}
+              </AdminButton>
+              <AdminButton variant="primary" onClick={() => setCreateFaqOpen(true)}>
+                {t("faqs.add")}
+              </AdminButton>
+            </>
+          )
         }
         filters={
           tab === "articles" ? (
-            <div className="flex flex-wrap items-center gap-2">
+            <>
               <AdminFilterSelect<string>
                 label={t("filter.topic")}
                 value={articleCategoryFilter}
-                className="w-48 max-w-full"
                 onChange={(value) => {
                   setArticleCategoryFilter(value);
                   setPage(1);
@@ -187,7 +172,6 @@ export function CmsBoard({ data, initialTab }: { data: CmsBoardData; initialTab:
               <AdminFilterSelect<ArticleFilter>
                 label={t("filter.status")}
                 value={articleFilter}
-                className="w-44 max-w-full"
                 maxVisibleOptions={5}
                 onChange={(value) => {
                   setArticleFilter(value);
@@ -195,52 +179,27 @@ export function CmsBoard({ data, initialTab }: { data: CmsBoardData; initialTab:
                 }}
                 options={(["ALL", "DRAFT", "PUBLISHED", "NO_EN"] as const).map((value) => ({ value, label: t(`filter.${value}`) }))}
               />
-            </div>
-          ) : tab === "comments" ? (
-            <AdminFilterSelect<CommentFilter>
-              label={t("filter.label")}
-              value={commentFilter}
-              onChange={(value) => {
-                setCommentFilter(value);
-                setPage(1);
-              }}
-              options={(["ALL", "UNANSWERED", "APPROVED", "HIDDEN"] as const).map((value) => ({
-                value,
-                label: t(`comments.filter.${value}`),
-              }))}
-            />
+            </>
           ) : (
-            <div className="flex flex-wrap items-center gap-2">
-              <AdminFilterSelect<TopicFilter>
-                label={t("filter.topic")}
-                value={topic}
-                onChange={setTopic}
-                options={[
-                  { value: "ALL", label: t("filter.ALL") },
-                  ...sortedTopics.map((item) => ({
-                    value: item.code,
-                    label: topicLabel(item),
-                  })),
-                  ...(hasUncategorizedFaq ? [{ value: "NONE", label: t("topics.none") }] : []),
-                ]}
-                keepOpen={createTopicOpen}
-                footerAction={{
-                  label: t("faqs.addTopic"),
-                  icon: Plus,
-                  onSelect: () => setCreateTopicOpen(true),
-                }}
-              />
-              <AdminTooltip content={t("taxonomyManager.manageTopics")}>
-                <button
-                  type="button"
-                  onClick={() => setManageTopicsOpen(true)}
-                  aria-label={t("taxonomyManager.manageTopics")}
-                  className={cn(ADMIN_ROW_ICON_BUTTON_CLASS, "border border-[#E4E4E7] bg-white")}
-                >
-                  <FolderCog size={15} />
-                </button>
-              </AdminTooltip>
-            </div>
+            <AdminFilterSelect<TopicFilter>
+              label={t("filter.topic")}
+              value={topic}
+              onChange={setTopic}
+              options={[
+                { value: "ALL", label: t("filter.ALL") },
+                ...sortedTopics.map((item) => ({
+                  value: item.code,
+                  label: topicLabel(item),
+                })),
+                ...(hasUncategorizedFaq ? [{ value: "NONE", label: t("topics.none") }] : []),
+              ]}
+              keepOpen={createTopicOpen}
+              footerAction={{
+                label: t("faqs.addTopic"),
+                icon: Plus,
+                onSelect: () => setCreateTopicOpen(true),
+              }}
+            />
           )
         }
         search={{
@@ -249,7 +208,7 @@ export function CmsBoard({ data, initialTab }: { data: CmsBoardData; initialTab:
             setSearch(value);
             setPage(1);
           },
-          placeholder: tab === "articles" ? t("articles.search") : tab === "comments" ? t("comments.search") : t("faqs.search"),
+          placeholder: tab === "articles" ? t("articles.search") : t("faqs.search"),
         }}
       />
 
@@ -258,7 +217,6 @@ export function CmsBoard({ data, initialTab }: { data: CmsBoardData; initialTab:
           {(
             [
               ["articles", Newspaper],
-              ["comments", MessageSquare],
               ["faqs", HelpCircle],
             ] as const
           ).map(([value, Icon]) => (
@@ -283,21 +241,6 @@ export function CmsBoard({ data, initialTab }: { data: CmsBoardData; initialTab:
           showMissingTranslations={articleFilter === "NO_EN"}
           rows={articles}
           emptyText={data.articles.length === 0 ? t("articles.empty") : t("articles.noMatch")}
-          pagination={{
-            page: safePage,
-            pageSize,
-            onPageChange: setPage,
-            pageSizeOptions: [10, 20, 50],
-            onPageSizeChange: (size) => {
-              setPageSize(size);
-              setPage(1);
-            },
-          }}
-        />
-      ) : tab === "comments" ? (
-        <CommentsBoard
-          rows={comments}
-          emptyText={data.comments.length === 0 ? t("comments.empty") : t("comments.noMatch")}
           pagination={{
             page: safePage,
             pageSize,

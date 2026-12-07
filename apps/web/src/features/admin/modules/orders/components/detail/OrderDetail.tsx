@@ -20,8 +20,8 @@ import { applyOrderPatch } from "../../utils/applyOrderPatch";
 import { isWorkshopDone, nextOrderStatus } from "../../utils/orderFlow";
 import { NextStepText, OrderStatusText, SHOP_TIME_ZONE, useVnd } from "../shared/OrderParts";
 
-const RecordPaymentDialog = dynamic(() => import("../shared/RecordPaymentDialog").then((m) => m.RecordPaymentDialog));
-const RequestCancelDialog = dynamic(() => import("../shared/RequestCancelDialog").then((m) => m.RequestCancelDialog));
+const RecordPaymentDialog = dynamic(() => import("../dialog/RecordPaymentDialog").then((m) => m.RecordPaymentDialog));
+const RequestCancelDialog = dynamic(() => import("../dialog/RequestCancelDialog").then((m) => m.RequestCancelDialog));
 
 function Card({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
   return (

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Popover } from "@base-ui/react/popover";
 import { useMutation } from "@tanstack/react-query";
-import { AlertTriangle, ArrowDown, ArrowLeft, ArrowUp, ChevronDown, MoreHorizontal, Plus, Save, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, ChevronDown, MoreHorizontal, Plus, Trash2, Undo2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useAnchorPositionMethod } from "@/hooks/useAnchorPositionMethod";
 import { useNotify } from "@/hooks/useNotify";
@@ -283,7 +283,6 @@ export function FaqDesk({
         <AdminDialog
           open
           onOpenChange={(next) => !next && setPendingSwitch(null)}
-          icon={AlertTriangle}
           title={t("faqs.unsavedDialog.title")}
           footer={
             <>
@@ -349,7 +348,10 @@ function FaqEditor({
   const [prevActive, setPrevActive] = useState(faq.isActive);
   const [showErrors, setShowErrors] = useState(false);
   const [confirmSave, setConfirmSave] = useState(false);
+  const [confirmRevert, setConfirmRevert] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [pendingToggleActive, setPendingToggleActive] = useState<boolean | null>(null);
+  const [popoverOpen, setPopoverOpen] = useState(false);
   const [addTopicOpen, setAddTopicOpen] = useState(false);
 
   if (prevActive !== faq.isActive) {
@@ -437,21 +439,18 @@ function FaqEditor({
         <h3 className="min-w-0 flex-1 truncate text-lg font-semibold text-[#09090B]">{t("faqs.editTitle")}</h3>
         {dirty && <span className="hidden text-xs text-amber-700 sm:inline">{t("unsaved")}</span>}
 
-        <Popover.Root onOpenChange={(open, details) => open && captureAnchor(details.event)}>
+        <Popover.Root
+          open={popoverOpen}
+          onOpenChange={(open, details) => {
+            if (open) captureAnchor(details.event);
+            setPopoverOpen(open);
+          }}
+        >
           <Popover.Trigger
             aria-label={t("actions")}
-            className={cn(ADMIN_ROW_ICON_BUTTON_CLASS, "relative data-popup-open:bg-[#F4F4F5] data-popup-open:text-[#09090B]")}
+            className={cn(ADMIN_ROW_ICON_BUTTON_CLASS, "data-popup-open:bg-[#F4F4F5] data-popup-open:text-[#09090B]")}
           >
             <MoreHorizontal size={17} />
-            {(missingEn || !values.isActive) && (
-              <span
-                aria-hidden
-                className={cn(
-                  "absolute right-1.5 top-1.5 size-1.5 rounded-full ring-2 ring-white",
-                  !values.isActive ? "bg-[#71717A]" : "bg-amber-500"
-                )}
-              />
-            )}
           </Popover.Trigger>
           <Popover.Portal>
             <Popover.Positioner
@@ -463,6 +462,24 @@ function FaqEditor({
               className="z-50 outline-none"
             >
               <Popover.Popup className="admin-shell w-72 origin-[var(--transform-origin)] rounded-xl border border-[#E4E4E7] bg-white p-3.5 shadow-[0_16px_40px_-16px_rgba(9,9,11,0.25)] outline-none transition-[opacity,scale] duration-150 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0">
+                <label className="mb-2.5 flex cursor-pointer items-center justify-between gap-3 border-b border-[#F4F4F5] px-1 pb-3">
+                  <span className="min-w-0">
+                    <span className="block text-sm font-medium text-[#09090B]">{t("faqs.field.active")}</span>
+                    <span className="block text-2xs text-[#71717A]">
+                      {values.isActive ? t("faqs.visible") : t("faqs.hidden")}
+                    </span>
+                  </span>
+                  <AdminSwitch
+                    checked={values.isActive}
+                    onChange={(nextActive) => {
+                      setPopoverOpen(false);
+                      setPendingToggleActive(nextActive);
+                    }}
+                    label={t("faqs.field.active")}
+                    disabled={save.isPending}
+                    className="origin-right scale-90"
+                  />
+                </label>
                 <Popover.Close
                   onClick={() => setConfirmDelete(true)}
                   className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-rose-600 transition-colors hover:bg-rose-50"
@@ -535,41 +552,88 @@ function FaqEditor({
           <button
             type="button"
             disabled={save.isPending}
-            onClick={() => {
-              setValues(initial);
-              setShowErrors(false);
-              onDirtyChange(false);
-            }}
+            onClick={() => setConfirmRevert(true)}
             className={ADMIN_SECONDARY_BUTTON_CLASS}
           >
-            {t("discard")}
+            <Undo2 size={15} aria-hidden /> {t("discard")}
           </button>
         )}
-        <label className="flex cursor-pointer items-center gap-2 px-1">
-          <span>
-            <span className="block text-sm font-medium text-[#09090B]">{t("faqs.field.active")}</span>
-            <span className="block text-2xs text-[#71717A]">
-              {values.isActive ? t("faqs.visible") : t("faqs.hidden")}
-            </span>
-          </span>
-          <AdminSwitch
-            checked={values.isActive}
-            onChange={(isActive) => set("isActive", isActive)}
-            label={t("faqs.field.active")}
-            disabled={save.isPending}
-            className="origin-right scale-90"
-          />
-        </label>
         <button type="button" disabled={save.isPending || !dirty} onClick={submit} className={ADMIN_PRIMARY_BUTTON_CLASS}>
           {save.isPending ? t("saving") : t("save")}
         </button>
       </div>
 
+      {confirmRevert && (
+        <AdminDialog
+          open
+          onOpenChange={setConfirmRevert}
+          tone="danger"
+          title={t("faqs.revertDialog.title")}
+          footer={
+            <>
+              <button
+                type="button"
+                onClick={() => setConfirmRevert(false)}
+                className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}
+              >
+                {t("cancel")}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setValues(initial);
+                  setShowErrors(false);
+                  onDirtyChange(false);
+                  setConfirmRevert(false);
+                }}
+                className={ADMIN_DIALOG_DANGER_BUTTON_CLASS}
+              >
+                {t("discard")}
+              </button>
+            </>
+          }
+        >
+          <p className="text-sm text-[#3F3F46]">{t("faqs.revertDialog.body")}</p>
+        </AdminDialog>
+      )}
+
+      {pendingToggleActive !== null && (
+        <AdminDialog
+          open
+          onOpenChange={(open) => !open && setPendingToggleActive(null)}
+          title={t(pendingToggleActive ? "faqs.toggleDialog.showTitle" : "faqs.toggleDialog.hideTitle")}
+          footer={
+            <>
+              <button
+                type="button"
+                onClick={() => setPendingToggleActive(null)}
+                className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}
+              >
+                {t("cancel")}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  set("isActive", pendingToggleActive);
+                  setPendingToggleActive(null);
+                }}
+                className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}
+              >
+                {t(pendingToggleActive ? "faqs.show" : "faqs.hide")}
+              </button>
+            </>
+          }
+        >
+          <p className="text-sm text-[#3F3F46]">
+            {t(pendingToggleActive ? "faqs.toggleDialog.showBody" : "faqs.toggleDialog.hideBody")}
+          </p>
+        </AdminDialog>
+      )}
+
       {confirmSave && (
         <AdminDialog
           open
           onOpenChange={(open) => !open && !save.isPending && setConfirmSave(false)}
-          icon={Save}
           title={t("faqs.saveDialog.title")}
           description={values.question.trim()}
           footer={
@@ -601,10 +665,8 @@ function FaqEditor({
         <AdminDialog
           open
           onOpenChange={(open) => !open && !remove.isPending && setConfirmDelete(false)}
-          icon={Trash2}
           tone="danger"
           title={t("faqs.deleteDialog.title")}
-          description={faq.question}
           footer={
             <>
               <button type="button" onClick={() => setConfirmDelete(false)} className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}>

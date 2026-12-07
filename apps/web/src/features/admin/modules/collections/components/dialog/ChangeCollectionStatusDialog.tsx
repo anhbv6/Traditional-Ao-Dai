@@ -14,7 +14,7 @@ import { changeCollectionStatusAction, getCollectionStatusImpactAction } from ".
 import { type AdminCollectionItem, type CollectionStatus } from "../../types/collections.types";
 import { getTransitionBlockers, getTransitionOptions } from "../../utils/collectionLifecycle";
 import { COLLECTION_STATUS_META } from "../../utils/collectionStatusMeta";
-import { CollectionStatusBadge } from "./CollectionStatusBadge";
+import { CollectionStatusBadge } from "../shared/CollectionStatusBadge";
 
 interface ChangeCollectionStatusDialogProps {
   collection: Pick<

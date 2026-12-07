@@ -48,6 +48,10 @@ export type AdminModule =
   | "tailoring"
   | "orders"
   | "returns"
+  // Bình luận & đánh giá
+  | "articleComments"
+  | "productReviews"
+  | "storeReviews"
   // Người dùng
   | "customers"
   | "staff"
@@ -59,6 +63,7 @@ export type AdminModule =
   | "approvalHistory"
   | "approvalMine"
   // Cấu hình
+  | "siteSettings"
   | "shippingPayment"
   | "rolePermissions"
   | "cms";
@@ -80,6 +85,9 @@ export const ADMIN_MODULE_ACCESS: Record<AdminModule, AdminAccessRule> = {
   tailoring: { permission: "UPDATE_TAILORING" },
   orders: { permission: "MANAGE_ORDERS" },
   returns: { permission: "MANAGE_ORDERS" },
+  articleComments: { permission: "MANAGE_CONTENT" },
+  productReviews: { anyOf: ["MANAGE_ORDERS", "MANAGE_CONTENT"] },
+  storeReviews: { anyOf: ["MANAGE_ORDERS", "MANAGE_CONTENT"] },
   // Nhân viên xử lý đơn cần tra cứu khách hàng & số đo; khóa/mở tài khoản chỉ ADMIN (xem ADMIN_ACTION_ACCESS)
   customers: { permission: "MANAGE_ORDERS" },
   staff: { role: "ADMIN" },
@@ -89,6 +97,7 @@ export const ADMIN_MODULE_ACCESS: Record<AdminModule, AdminAccessRule> = {
   approvals: { role: "ADMIN" },
   approvalHistory: { role: "ADMIN" },
   approvalMine: { staffOnly: true },
+  siteSettings: { role: "ADMIN" },
   shippingPayment: { role: "ADMIN" },
   rolePermissions: { role: "ADMIN" },
   cms: { permission: "MANAGE_CONTENT" },

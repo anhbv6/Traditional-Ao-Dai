@@ -169,7 +169,7 @@ export function CustomerDetail({ data }: { data: AdminCustomerDetail }) {
                       return (
                         <li
                           key={order.id}
-                          className="flex items-start justify-between gap-4 px-4 py-3.5 transition-colors hover:bg-[#FAFAFA] sm:px-5"
+                          className="flex flex-col gap-2 px-4 py-3.5 transition-colors hover:bg-[#FAFAFA] sm:flex-row sm:items-start sm:justify-between sm:gap-4 sm:px-5"
                         >
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -200,7 +200,7 @@ export function CustomerDetail({ data }: { data: AdminCustomerDetail }) {
                               {order.itemCount > 1 && ` · ${tOrders("itemCount", { count: order.itemCount })}`}
                             </p>
                           </div>
-                          <div className="shrink-0 text-right">
+                          <div className="shrink-0 sm:text-right">
                             <p
                               className={cn(
                                 "font-mono text-sm font-semibold tabular-nums",
@@ -315,7 +315,7 @@ export function CustomerDetail({ data }: { data: AdminCustomerDetail }) {
               <CustomerAvatar name={customer.name} src={customer.avatarUrl} size="xl" muted={locked} />
             </div>
 
-            <h2 className="text-base font-semibold text-[#09090B]">{t("detail.overview")}</h2>
+            <h2 className="text-lg font-semibold text-[#09090B]">{t("detail.overview")}</h2>
             <div className="mt-3 space-y-2.5">
               <InfoRow label={t("detail.spent")}>
                 <span className="font-mono font-semibold tabular-nums">{vnd(customer.spent)}</span>
@@ -331,7 +331,7 @@ export function CustomerDetail({ data }: { data: AdminCustomerDetail }) {
             </div>
 
             <div className="mt-4 border-t border-dashed border-[#E4E4E7] pt-4">
-              <h2 className="text-base font-semibold text-[#09090B]">{t("detail.contact")}</h2>
+              <h2 className="text-lg font-semibold text-[#09090B]">{t("detail.contact")}</h2>
               <div className="mt-3 space-y-2.5">
                 <InfoRow label={t("detail.phone")}>
                   {customer.phone ? (
@@ -368,7 +368,7 @@ export function CustomerDetail({ data }: { data: AdminCustomerDetail }) {
             </div>
 
             <div className="mt-4 border-t border-dashed border-[#E4E4E7] pt-4">
-              <h2 className="text-base font-semibold text-[#09090B]">{t("detail.account")}</h2>
+              <h2 className="text-lg font-semibold text-[#09090B]">{t("detail.account")}</h2>
               <div className="mt-3 space-y-2.5">
                 <InfoRow label={t("detail.login")}>
                   {customer.hasGoogle ? t("detail.loginGoogle") : t("detail.loginPassword")}

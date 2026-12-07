@@ -28,7 +28,7 @@ import {
 } from "../../actions/sizeCharts.actions";
 import { type AdminSizeChartDetail, type AdminSizeChartListItem } from "../../types/sizeCharts.types";
 
-const SizeChartInfoDialog = dynamic(() => import("../shared/SizeChartInfoDialog").then((m) => m.SizeChartInfoDialog));
+const SizeChartInfoDialog = dynamic(() => import("../dialog/SizeChartInfoDialog").then((m) => m.SizeChartInfoDialog));
 
 type GroupFilter = "ALL" | ProductGroup;
 type StatusFilter = "ALL" | "ACTIVE" | "INACTIVE";

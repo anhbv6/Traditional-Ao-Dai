@@ -3,7 +3,7 @@
 import { Ruler } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { AdminDialog } from "@/features/admin/core/ui";
-import { type MeasurementSnapshot, type TodayAppointment } from "../types/dashboard.types";
+import { type MeasurementSnapshot, type TodayAppointment } from "../../types/dashboard.types";
 
 interface DashboardMeasurementDialogProps {
   appointment: TodayAppointment | null;

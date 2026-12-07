@@ -7,7 +7,6 @@ import {
   AlertTriangle,
   Eye,
   MoreHorizontal,
-  Plus,
   RotateCcw,
   ShieldCheck,
   ShieldOff,
@@ -45,19 +44,16 @@ import { type RolePermissionsData, type StaffRow } from "../../types/staff.types
 import { modulesForPermission } from "../../utils/permissionScope";
 import {
   ROLE_TEMPLATES,
-  matchTemplate,
   normalizePermissions,
   samePermissions,
   type RoleTemplateMatchCandidate,
 } from "../../utils/roleTemplates";
 import { StaffAvatar } from "../shared/StaffParts";
 import { PermissionHistory } from "./PermissionHistory";
-import { StaffPermissionDialog } from "./StaffPermissionDialog";
+import { RoleTemplatesBoard } from "./RoleTemplatesBoard";
+import { StaffPermissionDialog } from "../dialog/StaffPermissionDialog";
 
-const CreateStaffDialog = dynamic(() => import("../shared/CreateStaffDialog").then((m) => m.CreateStaffDialog));
-const RoleTemplatesManagerDialog = dynamic(() =>
-  import("./RoleTemplatesManagerDialog").then((m) => m.RoleTemplatesManagerDialog)
-);
+const CreateStaffDialog = dynamic(() => import("../dialog/CreateStaffDialog").then((m) => m.CreateStaffDialog));
 
 const ROW_FILTERS = ["ALL", "CHANGED", "NONE", "LOCKED"] as const;
 type RowFilter = (typeof ROW_FILTERS)[number];
@@ -65,7 +61,7 @@ type RowFilter = (typeof ROW_FILTERS)[number];
 /**
  * Cấu hình › Phân quyền:
  * - Bố cục 2 tab sạch gọn: "Bảng phân quyền" (lọc + tìm kiếm + ma trận nhân viên × 5 quyền) và "Lịch sử thay đổi".
- * - "Xem như nhân viên" mở trong dialog khi bấm tên nhân viên, chọn trong menu ⋯ hoặc bấm "Xem thử menu".
+ * - "Xem như nhân viên" mở trong dialog khi chọn trong menu ⋯; bấm tên nhân sự chuyển sang hồ sơ chi tiết.
  * - Tiêu đề cột quyền hiển thị 1 dòng (tên quyền + tooltip ⓘ chứa phạm vi và số người đang giữ).
  */
 export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
@@ -78,9 +74,10 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
   const notify = useNotify();
   const router = useRouter();
 
-  const [activeTab, setActiveTab] = useState<"matrix" | "history">("matrix");
+  const [activeTab, setActiveTab] = useState<"matrix" | "history" | "templates">("matrix");
   const [drafts, setDrafts] = useState<Record<string, Permission[]>>({});
   const [search, setSearch] = useState("");
+  const [templateSearch, setTemplateSearch] = useState("");
   const [filter, setFilter] = useState<RowFilter>("ALL");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -90,7 +87,7 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
   const [reviewing, setReviewing] = useState(false);
   const [conflicted, setConflicted] = useState(false);
   const [creatingStaff, setCreatingStaff] = useState(false);
-  const [manageTemplatesOpen, setManageTemplatesOpen] = useState(false);
+  const [creatingTemplate, setCreatingTemplate] = useState(false);
 
   const draftOf = (member: StaffRow) => drafts[member.id] ?? member.permissions;
   const isChanged = (member: StaffRow) => member.id in drafts && !samePermissions(drafts[member.id]!, member.permissions);
@@ -130,10 +127,8 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
   const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
   const safePage = Math.min(page, totalPages);
 
-  // Quyền không còn ai (đang hoạt động) giữ theo bản nháp → việc đó sẽ dồn hết về Super Admin
   const active = data.staff.filter((member) => member.status === "ACTIVE");
   const holders = (permission: Permission) => active.filter((member) => draftOf(member).includes(permission)).length;
-  const orphaned = active.length > 0 ? STAFF_PERMISSIONS.filter((permission) => holders(permission) === 0) : [];
 
   const save = useMutation({
     mutationFn: () =>
@@ -194,29 +189,22 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
 
   const memberCell = (member: StaffRow) => {
     const draft = draftOf(member);
-    const matchedTemplate = matchTemplate(draft, templates);
+    const warnings: string[] = [];
+    if (member.status === "LOCKED") warnings.push(t("row.locked"));
+    if (draft.length === 0) warnings.push(t("row.none"));
+    if (isChanged(member)) warnings.push(t("row.changed"));
+
     return (
       <div className="flex min-w-0 items-center gap-3">
         <StaffAvatar name={nameOf(member)} src={member.avatarUrl} muted={member.status === "LOCKED"} />
-        <div className="min-w-0">
-          <button
-            type="button"
-            onClick={() => openPreview(member.id)}
-            className="block max-w-full cursor-pointer truncate text-left font-medium text-[#09090B] hover:underline"
+        <div className="flex min-w-0 items-center gap-1.5">
+          <Link
+            href={`/admin/staff/${member.id}`}
+            className="block max-w-full truncate text-left font-medium text-[#09090B] hover:underline"
           >
             {nameOf(member)}
-          </button>
-          <p className="mt-0.5 truncate text-xs text-[#71717A]">
-            {member.status === "LOCKED" && <span className="text-rose-600">{t("row.locked")} · </span>}
-            {draft.length === 0 ? (
-              <span className="text-amber-700">{t("row.none")}</span>
-            ) : matchedTemplate ? (
-              t("row.template", { name: templateLabel(matchedTemplate) })
-            ) : (
-              t("row.custom", { count: draft.length })
-            )}
-            {isChanged(member) && <span className="font-medium text-[#09090B]"> · {t("row.changed")}</span>}
-          </p>
+          </Link>
+          {warnings.length > 0 && <AdminInfoTip content={warnings.join(" · ")} />}
         </div>
       </div>
     );
@@ -254,16 +242,23 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
           <span className="inline-flex items-center justify-center gap-1 whitespace-nowrap">
             <span>{tStaff(`permissionShort.${permission}`)}</span>
             {active.length > 0 && count === 0 && <span className="size-1.5 rounded-full bg-rose-500" aria-hidden />}
-            <AdminInfoTip
-              content={`${tStaff("detail.opens")} ${scope(permission)} · ${t("column.holders", { count, total: active.length })}`}
-            />
+            <AdminInfoTip content={`${tStaff("detail.opens")} ${scope(permission)}`} />
           </span>
         ),
-        className: "w-32 text-center sm:w-36",
+        className: "w-28 text-center xl:w-32",
         cell: (member: StaffRow) => permissionCell(member, permission),
       };
     }),
   ];
+
+  const templateKeyword = templateSearch.trim().toLowerCase();
+  const filteredTemplates = data.templates.filter((template) => {
+    if (!templateKeyword) return true;
+    return [template.name, template.nameEn ?? "", template.description ?? "", template.descriptionEn ?? ""]
+      .join(" ")
+      .toLowerCase()
+      .includes(templateKeyword);
+  });
 
   return (
     <>
@@ -273,14 +268,13 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
         description={tPage("description")}
         actions={
           activeTab === "matrix" ? (
-            <>
-              <AdminButton variant="secondary" onClick={() => setManageTemplatesOpen(true)}>
-                {t("templates.manage")}
-              </AdminButton>
-              <AdminButton variant="primary" icon={<Plus size={16} />} onClick={() => setCreatingStaff(true)}>
-                {tStaff("create")}
-              </AdminButton>
-            </>
+            <AdminButton variant="primary" onClick={() => setCreatingStaff(true)}>
+              {tStaff("create")}
+            </AdminButton>
+          ) : activeTab === "templates" ? (
+            <AdminButton variant="primary" onClick={() => setCreatingTemplate(true)}>
+              {t("templates.create")}
+            </AdminButton>
           ) : undefined
         }
         filters={
@@ -309,11 +303,17 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
                 },
                 placeholder: tStaff("searchPlaceholder"),
               }
-            : undefined
+            : activeTab === "templates"
+              ? {
+                  value: templateSearch,
+                  onChange: setTemplateSearch,
+                  placeholder: t("templates.searchPlaceholder"),
+                }
+              : undefined
         }
       />
 
-      <AdminTabs value={activeTab} onValueChange={(next) => setActiveTab(next as "matrix" | "history")}>
+      <AdminTabs value={activeTab} onValueChange={(next) => setActiveTab(next as "matrix" | "history" | "templates")}>
         <AdminTabsList aria-label={t("tabsLabel")}>
           <AdminTabsTrigger
             value="matrix"
@@ -327,6 +327,12 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
           >
             {t("tabs.history")}
           </AdminTabsTrigger>
+          <AdminTabsTrigger
+            value="templates"
+            badge={<span className="font-mono text-xs tabular-nums text-[#71717A]">{data.templates.length}</span>}
+          >
+            {t("templates.tab")}
+          </AdminTabsTrigger>
         </AdminTabsList>
 
         <AdminTabsContent value="matrix" className="space-y-4">
@@ -339,18 +345,12 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
               </AdminButton>
             </div>
           )}
-          {orphaned.length > 0 && (
-            <div className={cn(ADMIN_CARD_CLASS, "flex items-start gap-2.5 border-amber-200 bg-amber-50/60 px-4 py-2.5 text-xs text-amber-900 sm:text-sm")}>
-              <AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600" aria-hidden />
-              <p>{t("orphaned", { names: orphaned.map((permission) => tStaff(`permissionShort.${permission}`)).join(", ") })}</p>
-            </div>
-          )}
 
           <AdminDataTable
             rows={rows}
             columns={columns}
             getRowId={(member) => member.id}
-            minWidth={840}
+            minWidth={780}
             activeRowId={previewOpen ? previewId : null}
             actionsLabel={t("column.actions")}
             empty={data.staff.length === 0 ? tStaff("empty.title") : tStaff("noResults")}
@@ -373,6 +373,7 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
               actions: (
                 <>
                   <AppMenu
+                    nativeButton
                     tone="admin"
                     width={260}
                     align="end"
@@ -417,6 +418,7 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">{memberCell(member)}</div>
                   <AppMenu
+                    nativeButton
                     tone="admin"
                     width={260}
                     align="end"
@@ -436,7 +438,7 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
                       <li key={permission}>
                         <label
                           className={cn(
-                            "flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-2 text-sm text-[#3F3F46]",
+                            "flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-2 text-xs text-[#3F3F46] sm:text-sm",
                             now && !was ? "border-emerald-200 bg-emerald-50" : !now && was ? "border-rose-200 bg-rose-50" : "border-[#E4E4E7]"
                           )}
                         >
@@ -446,7 +448,7 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
                             onChange={(checked) => toggle(member, permission, checked)}
                             label={tStaff(`permissions.${permission}`)}
                           />
-                          <span className="leading-tight">{tStaff(`permissionShort.${permission}`)}</span>
+                          <span className="min-w-0 truncate leading-tight">{tStaff(`permissionShort.${permission}`)}</span>
                         </label>
                       </li>
                     );
@@ -460,12 +462,17 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
         <AdminTabsContent value="history">
           <PermissionHistory history={data.history} />
         </AdminTabsContent>
+
+        <AdminTabsContent value="templates">
+          <RoleTemplatesBoard
+            templates={filteredTemplates}
+            creating={creatingTemplate}
+            onCreateClose={() => setCreatingTemplate(false)}
+          />
+        </AdminTabsContent>
       </AdminTabs>
 
       {creatingStaff && <CreateStaffDialog open onOpenChange={setCreatingStaff} onCreated={() => router.refresh()} />}
-      {manageTemplatesOpen && (
-        <RoleTemplatesManagerDialog open onOpenChange={setManageTemplatesOpen} templates={data.templates} />
-      )}
       <StaffPermissionDialog member={previewOpen ? data.staff.find((member) => member.id === previewId) ?? null : null} onClose={() => setPreviewOpen(false)} />
 
       {/* Thanh lưu: chỉ hiện khi có người đổi quyền */}
@@ -487,7 +494,6 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
         <AdminDialog
           open
           onOpenChange={(open) => !open && !save.isPending && setReviewing(false)}
-          icon={ShieldCheck}
           title={t("review.title", { count: changed.length })}
           description={t("review.description")}
           size="lg"

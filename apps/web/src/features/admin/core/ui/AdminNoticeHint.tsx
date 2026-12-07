@@ -49,21 +49,23 @@ export function AdminNoticeHint({
         closeDelay={150}
         aria-label={ariaLabel}
         className={cn(
-          "relative -m-1 grid size-7 shrink-0 cursor-pointer place-items-center rounded-full outline-none transition-colors hover:bg-[#F4F4F5] focus-visible:ring-2 focus-visible:ring-[#18181B]/15 data-popup-open:bg-[#F4F4F5]",
+          "relative -m-1 inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full outline-none transition-colors hover:bg-[#F4F4F5] focus-visible:ring-2 focus-visible:ring-[#18181B]/15 data-popup-open:bg-[#F4F4F5]",
           hasWarn ? "text-rose-600" : hasInfo ? "text-amber-500" : "text-[#A1A1AA]",
           className
         )}
       >
-        <Info size={16} aria-hidden />
-        {hasInfo && (
-          <span
-            aria-hidden
-            className={cn(
-              "absolute right-1 top-1 size-1.5 rounded-full ring-2 ring-white",
-              hasWarn ? "bg-rose-600" : "bg-amber-500"
-            )}
-          />
-        )}
+        <span className="relative inline-flex">
+          <Info size={16} aria-hidden />
+          {hasInfo && (
+            <span
+              aria-hidden
+              className={cn(
+                "absolute -right-0.5 -top-0.5 size-1.5 rounded-full ring-2 ring-white",
+                hasWarn ? "bg-rose-600" : "bg-amber-500"
+              )}
+            />
+          )}
+        </span>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner

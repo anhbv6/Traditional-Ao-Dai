@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Sparkles } from "lucide-react";
+import { Pencil, RotateCcw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useNotify } from "@/hooks/useNotify";
 import { toSlug } from "@/features/admin/modules/products";
@@ -33,13 +33,14 @@ export function CreateFaqTopicDialog({
 }) {
   const t = useTranslations("AdminPage.cms");
   const notify = useNotify();
+  const codeInputRef = useRef<HTMLInputElement>(null);
 
   const [prevOpen, setPrevOpen] = useState(open);
   const [nameVi, setNameVi] = useState("");
   const [nameEn, setNameEn] = useState("");
   const [lang, setLang] = useState<AdminContentLang>("vi");
   const [code, setCode] = useState("");
-  const [codeTouched, setCodeTouched] = useState(false);
+  const [editingCode, setEditingCode] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
 
   if (prevOpen !== open) {
@@ -49,14 +50,16 @@ export function CreateFaqTopicDialog({
       setNameEn("");
       setLang("vi");
       setCode("");
-      setCodeTouched(false);
+      setEditingCode(false);
       setShowErrors(false);
     }
   }
 
-  const effectiveCode = (codeTouched ? code : toSlug(nameVi)).slice(0, FAQ_TOPIC_LIMITS.code);
+  const autoCode = toSlug(nameVi).slice(0, FAQ_TOPIC_LIMITS.code).replace(/-+$/, "");
+  const effectiveCode = editingCode ? code : autoCode;
   const codeInvalid = !FAQ_TOPIC_CODE_REGEX.test(effectiveCode);
   const codeTaken = Boolean(effectiveCode) && existingCodes.includes(effectiveCode);
+  const codeModeLabel = t(editingCode ? "topicDialog.useAutoCode" : "topicDialog.editCode");
 
   const create = useMutation({
     mutationFn: () => createFaqTopicAction({ name: nameVi.trim(), nameEn: nameEn.trim(), code: effectiveCode }),
@@ -118,16 +121,18 @@ export function CreateFaqTopicDialog({
           error={showErrors && !nameVi.trim() ? t("topicDialog.nameRequired") : undefined}
         />
         <AdminTextField
+          ref={codeInputRef}
           required
+          disabled={!editingCode || create.isPending}
           label={t("topicDialog.code")}
           hint={t("topicDialog.codeHint")}
           value={effectiveCode}
           onValueChange={(next) => {
-            setCodeTouched(true);
             setCode(next.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, FAQ_TOPIC_LIMITS.code));
           }}
-          placeholder={t("topicDialog.codePlaceholder")}
-          inputClassName="font-mono text-sm"
+          placeholder={t(editingCode ? "topicDialog.codeManualPlaceholder" : "topicDialog.codePlaceholder")}
+          fieldClassName={!editingCode ? "cursor-default bg-[#FAFAFA] opacity-100" : undefined}
+          inputClassName="font-mono text-sm disabled:cursor-default disabled:text-[#71717A]"
           error={
             showErrors
               ? codeInvalid
@@ -140,17 +145,23 @@ export function CreateFaqTopicDialog({
                 : undefined
           }
           suffix={
-            <AdminTooltip content={t("topicDialog.regenerateCode")}>
+            <AdminTooltip content={codeModeLabel}>
               <button
                 type="button"
+                disabled={create.isPending}
                 onClick={() => {
-                  setCodeTouched(true);
-                  setCode(toSlug(nameVi).slice(0, FAQ_TOPIC_LIMITS.code));
+                  if (editingCode) {
+                    setEditingCode(false);
+                    return;
+                  }
+                  setCode(autoCode);
+                  setEditingCode(true);
+                  requestAnimationFrame(() => codeInputRef.current?.focus());
                 }}
-                aria-label={t("topicDialog.regenerateCode")}
+                aria-label={codeModeLabel}
                 className="grid size-7 cursor-pointer place-items-center rounded-md text-[#71717A] hover:bg-[#F4F4F5] hover:text-[#09090B]"
               >
-                <Sparkles size={14} />
+                {editingCode ? <RotateCcw size={14} aria-hidden /> : <Pencil size={14} aria-hidden />}
               </button>
             </AdminTooltip>
           }

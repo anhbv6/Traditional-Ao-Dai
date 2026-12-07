@@ -36,7 +36,7 @@ import {
 } from "../../utils/skuStock";
 import { ColorDot, SizeStrip, SkuProductThumb, useSizeLabel } from "../shared/SkuParts";
 
-const StockAdjustDialog = dynamic(() => import("./StockAdjustDialog").then((m) => m.StockAdjustDialog));
+const StockAdjustDialog = dynamic(() => import("../dialog/StockAdjustDialog").then((m) => m.StockAdjustDialog));
 
 type View = "products" | "skus";
 type StatusFilter = "ALL" | "ATTENTION" | "OUT" | "OK" | "INACTIVE";

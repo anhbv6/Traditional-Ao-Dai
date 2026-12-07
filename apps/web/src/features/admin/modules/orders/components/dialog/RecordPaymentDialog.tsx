@@ -11,7 +11,7 @@ import {
   AdminTextField,
 } from "@/features/admin/core/ui";
 import { type AdminOrderRow } from "../../types/orders.types";
-import { useVnd } from "./OrderParts";
+import { useVnd } from "../shared/OrderParts";
 
 interface RecordPaymentDialogProps {
   order: AdminOrderRow;

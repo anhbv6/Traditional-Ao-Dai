@@ -45,7 +45,7 @@ export function AdminDetailHeader({
     <>
       {isDirty !== undefined && <AdminUnsavedChangesDialog isDirty={Boolean(isDirty)} />}
       <div className="sticky top-[57px] z-30 -mx-4 -mt-5 border-b border-[#E4E4E7] bg-[#FAFAFA]/90 px-4 pb-3 pt-8 backdrop-blur sm:-mx-8 sm:-mt-8 sm:px-8 sm:pt-11 lg:top-0 lg:-mx-6 lg:-mt-3 lg:px-6 lg:pt-6">
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap gap-3">
           {/* Rộng tối thiểu để ở màn hẹp các nút xuống dòng thay vì ép tên bị cắt */}
           <div className="min-w-[min(100%,14rem)] flex-1">
             <Link
@@ -55,14 +55,14 @@ export function AdminDetailHeader({
             >
               <ArrowLeft size={11} aria-hidden /> {backLabel}
             </Link>
-            <div className="flex min-w-0 items-center gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
               {icon}
-              <h1 className={cn("truncate text-3xl font-semibold tracking-tight text-[#09090B]", titleClassName)}>{title}</h1>
+              <h1 className={cn("min-w-0 truncate text-2xl font-semibold tracking-tight text-[#09090B] sm:text-3xl", titleClassName)}>{title}</h1>
               {badge}
             </div>
             {subtitle && <p className="mt-0.5 text-sm text-[#71717A]">{subtitle}</p>}
           </div>
-          {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+          {actions && <div className="flex shrink-0 flex-wrap items-end gap-2">{actions}</div>}
         </div>
       </div>
     </>

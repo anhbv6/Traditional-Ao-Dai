@@ -24,6 +24,7 @@ export function AdminLanguageMenu<Language extends string>({
 }: AdminLanguageMenuProps<Language>) {
   const names = new Intl.DisplayNames(useLocale(), { type: "language", fallback: "none" });
   const dialogDepth = useAdminDialogDepth();
+  const hasMissing = Boolean(missing?.languages.length);
 
   return (
     <span className="inline-flex shrink-0">
@@ -56,10 +57,12 @@ export function AdminLanguageMenu<Language extends string>({
           <button
             type="button"
             disabled={disabled}
-            aria-label={`${label}: ${names.of(value) ?? value.toUpperCase()}${missing?.languages.includes(value) ? ` (${missing.label})` : ""}`}
+            title={hasMissing ? missing?.label : undefined}
+            aria-label={`${label}: ${names.of(value) ?? value.toUpperCase()}${hasMissing ? ` (${missing?.label})` : ""}`}
             className="group/language inline-flex h-6 cursor-pointer items-center gap-1 rounded px-1.5 text-xs font-semibold text-[#52525B] hover:text-[#09090B] focus-visible:ring-2 focus-visible:ring-[#18181B]/25 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <span className="transition-transform group-hover/language:scale-110">{value.toUpperCase()}</span>
+            {hasMissing && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-amber-500" />}
             <ChevronDown className="size-3" aria-hidden />
           </button>
         }

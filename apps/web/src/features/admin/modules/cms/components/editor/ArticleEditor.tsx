@@ -4,7 +4,9 @@ import { useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } fr
 import { Popover } from "@base-ui/react/popover";
 import { useMutation } from "@tanstack/react-query";
 import {
+  Check,
   ChevronRight,
+  Copy,
   ExternalLink,
   ImagePlus,
   ListTree,
@@ -12,8 +14,8 @@ import {
   Pencil,
   Plus,
   RotateCcw,
-  Save,
   Search,
+  Undo2,
   X,
 } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
@@ -27,6 +29,7 @@ import { toSlug } from "@/features/admin/modules/products";
 import {
   ADMIN_CARD_CLASS,
   ADMIN_CONTENT_LANGS,
+  ADMIN_DIALOG_DANGER_BUTTON_CLASS,
   ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
   ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
   ADMIN_PRIMARY_BUTTON_CLASS,
@@ -223,6 +226,9 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
   const [showErrors, setShowErrors] = useState(false);
   const [triedPublish, setTriedPublish] = useState(false);
   const [pendingSave, setPendingSave] = useState<{ next: ArticleFormValues; wasPublished: boolean } | null>(null);
+  const [confirmRevertOpen, setConfirmRevertOpen] = useState(false);
+  const [copiedSlug, setCopiedSlug] = useState(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const dirty = JSON.stringify(values) !== JSON.stringify(saved);
   const set = <K extends keyof ArticleFormValues>(key: K, value: ArticleFormValues[K]) => setValues((current) => ({ ...current, [key]: value }));
@@ -333,6 +339,21 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
     setShowErrors(false);
     setTriedPublish(false);
     setSlugMode(existing ? "locked" : "auto");
+    setConfirmRevertOpen(false);
+  };
+
+  const copySlug = async () => {
+    if (!values.slug) return;
+    const path = `/news/${values.slug}`;
+    try {
+      await navigator.clipboard.writeText(path);
+      setCopiedSlug(true);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopiedSlug(false), 1500);
+      notify.success(t("editor.slugCopied"));
+    } catch {
+      notify.error("COPY_FAILED");
+    }
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -379,10 +400,12 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
         titleClassName="max-w-2xl"
         badge={
           <span className="text-sm">
-            <AdminStatusText tone={saved.isPublished ? "success" : "neutral"}>{saved.isPublished ? t("articles.published") : t("articles.draft")}</AdminStatusText>
+            <AdminStatusText tone={dirty ? "warning" : saved.isPublished ? "success" : "neutral"}>
+              {dirty ? t("editor.editing") : saved.isPublished ? t("articles.published") : t("articles.draft")}
+            </AdminStatusText>
           </span>
         }
-        subtitle={dirty ? <span className="text-amber-700">{t("unsaved")}</span> : !existing && t("editor.newSubtitle")}
+        // subtitle={dirty ? <span className="text-amber-700">{t("unsaved")}</span> : !existing && t("editor.newSubtitle")}
         actions={
           <>
             {publishNotices.length > 0 && (
@@ -391,17 +414,23 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
                 title={t("editor.sections.check")}
                 emptyText={t("check.allGood")}
                 ariaLabel={t("editor.sections.check")}
+                className="m-0 size-9"
               />
+            )}
+            {dirty && (
+              <button
+                type="button"
+                disabled={save.isPending}
+                onClick={() => setConfirmRevertOpen(true)}
+                className={ADMIN_SECONDARY_BUTTON_CLASS}
+              >
+                <Undo2 size={15} aria-hidden /> {t("discard")}
+              </button>
             )}
             {saved.isPublished && existing && (
               <Link href={`/news/${saved.slug}`} target="_blank" className={ADMIN_SECONDARY_BUTTON_CLASS}>
                 <ExternalLink size={15} aria-hidden /> <span className="hidden sm:inline">{t("editor.view")}</span>
               </Link>
-            )}
-            {dirty && (
-              <button type="button" disabled={save.isPending} onClick={revert} className={ADMIN_SECONDARY_BUTTON_CLASS}>
-                {t("discard")}
-              </button>
             )}
             <button type="submit" disabled={save.isPending || !dirty} className={ADMIN_PRIMARY_BUTTON_CLASS}>
               {save.isPending ? t("saving") : t("editor.saveChanges")}
@@ -410,8 +439,8 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
         }
       />
 
-      <div className="grid items-start gap-6 lg:grid-cols-3">
-        <div className="min-w-0 space-y-6 lg:col-span-2">
+      <div className="grid items-start gap-6 xl:grid-cols-3">
+        <div className="min-w-0 space-y-6 xl:col-span-2">
             <Card title={t("editor.sections.main")} description={t("editor.mainDescription")}>
               <div className="space-y-4">
                 <AdminTextField
@@ -516,6 +545,7 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
 
             <Card
               title={t("editor.sections.content")}
+              description={t("editor.contentDescription")}
               aside={
                 <div className="flex flex-wrap items-center justify-end gap-2">
                   <AdminLanguageMenu {...languageSelector(bodyLang, setBodyLang, !values.contentEn.trim())} />
@@ -602,7 +632,7 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
             {existing && <ArticleCommentsCard comments={data.comments} feedback={existing} />}
           </div>
 
-          <aside className="min-w-0 space-y-6 lg:sticky lg:top-[8.5rem]">
+          <aside className="min-w-0 space-y-6 xl:sticky xl:top-[8.5rem]">
             <Card title={t("editor.sections.details")}>
               <dl className="text-xs">
                 <div className="flex items-start justify-between gap-3 py-2.5">
@@ -617,8 +647,25 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
                 </div>
                 <div className="flex items-start justify-between gap-3 py-2.5">
                   <dt className="shrink-0 text-[#71717A]">{t("editor.field.slug")}</dt>
-                  <dd className="wrap-anywhere text-right font-mono text-2xs text-[#09090B]">
-                    {values.slug ? `/news/${values.slug}` : "—"}
+                  <dd className="min-w-0 text-right font-mono text-2xs text-[#09090B]">
+                    {values.slug ? (
+                      <AdminTooltip content={copiedSlug ? t("editor.slugCopied") : t("editor.copySlug")}>
+                        <button
+                          type="button"
+                          onClick={copySlug}
+                          className="group inline-flex max-w-full cursor-pointer items-center justify-end gap-1.5 rounded px-1 py-0.5 text-right transition-colors hover:bg-[#F4F4F5]"
+                        >
+                          <span className="wrap-anywhere">{`/news/${values.slug}`}</span>
+                          {copiedSlug ? (
+                            <Check size={12} className="shrink-0 text-emerald-600" aria-hidden />
+                          ) : (
+                            <Copy size={12} className="shrink-0 text-[#A1A1AA] group-hover:text-[#09090B]" aria-hidden />
+                          )}
+                        </button>
+                      </AdminTooltip>
+                    ) : (
+                      "—"
+                    )}
                   </dd>
                 </div>
               </dl>
@@ -634,7 +681,7 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
                     <Search size={16} aria-hidden />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-xs font-semibold text-[#09090B]">{t("editor.sections.google")}</span>
+                    <span className="block text-sm font-semibold text-[#09090B]">{t("editor.sections.google")}</span>
                     <span className="block text-2xs text-[#71717A]">{t("editor.googleHint")}</span>
                   </span>
                   <ChevronRight size={15} className="shrink-0 text-[#A1A1AA] transition-transform group-hover:translate-x-0.5" aria-hidden />
@@ -720,11 +767,40 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
         }}
       />
 
+      {confirmRevertOpen && (
+        <AdminDialog
+          open
+          onOpenChange={setConfirmRevertOpen}
+          tone="danger"
+          title={t("editor.revertDialog.title")}
+          description={values.title || t("editor.newTitle")}
+          footer={
+            <>
+              <button
+                type="button"
+                onClick={() => setConfirmRevertOpen(false)}
+                className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}
+              >
+                {t("cancel")}
+              </button>
+              <button
+                type="button"
+                onClick={revert}
+                className={ADMIN_DIALOG_DANGER_BUTTON_CLASS}
+              >
+                {t("discard")}
+              </button>
+            </>
+          }
+        >
+          <p className="text-sm text-[#3F3F46]">{t("editor.revertDialog.body")}</p>
+        </AdminDialog>
+      )}
+
       {pendingSave && (
         <AdminDialog
           open
           onOpenChange={(open) => !open && !save.isPending && setPendingSave(null)}
-          icon={Save}
           title={
             pendingSave.next.isPublished && !pendingSave.wasPublished
               ? t("editor.saveDialog.publishTitle")

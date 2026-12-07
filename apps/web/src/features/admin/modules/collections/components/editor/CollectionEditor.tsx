@@ -52,7 +52,7 @@ const CollectionPreviewDialog = dynamic(() =>
 );
 const CollectionSeoDialog = dynamic(() => import("../dialog/CollectionSeoDialog").then((m) => m.CollectionSeoDialog));
 const ChangeCollectionStatusDialog = dynamic(() =>
-  import("../shared/ChangeCollectionStatusDialog").then((m) => m.ChangeCollectionStatusDialog)
+  import("../dialog/ChangeCollectionStatusDialog").then((m) => m.ChangeCollectionStatusDialog)
 );
 
 interface CollectionEditorProps {

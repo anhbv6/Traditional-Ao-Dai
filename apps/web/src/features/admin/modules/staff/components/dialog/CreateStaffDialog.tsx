@@ -77,6 +77,7 @@ export function CreateStaffDialog({ open, onOpenChange, onCreated }: CreateStaff
     <AdminDialog
       open={open}
       onOpenChange={(next) => (next ? onOpenChange(true) : close())}
+      size="lg"
       title={t("createTitle")}
       description={t("createDescription")}
       onSubmit={handleSubmit}

@@ -111,6 +111,9 @@
     "tailoring": "In the workshop",
     "orders": "Orders",
     "returns": "Warranty & returns",
+    "articleComments": "Article comments",
+    "productReviews": "Product reviews",
+    "storeReviews": "Store reviews",
     "customers": "Customers",
     "staff": "Staff",
     "vouchers": "Coupons",
@@ -118,6 +121,7 @@
     "approvals": "Pending approvals",
     "approvalHistory": "Approval history",
     "approvalMine": "My requests",
+    "siteSettings": "General & theme",
     "shippingPayment": "Shipping & payment",
     "rolePermissions": "Permissions",
     "cms": "Content & FAQs",
@@ -125,6 +129,7 @@
       "catalog": "Catalog",
       "warehouse": "Warehouse",
       "sales": "Orders",
+      "reviews": "Comments & reviews",
       "people": "People",
       "promotions": "Promotions",
       "approval": "Approvals",
@@ -153,7 +158,8 @@
     "passwordChangeSuccess": "Password changed! All other sessions have been signed out.",
     "permissionUpdateSuccess": "Staff permissions updated!",
     "staffUnlocked": "Staff account unlocked!",
-    "staffLocked": "Staff account locked!"
+    "staffLocked": "Staff account locked!",
+    "staffUpdateSuccess": "Staff changes saved!"
   },
   "staff": {
     "create": "Add staff",
@@ -186,15 +192,15 @@
     "createSuccess": "Staff account created!",
     "form": {
       "name": "Full name",
-      "namePlaceholder": "Enter staff full name",
+      "namePlaceholder": "Please enter staff full name",
       "phone": "Phone number",
-      "phonePlaceholder": "e.g. 0987654321",
+      "phonePlaceholder": "Please enter phone number",
       "email": "Login email",
-      "emailPlaceholder": "e.g. staff@thiencanh.vn",
+      "emailPlaceholder": "Please enter login email",
       "password": "Password (min 6 characters)",
-      "passwordPlaceholder": "Enter password (min 6 characters)",
+      "passwordPlaceholder": "Please enter password (min 6 characters)",
       "permissions": "Granted permissions",
-      "permissionsPlaceholder": "Select permissions",
+      "permissionsPlaceholder": "Please select permissions",
       "selectAll": "Select all",
       "deselectAll": "Clear",
       "selectedCount": "{count} permissions selected"
@@ -316,12 +322,67 @@
       "createdAt": "Created",
       "lastLogin": "Last sign-in",
       "lastActivity": "Last action",
-      "sessions": "Open sessions"
+      "sessions": "Open sessions",
+      "unsaved": "Unsaved changes",
+      "discard": "Discard",
+      "save": "Save changes",
+      "saving": "Saving...",
+      "resetPasswordHint": "Set a new password and sign out all sessions",
+      "lockAccountHint": "Block sign-in and revoke all active sessions immediately"
     }
   },
   "rolePermissions": {
     "staffDialog": { "title": "Staff details", "email": "Email", "phone": "Phone", "permissions": "Current permissions", "empty": "No permissions granted.", "count": "{count} permissions" },
-    "templates": { "tab": "Role templates", "manage": "Manage role templates", "managerTitle": "Manage role templates", "managerDescription": "Create, edit, or delete role templates. Changing a template does not affect permissions already granted to staff.", "close": "Close", "deleteSystemHint": "Default system role templates cannot be deleted.", "hint": "Changing a template does not change permissions already granted to staff.", "save": "Save", "reload": "Reload page", "saved": "Role template saved.", "deleted": "Role template deleted.", "empty": "No role templates.", "create": "Add role template", "edit": "Edit", "delete": "Delete", "cancel": "Cancel", "system": "System", "noPermissions": "No permissions", "nameVi": "Vietnamese name", "nameEn": "English name", "descriptionVi": "Vietnamese description", "descriptionEn": "English description", "permissions": "Permissions", "deleteTitle": "Delete role template", "deleteDescription": "Delete the role template {name}?", "languageLabel": "Content language", "nameViPlaceholder": "Please enter a Vietnamese name", "nameEnPlaceholder": "Please enter an English name", "descriptionViPlaceholder": "Please enter a Vietnamese description", "descriptionEnPlaceholder": "Please enter an English description", "permissionsPlaceholder": "Please select permissions", "selectAll": "Select all", "deselectAll": "Clear selection", "selectedCount": "{count} permissions selected" },
+    "templates": {
+      "tab": "Role templates",
+      "manage": "Manage role templates",
+      "managerTitle": "Manage role templates",
+      "managerDescription": "Create, edit, or delete role templates. Changing a template does not affect permissions already granted to staff.",
+      "close": "Close",
+      "deleteSystemHint": "Default system role templates cannot be deleted.",
+      "hint": "Changing a template does not change permissions already granted to staff.",
+      "save": "Save",
+      "saving": "Saving…",
+      "reload": "Reload page",
+      "saved": "Role template saved.",
+      "deleted": "Role template deleted.",
+      "empty": "No role templates.",
+      "searchPlaceholder": "Search role template name or description…",
+      "create": "Add role template",
+      "createDescription": "Set a name, description, and suggested permissions to apply quickly to staff.",
+      "editTitle": "Edit role template",
+      "editDescription": "Update the name, description, or permission set for this template.",
+      "edit": "Edit",
+      "delete": "Delete",
+      "cancel": "Cancel",
+      "system": "System",
+      "custom": "Custom",
+      "noPermissions": "No permissions",
+      "nameVi": "Role name (Vietnamese)",
+      "nameEn": "Role name (English)",
+      "nameRequired": "Please enter a role template name.",
+      "missing": "Missing",
+      "descriptionVi": "Description (Vietnamese)",
+      "descriptionEn": "Description (English)",
+      "permissions": "Permissions",
+      "deleteTitle": "Delete role template",
+      "deleteDescription": "Delete the role template {name}?",
+      "languageLabel": "Content language",
+      "nameViPlaceholder": "Please enter role template name",
+      "nameEnPlaceholder": "Please enter role template name (English)",
+      "descriptionViPlaceholder": "Please enter role template description",
+      "descriptionEnPlaceholder": "Please enter role template description (English)",
+      "permissionsPlaceholder": "Please select permissions",
+      "selectAll": "Select all",
+      "deselectAll": "Clear selection",
+      "selectedCount": "{count} permissions selected",
+      "menuLabel": "Actions for role template {name}",
+      "columns": {
+        "name": "Role template",
+        "permissions": "Permissions",
+        "type": "Type"
+      }
+    },
     "draftHint": "Changes take effect after review and save. Green marks permissions to grant; red marks permissions to revoke.",
     "conflict": {
       "description": "Permissions changed in another session. Reload to continue; your current draft will be discarded.",
@@ -571,6 +632,34 @@
       "title": "Content & FAQs",
       "description": "\"Chuyện Của Lụa & Mây\" articles and the frequently asked questions shown on the store."
     },
+    "siteSettings": {
+      "title": "General & theme settings",
+      "description": "Seasonal storefront themes, visual effects, atelier info, showroom address, social channels, SEO, and maintenance."
+    },
+    "articleComments": {
+      "title": "Article comments",
+      "description": "Track, reply to, and moderate reader comments across all articles."
+    },
+    "productReviews": {
+      "title": "Product reviews",
+      "description": "Moderate star ratings, customer photos, and reply to post-purchase reviews.",
+      "planned": [
+        "Filter reviews by star rating, approval status, media attached, and unanswered state",
+        "Inspect customer photos and videos from ReviewMedia",
+        "Reply to reviews as Thiên Canh",
+        "Hide, restore, or remove abusive reviews with AuditLog tracking"
+      ]
+    },
+    "storeReviews": {
+      "title": "Store reviews",
+      "description": "Moderate customer feedback about tailoring service, consultation, and overall Thiên Canh experience.",
+      "planned": [
+        "Approve or hide customer submissions from the storefront to prevent spam",
+        "Pin featured testimonials to the homepage and manage display order",
+        "Filter by star rating, approval status, featured state, and unanswered state",
+        "Reply as Thiên Canh with AuditLog tracking"
+      ]
+    },
     "collections": {
       "title": "Collections",
       "description": "Group products by season and occasion — from launch and sale to the lookbook archive."
@@ -795,9 +884,12 @@
       "nameEnPlaceholder": "Please enter the topic name (English)",
       "code": "Topic code",
       "codeHint": "Lowercase without accents, joined by hyphens. Follows the name until you edit it.",
-      "codePlaceholder": "silk-care",
+      "codePlaceholder": "Generated automatically",
+      "codeManualPlaceholder": "Please enter the topic code",
       "codeInvalid": "Code may only contain lowercase letters, digits and hyphens",
       "codeTaken": "This topic code already exists",
+      "editCode": "Edit topic code",
+      "useAutoCode": "Use generated code",
       "regenerateCode": "Regenerate from topic name"
     },
     "categoryDialog": {
@@ -941,6 +1033,10 @@
         "title": "Save question changes?",
         "body": "Your updates to the question, topic, and visibility will be saved."
       },
+      "revertDialog": {
+        "title": "Discard unsaved changes?",
+        "body": "All unsaved edits for this question will be discarded and reverted to the last saved version."
+      },
       "toggleDialog": {
         "hideTitle": "Hide this question?",
         "hideBody": "The question will be hidden from the storefront FAQs page.",
@@ -969,12 +1065,21 @@
         "unpublishTitle": "Save and take down article?",
         "unpublishBody": "Your changes will be saved and the article will move back to draft."
       },
+      "revertDialog": {
+        "title": "Discard unsaved changes?",
+        "body": "All unsaved edits will be discarded and reverted to the last saved version."
+      },
+      "copySlug": "Click to copy link path",
+      "slugCopied": "Link path copied",
       "unpublish": "Take down",
       "saveDraft": "Save draft",
       "publish": "Publish",
       "featuredOn": "Pinned as featured",
       "featuredOff": "Standard placement",
+      "editing": "Editing",
       "mainDescription": "Article title, slug, category, and short summary.",
+      "contentDescription": "Write the article body, format headings, and preview the layout.",
+      "commentsDescription": "Reader feedback summary and comment moderation.",
       "tocEmpty": "No section headings yet. Start a line with \"## \" to generate the table of contents.",
       "sections": {
         "main": "General information",
@@ -1104,6 +1209,10 @@
         "placeholder": "Please enter your reply…",
         "required": "Please enter a reply",
         "submit": "Send reply"
+      },
+      "hideDialog": {
+        "title": "Hide this comment?",
+        "body": "This comment will be hidden from the article on the storefront. You can restore it anytime."
       },
       "deleteDialog": {
         "title": "Delete this comment?",
@@ -4391,5 +4500,329 @@
     "uploading": "Uploading...",
     "remove": "Remove photo",
     "defaultBadge": "Using default image"
+  },
+  "storeReviews": {
+    "cancel": "Cancel",
+    "saving": "Saving…",
+    "createButton": "Add review",
+    "previewButton": "Preview homepage",
+    "searchPlaceholder": "Search customer, role, quote, order code…",
+    "empty": "No store reviews yet.",
+    "noMatch": "No matching reviews found.",
+    "filter": {
+      "status": "Status",
+      "rating": "Rating",
+      "scope": "Display",
+      "all": "All",
+      "stars": "{count, plural, one {# star} other {# stars}}",
+      "statusOptions": {
+        "ALL": "All",
+        "PENDING": "Pending",
+        "APPROVED": "Visible",
+        "HIDDEN": "Hidden",
+        "REJECTED": "Rejected"
+      },
+      "scopeOptions": {
+        "ALL": "All",
+        "FEATURED": "Pinned to home",
+        "VERIFIED": "Verified buyer",
+        "UNANSWERED": "Unanswered",
+        "CURATED": "Admin curated"
+      }
+    },
+    "status": {
+      "PENDING": "Pending",
+      "APPROVED": "Visible",
+      "HIDDEN": "Hidden",
+      "REJECTED": "Rejected"
+    },
+    "badge": {
+      "verified": "Verified buyer",
+      "curated": "Curated",
+      "featured": "Homepage",
+      "replied": "Replied",
+      "unanswered": "Unanswered",
+      "noEn": "No EN version"
+    },
+    "column": {
+      "review": "Customer review",
+      "rating": "Rating",
+      "status": "Status",
+      "audit": "Date & audit"
+    },
+    "audit": {
+      "moderatedBy": "Moderated by {name}",
+      "createdBy": "Added by {name}"
+    },
+    "summary": {
+      "approved": "from {count} approved reviews",
+      "featured": "Pinned on home {count}/{max}",
+      "pending": "{count} pending"
+    },
+    "menu": {
+      "label": "Actions for {author}'s review",
+      "approve": "Approve",
+      "feature": "Pin to homepage",
+      "unfeature": "Unpin from homepage",
+      "reply": "Reply",
+      "editReply": "Edit reply",
+      "edit": "Edit & EN translation",
+      "hide": "Hide review",
+      "reject": "Reject",
+      "delete": "Delete review"
+    },
+    "editor": {
+      "createTitle": "Add store review",
+      "createDescription": "Curate authentic customer feedback from the atelier or Zalo (tagged as Admin curated & logged in AuditLog).",
+      "editTitle": "Edit store review",
+      "editDescription": "Update role label, English translation, portrait photo, or homepage pin order.",
+      "langLabel": "Content language",
+      "missingEn": "Missing English translation",
+      "starAria": "Select {count} stars",
+      "uploadPhoto": "Upload portrait",
+      "replacePhoto": "Replace photo",
+      "removePhoto": "Remove photo",
+      "uploading": "Uploading…",
+      "saveCreate": "Add review",
+      "saveEdit": "Save changes",
+      "field": {
+        "authorName": "Customer name",
+        "authorRoleVi": "Role / title (VI)",
+        "authorRoleEn": "Role / title (EN)",
+        "authorEmail": "Customer email (internal)",
+        "rating": "Star rating",
+        "featuredOrder": "Homepage order",
+        "contentVi": "Review quote (Vietnamese)",
+        "contentEn": "Review quote (English)",
+        "photo": "Customer portrait photo",
+        "approveNow": "Approve immediately",
+        "featureNow": "Pin to homepage"
+      },
+      "hint": {
+        "authorRole": "Shown beneath the customer name on the homepage, e.g. Entrepreneur, Bride.",
+        "authorEmail": "Stored internally for verification only, never exposed publicly.",
+        "featuredOrder": "Lower numbers appear first in the homepage carousel (0–99).",
+        "photo": "Vertical 3:4 photo, max 5MB. Used for the main portrait and circular selector.",
+        "approveNow": "Counts toward the public average store rating right away.",
+        "featureNow": "Currently pinning {count}/{max} reviews in the Meaningful Moments section.",
+        "featuredLimit": "Maximum of {max} homepage reviews reached — unpin one first."
+      },
+      "placeholder": {
+        "authorName": "Please enter the customer name",
+        "authorRole": "E.g. Doanh nhân, Cô dâu…",
+        "authorRoleEn": "E.g. Entrepreneur, Bride…",
+        "authorEmail": "customer@example.com",
+        "content": "Please enter the customer's review…",
+        "contentEn": "Please enter the English translation (optional)…"
+      },
+      "errors": {
+        "authorName": "Please enter a customer name (at least 2 characters).",
+        "content": "Please enter review content (at least 10 characters)."
+      }
+    },
+    "replyDialog": {
+      "title": "Reply to store review",
+      "label": "Reply from Thiên Canh",
+      "placeholder": "Please enter a thank-you note or response…",
+      "required": "Please enter a reply.",
+      "submit": "Save reply"
+    },
+    "moderateDialog": {
+      "hideTitle": "Hide this review?",
+      "hideBody": "This review will be hidden from the storefront and automatically unpinned from the homepage.",
+      "rejectTitle": "Reject this review?",
+      "rejectBody": "This review will not be shown publicly or counted in the average rating.",
+      "noteLabel": "Internal note (optional)",
+      "noteHint": "Visible only to admins and recorded in AuditLog for traceability.",
+      "notePlaceholder": "E.g. Spam content, unverified, inappropriate wording…"
+    },
+    "deleteDialog": {
+      "title": "Delete this review?",
+      "body": "The review will be removed from the list and unpinned from the homepage (soft-deleted to preserve audit history)."
+    },
+    "preview": {
+      "title": "Homepage testimonial preview",
+      "description": "Live preview of the homepage section using approved & pinned store reviews.",
+      "emptyTitle": "No reviews pinned to the homepage yet",
+      "emptyDescription": "Approve reviews and choose \"Pin to homepage\" (up to 6) to preview the carousel.",
+      "noPhoto": "No photo",
+      "badgeEyebrow": "Customer rating",
+      "totalApproved": "From {count} reviews",
+      "sectionEyebrow": "Customer stories",
+      "sectionHeading": "Meaningful Moments",
+      "sectionSubtitle": "Authentic words from our cherished guests wearing Vietnamese áo dài.",
+      "prev": "Previous review",
+      "next": "Next review"
+    },
+    "toast": {
+      "created": "Store review added.",
+      "updated": "Review updated.",
+      "approved": "Review approved.",
+      "hidden": "Review hidden.",
+      "rejected": "Review rejected.",
+      "featured": "Pinned to homepage.",
+      "unfeatured": "Unpinned from homepage.",
+      "replied": "Reply saved.",
+      "deleted": "Review deleted."
+    }
+  },
+  "siteSettings": {
+    "tabsLabel": "General settings sections",
+    "langLabel": "Content language",
+    "missingEn": "Missing English version",
+    "discard": "Discard",
+    "saving": "Saving…",
+    "saveChanges": "Save settings",
+    "tabs": {
+      "theme": "Theme & seasons",
+      "brand": "Store info & address",
+      "social": "Social channels",
+      "seo": "SEO & maintenance"
+    },
+    "theme": {
+      "seasonTitle": "Seasonal storefront theme",
+      "seasonDescription": "Switch the primary palette and seasonal atmosphere across the storefront.",
+      "seasons": {
+        "DEFAULT": {
+          "name": "Thiên Canh Signature",
+          "hint": "Classic silk cream & burgundy wine"
+        },
+        "SPRING_TET": {
+          "name": "Spring & Tết",
+          "hint": "Crimson & gold with falling petals"
+        },
+        "SUMMER": {
+          "name": "Summer",
+          "hint": "Breezy jade palette for summer collections"
+        },
+        "AUTUMN": {
+          "name": "Autumn",
+          "hint": "Warm amber & earthy tones"
+        },
+        "WINTER_XMAS": {
+          "name": "Winter & Holidays",
+          "hint": "Deep winter tones with gentle snowfall"
+        }
+      },
+      "scheduleStart": "Start date (optional)",
+      "scheduleEnd": "End date (optional)",
+      "scheduleHint": "Leave blank to keep the theme active until manually changed.",
+      "scheduleError": "End date must be on or after the start date.",
+      "effectsTitle": "Visual effects",
+      "effectsDescription": "Control decorative motion layers on the customer storefront.",
+      "seasonalEffect": "Seasonal falling particles",
+      "seasonalEffectHint": "Falling petals (Spring/Tết) or snow & snow caps (Winter/Holidays).",
+      "effectIntensity": "Effect intensity",
+      "effectIntensityHint": "Choose Low to preserve battery and smoothness on mobile devices.",
+      "intensities": {
+        "LOW": "Low (mobile-friendly)",
+        "MEDIUM": "Medium",
+        "HIGH": "Festive (peak holidays)"
+      },
+      "clickSpark": "Click spark feedback (ClickSpark)",
+      "clickSparkHint": "Subtle spark animation around pointer clicks and taps.",
+      "allowDarkMode": "Allow customers to toggle Dark Mode",
+      "allowDarkModeHint": "Display the light / dark switcher in the storefront header.",
+      "announcementTitle": "Top announcement bar",
+      "announcementDescription": "Compact banner pinned above the storefront header (promotions, holiday schedule…).",
+      "announcementEnable": "Show announcement bar",
+      "announcementEnableHint": "Enable to display the bar across all storefront pages.",
+      "announcementTextVi": "Announcement text (Vietnamese)",
+      "announcementTextEn": "Announcement text (English)",
+      "announcementPlaceholderVi": "E.g. Miễn phí vận chuyển cho đơn áo dài may đo…",
+      "announcementPlaceholderEn": "E.g. Complimentary shipping on bespoke áo dài…",
+      "announcementLink": "Destination link (optional)",
+      "announcementLinkHint": "Internal path (e.g. /collections) or https:// URL."
+    },
+    "brand": {
+      "identityTitle": "Brand identity",
+      "identityDescription": "Store name, tagline, footer summary, and logos displayed on the storefront.",
+      "nameVi": "Brand name (Vietnamese)",
+      "nameEn": "Brand name (English)",
+      "taglineVi": "Tagline (Vietnamese)",
+      "taglineEn": "Tagline (English)",
+      "footerSummaryVi": "Footer summary (Vietnamese)",
+      "footerSummaryEn": "Footer summary (English)",
+      "logoLight": "Light background logo",
+      "logoLightHint": "Transparent PNG / SVG.",
+      "logoDark": "Dark background logo",
+      "logoDarkHint": "Used when Dark Mode is active.",
+      "favicon": "Browser tab icon (Favicon)",
+      "faviconHint": "Square 64×64 or 128×128 image.",
+      "upload": "Upload",
+      "uploading": "Uploading…",
+      "removeImage": "Remove image",
+      "contactTitle": "Contact & Showroom",
+      "contactDescription": "Shown in the footer, Contact page, and fitting appointment confirmations.",
+      "hotline": "Hotline",
+      "supportEmail": "Support email",
+      "workingHoursVi": "Opening hours (Vietnamese)",
+      "workingHoursEn": "Opening hours (English)",
+      "taxCode": "Tax ID / Business license",
+      "taxCodeHint": "Optional — displayed in the storefront footer if required.",
+      "addressVi": "Showroom address (Vietnamese)",
+      "addressEn": "Showroom address (English)",
+      "googleMapsUrl": "Google Maps link",
+      "googleMapsHint": "Paste a directions URL starting with https://maps.google.com/...",
+      "placeholder": {
+        "name": "Thiên Canh",
+        "tagline": "Handcrafted áo dài from Northwest highland silk",
+        "footerSummary": "Short story about the atelier…",
+        "workingHours": "09:00 – 20:00 (Mon – Sun)",
+        "taxCode": "E.g. 0312345678",
+        "address": "Street, ward, city"
+      },
+      "bankTitle": "Receiving bank account",
+      "bankDescription": "Read directly from Shipping & payment settings to keep a single source of truth.",
+      "bankEditLink": "Edit bank account",
+      "bankName": "Bank",
+      "bankAccountNumber": "Account number",
+      "bankAccountHolder": "Account holder",
+      "bankEmpty": "No bank account configured yet. Click the button on the right to set it up."
+    },
+    "social": {
+      "title": "Social & messaging channels",
+      "description": "Links displayed in the footer and quick-chat widget (valid https:// URLs only).",
+      "floatingChat": "Show floating consultation button",
+      "floatingChatHint": "Display quick Zalo / Messenger contact button on the storefront."
+    },
+    "seo": {
+      "title": "Default site-wide SEO",
+      "description": "Fallback title, description, and share image when a page doesn't define its own.",
+      "metaTitleVi": "Default meta title (Vietnamese)",
+      "metaTitleEn": "Default meta title (English)",
+      "metaDescriptionVi": "Default meta description (Vietnamese)",
+      "metaDescriptionEn": "Default meta description (English)",
+      "ogImage": "Default social share image (OG Image)",
+      "ogImageHint": "1200×630px ratio, shown when sharing the store on Facebook / Zalo.",
+      "uploadOg": "Upload OG image (1200×630)",
+      "maintenanceTitle": "Maintenance mode",
+      "maintenanceDescription": "Temporarily pause storefront access during upgrades (admin area remains accessible).",
+      "maintenanceToggle": "Enable maintenance mode",
+      "maintenanceToggleHint": "Visitors will see the notice below instead of the catalog.",
+      "maintenanceWarning": "Saving with maintenance mode enabled will temporarily prevent customers from browsing or placing orders.",
+      "maintenanceMessageVi": "Maintenance notice (Vietnamese)",
+      "maintenanceMessageEn": "Maintenance notice (English)",
+      "placeholder": {
+        "metaTitle": "Thiên Canh — Traditional & Bespoke Áo Dài",
+        "metaDescription": "Concise summary around 120–160 characters…",
+        "maintenanceMessage": "Thiên Canh is briefly undergoing maintenance…"
+      }
+    },
+    "preview": {
+      "title": "Live preview",
+      "description": "Updates instantly as you adjust settings.",
+      "maintenanceBadge": "Maintenance mode active",
+      "statusTitle": "Status & version",
+      "storeState": "Storefront",
+      "stateOnline": "Online",
+      "stateMaintenance": "Maintenance",
+      "version": "Version",
+      "updatedBy": "Updated by",
+      "updatedAt": "Last saved"
+    },
+    "toast": {
+      "saved": "General & theme settings saved."
+    }
   }
 }

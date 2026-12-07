@@ -18,9 +18,9 @@ import {
 import { DESK_TABS, RESPONSE_DUE_DAYS, SHOP_TIME_ZONE, applyTicketAction, checkEligibility, daysInStatus } from "../../utils/ticketFlow";
 import { ServiceMark } from "../shared/TicketParts";
 import { TicketDetail } from "./TicketDetail";
-import { type DialogKind } from "./TicketActionDialog";
+import { type DialogKind } from "../dialog/TicketActionDialog";
 
-const TicketActionDialog = dynamic(() => import("./TicketActionDialog").then((m) => m.TicketActionDialog));
+const TicketActionDialog = dynamic(() => import("../dialog/TicketActionDialog").then((m) => m.TicketActionDialog));
 
 /** Người thực hiện ở bản mock — khi nối DB lấy từ phiên server */
 const MOCK_ACTOR = "Quản trị";

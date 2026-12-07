@@ -111,6 +111,9 @@
     "tailoring": "Xưởng đang may",
     "orders": "Danh sách đơn hàng",
     "returns": "Bảo hành & hoàn trả",
+    "articleComments": "Bình luận bài viết",
+    "productReviews": "Đánh giá sản phẩm",
+    "storeReviews": "Đánh giá cửa hàng",
     "customers": "Khách hàng",
     "staff": "Nhân sự",
     "vouchers": "Coupon",
@@ -118,6 +121,7 @@
     "approvals": "Danh sách chờ duyệt",
     "approvalHistory": "Lịch sử phê duyệt",
     "approvalMine": "Yêu cầu của tôi",
+    "siteSettings": "Thiết lập chung & giao diện",
     "shippingPayment": "Vận chuyển & thanh toán",
     "rolePermissions": "Phân quyền",
     "cms": "Nội dung & FAQs",
@@ -125,6 +129,7 @@
       "catalog": "Danh mục",
       "warehouse": "Kho",
       "sales": "Đơn hàng",
+      "reviews": "Bình luận & đánh giá",
       "people": "Người dùng",
       "promotions": "Khuyến mãi",
       "approval": "Phê duyệt",
@@ -153,7 +158,8 @@
     "passwordChangeSuccess": "Đổi mật khẩu thành công! Các phiên đăng nhập khác đã bị đăng xuất.",
     "permissionUpdateSuccess": "Đã cập nhật phân quyền nhân viên!",
     "staffUnlocked": "Đã mở khóa tài khoản nhân viên!",
-    "staffLocked": "Đã khóa tài khoản nhân viên!"
+    "staffLocked": "Đã khóa tài khoản nhân viên!",
+    "staffUpdateSuccess": "Đã lưu thay đổi thông tin nhân viên!"
   },
   "staff": {
     "create": "Thêm nhân viên",
@@ -186,15 +192,15 @@
     "createSuccess": "Đã tạo tài khoản nhân viên!",
     "form": {
       "name": "Họ và tên",
-      "namePlaceholder": "Nhập họ và tên nhân viên",
+      "namePlaceholder": "Vui lòng nhập họ và tên nhân viên",
       "phone": "Số điện thoại",
-      "phonePlaceholder": "Ví dụ: 0987654321",
+      "phonePlaceholder": "Vui lòng nhập số điện thoại",
       "email": "Email đăng nhập",
-      "emailPlaceholder": "Ví dụ: nhanvien@thiencanh.vn",
+      "emailPlaceholder": "Vui lòng nhập email đăng nhập",
       "password": "Mật khẩu (tối thiểu 6 ký tự)",
-      "passwordPlaceholder": "Nhập mật khẩu tối thiểu 6 ký tự",
+      "passwordPlaceholder": "Vui lòng nhập mật khẩu (tối thiểu 6 ký tự)",
       "permissions": "Quyền được cấp",
-      "permissionsPlaceholder": "Chọn quyền được cấp",
+      "permissionsPlaceholder": "Vui lòng chọn quyền được cấp",
       "selectAll": "Chọn tất cả",
       "deselectAll": "Bỏ chọn",
       "selectedCount": "Đã chọn {count} quyền"
@@ -316,12 +322,67 @@
       "createdAt": "Tạo ngày",
       "lastLogin": "Đăng nhập gần nhất",
       "lastActivity": "Thao tác gần nhất",
-      "sessions": "Phiên đang mở"
+      "sessions": "Phiên đang mở",
+      "unsaved": "Có thay đổi chưa lưu",
+      "discard": "Hoàn tác",
+      "save": "Lưu thay đổi",
+      "saving": "Đang lưu...",
+      "resetPasswordHint": "Cấp mật khẩu mới và đăng xuất mọi phiên",
+      "lockAccountHint": "Ngăn đăng nhập và thu hồi ngay mọi phiên hiện tại"
     }
   },
   "rolePermissions": {
     "staffDialog": { "title": "Chi tiết nhân viên", "email": "Email", "phone": "Số điện thoại", "permissions": "Quyền hiện tại", "empty": "Chưa được cấp quyền.", "count": "{count} quyền" },
-    "templates": { "tab": "Vai trò mẫu", "manage": "Quản lý vai trò mẫu", "managerTitle": "Quản lý vai trò mẫu", "managerDescription": "Tạo, chỉnh sửa hoặc xóa vai trò mẫu. Thay đổi vai trò mẫu không ảnh hưởng đến quyền đã cấp cho nhân viên.", "close": "Đóng", "deleteSystemHint": "Vai trò mẫu mặc định của hệ thống không thể xóa.", "hint": "Thay đổi vai trò mẫu không ảnh hưởng đến quyền đã cấp cho nhân viên.", "save": "Lưu", "reload": "Tải lại trang", "saved": "Đã lưu vai trò mẫu.", "deleted": "Đã xóa vai trò mẫu.", "empty": "Chưa có vai trò mẫu.", "create": "Thêm vai trò mẫu", "edit": "Chỉnh sửa", "delete": "Xóa", "cancel": "Hủy", "system": "Hệ thống", "noPermissions": "Chưa có quyền", "nameVi": "Tên tiếng Việt", "nameEn": "Tên tiếng Anh", "descriptionVi": "Mô tả tiếng Việt", "descriptionEn": "Mô tả tiếng Anh", "permissions": "Quyền", "deleteTitle": "Xóa vai trò mẫu", "deleteDescription": "Bạn có chắc muốn xóa vai trò mẫu {name}?", "languageLabel": "Ngôn ngữ nội dung", "nameViPlaceholder": "Vui lòng nhập tên tiếng Việt", "nameEnPlaceholder": "Vui lòng nhập tên tiếng Anh", "descriptionViPlaceholder": "Vui lòng nhập mô tả tiếng Việt", "descriptionEnPlaceholder": "Vui lòng nhập mô tả tiếng Anh", "permissionsPlaceholder": "Vui lòng chọn quyền", "selectAll": "Chọn tất cả", "deselectAll": "Bỏ chọn", "selectedCount": "Đã chọn {count} quyền" },
+    "templates": {
+      "tab": "Vai trò mẫu",
+      "manage": "Quản lý vai trò mẫu",
+      "managerTitle": "Quản lý vai trò mẫu",
+      "managerDescription": "Tạo, chỉnh sửa hoặc xóa vai trò mẫu. Thay đổi vai trò mẫu không ảnh hưởng đến quyền đã cấp cho nhân viên.",
+      "close": "Đóng",
+      "deleteSystemHint": "Vai trò mẫu mặc định của hệ thống không thể xóa.",
+      "hint": "Thay đổi vai trò mẫu không ảnh hưởng đến quyền đã cấp cho nhân viên.",
+      "save": "Lưu",
+      "saving": "Đang lưu…",
+      "reload": "Tải lại trang",
+      "saved": "Đã lưu vai trò mẫu.",
+      "deleted": "Đã xóa vai trò mẫu.",
+      "empty": "Chưa có vai trò mẫu.",
+      "searchPlaceholder": "Tìm tên hoặc mô tả vai trò mẫu…",
+      "create": "Thêm vai trò mẫu",
+      "createDescription": "Đặt tên, mô tả và chọn bộ quyền gợi ý để áp nhanh cho nhân viên.",
+      "editTitle": "Chỉnh sửa vai trò mẫu",
+      "editDescription": "Cập nhật tên, mô tả hoặc bộ quyền của vai trò mẫu.",
+      "edit": "Chỉnh sửa",
+      "delete": "Xóa",
+      "cancel": "Hủy",
+      "system": "Hệ thống",
+      "custom": "Tùy chỉnh",
+      "noPermissions": "Chưa có quyền",
+      "nameVi": "Tên vai trò (tiếng Việt)",
+      "nameEn": "Tên vai trò (tiếng Anh)",
+      "nameRequired": "Vui lòng nhập tên vai trò mẫu.",
+      "missing": "Chưa dịch",
+      "descriptionVi": "Mô tả (tiếng Việt)",
+      "descriptionEn": "Mô tả (tiếng Anh)",
+      "permissions": "Quyền",
+      "deleteTitle": "Xóa vai trò mẫu",
+      "deleteDescription": "Bạn có chắc muốn xóa vai trò mẫu {name}?",
+      "languageLabel": "Ngôn ngữ nội dung",
+      "nameViPlaceholder": "Vui lòng nhập tên vai trò mẫu",
+      "nameEnPlaceholder": "Vui lòng nhập tên vai trò mẫu (tiếng Anh)",
+      "descriptionViPlaceholder": "Vui lòng nhập mô tả vai trò mẫu",
+      "descriptionEnPlaceholder": "Vui lòng nhập mô tả vai trò mẫu (tiếng Anh)",
+      "permissionsPlaceholder": "Vui lòng chọn quyền",
+      "selectAll": "Chọn tất cả",
+      "deselectAll": "Bỏ chọn",
+      "selectedCount": "Đã chọn {count} quyền",
+      "menuLabel": "Thao tác cho vai trò mẫu {name}",
+      "columns": {
+        "name": "Vai trò mẫu",
+        "permissions": "Bộ quyền",
+        "type": "Phân loại"
+      }
+    },
     "draftHint": "Thay đổi chỉ có hiệu lực sau khi xem lại và lưu. Ô xanh là quyền sẽ cấp, ô đỏ là quyền sẽ thu hồi.",
     "conflict": {
       "description": "Quyền đã thay đổi ở phiên khác. Tải lại dữ liệu để tiếp tục; bản nháp hiện tại sẽ bị xóa.",
@@ -571,6 +632,34 @@
       "title": "Nội dung & FAQs",
       "description": "Bài viết \"Chuyện Của Lụa & Mây\" và câu hỏi thường gặp hiển thị ở cửa hàng."
     },
+    "siteSettings": {
+      "title": "Thiết lập chung & giao diện",
+      "description": "Chủ đề theo mùa, hiệu ứng cửa hàng, thông tin tiệm, địa chỉ showroom, mạng xã hội, SEO và bảo trì."
+    },
+    "articleComments": {
+      "title": "Bình luận bài viết",
+      "description": "Theo dõi, phản hồi và kiểm duyệt bình luận của độc giả trên các bài viết."
+    },
+    "productReviews": {
+      "title": "Đánh giá sản phẩm",
+      "description": "Kiểm duyệt đánh giá sao, hình ảnh thực tế và phản hồi khách hàng sau khi mua áo dài.",
+      "planned": [
+        "Lọc đánh giá theo số sao, trạng thái duyệt, có ảnh/video và chưa phản hồi",
+        "Xem ảnh, video thực tế khách gửi kèm từ bảng ReviewMedia",
+        "Phản hồi đánh giá dưới tên tiệm Thiên Canh",
+        "Ẩn / hiện hoặc xóa đánh giá vi phạm kèm ghi AuditLog"
+      ]
+    },
+    "storeReviews": {
+      "title": "Đánh giá cửa hàng",
+      "description": "Kiểm duyệt cảm nhận chung của khách về dịch vụ may đo, tư vấn và trải nghiệm tại Thiên Canh.",
+      "planned": [
+        "Duyệt / ẩn cảm nhận khách gửi từ website để kiểm soát hiển thị và chống spam",
+        "Ghim các đánh giá nổi bật lên trang chủ và sắp xếp thứ tự hiển thị",
+        "Lọc theo số sao, trạng thái duyệt, trạng thái ghim và chưa phản hồi",
+        "Phản hồi cảm nhận dưới tên tiệm Thiên Canh kèm ghi AuditLog"
+      ]
+    },
     "collections": {
       "title": "Bộ sưu tập",
       "description": "Gom sản phẩm theo mùa, theo dịp — từ lúc ra mắt, mở bán tới khi vào thư viện lookbook."
@@ -795,9 +884,12 @@
       "nameEnPlaceholder": "Vui lòng nhập tên chủ đề (tiếng Anh)",
       "code": "Mã chủ đề",
       "codeHint": "Chữ thường không dấu, nối bằng gạch ngang. Tự đi theo tên cho tới khi bạn sửa tay.",
-      "codePlaceholder": "bao-quan-lua",
+      "codePlaceholder": "Mã tự sinh",
+      "codeManualPlaceholder": "Vui lòng nhập mã chủ đề",
       "codeInvalid": "Mã chỉ gồm chữ thường không dấu, số và gạch ngang",
       "codeTaken": "Mã chủ đề này đã tồn tại",
+      "editCode": "Sửa mã chủ đề",
+      "useAutoCode": "Dùng mã tự sinh",
       "regenerateCode": "Tạo lại từ tên chủ đề"
     },
     "categoryDialog": {
@@ -941,6 +1033,10 @@
         "title": "Lưu chỉnh sửa câu hỏi?",
         "body": "Các thay đổi về nội dung, chủ đề và trạng thái hiển thị của câu hỏi sẽ được cập nhật."
       },
+      "revertDialog": {
+        "title": "Hoàn tác các thay đổi?",
+        "body": "Mọi chỉnh sửa chưa lưu của câu hỏi này sẽ bị bỏ và khôi phục về bản đã lưu gần nhất."
+      },
       "toggleDialog": {
         "hideTitle": "Ẩn câu hỏi này?",
         "hideBody": "Câu hỏi sẽ tạm ẩn khỏi trang FAQs của cửa hàng.",
@@ -969,12 +1065,21 @@
         "unpublishTitle": "Lưu và gỡ bài viết xuống?",
         "unpublishBody": "Thay đổi sẽ được lưu và bài viết chuyển về bản nháp."
       },
+      "revertDialog": {
+        "title": "Hoàn tác các thay đổi?",
+        "body": "Mọi chỉnh sửa chưa lưu sẽ bị bỏ và khôi phục về phiên bản đã lưu gần nhất."
+      },
+      "copySlug": "Nhấn để sao chép đường dẫn",
+      "slugCopied": "Đã sao chép đường dẫn",
       "unpublish": "Gỡ xuống",
       "saveDraft": "Lưu nháp",
       "publish": "Đăng bài",
       "featuredOn": "Đang ghim nổi bật",
       "featuredOff": "Hiển thị bình thường",
+      "editing": "Đang chỉnh sửa",
       "mainDescription": "Tiêu đề, đường dẫn, chuyên mục và mô tả ngắn của bài viết.",
+      "contentDescription": "Soạn thân bài, định dạng tiêu đề mục và xem trước hiển thị.",
+      "commentsDescription": "Thống kê phản hồi và kiểm duyệt bình luận của độc giả.",
       "tocEmpty": "Chưa có tiêu đề mục. Dùng tiền tố \"## \" ở đầu dòng để tạo mục lục tự động.",
       "sections": {
         "main": "Thông tin chung",
@@ -1104,6 +1209,10 @@
         "placeholder": "Vui lòng nhập nội dung phản hồi…",
         "required": "Vui lòng nhập nội dung phản hồi",
         "submit": "Gửi phản hồi"
+      },
+      "hideDialog": {
+        "title": "Ẩn bình luận này?",
+        "body": "Bình luận sẽ bị ẩn khỏi bài viết trên cửa hàng. Bạn có thể hiện lại bất cứ lúc nào."
       },
       "deleteDialog": {
         "title": "Xóa bình luận này?",
@@ -4391,5 +4500,329 @@
     "uploading": "Đang tải...",
     "remove": "Xóa ảnh",
     "defaultBadge": "Dùng ảnh mặc định"
+  },
+  "storeReviews": {
+    "cancel": "Hủy",
+    "saving": "Đang lưu…",
+    "createButton": "Thêm đánh giá",
+    "previewButton": "Xem trước trang chủ",
+    "searchPlaceholder": "Tìm tên khách, vai trò, nội dung, mã đơn…",
+    "empty": "Chưa có đánh giá cửa hàng nào.",
+    "noMatch": "Không tìm thấy đánh giá phù hợp.",
+    "filter": {
+      "status": "Trạng thái",
+      "rating": "Số sao",
+      "scope": "Hiển thị",
+      "all": "Tất cả",
+      "stars": "{count} sao",
+      "statusOptions": {
+        "ALL": "Tất cả",
+        "PENDING": "Chờ duyệt",
+        "APPROVED": "Đang hiện",
+        "HIDDEN": "Đã ẩn",
+        "REJECTED": "Từ chối"
+      },
+      "scopeOptions": {
+        "ALL": "Tất cả",
+        "FEATURED": "Ghim trang chủ",
+        "VERIFIED": "Đã mua hàng",
+        "UNANSWERED": "Chưa phản hồi",
+        "CURATED": "Admin nhập"
+      }
+    },
+    "status": {
+      "PENDING": "Chờ duyệt",
+      "APPROVED": "Đang hiện",
+      "HIDDEN": "Đã ẩn",
+      "REJECTED": "Từ chối"
+    },
+    "badge": {
+      "verified": "Đã mua hàng",
+      "curated": "Admin nhập",
+      "featured": "Ghim trang chủ",
+      "replied": "Đã phản hồi",
+      "unanswered": "Chưa phản hồi",
+      "noEn": "Chưa có bản EN"
+    },
+    "column": {
+      "review": "Cảm nhận khách hàng",
+      "rating": "Đánh giá",
+      "status": "Trạng thái",
+      "audit": "Thời gian & truy vết"
+    },
+    "audit": {
+      "moderatedBy": "Duyệt bởi {name}",
+      "createdBy": "Nhập bởi {name}"
+    },
+    "summary": {
+      "approved": "từ {count} đánh giá đã duyệt",
+      "featured": "Đang ghim trang chủ {count}/{max}",
+      "pending": "{count} chờ duyệt"
+    },
+    "menu": {
+      "label": "Thao tác cho đánh giá của {author}",
+      "approve": "Duyệt hiển thị",
+      "feature": "Ghim lên trang chủ",
+      "unfeature": "Bỏ ghim trang chủ",
+      "reply": "Phản hồi",
+      "editReply": "Sửa phản hồi",
+      "edit": "Sửa & dịch EN",
+      "hide": "Ẩn đánh giá",
+      "reject": "Từ chối",
+      "delete": "Xóa đánh giá"
+    },
+    "editor": {
+      "createTitle": "Thêm đánh giá cửa hàng",
+      "createDescription": "Nhập lại cảm nhận thật từ khách tại tiệm / Zalo (luôn gắn nhãn Admin nhập & ghi AuditLog).",
+      "editTitle": "Sửa đánh giá cửa hàng",
+      "editDescription": "Cập nhật vai trò, bản dịch tiếng Anh, ảnh chân dung hoặc thứ tự ghim trang chủ.",
+      "langLabel": "Ngôn ngữ nội dung",
+      "missingEn": "Chưa có bản tiếng Anh",
+      "starAria": "Chọn {count} sao",
+      "uploadPhoto": "Tải ảnh chân dung",
+      "replacePhoto": "Đổi ảnh",
+      "removePhoto": "Bỏ ảnh",
+      "uploading": "Đang tải…",
+      "saveCreate": "Thêm đánh giá",
+      "saveEdit": "Lưu thay đổi",
+      "field": {
+        "authorName": "Tên khách hàng",
+        "authorRoleVi": "Vai trò / nghề nghiệp (VI)",
+        "authorRoleEn": "Vai trò / nghề nghiệp (EN)",
+        "authorEmail": "Email khách hàng (nội bộ)",
+        "rating": "Số sao",
+        "featuredOrder": "Thứ tự ghim trang chủ",
+        "contentVi": "Nội dung cảm nhận (tiếng Việt)",
+        "contentEn": "Nội dung cảm nhận (tiếng Anh)",
+        "photo": "Ảnh chân dung khách mặc áo dài",
+        "approveNow": "Duyệt hiển thị ngay",
+        "featureNow": "Ghim lên trang chủ"
+      },
+      "hint": {
+        "authorRole": "Hiện dòng nhỏ dưới tên khách trên trang chủ, VD: Doanh nhân, Cô dâu.",
+        "authorEmail": "Chỉ lưu nội bộ để đối chiếu, tuyệt đối không hiển thị công khai.",
+        "featuredOrder": "Số nhỏ hơn hiển thị trước trên carousel trang chủ (0–99).",
+        "photo": "Ảnh dọc 3:4, tối đa 5MB. Dùng làm ảnh lớn bên trái và thumbnail tròn trên carousel.",
+        "approveNow": "Tính ngay vào điểm đánh giá trung bình trên cửa hàng.",
+        "featureNow": "Đang ghim {count}/{max} đánh giá nổi bật ở khối Khoảnh khắc ý nghĩa.",
+        "featuredLimit": "Đã đủ tối đa {max} đánh giá ghim trang chủ — hãy bỏ ghim bớt trước."
+      },
+      "placeholder": {
+        "authorName": "Vui lòng nhập tên khách hàng",
+        "authorRole": "VD: Doanh nhân, Cô dâu, Nghệ sĩ…",
+        "authorRoleEn": "VD: Entrepreneur, Bride…",
+        "authorEmail": "khachhang@example.com",
+        "content": "Vui lòng nhập cảm nhận của khách hàng…",
+        "contentEn": "Vui lòng nhập bản dịch tiếng Anh (tùy chọn)…"
+      },
+      "errors": {
+        "authorName": "Vui lòng nhập tên khách hàng (ít nhất 2 ký tự).",
+        "content": "Vui lòng nhập nội dung cảm nhận (ít nhất 10 ký tự)."
+      }
+    },
+    "replyDialog": {
+      "title": "Phản hồi đánh giá cửa hàng",
+      "label": "Phản hồi từ Thiên Canh",
+      "placeholder": "Vui lòng nhập lời cảm ơn hoặc phản hồi gửi tới khách hàng…",
+      "required": "Vui lòng nhập nội dung phản hồi.",
+      "submit": "Lưu phản hồi"
+    },
+    "moderateDialog": {
+      "hideTitle": "Ẩn đánh giá này?",
+      "hideBody": "Đánh giá sẽ tạm ẩn khỏi cửa hàng và tự động bỏ ghim trang chủ (nếu có).",
+      "rejectTitle": "Từ chối đánh giá này?",
+      "rejectBody": "Đánh giá sẽ không hiển thị công khai và không tính vào điểm trung bình.",
+      "noteLabel": "Lý do nội bộ (tùy chọn)",
+      "noteHint": "Chỉ hiển thị trong khu quản trị và ghi vào AuditLog để truy vết.",
+      "notePlaceholder": "VD: Nội dung spam, chưa xác thực, ngôn từ không phù hợp…"
+    },
+    "deleteDialog": {
+      "title": "Xóa đánh giá này?",
+      "body": "Đánh giá sẽ bị ẩn khỏi danh sách và bỏ ghim trang chủ (xóa mềm để giữ lịch sử kiểm toán)."
+    },
+    "preview": {
+      "title": "Xem trước khối Cảm nhận khách hàng",
+      "description": "Mô phỏng đúng bố cục trang chủ từ các đánh giá đã duyệt và đang ghim.",
+      "emptyTitle": "Chưa có đánh giá nào được ghim lên trang chủ",
+      "emptyDescription": "Hãy duyệt đánh giá và chọn \"Ghim lên trang chủ\" (tối đa 6 đánh giá) để xem trước carousel.",
+      "noPhoto": "Chưa có ảnh",
+      "badgeEyebrow": "Khách hàng đánh giá",
+      "totalApproved": "Từ {count} đánh giá",
+      "sectionEyebrow": "Cảm nhận khách hàng",
+      "sectionHeading": "Khoảnh khắc ý nghĩa",
+      "sectionSubtitle": "Chia sẻ chân thực từ những vị khách quý khi diện lên mình tà áo Việt.",
+      "prev": "Đánh giá trước",
+      "next": "Đánh giá tiếp theo"
+    },
+    "toast": {
+      "created": "Đã thêm đánh giá cửa hàng.",
+      "updated": "Đã lưu thay đổi đánh giá.",
+      "approved": "Đã duyệt hiển thị đánh giá.",
+      "hidden": "Đã ẩn đánh giá.",
+      "rejected": "Đã từ chối đánh giá.",
+      "featured": "Đã ghim đánh giá lên trang chủ.",
+      "unfeatured": "Đã bỏ ghim đánh giá khỏi trang chủ.",
+      "replied": "Đã lưu phản hồi của Thiên Canh.",
+      "deleted": "Đã xóa đánh giá."
+    }
+  },
+  "siteSettings": {
+    "tabsLabel": "Nhóm thiết lập chung",
+    "langLabel": "Ngôn ngữ nội dung",
+    "missingEn": "Chưa có bản tiếng Anh",
+    "discard": "Hoàn tác",
+    "saving": "Đang lưu…",
+    "saveChanges": "Lưu thiết lập",
+    "tabs": {
+      "theme": "Giao diện & mùa",
+      "brand": "Thông tin tiệm & địa chỉ",
+      "social": "Mạng xã hội",
+      "seo": "SEO & bảo trì"
+    },
+    "theme": {
+      "seasonTitle": "Chủ đề theo mùa",
+      "seasonDescription": "Đổi sắc màu chủ đạo và không khí lễ hội cho trang cửa hàng.",
+      "seasons": {
+        "DEFAULT": {
+          "name": "Mặc định Thiên Canh",
+          "hint": "Tông lụa kem & đỏ rượu vang truyền thống"
+        },
+        "SPRING_TET": {
+          "name": "Xuân & Tết",
+          "hint": "Đỏ son · vàng kim kèm cánh hoa rơi"
+        },
+        "SUMMER": {
+          "name": "Mùa Hạ",
+          "hint": "Sắc ngọc thoáng nhẹ cho bộ sưu tập hè"
+        },
+        "AUTUMN": {
+          "name": "Mùa Thu",
+          "hint": "Tông hổ phách & đất ấm dịu dàng"
+        },
+        "WINTER_XMAS": {
+          "name": "Đông & Giáng Sinh",
+          "hint": "Xanh trầm ấm kèm hiệu ứng tuyết rơi"
+        }
+      },
+      "scheduleStart": "Ngày bắt đầu áp dụng (tùy chọn)",
+      "scheduleEnd": "Ngày kết thúc áp dụng (tùy chọn)",
+      "scheduleHint": "Để trống nếu muốn giữ chủ đề cho tới khi tự đổi lại.",
+      "scheduleError": "Ngày kết thúc phải sau hoặc bằng ngày bắt đầu.",
+      "effectsTitle": "Hiệu ứng trực quan",
+      "effectsDescription": "Bật hoặc tắt các lớp hiệu ứng động trên trình duyệt khách hàng.",
+      "seasonalEffect": "Hiệu ứng rơi theo mùa",
+      "seasonalEffectHint": "Cánh hoa rơi (Xuân/Tết) hoặc tuyết rơi & phủ tuyết (Đông/Giáng Sinh).",
+      "effectIntensity": "Mức độ hiệu ứng",
+      "effectIntensityHint": "Chọn mức nhẹ để tối ưu pin và hiệu năng trên điện thoại.",
+      "intensities": {
+        "LOW": "Nhẹ (tối ưu thiết bị yếu)",
+        "MEDIUM": "Vừa phải",
+        "HIGH": "Nổi bật (dịp lễ lớn)"
+      },
+      "clickSpark": "Hiệu ứng tia sáng khi bấm (ClickSpark)",
+      "clickSparkHint": "Tạo chấm sáng nhẹ quanh vị trí khách chạm hoặc click.",
+      "allowDarkMode": "Cho phép khách chuyển giao diện tối (Dark Mode)",
+      "allowDarkModeHint": "Hiện nút đổi sáng / tối ở thanh đầu trang cửa hàng.",
+      "announcementTitle": "Thanh thông báo đầu trang",
+      "announcementDescription": "Dải thông báo ngắn ghim trên cùng trang cửa hàng (khuyến mãi, lịch nghỉ Tết…).",
+      "announcementEnable": "Hiển thị thanh thông báo",
+      "announcementEnableHint": "Bật để hiện dải thông báo ở mọi trang cửa hàng.",
+      "announcementTextVi": "Nội dung thông báo (tiếng Việt)",
+      "announcementTextEn": "Nội dung thông báo (tiếng Anh)",
+      "announcementPlaceholderVi": "VD: Miễn phí vận chuyển cho đơn áo dài may đo…",
+      "announcementPlaceholderEn": "VD: Complimentary shipping on bespoke áo dài…",
+      "announcementLink": "Đường dẫn khi bấm (tùy chọn)",
+      "announcementLinkHint": "Đường dẫn nội bộ (VD: /collections) hoặc liên kết https://."
+    },
+    "brand": {
+      "identityTitle": "Nhận diện thương hiệu",
+      "identityDescription": "Tên tiệm, khẩu hiệu, mô tả chân trang và logo hiển thị trên cửa hàng.",
+      "nameVi": "Tên thương hiệu (tiếng Việt)",
+      "nameEn": "Tên thương hiệu (tiếng Anh)",
+      "taglineVi": "Khẩu hiệu (tiếng Việt)",
+      "taglineEn": "Khẩu hiệu (tiếng Anh)",
+      "footerSummaryVi": "Mô tả ngắn ở chân trang (tiếng Việt)",
+      "footerSummaryEn": "Mô tả ngắn ở chân trang (tiếng Anh)",
+      "logoLight": "Logo nền sáng",
+      "logoLightHint": "PNG / SVG nền trong suốt.",
+      "logoDark": "Logo nền tối",
+      "logoDarkHint": "Dùng khi khách bật Dark Mode.",
+      "favicon": "Biểu tượng tab (Favicon)",
+      "faviconHint": "Ảnh vuông 64×64 hoặc 128×128.",
+      "upload": "Tải ảnh",
+      "uploading": "Đang tải…",
+      "removeImage": "Xóa ảnh",
+      "contactTitle": "Liên hệ & Showroom",
+      "contactDescription": "Thông tin hiển thị ở chân trang, trang Liên hệ và phiếu đặt hẹn.",
+      "hotline": "Số hotline",
+      "supportEmail": "Email hỗ trợ",
+      "workingHoursVi": "Giờ mở cửa (tiếng Việt)",
+      "workingHoursEn": "Giờ mở cửa (tiếng Anh)",
+      "taxCode": "Mã số thuế / GPKD",
+      "taxCodeHint": "Tùy chọn — hiển thị ở cuối chân trang khi cần.",
+      "addressVi": "Địa chỉ showroom (tiếng Việt)",
+      "addressEn": "Địa chỉ showroom (tiếng Anh)",
+      "googleMapsUrl": "Liên kết Google Maps",
+      "googleMapsHint": "Dán đường dẫn chỉ đường https://maps.google.com/...",
+      "placeholder": {
+        "name": "Thiên Canh",
+        "tagline": "Áo dài thủ công từ tơ lụa vùng cao Tây Bắc",
+        "footerSummary": "Mô tả ngắn về tiệm…",
+        "workingHours": "09:00 – 20:00 (Thứ 2 – Chủ Nhật)",
+        "taxCode": "VD: 0312345678",
+        "address": "Số nhà, tên đường, phường, tỉnh/thành phố"
+      },
+      "bankTitle": "Tài khoản ngân hàng nhận tiền",
+      "bankDescription": "Đọc trực tiếp từ cấu hình Vận chuyển & thanh toán để tránh lệch số tài khoản.",
+      "bankEditLink": "Chỉnh sửa tài khoản",
+      "bankName": "Ngân hàng",
+      "bankAccountNumber": "Số tài khoản",
+      "bankAccountHolder": "Chủ tài khoản",
+      "bankEmpty": "Chưa cấu hình tài khoản ngân hàng. Nhấn nút bên phải để thiết lập."
+    },
+    "social": {
+      "title": "Mạng xã hội & kênh tư vấn",
+      "description": "Đường dẫn hiển thị ở chân trang và nút tư vấn nhanh (chỉ nhận liên kết https:// hợp lệ).",
+      "floatingChat": "Hiển thị nút chat tư vấn nổi",
+      "floatingChatHint": "Hiện nút truy cập nhanh Zalo / Messenger ở góc màn hình cửa hàng."
+    },
+    "seo": {
+      "title": "SEO mặc định toàn trang",
+      "description": "Tiêu đề, mô tả và ảnh chia sẻ mặc định khi trang con không có cấu hình SEO riêng.",
+      "metaTitleVi": "Tiêu đề SEO mặc định (tiếng Việt)",
+      "metaTitleEn": "Tiêu đề SEO mặc định (tiếng Anh)",
+      "metaDescriptionVi": "Mô tả SEO mặc định (tiếng Việt)",
+      "metaDescriptionEn": "Mô tả SEO mặc định (tiếng Anh)",
+      "ogImage": "Ảnh chia sẻ mạng xã hội (OG Image)",
+      "ogImageHint": "Tỉ lệ 1200×630px, hiển thị khi chia sẻ link tiệm lên Facebook / Zalo.",
+      "uploadOg": "Tải ảnh OG (1200×630)",
+      "maintenanceTitle": "Chế độ bảo trì cửa hàng",
+      "maintenanceDescription": "Tạm đóng cửa hàng với khách truy cập khi nâng cấp lớn (khu quản trị vẫn vào bình thường).",
+      "maintenanceToggle": "Bật chế độ bảo trì",
+      "maintenanceToggleHint": "Khách vào cửa hàng sẽ thấy thông báo bên dưới thay vì danh sách sản phẩm.",
+      "maintenanceWarning": "Khi lưu với chế độ bảo trì đang bật, khách hàng sẽ tạm thời không thể xem sản phẩm hay đặt đơn.",
+      "maintenanceMessageVi": "Thông báo bảo trì (tiếng Việt)",
+      "maintenanceMessageEn": "Thông báo bảo trì (tiếng Anh)",
+      "placeholder": {
+        "metaTitle": "Thiên Canh — Áo Dài Truyền Thống & May Đo",
+        "metaDescription": "Mô tả ngắn khoảng 120–160 ký tự…",
+        "maintenanceMessage": "Thiên Canh đang bảo trì ngắn…"
+      }
+    },
+    "preview": {
+      "title": "Xem trước nhanh",
+      "description": "Cập nhật trực tiếp theo cấu hình bạn đang chỉnh.",
+      "maintenanceBadge": "Đang bật chế độ bảo trì",
+      "statusTitle": "Trạng thái & phiên bản",
+      "storeState": "Cửa hàng",
+      "stateOnline": "Đang hoạt động",
+      "stateMaintenance": "Đang bảo trì",
+      "version": "Phiên bản",
+      "updatedBy": "Cập nhật bởi",
+      "updatedAt": "Lần lưu gần nhất"
+    },
+    "toast": {
+      "saved": "Đã lưu thiết lập chung & giao diện."
+    }
   }
 }

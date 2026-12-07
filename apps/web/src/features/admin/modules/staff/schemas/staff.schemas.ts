@@ -25,6 +25,12 @@ export const saveRoleTemplateSchema = roleTemplateFieldsSchema.extend({
 }).refine((value) => !value.id || Boolean(value.expectedUpdatedAt));
 export const deleteRoleTemplateSchema = z.object({ id: z.uuid(), expectedUpdatedAt: z.iso.datetime() });
 export const toggleStaffActiveSchema = z.object({ userId: z.uuid(), isActive: z.boolean() });
+export const updateStaffDetailSchema = z.object({
+  userId: z.uuid(),
+  permissions: permissionsSchema,
+  expectedPermissions: z.array(z.enum(PERMISSIONS)).max(PERMISSIONS.length),
+  isLocked: z.boolean(),
+});
 export const resetStaffPasswordSchema = z.object({ userId: z.uuid(), newPassword: newPasswordSchema });
 
 export const createStaffSchema = z.object({

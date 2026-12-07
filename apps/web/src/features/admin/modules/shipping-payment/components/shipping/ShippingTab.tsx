@@ -28,7 +28,7 @@ import {
 import { type Carrier, type CarrierKind, type Province, type ShippingPaymentSettings, type ShippingZone } from "../../types/shippingPayment.types";
 import { findZone, mockId } from "../../utils/shippingRules";
 import { MiniLabel, SettingsCard, SwitchRow, formatDigits, parseDigits } from "../shared/SettingsParts";
-import { ZoneDialog } from "./ZoneDialog";
+import { ZoneDialog } from "../dialog/ZoneDialog";
 
 type Update = (change: (settings: ShippingPaymentSettings) => ShippingPaymentSettings) => void;
 
