@@ -17,9 +17,9 @@ import {
   ADMIN_SECONDARY_BUTTON_CLASS,
   AdminDatePicker,
   AdminDetailHeader,
+  ADMIN_CONTENT_LANGS,
   AdminDialog,
   AdminField,
-  AdminLangSwitch,
   AdminSegmentedControl,
   AdminSwitch,
   AdminTextArea,
@@ -429,20 +429,11 @@ export function SaleEventEditor({ data }: { data: SaleEventEditorData }) {
           <Card
             title={t("editor.sections.display")}
             description={t("editor.sections.displayHint")}
-            aside={
-              <AdminLangSwitch
-                value={lang}
-                onChange={setLang}
-                label={t("editor.lang")}
-                hint={t("editor.langHint")}
-                status={{ en: !text.nameEn.trim() || !text.badgeEn.trim() ? "missing" : undefined }}
-                missingLabel={t("editor.langMissing")}
-              />
-            }
           >
             <div className="grid gap-4 @xl:grid-cols-[minmax(0,1fr)_220px]">
               <AdminTextField
                 key={`name-${lang}`}
+                clearable
                 required={lang === "vi"}
                 label={t("editor.field.name")}
                 hint={t("editor.hint.name")}
@@ -451,6 +442,15 @@ export function SaleEventEditor({ data }: { data: SaleEventEditorData }) {
                 placeholder={lang === "vi" ? t("editor.placeholder.name") : text.name || t("editor.placeholder.name")}
                 maxLength={80}
                 error={lang === "vi" ? shown("name") : undefined}
+                languageSelector={{
+                  value: lang,
+                  languages: ADMIN_CONTENT_LANGS,
+                  label: t("editor.lang"),
+                  onChange: setLang,
+                  missing: !text.nameEn.trim() || !text.badgeEn.trim()
+                    ? { languages: ["en"], label: t("editor.langMissing") }
+                    : undefined,
+                }}
               />
               <AdminTextField
                 key={`badge-${lang}`}

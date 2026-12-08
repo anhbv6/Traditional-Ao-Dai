@@ -4,6 +4,7 @@ export * from "./AdminFilterSelect";
 export * from "./AdminMultiSelect";
 export * from "./AdminListPanel";
 export * from "./AdminDatePicker";
+export * from "./AdminDateRangePicker";
 export * from "./AdminInfoTip";
 export * from "./AdminDialog";
 export * from "./adminButtons";

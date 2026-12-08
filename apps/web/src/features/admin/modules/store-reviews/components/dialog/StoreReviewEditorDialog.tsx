@@ -9,13 +9,13 @@ import { useNotify } from "@/hooks/useNotify";
 import { cn } from "@/lib/utils";
 import { uploadImageApi } from "@/features/upload";
 import {
+  ADMIN_CONTENT_LANGS,
   ADMIN_DIALOG_BODY_CLASS,
   ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
   ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
   AdminDialog,
   AdminDialogFooter,
   AdminField,
-  AdminLangSwitch,
   AdminSwitch,
   AdminTextArea,
   AdminTextField,
@@ -144,15 +144,6 @@ export function StoreReviewEditorDialog({
       icon={isEdit ? Pencil : MessageSquarePlus}
       title={t(isEdit ? "editor.editTitle" : "editor.createTitle")}
       description={t(isEdit ? "editor.editDescription" : "editor.createDescription")}
-      headerAside={
-        <AdminLangSwitch
-          value={lang}
-          onChange={setLang}
-          label={t("editor.langLabel")}
-          status={missingEn ? { en: "missing" } : undefined}
-          missingLabel={t("editor.missingEn")}
-        />
-      }
       size="lg"
       bare
     >
@@ -169,12 +160,20 @@ export function StoreReviewEditorDialog({
               maxLength={80}
             />
             <AdminTextField
+              clearable
               label={t(lang === "vi" ? "editor.field.authorRoleVi" : "editor.field.authorRoleEn")}
               hint={t("editor.hint.authorRole")}
               value={lang === "vi" ? authorRole : authorRoleEn}
               onValueChange={lang === "vi" ? setAuthorRole : setAuthorRoleEn}
               placeholder={t(lang === "vi" ? "editor.placeholder.authorRole" : "editor.placeholder.authorRoleEn")}
               maxLength={80}
+              languageSelector={{
+                value: lang,
+                languages: ADMIN_CONTENT_LANGS,
+                label: t("editor.langLabel"),
+                onChange: setLang,
+                missing: missingEn ? { languages: ["en"], label: t("editor.missingEn") } : undefined,
+              }}
             />
           </div>
 

@@ -332,7 +332,6 @@
     }
   },
   "rolePermissions": {
-    "staffDialog": { "title": "Chi tiết nhân viên", "email": "Email", "phone": "Số điện thoại", "permissions": "Quyền hiện tại", "empty": "Chưa được cấp quyền.", "count": "{count} quyền" },
     "templates": {
       "tab": "Vai trò mẫu",
       "manage": "Quản lý vai trò mẫu",
@@ -379,8 +378,7 @@
       "menuLabel": "Thao tác cho vai trò mẫu {name}",
       "columns": {
         "name": "Vai trò mẫu",
-        "permissions": "Bộ quyền",
-        "type": "Phân loại"
+        "permissions": "Bộ quyền"
       }
     },
     "draftHint": "Thay đổi chỉ có hiệu lực sau khi xem lại và lưu. Ô xanh là quyền sẽ cấp, ô đỏ là quyền sẽ thu hồi.",
@@ -441,6 +439,13 @@
       "NONE": "Chưa có quyền",
       "LOCKED": "Đang khóa"
     },
+    "matrixPanel": {
+      "searchTitle": "Tìm kiếm",
+      "filterTitle": "Lọc nhân viên",
+      "legendTitle": "Chú thích",
+      "legendGrant": "Sắp cấp",
+      "legendRevoke": "Sắp thu hồi"
+    },
     "orphaned": "Không nhân viên đang hoạt động nào giữ quyền {names} — mọi việc của quyền này sẽ dồn về Super Admin.",
     "bulk": {
       "selectAll": "Chọn tất cả nhân viên",
@@ -487,14 +492,36 @@
     "history": {
       "title": "Lịch sử phân quyền",
       "subtitle": "20 lần gần nhất",
-      "templateCreated": "{actor} tạo vai trò mẫu <who>{target}</who>",
-      "templateUpdated": "{actor} cập nhật vai trò mẫu <who>{target}</who>",
-      "templateDeleted": "{actor} xóa vai trò mẫu <who>{target}</who>",
+      "searchPlaceholder": "Tìm người thực hiện, nhân viên, vai trò mẫu hoặc quyền…",
+      "today": "Hôm nay",
+      "yesterday": "Hôm qua",
+      "templateCreated": "<actorTag>{actor}</actorTag> tạo vai trò mẫu <who>{target}</who>",
+      "templateUpdated": "<actorTag>{actor}</actorTag> cập nhật vai trò mẫu <who>{target}</who>",
+      "templateDeleted": "<actorTag>{actor}</actorTag> xóa vai trò mẫu <who>{target}</who>",
       "empty": "Chưa có lần đổi quyền nào được ghi lại.",
-      "created": "{actor} tạo tài khoản <who>{target}</who>",
-      "updated": "{actor} đổi quyền của <who>{target}</who>",
+      "noResults": "Không tìm thấy lịch sử phù hợp.",
+      "created": "<actorTag>{actor}</actorTag> tạo tài khoản <who>{target}</who>",
+      "updated": "<actorTag>{actor}</actorTag> đổi quyền của <who>{target}</who>",
       "unknown": "(không rõ)",
-      "noChange": "Không đổi quyền nào"
+      "noChange": "Không đổi quyền nào",
+      "panel": {
+        "filterTitle": "Lọc theo loại",
+        "filter": {
+          "ALL": "Tất cả",
+          "STAFF_UPDATED": "Đổi quyền nhân viên",
+          "STAFF_CREATED": "Tạo nhân viên",
+          "TEMPLATE": "Vai trò mẫu"
+        },
+        "summaryTitle": "Biến động quyền",
+        "granted": "Lượt cấp quyền",
+        "revoked": "Lượt thu hồi",
+        "actorsTitle": "Người thao tác",
+        "actorCount": "{count} lần",
+        "legendTitle": "Chú thích",
+        "legendCreated": "Tạo mới",
+        "legendUpdated": "Cập nhật",
+        "legendDeleted": "Xóa"
+      }
     }
   },
   "dashboard": {
@@ -4674,22 +4701,67 @@
     "saving": "Đang lưu…",
     "saveChanges": "Lưu thiết lập",
     "tabs": {
-      "theme": "Giao diện & mùa",
-      "brand": "Thông tin tiệm & địa chỉ",
-      "social": "Mạng xã hội",
-      "seo": "SEO & bảo trì"
+      "store": "Thông tin cửa hàng",
+      "seo": "SEO"
+    },
+    "general": {
+      "title": "Thông tin chung",
+      "description": "Nhận diện thương hiệu, tài khoản nhận tiền và chủ đề theo mùa."
+    },
+    "options": {
+      "contactEmpty": "Chưa nhập thông tin liên hệ",
+      "advancedTitle": "Tùy chọn nâng cao",
+      "advancedDescription": "Hiệu ứng tương tác, hiệu ứng theo mùa, giao diện tối, nút chat nổi và chế độ bảo trì.",
+      "advancedSummary": "Đang bật {count}/{total} tùy chọn",
+      "socialSummary": "Đã gắn {count}/{total} kênh",
+      "socialEmpty": "Chưa gắn liên kết kênh nào",
+      "announcementEnabledEmpty": "Đang bật · chưa nhập nội dung",
+      "announcementDisabled": "Đang tắt",
+      "seoEmpty": "Chưa tùy chỉnh tiêu đề SEO",
+      "done": "Xong"
+    },
+    "events": {
+      "statusEnabled": "Đang bật sự kiện",
+      "statusDisabled": "Đang tắt",
+      "statusScheduled": "Đang bật · {start} → {end}",
+      "dateRange": "Khoảng thời gian chạy sự kiện (tùy chọn)",
+      "dateRangePlaceholder": "Mặc định từ ngày bật đến hết mùa",
+      "badgeVi": "Nhãn sự kiện (tiếng Việt)",
+      "badgeEn": "Nhãn sự kiện (tiếng Anh)",
+      "bannerVi": "Thông điệp dải đầu trang (tiếng Việt)",
+      "bannerEn": "Thông điệp dải đầu trang (tiếng Anh)",
+      "tet": {
+        "title": "Sự kiện Tết",
+        "description": "Cấu hình chạy chiến dịch Tết khi cửa hàng đang bật chủ đề Mùa Xuân.",
+        "enable": "Bật sự kiện Tết",
+        "rangeHintBounded": "Phải nằm trong lịch Mùa Xuân ({start} → {end}). Để trống sẽ chạy từ ngày bật đến hết ngày {end}.",
+        "rangeHintDefault": "Để trống sẽ mặc định chạy từ ngày bật đến hết Mùa Xuân.",
+        "outOfSeasonRange": "Khoảng ngày sự kiện Tết phải nằm trong lịch áp dụng của Mùa Xuân.",
+        "placeholderBadge": "VD: Chào Xuân · Tết",
+        "placeholderBanner": "VD: Chúc Mừng Năm Mới — Ưu đãi áo dài du xuân…"
+      },
+      "christmas": {
+        "title": "Sự kiện Giáng sinh",
+        "description": "Cấu hình chạy chiến dịch Giáng sinh khi cửa hàng đang bật chủ đề Mùa Đông.",
+        "enable": "Bật sự kiện Giáng sinh",
+        "rangeHintBounded": "Phải nằm trong lịch Mùa Đông ({start} → {end}). Để trống sẽ chạy từ ngày bật đến hết ngày {end}.",
+        "rangeHintDefault": "Để trống sẽ mặc định chạy từ ngày bật đến hết Mùa Đông.",
+        "outOfSeasonRange": "Khoảng ngày sự kiện Giáng sinh phải nằm trong lịch áp dụng của Mùa Đông.",
+        "placeholderBadge": "VD: Mùa Giáng sinh",
+        "placeholderBanner": "VD: Giáng sinh an lành — Tặng hộp quà thủ công…"
+      }
     },
     "theme": {
       "seasonTitle": "Chủ đề theo mùa",
-      "seasonDescription": "Đổi sắc màu chủ đạo và không khí lễ hội cho trang cửa hàng.",
+      "seasonDescription": "Đổi sắc màu chủ đạo và không khí theo mùa cho trang cửa hàng.",
       "seasons": {
         "DEFAULT": {
           "name": "Mặc định Thiên Canh",
-          "hint": "Tông lụa kem & đỏ rượu vang truyền thống"
+          "hint": "Trắng kem ấm, đỏ đô & hồng đất đặc trưng"
         },
-        "SPRING_TET": {
-          "name": "Xuân & Tết",
-          "hint": "Đỏ son · vàng kim kèm cánh hoa rơi"
+        "SPRING": {
+          "name": "Mùa Xuân",
+          "hint": "Sắc hoa xuân thanh nhẹ kèm cánh hoa rơi"
         },
         "SUMMER": {
           "name": "Mùa Hạ",
@@ -4699,11 +4771,13 @@
           "name": "Mùa Thu",
           "hint": "Tông hổ phách & đất ấm dịu dàng"
         },
-        "WINTER_XMAS": {
-          "name": "Đông & Giáng Sinh",
+        "WINTER": {
+          "name": "Mùa Đông",
           "hint": "Xanh trầm ấm kèm hiệu ứng tuyết rơi"
         }
       },
+      "scheduleRange": "Khoảng thời gian áp dụng (tùy chọn)",
+      "schedulePlaceholder": "Giữ chủ đề cho tới khi tự đổi lại",
       "scheduleStart": "Ngày bắt đầu áp dụng (tùy chọn)",
       "scheduleEnd": "Ngày kết thúc áp dụng (tùy chọn)",
       "scheduleHint": "Để trống nếu muốn giữ chủ đề cho tới khi tự đổi lại.",
@@ -4711,7 +4785,7 @@
       "effectsTitle": "Hiệu ứng trực quan",
       "effectsDescription": "Bật hoặc tắt các lớp hiệu ứng động trên trình duyệt khách hàng.",
       "seasonalEffect": "Hiệu ứng rơi theo mùa",
-      "seasonalEffectHint": "Cánh hoa rơi (Xuân/Tết) hoặc tuyết rơi & phủ tuyết (Đông/Giáng Sinh).",
+      "seasonalEffectHint": "Hoa đào rơi (Xuân), bông gió bay (Hạ), lá rơi (Thu) hoặc tuyết rơi (Đông).",
       "effectIntensity": "Mức độ hiệu ứng",
       "effectIntensityHint": "Chọn mức nhẹ để tối ưu pin và hiệu năng trên điện thoại.",
       "intensities": {
@@ -4736,7 +4810,7 @@
     },
     "brand": {
       "identityTitle": "Nhận diện thương hiệu",
-      "identityDescription": "Tên tiệm, khẩu hiệu, mô tả chân trang và logo hiển thị trên cửa hàng.",
+      "identityDescription": "Tên tiệm, khẩu hiệu và mô tả chân trang hiển thị trên cửa hàng.",
       "nameVi": "Tên thương hiệu (tiếng Việt)",
       "nameEn": "Tên thương hiệu (tiếng Anh)",
       "taglineVi": "Khẩu hiệu (tiếng Việt)",
@@ -4813,7 +4887,8 @@
       "title": "Xem trước nhanh",
       "description": "Cập nhật trực tiếp theo cấu hình bạn đang chỉnh.",
       "maintenanceBadge": "Đang bật chế độ bảo trì",
-      "statusTitle": "Trạng thái & phiên bản",
+      "controlsTitle": "Tùy chọn",
+      "statusTitle": "Thông tin chung",
       "storeState": "Cửa hàng",
       "stateOnline": "Đang hoạt động",
       "stateMaintenance": "Đang bảo trì",

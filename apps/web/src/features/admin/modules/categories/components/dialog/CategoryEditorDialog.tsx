@@ -8,12 +8,14 @@ import { PRODUCT_GROUP_TRAITS } from "@repo/shared/sizing";
 import { useNotify } from "@/hooks/useNotify";
 import { cn } from "@/lib/utils";
 import {
+  ADMIN_CONTENT_LANGS,
   ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
   ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
   AdminDialog,
   AdminField,
   AdminFilterSelect,
   AdminInfoTip,
+  AdminLangSwitch,
   AdminTextArea,
   AdminTextField,
   AdminTooltip,
@@ -244,15 +246,16 @@ export function CategoryEditorDialog({
       size="2xl"
       onSubmit={handleSubmit}
       bodyClassName="space-y-5"
-      // headerAside={
-      //   <AdminLangSwitch
-      //     value={contentLang}
-      //     onChange={setContentLang}
-      //     label={t("editor.langLabel")}
-      //     status={{ en: values.nameEn ? undefined : "missing" }}
-      //     className="mt-1"
-      //   />
-      // }
+      headerAside={
+        isRoot ? (
+          <AdminLangSwitch
+            value={contentLang}
+            onChange={setContentLang}
+            label={t("editor.langLabel")}
+            status={{ en: values.descriptionEn ? undefined : "missing" }}
+          />
+        ) : undefined
+      }
       footer={
         <>
           <button type="button" onClick={() => onOpenChange(false)} className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}>
@@ -269,6 +272,7 @@ export function CategoryEditorDialog({
         {!isRoot && (
           <AdminTextField
             autoFocus
+            clearable
             required={contentLang === "vi"}
             className="sm:col-span-2"
             label={t("field.name")}
@@ -279,6 +283,13 @@ export function CategoryEditorDialog({
             }}
             placeholder={t(`editor.placeholders.${contentLang}.name`)}
             error={contentLang === "vi" && nameError ? t("editor.nameRequired") : undefined}
+            languageSelector={{
+              value: contentLang,
+              languages: ADMIN_CONTENT_LANGS,
+              label: t("editor.langLabel"),
+              onChange: setContentLang,
+              missing: !values.nameEn ? { languages: ["en"], label: t("editor.langLabel") } : undefined,
+            }}
           />
         )}
         {!isRoot && (

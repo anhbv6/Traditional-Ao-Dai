@@ -178,10 +178,10 @@ interface AdminDialogProps {
 export function AdminDialog({
   open,
   onOpenChange,
-  icon: Icon,
+  icon: _icon,
   title,
   description,
-  tone = "default",
+  tone: _tone = "default",
   headerAside,
   toolbar,
   children,
@@ -227,17 +227,7 @@ export function AdminDialog({
       >
         <AdminDialogDepthContext.Provider value={depth + 1}>
           <header className="flex shrink-0 items-start gap-3 px-5 pb-4 pt-5">
-            {Icon && (
-              <span
-                className={cn(
-                  "grid size-10 shrink-0 place-items-center rounded-full border",
-                  tone === "danger" ? "border-rose-200 bg-rose-50 text-rose-600" : "border-[#E4E4E7] text-[#52525B]"
-                )}
-              >
-                <Icon size={18} aria-hidden />
-              </span>
-            )}
-            <div className="min-w-0 flex-1 pt-0.5">
+            <div className="min-w-0 flex-1">
               <DialogTitle className="text-lg font-semibold leading-tight text-[#09090B]">{title}</DialogTitle>
               {description && (
                 <DialogDescription className="mt-1 text-xs leading-relaxed text-[#71717A]">

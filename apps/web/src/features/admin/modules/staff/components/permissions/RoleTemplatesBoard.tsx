@@ -86,7 +86,7 @@ export function RoleTemplateEditorDialog({
     <AdminDialog
       open
       onOpenChange={(open) => !open && !save.isPending && onClose()}
-      size="md"
+      size="xl"
       title={t(template ? "editTitle" : "create")}
       description={t(template ? "editDescription" : "createDescription")}
       onSubmit={handleSubmit}
@@ -107,24 +107,42 @@ export function RoleTemplateEditorDialog({
       }
     >
       <div className="space-y-4">
-        <AdminTextField
-          autoFocus
-          clearable
-          required={isVietnamese}
-          label={t(isVietnamese ? "nameVi" : "nameEn")}
-          placeholder={t(isVietnamese ? "nameViPlaceholder" : "nameEnPlaceholder")}
-          value={isVietnamese ? name : nameEn}
-          maxLength={100}
-          onValueChange={(value) => (isVietnamese ? setName(value) : setNameEn(value))}
-          error={isVietnamese && showErrors && !name.trim() ? t("nameRequired") : undefined}
-          languageSelector={{
-            value: lang,
-            languages: ADMIN_CONTENT_LANGS,
-            label: t("languageLabel"),
-            onChange: setLang,
-            missing: { languages: missingLanguages, label: t("missing") },
-          }}
-        />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <AdminTextField
+            autoFocus
+            clearable
+            required={isVietnamese}
+            label={t(isVietnamese ? "nameVi" : "nameEn")}
+            placeholder={t(isVietnamese ? "nameViPlaceholder" : "nameEnPlaceholder")}
+            value={isVietnamese ? name : nameEn}
+            maxLength={100}
+            onValueChange={(value) => (isVietnamese ? setName(value) : setNameEn(value))}
+            error={isVietnamese && showErrors && !name.trim() ? t("nameRequired") : undefined}
+            languageSelector={{
+              value: lang,
+              languages: ADMIN_CONTENT_LANGS,
+              label: t("languageLabel"),
+              onChange: setLang,
+              missing: { languages: missingLanguages, label: t("missing") },
+            }}
+          />
+
+          <AdminField label={<label htmlFor={permissionsId}>{t("permissions")}</label>}>
+            <AdminMultiSelect
+              id={permissionsId}
+              value={permissions}
+              onChange={setPermissions}
+              options={STAFF_PERMISSIONS.map((permission) => ({
+                value: permission,
+                label: ts(`permissions.${permission}`),
+              }))}
+              placeholder={t("permissionsPlaceholder")}
+              selectAllText={t("selectAll")}
+              deselectAllText={t("deselectAll")}
+              summaryFormatter={(count) => t("selectedCount", { count })}
+            />
+          </AdminField>
+        </div>
 
         <AdminTextArea
           key={lang}
@@ -135,22 +153,6 @@ export function RoleTemplateEditorDialog({
           placeholder={t(isVietnamese ? "descriptionViPlaceholder" : "descriptionEnPlaceholder")}
           onChange={(event) => (isVietnamese ? setDescription(event.target.value) : setDescriptionEn(event.target.value))}
         />
-
-        <AdminField label={<label htmlFor={permissionsId}>{t("permissions")}</label>}>
-          <AdminMultiSelect
-            id={permissionsId}
-            value={permissions}
-            onChange={setPermissions}
-            options={STAFF_PERMISSIONS.map((permission) => ({
-              value: permission,
-              label: ts(`permissions.${permission}`),
-            }))}
-            placeholder={t("permissionsPlaceholder")}
-            selectAllText={t("selectAll")}
-            deselectAllText={t("deselectAll")}
-            summaryFormatter={(count) => t("selectedCount", { count })}
-          />
-        </AdminField>
       </div>
     </AdminDialog>
   );
@@ -225,14 +227,7 @@ export function RoleTemplatesBoard({
         );
         return (
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-medium text-[#09090B]">{displayName}</span>
-              {template.isSystem && (
-                <span className="rounded-md bg-[#F4F4F5] px-1.5 py-0.5 text-2xs font-medium text-[#71717A]">
-                  {t("system")}
-                </span>
-              )}
-            </div>
+            <span className="font-medium text-[#09090B]">{displayName}</span>
             {displayDesc && <p className="mt-0.5 line-clamp-1 text-xs text-[#71717A]">{displayDesc}</p>}
           </div>
         );
@@ -256,14 +251,6 @@ export function RoleTemplatesBoard({
         ) : (
           <span className="text-xs text-[#71717A]">{t("noPermissions")}</span>
         ),
-    },
-    {
-      key: "type",
-      header: t("columns.type"),
-      className: "w-32",
-      cell: (template) => (
-        <span className="text-xs text-[#71717A]">{t(template.isSystem ? "system" : "custom")}</span>
-      ),
     },
   ];
 

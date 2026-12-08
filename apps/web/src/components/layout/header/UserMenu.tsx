@@ -1,7 +1,25 @@
 'use client';
 
 import { useState } from 'react';
-import { Bell, ChevronRight, Heart, LayoutDashboard, LogOut, Package, UserRound, type LucideIcon } from 'lucide-react';
+import {
+  Bell,
+  Check,
+  ChevronRight,
+  Flower2,
+  Gift,
+  Heart,
+  LayoutDashboard,
+  Leaf,
+  LogOut,
+  Package,
+  Palette,
+  Snowflake,
+  Sparkles,
+  Sun,
+  SunMoon,
+  UserRound,
+  type LucideIcon,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Link, usePathname } from '@/i18n/routing';
 import { LogoutDialog, useAuthStore } from '@/features/auth';
@@ -9,10 +27,26 @@ import { executeAdminLogout } from '@/features/admin/core/auth';
 import { useAdminSession, useAdminSessionCache } from '@/features/admin/core/session';
 import { useNotifications } from '@/features/notifications';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { AnimatedThemeToggler } from '@/components/effects/AnimatedThemeToggler';
 import { ActionButton } from '@/components/shared/ActionButton';
 import { ActionLink } from '@/components/shared/ActionLink';
 import { AppPopover, AppPopoverTitle } from '@/components/shared/AppPopover';
+import { applySeasonPalette, readActiveSeason, type SeasonPaletteKey } from '@/lib/season-theme';
 import { cn } from '@/lib/utils';
+
+const SEASON_PALETTE_OPTIONS: ReadonlyArray<{
+  key: SeasonPaletteKey;
+  icon: LucideIcon;
+  swatches: readonly [string, string, string];
+}> = [
+  { key: 'DEFAULT', icon: Palette, swatches: ['#FAF7F5', '#800020', '#E2A79E'] },
+  { key: 'SPRING', icon: Flower2, swatches: ['#FDF4F5', '#B83254', '#E5989B'] },
+  { key: 'TET', icon: Sparkles, swatches: ['#FDF6EE', '#9E1B1B', '#D9A043'] },
+  { key: 'SUMMER', icon: Sun, swatches: ['#FBF9F3', '#9A6B27', '#D9B36C'] },
+  { key: 'AUTUMN', icon: Leaf, swatches: ['#FAF5EE', '#9A3412', '#D9A066'] },
+  { key: 'WINTER', icon: Snowflake, swatches: ['#F5F6FA', '#2B3A67', '#C6A87D'] },
+  { key: 'CHRISTMAS', icon: Gift, swatches: ['#FAF7F2', '#1B4D3E', '#C41E3A'] },
+];
 
 type UserMenuProps = {
   loginLabel?: string;
@@ -61,6 +95,7 @@ export function UserMenu({
   const avatarFallback = getUserInitials(user?.name || user?.email || userName);
   const [isOpen, setIsOpen] = useState(false);
   const [openConfirm, setOpenConfirm] = useState(false);
+  const [activeSeason, setActiveSeason] = useState<SeasonPaletteKey>(readActiveSeason);
   const logoutAdminToo = async () => {
     if (isAdmin) {
       await executeAdminLogout();
@@ -96,7 +131,10 @@ export function UserMenu({
     <>
       <AppPopover
         open={isOpen}
-        onOpenChange={setIsOpen}
+        onOpenChange={(next) => {
+          if (next) setActiveSeason(readActiveSeason());
+          setIsOpen(next);
+        }}
         width={280}
         showArrow={false}
         trigger={
@@ -165,6 +203,85 @@ export function UserMenu({
             ))}
           </ul>
         </nav>
+
+        {/* ---------- Giao diện sáng / tối & thử bảng màu 4 mùa + lễ hội ---------- */}
+        <div className="border-t border-[var(--border)] py-2">
+          <div className="flex items-center justify-between gap-3 px-5 py-2 text-[13px] text-[var(--text-main)]">
+            <span className="flex items-center gap-3">
+              <SunMoon size={16} strokeWidth={1.6} aria-hidden="true" className="text-[var(--primary-ink)]" />
+              <span>{tCommon('themePreview.appearance')}</span>
+            </span>
+            <AnimatedThemeToggler
+              variant="circle"
+              aria-label={tCommon('themePreview.appearance')}
+              className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full border border-[var(--border)] bg-[var(--bg-main)] text-[var(--primary-ink)] outline-none transition-colors hover:border-[var(--primary-color)] focus-visible:ring-2 focus-visible:ring-[var(--ring)] [&_svg]:size-3.5"
+            />
+          </div>
+
+          <AppPopover
+            openOnHover
+            delay={60}
+            closeDelay={180}
+            side="left"
+            align="center"
+            sideOffset={8}
+            width={248}
+            showArrow={false}
+            title={tCommon('themePreview.popoverTitle')}
+            trigger={
+              <button
+                type="button"
+                className="group flex w-full cursor-pointer items-center gap-3 px-5 py-2.5 text-left text-[13px] text-[var(--text-main)] outline-none transition-colors hover:bg-[var(--bg-main)] focus-visible:bg-[var(--bg-main)]"
+              >
+                <Palette size={16} strokeWidth={1.6} aria-hidden="true" className="text-[var(--primary-ink)]" />
+                <span className="flex-1 truncate">{tCommon('themePreview.seasonPalette')}</span>
+                <ChevronRight
+                  size={14}
+                  aria-hidden="true"
+                  className="text-[var(--text-light)] transition-transform group-hover:translate-x-0.5"
+                />
+              </button>
+            }
+          >
+            <ul className="py-1.5">
+              {SEASON_PALETTE_OPTIONS.map(({ key, icon: Icon, swatches }) => {
+                const selected = activeSeason === key;
+                return (
+                  <li key={key}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        applySeasonPalette(key);
+                        setActiveSeason(key);
+                      }}
+                      className={cn(
+                        'flex w-full cursor-pointer items-center gap-2.5 px-4 py-2 text-left text-[13px] outline-none transition-colors hover:bg-[var(--bg-main)] focus-visible:bg-[var(--bg-main)]',
+                        selected ? 'font-semibold text-[var(--primary-ink)]' : 'text-[var(--text-main)]',
+                      )}
+                    >
+                      <Icon size={15} strokeWidth={1.6} aria-hidden="true" className="shrink-0 text-[var(--primary-ink)]" />
+                      <span className="flex-1 truncate">{tCommon(`themePreview.seasons.${key}`)}</span>
+                      <span className="flex items-center gap-1" aria-hidden="true">
+                        {swatches.map((hex) => (
+                          <span
+                            key={hex}
+                            className="size-3 rounded-full border border-black/15"
+                            style={{ backgroundColor: hex }}
+                          />
+                        ))}
+                      </span>
+                      <Check
+                        size={14}
+                        aria-hidden="true"
+                        className={cn('shrink-0 text-[var(--primary-ink)]', selected ? 'opacity-100' : 'opacity-0')}
+                      />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </AppPopover>
+        </div>
 
         {/* ---------- Đăng xuất / Về trang quản trị ---------- */}
         <div className="border-t border-[var(--border)] px-5 pb-5 pt-4">

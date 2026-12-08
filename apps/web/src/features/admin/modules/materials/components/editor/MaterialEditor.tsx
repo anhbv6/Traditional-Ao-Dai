@@ -13,10 +13,10 @@ import {
   ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
   ADMIN_PRIMARY_BUTTON_CLASS,
   ADMIN_SECONDARY_BUTTON_CLASS,
+  ADMIN_CONTENT_LANGS,
   AdminDetailHeader,
   AdminDialog,
   AdminInfoTip,
-  AdminLangSwitch,
   AdminTextArea,
   AdminTextField,
   type AdminContentLang,
@@ -244,27 +244,25 @@ export function MaterialEditor({ initialMaterial }: { initialMaterial: AdminMate
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0 space-y-5">
 
-          <Card 
-            title={t("sections.identity")} 
-            aside={
-              <AdminLangSwitch
-                value={lang}
-                onChange={setLang}
-                label={t("editor.langLabel")}
-                hint={t("editor.langHint")}
-                status={{ en: values.nameEn ? undefined : "missing" }}
-              />
-            }>
+          <Card title={t("sections.identity")}>
             <div className="space-y-4">
               {/* 1. Định danh & nguồn gốc — lưới 2 cột gọn gàng */}
               <div className="grid gap-3 sm:grid-cols-2">
                 <AdminTextField
                   key={`name-${lang}`}
+                  clearable
                   required={lang === "vi"}
                   label={t("field.name")}
                   value={values[fields.name]}
                   onValueChange={(value) => set(fields.name, value)}
                   placeholder={t(`placeholders.${lang}.name`)}
+                  languageSelector={{
+                    value: lang,
+                    languages: ADMIN_CONTENT_LANGS,
+                    label: t("editor.langLabel"),
+                    onChange: setLang,
+                    missing: !values.nameEn ? { languages: ["en"], label: t("editor.langLabel") } : undefined,
+                  }}
                 />
                 <AdminTextField
                   label={t("field.code")}

@@ -1,4 +1,26 @@
-import { type SiteSettingsValue } from "../types/siteSettings.types";
+import { type SeasonalEventConfig, type SiteSettingsValue } from "../types/siteSettings.types";
+
+export const DEFAULT_TET_EVENT: SeasonalEventConfig = {
+  enabled: false,
+  startDate: "",
+  endDate: "",
+  badgeVi: "Chào Xuân · Tết",
+  badgeEn: "Lunar New Year",
+  bannerVi: "Chúc Mừng Năm Mới — Ưu đãi áo dài du xuân & nhận đơn may đo sớm.",
+  bannerEn: "Happy Lunar New Year — Spring áo dài offers & early bespoke orders.",
+  bannerLink: "/collections",
+};
+
+export const DEFAULT_CHRISTMAS_EVENT: SeasonalEventConfig = {
+  enabled: false,
+  startDate: "",
+  endDate: "",
+  badgeVi: "Mùa Giáng sinh",
+  badgeEn: "Christmas Season",
+  bannerVi: "Giáng sinh an lành — Tặng hộp quà thủ công cho mọi đơn áo dài.",
+  bannerEn: "Season's Greetings — Complimentary artisan gift box on all áo dài orders.",
+  bannerLink: "/collections",
+};
 
 /** Giá trị khởi đầu cho cấu hình chung & giao diện Thiên Canh khi DB chưa có bản ghi */
 export function defaultSiteSettings(): SiteSettingsValue {
@@ -15,6 +37,8 @@ export function defaultSiteSettings(): SiteSettingsValue {
       announcementVi: "Miễn phí vận chuyển cho đơn áo dài may đo & đơn từ 2.000.000₫.",
       announcementEn: "Complimentary shipping on bespoke áo dài & orders from 2,000,000₫.",
       announcementLink: "/collections",
+      tetEvent: { ...DEFAULT_TET_EVENT },
+      christmasEvent: { ...DEFAULT_CHRISTMAS_EVENT },
     },
     brand: {
       nameVi: "Thiên Canh",

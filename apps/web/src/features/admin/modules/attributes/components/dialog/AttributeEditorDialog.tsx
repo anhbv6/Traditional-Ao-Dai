@@ -6,10 +6,10 @@ import { useLocale, useTranslations } from "next-intl";
 import { useNotify } from "@/hooks/useNotify";
 import { cn } from "@/lib/utils";
 import {
+  ADMIN_CONTENT_LANGS,
   ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
   ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
   AdminDialog,
-  AdminLangSwitch,
   AdminTextArea,
   AdminTextField,
   AdminTooltip,
@@ -146,15 +146,6 @@ function GroupEditorForm({
       className="sm:min-h-[380px]"
       onSubmit={handleSubmit}
       bodyClassName="space-y-3.5 min-h-[220px]"
-      headerAside={
-        <AdminLangSwitch
-          value={lang}
-          onChange={setLang}
-          label={t("dialog.langLabel")}
-          status={{ en: values.nameEn ? undefined : "missing" }}
-          className="mt-1"
-        />
-      }
       footer={
         <>
           <button type="button" onClick={() => onOpenChange(false)} className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}>
@@ -169,6 +160,7 @@ function GroupEditorForm({
       <div key={lang} role="tabpanel" className="space-y-3.5">
         <AdminTextField
           autoFocus
+          clearable
           required={lang === "vi"}
           label={t("groupDialog.name")}
           value={values[fields.name]}
@@ -178,6 +170,13 @@ function GroupEditorForm({
           }}
           placeholder={t(`groupDialog.placeholders.${lang}.name`)}
           error={lang === "vi" && nameError ? t("groupDialog.nameRequired") : undefined}
+          languageSelector={{
+            value: lang,
+            languages: ADMIN_CONTENT_LANGS,
+            label: t("dialog.langLabel"),
+            onChange: setLang,
+            missing: !values.nameEn ? { languages: ["en"], label: t("dialog.langLabel") } : undefined,
+          }}
         />
         <AdminTextField
           label={t("field.code")}
@@ -319,7 +318,6 @@ function ValueEditorForm({
       className="sm:min-h-[515px]"
       onSubmit={handleSubmit}
       bodyClassName="space-y-3 min-h-[385px]"
-      headerAside={<AdminLangSwitch value={lang} onChange={setLang} label={t("dialog.langLabel")} className="mt-1" />}
       footer={
         <>
           <button type="button" onClick={() => onOpenChange(false)} className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}>
@@ -339,11 +337,19 @@ function ValueEditorForm({
       <div key={lang} role="tabpanel" className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_160px]">
         <AdminTextField
           autoFocus
+          clearable
           required={lang === "vi"}
           label={t("field.name")}
           value={values[fields.name]}
           onValueChange={(next) => set(fields.name, next)}
           placeholder={t(`placeholders.${lang}.name`, { group: groupLabel.toLowerCase() })}
+          languageSelector={{
+            value: lang,
+            languages: ADMIN_CONTENT_LANGS,
+            label: t("dialog.langLabel"),
+            onChange: setLang,
+            missing: !values.nameEn ? { languages: ["en"], label: t("dialog.langLabel") } : undefined,
+          }}
         />
         <AdminTextField
           label={t("field.code")}

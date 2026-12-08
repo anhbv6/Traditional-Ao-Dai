@@ -22,9 +22,9 @@ import {
   AdminDetailHeader,
   AdminDialog,
   AdminField,
+  ADMIN_CONTENT_LANGS,
   AdminFilterSelect,
   AdminInfoTip,
-  AdminLangSwitch,
   AdminStatusText,
   AdminTextField,
   AdminTooltip,
@@ -393,15 +393,6 @@ export function FabricDetail({ data }: FabricDetailProps) {
                 <h2 className="text-base font-semibold text-[#09090B]">{t("detail.infoTitle")}</h2>
                 <p className="mt-0.5 text-xs text-[#71717A]">{t("detail.infoHint")}</p>
               </div>
-              <AdminLangSwitch
-                value={contentLang}
-                onChange={setContentLang}
-                label={t("rollDialog.langLabel")}
-                status={{
-                  vi: !name.trim() ? "error" : undefined,
-                  en: nameEn.trim() ? undefined : "missing",
-                }}
-              />
             </header>
 
             <form onSubmit={handleSaveInfo} className="space-y-4">
@@ -496,6 +487,7 @@ export function FabricDetail({ data }: FabricDetailProps) {
                 />
 
                 <AdminTextField
+                  clearable
                   required={contentLang === "vi"}
                   label={t("rollDialog.field.name")}
                   value={contentLang === "vi" ? name : nameEn}
@@ -505,6 +497,13 @@ export function FabricDetail({ data }: FabricDetailProps) {
                   }}
                   placeholder={t("rollDialog.placeholder.name")}
                   className="sm:col-span-2"
+                  languageSelector={{
+                    value: contentLang,
+                    languages: ADMIN_CONTENT_LANGS,
+                    label: t("rollDialog.langLabel"),
+                    onChange: setContentLang,
+                    missing: !nameEn.trim() ? { languages: ["en"], label: t("rollDialog.langLabel") } : undefined,
+                  }}
                 />
 
                 <div className="sm:col-span-2">

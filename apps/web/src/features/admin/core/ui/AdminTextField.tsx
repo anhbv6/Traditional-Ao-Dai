@@ -28,7 +28,7 @@ export const ADMIN_FIELD_RADIUS_CLASS = "rounded-xl";
  * component con nhận `inputClassName`). Form thường dùng AdminTextField / AdminTextArea.
  */
 export const ADMIN_INPUT_CLASS =
-  "h-10 w-full rounded-xl border border-[#E4E4E7] bg-white px-3 text-sm text-[#09090B] outline-none transition-[border-color,box-shadow] duration-300 placeholder:text-[#A1A1AA] hover:not-focus:border-[#D4D4D8] focus:border-[#18181B] focus:ring-2 focus:ring-[#18181B]/8 aria-invalid:border-rose-500 disabled:cursor-not-allowed disabled:bg-[#FAFAFA] disabled:text-[#71717A]";
+  "h-10 w-full rounded-xl border border-[#E4E4E7] bg-white px-3 text-sm text-[#09090B] outline-none transition-[border-color,box-shadow] duration-300 placeholder:text-xs placeholder:text-[#A1A1AA] hover:not-focus:border-[#D4D4D8] focus:border-[#18181B] focus:ring-2 focus:ring-[#18181B]/8 aria-invalid:border-rose-500 disabled:cursor-not-allowed disabled:bg-[#FAFAFA] disabled:text-[#71717A]";
 
 function FieldLabel({ label, hint }: { label: ReactNode; hint?: ReactNode }) {
   return (
@@ -58,6 +58,7 @@ export function AdminTextField<Language extends string = string>({
   hint,
   size = "md",
   fieldClassName,
+  inputClassName,
   labelClassName,
   suffix,
   languageSelector,
@@ -71,6 +72,7 @@ export function AdminTextField<Language extends string = string>({
       size={size}
       label={label ? <FieldLabel label={label} hint={hint} /> : undefined}
       fieldClassName={cn(ADMIN_FIELD_RADIUS_CLASS, "text-sm", fieldClassName)}
+      inputClassName={cn("placeholder:text-xs", inputClassName)}
       labelClassName={cn(LABEL_OVERRIDE_CLASS, labelClassName)}
       suffix={
         languageSelector ? (
@@ -111,7 +113,11 @@ export function AdminTextArea({
       rows={rows}
       autoResize={autoResize}
       label={label ? <FieldLabel label={label} hint={hint} /> : undefined}
-      textareaClassName={cn(ADMIN_FIELD_RADIUS_CLASS, "py-2 text-sm leading-relaxed", textareaClassName)}
+      textareaClassName={cn(
+        ADMIN_FIELD_RADIUS_CLASS,
+        "py-2 text-sm leading-relaxed placeholder:text-xs",
+        textareaClassName
+      )}
       labelClassName={cn(LABEL_OVERRIDE_CLASS, labelClassName)}
     />
   );
@@ -135,7 +141,7 @@ export interface AdminFieldProps {
  */
 export function AdminField({ label, hint, error, required, className, children }: AdminFieldProps) {
   return (
-    <div className={cn("min-w-0 space-y-1.5", className)}>
+    <div className={cn("min-w-0 space-y-2", className)}>
       {/* Không dùng <label>: điều khiển bên trong có thể là nút / popup, bọc label sẽ chuyển click sai chỗ */}
       <div className={ADMIN_LABEL_CLASS}>
         <FieldLabel

@@ -9,6 +9,7 @@ import { rehydrateCart } from '@/features/cart';
 import { rehydrateWishlist } from '@/features/wishlist';
 import { rehydrateMeasurementDraft } from '@/features/bespoke';
 import { hasCustomerSession, refreshBrowserToken, HttpError } from '@/lib/api-client';
+import { rehydrateStoreAppearance } from '@/lib/season-theme';
 
 export function AppProviders({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
@@ -25,7 +26,8 @@ export function AppProviders({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
-    // Nạp giỏ hàng & danh sách yêu thích từ localStorage sau khi hydrate (store dùng skipHydration để tránh lệch SSR)
+    // Khôi phục giao diện sáng/tối & bảng màu mùa đã chọn, cùng giỏ hàng/yêu thích sau khi hydrate
+    rehydrateStoreAppearance();
     rehydrateCart();
     rehydrateWishlist();
     rehydrateMeasurementDraft();

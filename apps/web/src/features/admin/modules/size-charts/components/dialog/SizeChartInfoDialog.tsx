@@ -8,12 +8,12 @@ import { PRODUCT_GROUPS, type ProductGroup } from "@repo/shared/sizing";
 import { useNotify } from "@/hooks/useNotify";
 import { useRouter } from "@/i18n/routing";
 import {
+  ADMIN_CONTENT_LANGS,
   ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
   ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
   AdminDialog,
   AdminField,
   AdminFilterSelect,
-  AdminLangSwitch,
   AdminSwitch,
   AdminTextArea,
   AdminTextField,
@@ -232,18 +232,6 @@ export function SizeChartInfoDialog({ chart, onOpenChange }: SizeChartInfoDialog
       size="2xl"
       onSubmit={handleSubmit}
       bodyClassName="space-y-5"
-      headerAside={
-        <div className="-mr-1 shrink-0">
-          <AdminLangSwitch
-            value={contentLang}
-            onChange={setContentLang}
-            label={t("dialog.langLabel")}
-            hint={t("dialog.langHint")}
-            missingLabel={t("dialog.untranslated")}
-            status={{ vi: nameError ? "error" : undefined, en: values.nameEn ? undefined : "missing" }}
-          />
-        </div>
-      }
       footer={
         <>
           <button type="button" onClick={() => onOpenChange(false)} className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}>
@@ -264,6 +252,7 @@ export function SizeChartInfoDialog({ chart, onOpenChange }: SizeChartInfoDialog
         {/* Hàng 1: tên bảng theo ngôn ngữ nội dung đang chọn */}
         <AdminTextField
           autoFocus
+          clearable
           required={contentLang === "vi"}
           className="w-full"
           label={t("field.name")}
@@ -274,6 +263,13 @@ export function SizeChartInfoDialog({ chart, onOpenChange }: SizeChartInfoDialog
           }}
           placeholder={t(`dialog.placeholders.${contentLang}.name`)}
           error={contentLang === "vi" && nameError ? t("dialog.nameRequired") : undefined}
+          languageSelector={{
+            value: contentLang,
+            languages: ADMIN_CONTENT_LANGS,
+            label: t("dialog.langLabel"),
+            onChange: setContentLang,
+            missing: !values.nameEn ? { languages: ["en"], label: t("dialog.untranslated") } : undefined,
+          }}
         />
 
         {/* Hàng 2: kiểu phụ phí + nhóm hàng (bảng đang gắn cho loại sản phẩm thì chỉ còn nhóm hiện tại) */}

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DEFAULT_CHRISTMAS_EVENT, DEFAULT_TET_EVENT } from "../data/siteSettings.defaults";
 import { EFFECT_INTENSITIES, SEASON_THEMES } from "../types/siteSettings.types";
 
 /** Chặn javascript: / data: XSS — chỉ nhận URL https://, http:// hoặc rỗng */
@@ -31,10 +32,37 @@ const optionalIsoDate = z
   .trim()
   .refine((value) => !value || /^\d{4}-\d{2}-\d{2}$/.test(value), "SITE_SETTINGS_DATE_INVALID");
 
+/** Chuyển đổi giá trị chủ đề cũ (kèm sự kiện) sang 4 mùa thuần túy để tương thích dữ liệu đã lưu */
+const LEGACY_SEASON_MAP: Record<string, string> = {
+  SPRING_TET: "SPRING",
+  WINTER_XMAS: "WINTER",
+};
+
+const seasonThemeSchema = z.preprocess(
+  (value) => (typeof value === "string" && value in LEGACY_SEASON_MAP ? LEGACY_SEASON_MAP[value] : value),
+  z.enum(SEASON_THEMES)
+);
+
+const seasonalEventSchema = z
+  .object({
+    enabled: z.boolean(),
+    startDate: optionalIsoDate,
+    endDate: optionalIsoDate,
+    badgeVi: z.string().trim().max(60, "VALIDATION_ERROR"),
+    badgeEn: z.string().trim().max(60, "VALIDATION_ERROR"),
+    bannerVi: z.string().trim().max(240, "VALIDATION_ERROR"),
+    bannerEn: z.string().trim().max(240, "VALIDATION_ERROR"),
+    bannerLink: safeLinkUrl,
+  })
+  .refine((data) => !data.startDate || !data.endDate || data.startDate <= data.endDate, {
+    message: "SITE_SETTINGS_SCHEDULE_INVALID",
+    path: ["endDate"],
+  });
+
 export const siteSettingsValueSchema = z
   .object({
     theme: z.object({
-      seasonTheme: z.enum(SEASON_THEMES),
+      seasonTheme: seasonThemeSchema,
       seasonalEffectEnabled: z.boolean(),
       effectIntensity: z.enum(EFFECT_INTENSITIES),
       clickSparkEnabled: z.boolean(),
@@ -45,6 +73,8 @@ export const siteSettingsValueSchema = z
       announcementVi: z.string().trim().max(240, "VALIDATION_ERROR"),
       announcementEn: z.string().trim().max(240, "VALIDATION_ERROR"),
       announcementLink: safeLinkUrl,
+      tetEvent: seasonalEventSchema.default(() => ({ ...DEFAULT_TET_EVENT })),
+      christmasEvent: seasonalEventSchema.default(() => ({ ...DEFAULT_CHRISTMAS_EVENT })),
     }),
     brand: z.object({
       nameVi: z.string().trim().min(1, "SITE_SETTINGS_BRAND_REQUIRED").max(80, "VALIDATION_ERROR"),
@@ -95,6 +125,19 @@ export const siteSettingsValueSchema = z
       !data.theme.scheduleEnd ||
       data.theme.scheduleStart <= data.theme.scheduleEnd,
     { message: "SITE_SETTINGS_SCHEDULE_INVALID", path: ["theme", "scheduleEnd"] }
+  )
+  .refine(
+    (data) => {
+      const { seasonTheme, scheduleStart, scheduleEnd, tetEvent, christmasEvent } = data.theme;
+      const event = seasonTheme === "SPRING" ? tetEvent : seasonTheme === "WINTER" ? christmasEvent : null;
+      if (!event) return true;
+      if (scheduleStart && event.startDate && event.startDate < scheduleStart) return false;
+      if (scheduleEnd && event.endDate && event.endDate > scheduleEnd) return false;
+      if (scheduleStart && event.endDate && event.endDate < scheduleStart) return false;
+      if (scheduleEnd && event.startDate && event.startDate > scheduleEnd) return false;
+      return true;
+    },
+    { message: "SITE_SETTINGS_SCHEDULE_INVALID", path: ["theme"] }
   );
 
 export const saveSiteSettingsSchema = z.object({

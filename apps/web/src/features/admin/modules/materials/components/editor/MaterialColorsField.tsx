@@ -6,11 +6,11 @@ import { useTranslations } from "next-intl";
 import { useNotify } from "@/hooks/useNotify";
 import { cn } from "@/lib/utils";
 import {
+  ADMIN_CONTENT_LANGS,
   ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
   ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
   AdminDialog,
   AdminImageSlot,
-  AdminLangSwitch,
   AdminMultiSelect,
   AdminTextField,
   AdminTooltip,
@@ -409,15 +409,6 @@ export function MaterialColorsField({
           className="sm:min-h-[515px]"
           onSubmit={handleCreateSubmit}
           bodyClassName="space-y-3 min-h-[385px]"
-          headerAside={
-            <AdminLangSwitch
-              value={lang}
-              onChange={setLang}
-              label={tAttr("dialog.langLabel")}
-              status={{ en: nameEn.trim() ? undefined : "missing" }}
-              className="mt-1"
-            />
-          }
           footer={
             <>
               <button
@@ -445,6 +436,7 @@ export function MaterialColorsField({
           <div key={lang} role="tabpanel" className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_160px]">
             <AdminTextField
               autoFocus
+              clearable
               required={lang === "vi"}
               label={tAttr("field.name")}
               value={lang === "vi" ? name : nameEn}
@@ -458,6 +450,13 @@ export function MaterialColorsField({
               }}
               placeholder={lang === "vi" ? t("colors.namePlaceholder") : t("colors.nameEnPlaceholder")}
               error={lang === "vi" && nameError ? tAttr("groupDialog.nameRequired") : undefined}
+              languageSelector={{
+                value: lang,
+                languages: ADMIN_CONTENT_LANGS,
+                label: tAttr("dialog.langLabel"),
+                onChange: setLang,
+                missing: !nameEn.trim() ? { languages: ["en"], label: tAttr("dialog.langLabel") } : undefined,
+              }}
             />
             <AdminTextField
               label={tAttr("field.code")}

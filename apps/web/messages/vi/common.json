@@ -140,5 +140,19 @@
     "open": "Mở menu điều hướng",
     "nav": "Điều hướng",
     "admin": "Về trang quản trị"
+  },
+  "themePreview": {
+    "appearance": "Giao diện sáng / tối",
+    "seasonPalette": "Bảng màu mùa & lễ hội",
+    "popoverTitle": "Thử bảng màu cửa hàng",
+    "seasons": {
+      "DEFAULT": "Mặc định",
+      "SPRING": "Mùa Xuân",
+      "TET": "Tết Nguyên Đán",
+      "SUMMER": "Mùa Hạ",
+      "AUTUMN": "Mùa Thu",
+      "WINTER": "Mùa Đông",
+      "CHRISTMAS": "Giáng Sinh"
+    }
   }
 }

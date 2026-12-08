@@ -332,7 +332,6 @@
     }
   },
   "rolePermissions": {
-    "staffDialog": { "title": "Staff details", "email": "Email", "phone": "Phone", "permissions": "Current permissions", "empty": "No permissions granted.", "count": "{count} permissions" },
     "templates": {
       "tab": "Role templates",
       "manage": "Manage role templates",
@@ -379,8 +378,7 @@
       "menuLabel": "Actions for role template {name}",
       "columns": {
         "name": "Role template",
-        "permissions": "Permissions",
-        "type": "Type"
+        "permissions": "Permissions"
       }
     },
     "draftHint": "Changes take effect after review and save. Green marks permissions to grant; red marks permissions to revoke.",
@@ -441,6 +439,13 @@
       "NONE": "No permissions",
       "LOCKED": "Locked"
     },
+    "matrixPanel": {
+      "searchTitle": "Search",
+      "filterTitle": "Filter staff",
+      "legendTitle": "Legend",
+      "legendGrant": "Will grant",
+      "legendRevoke": "Will revoke"
+    },
     "orphaned": "No active staff member holds {names} — all of that work falls back to the Super Admin.",
     "bulk": {
       "selectAll": "Select all staff",
@@ -487,14 +492,36 @@
     "history": {
       "title": "Permission history",
       "subtitle": "Last 20 changes",
-      "templateCreated": "{actor} created role template <who>{target}</who>",
-      "templateUpdated": "{actor} updated role template <who>{target}</who>",
-      "templateDeleted": "{actor} deleted role template <who>{target}</who>",
+      "searchPlaceholder": "Search actor, staff, role template, or permission…",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "templateCreated": "<actorTag>{actor}</actorTag> created role template <who>{target}</who>",
+      "templateUpdated": "<actorTag>{actor}</actorTag> updated role template <who>{target}</who>",
+      "templateDeleted": "<actorTag>{actor}</actorTag> deleted role template <who>{target}</who>",
       "empty": "No permission changes recorded yet.",
-      "created": "{actor} created the account <who>{target}</who>",
-      "updated": "{actor} changed permissions of <who>{target}</who>",
+      "noResults": "No matching history entries.",
+      "created": "<actorTag>{actor}</actorTag> created the account <who>{target}</who>",
+      "updated": "<actorTag>{actor}</actorTag> changed permissions of <who>{target}</who>",
       "unknown": "(unknown)",
-      "noChange": "No permission changed"
+      "noChange": "No permission changed",
+      "panel": {
+        "filterTitle": "Filter by type",
+        "filter": {
+          "ALL": "All",
+          "STAFF_UPDATED": "Staff permissions",
+          "STAFF_CREATED": "New staff",
+          "TEMPLATE": "Role templates"
+        },
+        "summaryTitle": "Permission changes",
+        "granted": "Permissions granted",
+        "revoked": "Permissions revoked",
+        "actorsTitle": "Actors",
+        "actorCount": "{count, plural, one {# change} other {# changes}}",
+        "legendTitle": "Legend",
+        "legendCreated": "Created",
+        "legendUpdated": "Updated",
+        "legendDeleted": "Deleted"
+      }
     }
   },
   "dashboard": {
@@ -4674,22 +4701,67 @@
     "saving": "Saving…",
     "saveChanges": "Save settings",
     "tabs": {
-      "theme": "Theme & seasons",
-      "brand": "Store info & address",
-      "social": "Social channels",
-      "seo": "SEO & maintenance"
+      "store": "Store info",
+      "seo": "SEO"
+    },
+    "general": {
+      "title": "General information",
+      "description": "Brand identity, bank account reference, and seasonal theme."
+    },
+    "options": {
+      "contactEmpty": "No contact details yet",
+      "advancedTitle": "Advanced options",
+      "advancedDescription": "Interaction effects, seasonal particles, dark mode, floating chat, and maintenance mode.",
+      "advancedSummary": "{count}/{total} options enabled",
+      "socialSummary": "{count}/{total} channels linked",
+      "socialEmpty": "No social links added yet",
+      "announcementEnabledEmpty": "Enabled · no message yet",
+      "announcementDisabled": "Disabled",
+      "seoEmpty": "No custom meta title yet",
+      "done": "Done"
+    },
+    "events": {
+      "statusEnabled": "Event active",
+      "statusDisabled": "Disabled",
+      "statusScheduled": "Active · {start} → {end}",
+      "dateRange": "Event date range (optional)",
+      "dateRangePlaceholder": "Default: from activation through end of season",
+      "badgeVi": "Event badge (Vietnamese)",
+      "badgeEn": "Event badge (English)",
+      "bannerVi": "Top banner message (Vietnamese)",
+      "bannerEn": "Top banner message (English)",
+      "tet": {
+        "title": "Tết Event",
+        "description": "Configure the Lunar New Year campaign while the Spring theme is active.",
+        "enable": "Enable Tết event",
+        "rangeHintBounded": "Must stay within the Spring schedule ({start} → {end}). Leave blank to run from activation through {end}.",
+        "rangeHintDefault": "Leave blank to run from activation through the end of Spring.",
+        "outOfSeasonRange": "Tết event dates must fall within the Spring schedule.",
+        "placeholderBadge": "E.g. Lunar New Year",
+        "placeholderBanner": "E.g. Happy Lunar New Year — Spring áo dài offers…"
+      },
+      "christmas": {
+        "title": "Christmas Event",
+        "description": "Configure the Christmas campaign while the Winter theme is active.",
+        "enable": "Enable Christmas event",
+        "rangeHintBounded": "Must stay within the Winter schedule ({start} → {end}). Leave blank to run from activation through {end}.",
+        "rangeHintDefault": "Leave blank to run from activation through the end of Winter.",
+        "outOfSeasonRange": "Christmas event dates must fall within the Winter schedule.",
+        "placeholderBadge": "E.g. Christmas Season",
+        "placeholderBanner": "E.g. Season's Greetings — Complimentary gift box…"
+      }
     },
     "theme": {
       "seasonTitle": "Seasonal storefront theme",
       "seasonDescription": "Switch the primary palette and seasonal atmosphere across the storefront.",
       "seasons": {
         "DEFAULT": {
-          "name": "Thiên Canh Signature",
-          "hint": "Classic silk cream & burgundy wine"
+          "name": "Thiên Canh Default",
+          "hint": "Signature warm cream, burgundy & dusty rose"
         },
-        "SPRING_TET": {
-          "name": "Spring & Tết",
-          "hint": "Crimson & gold with falling petals"
+        "SPRING": {
+          "name": "Spring",
+          "hint": "Soft spring blossoms with falling petals"
         },
         "SUMMER": {
           "name": "Summer",
@@ -4699,11 +4771,13 @@
           "name": "Autumn",
           "hint": "Warm amber & earthy tones"
         },
-        "WINTER_XMAS": {
-          "name": "Winter & Holidays",
+        "WINTER": {
+          "name": "Winter",
           "hint": "Deep winter tones with gentle snowfall"
         }
       },
+      "scheduleRange": "Active date range (optional)",
+      "schedulePlaceholder": "Keep active until manually changed",
       "scheduleStart": "Start date (optional)",
       "scheduleEnd": "End date (optional)",
       "scheduleHint": "Leave blank to keep the theme active until manually changed.",
@@ -4711,7 +4785,7 @@
       "effectsTitle": "Visual effects",
       "effectsDescription": "Control decorative motion layers on the customer storefront.",
       "seasonalEffect": "Seasonal falling particles",
-      "seasonalEffectHint": "Falling petals (Spring/Tết) or snow & snow caps (Winter/Holidays).",
+      "seasonalEffectHint": "Peach blossoms (Spring), drifting seeds (Summer), falling leaves (Autumn), or snowfall (Winter).",
       "effectIntensity": "Effect intensity",
       "effectIntensityHint": "Choose Low to preserve battery and smoothness on mobile devices.",
       "intensities": {
@@ -4736,7 +4810,7 @@
     },
     "brand": {
       "identityTitle": "Brand identity",
-      "identityDescription": "Store name, tagline, footer summary, and logos displayed on the storefront.",
+      "identityDescription": "Store name, tagline, and footer summary displayed on the storefront.",
       "nameVi": "Brand name (Vietnamese)",
       "nameEn": "Brand name (English)",
       "taglineVi": "Tagline (Vietnamese)",
@@ -4813,7 +4887,8 @@
       "title": "Live preview",
       "description": "Updates instantly as you adjust settings.",
       "maintenanceBadge": "Maintenance mode active",
-      "statusTitle": "Status & version",
+      "controlsTitle": "Options",
+      "statusTitle": "General info",
       "storeState": "Storefront",
       "stateOnline": "Online",
       "stateMaintenance": "Maintenance",

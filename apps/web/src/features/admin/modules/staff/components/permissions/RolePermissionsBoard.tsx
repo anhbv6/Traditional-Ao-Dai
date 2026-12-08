@@ -5,7 +5,6 @@ import dynamic from "next/dynamic";
 import { useMutation } from "@tanstack/react-query";
 import {
   AlertTriangle,
-  Eye,
   MoreHorizontal,
   RotateCcw,
   ShieldCheck,
@@ -29,9 +28,9 @@ import {
   AdminCheckbox,
   AdminDataTable,
   AdminDialog,
-  AdminFilterSelect,
   AdminInfoTip,
   AdminListPanel,
+  AdminSearchInput,
   AdminTabs,
   AdminTabsContent,
   AdminTabsList,
@@ -51,7 +50,6 @@ import {
 import { StaffAvatar } from "../shared/StaffParts";
 import { PermissionHistory } from "./PermissionHistory";
 import { RoleTemplatesBoard } from "./RoleTemplatesBoard";
-import { StaffPermissionDialog } from "../dialog/StaffPermissionDialog";
 
 const CreateStaffDialog = dynamic(() => import("../dialog/CreateStaffDialog").then((m) => m.CreateStaffDialog));
 
@@ -60,8 +58,8 @@ type RowFilter = (typeof ROW_FILTERS)[number];
 
 /**
  * Cấu hình › Phân quyền:
- * - Bố cục 2 tab sạch gọn: "Bảng phân quyền" (lọc + tìm kiếm + ma trận nhân viên × 5 quyền) và "Lịch sử thay đổi".
- * - "Xem như nhân viên" mở trong dialog khi chọn trong menu ⋯; bấm tên nhân sự chuyển sang hồ sơ chi tiết.
+ * - Bố cục 3 tab gọn: "Bảng phân quyền" (lọc + tìm kiếm + ma trận nhân viên × 5 quyền), "Lịch sử thay đổi" và "Vai trò mẫu".
+ * - Bấm tên nhân sự hoặc chọn "Mở hồ sơ" trong menu ⋯ để chuyển sang màn chi tiết nhân sự.
  * - Tiêu đề cột quyền hiển thị 1 dòng (tên quyền + tooltip ⓘ chứa phạm vi và số người đang giữ).
  */
 export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
@@ -77,13 +75,10 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
   const [activeTab, setActiveTab] = useState<"matrix" | "history" | "templates">("matrix");
   const [drafts, setDrafts] = useState<Record<string, Permission[]>>({});
   const [search, setSearch] = useState("");
-  const [templateSearch, setTemplateSearch] = useState("");
   const [filter, setFilter] = useState<RowFilter>("ALL");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [previewId, setPreviewId] = useState<string | null>(data.staff[0]?.id ?? null);
-  const [previewOpen, setPreviewOpen] = useState(false);
   const [reviewing, setReviewing] = useState(false);
   const [conflicted, setConflicted] = useState(false);
   const [creatingStaff, setCreatingStaff] = useState(false);
@@ -93,11 +88,6 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
   const isChanged = (member: StaffRow) => member.id in drafts && !samePermissions(drafts[member.id]!, member.permissions);
   const changed = data.staff.filter(isChanged);
   const nameOf = (member: StaffRow) => member.name || member.email || tStaff("unnamed");
-
-  const openPreview = (memberId?: string) => {
-    if (memberId) setPreviewId(memberId);
-    setPreviewOpen(true);
-  };
 
   const setDraft = (member: StaffRow, permissions: Permission[]) =>
     setDrafts((current) => {
@@ -116,13 +106,14 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
 
   const keyword = search.trim().toLowerCase();
   const digits = keyword.replace(/\D/g, "");
-  const rows = data.staff.filter((member) => {
-    const matchesKeyword =
-      !keyword ||
-      [member.name ?? "", member.email ?? ""].some((value) => value.toLowerCase().includes(keyword)) ||
-      (digits.length >= 3 && (member.phone ?? "").replace(/\D/g, "").includes(digits));
-    return matchesKeyword && matchesFilter(member, filter);
-  });
+  const matchesKeyword = (member: StaffRow) =>
+    !keyword ||
+    [member.name ?? "", member.email ?? ""].some((value) => value.toLowerCase().includes(keyword)) ||
+    (digits.length >= 3 && (member.phone ?? "").replace(/\D/g, "").includes(digits));
+
+  const keywordMatched = data.staff.filter(matchesKeyword);
+  const rows = keywordMatched.filter((member) => matchesFilter(member, filter));
+  const countByRowFilter = (tab: RowFilter) => keywordMatched.filter((member) => matchesFilter(member, tab)).length;
 
   const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
   const safePage = Math.min(page, totalPages);
@@ -170,7 +161,6 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
     }));
 
   const rowMenu = (member: StaffRow): AppMenuEntry[] => [
-    { key: "preview", label: t("staffDialog.title"), icon: Eye, onSelect: () => openPreview(member.id) },
     { key: "profile", label: t("menu.profile"), icon: UserRound, href: `/admin/staff/${member.id}` },
     { type: "label", key: "tpl-label", label: t("menu.applyTemplate") },
     ...templateItems((permissions) => setDraft(member, permissions)),
@@ -251,15 +241,6 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
     }),
   ];
 
-  const templateKeyword = templateSearch.trim().toLowerCase();
-  const filteredTemplates = data.templates.filter((template) => {
-    if (!templateKeyword) return true;
-    return [template.name, template.nameEn ?? "", template.description ?? "", template.descriptionEn ?? ""]
-      .join(" ")
-      .toLowerCase()
-      .includes(templateKeyword);
-  });
-
   return (
     <>
       <AdminListPanel
@@ -276,40 +257,6 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
               {t("templates.create")}
             </AdminButton>
           ) : undefined
-        }
-        filters={
-          activeTab === "matrix" ? (
-            <AdminFilterSelect
-              label={t("filter.label")}
-              value={filter}
-              onChange={(next) => {
-                setFilter(next as RowFilter);
-                setPage(1);
-              }}
-              options={ROW_FILTERS.map((value) => ({
-                value,
-                label: t(`filter.${value}`),
-              }))}
-            />
-          ) : undefined
-        }
-        search={
-          activeTab === "matrix"
-            ? {
-                value: search,
-                onChange: (value) => {
-                  setSearch(value);
-                  setPage(1);
-                },
-                placeholder: tStaff("searchPlaceholder"),
-              }
-            : activeTab === "templates"
-              ? {
-                  value: templateSearch,
-                  onChange: setTemplateSearch,
-                  placeholder: t("templates.searchPlaceholder"),
-                }
-              : undefined
         }
       />
 
@@ -346,79 +293,63 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
             </div>
           )}
 
-          <AdminDataTable
-            rows={rows}
-            columns={columns}
-            getRowId={(member) => member.id}
-            minWidth={780}
-            activeRowId={previewOpen ? previewId : null}
-            actionsLabel={t("column.actions")}
-            empty={data.staff.length === 0 ? tStaff("empty.title") : tStaff("noResults")}
-            pagination={{
-              page: safePage,
-              pageSize,
-              onPageChange: setPage,
-              pageSizeOptions: [10, 20, 50],
-              onPageSizeChange: (size) => {
-                setPageSize(size);
-                setPage(1);
-              },
-            }}
-            selection={{
-              selectedIds: selected,
-              onChange: setSelected,
-              selectAllLabel: t("bulk.selectAll"),
-              rowLabel: (member) => nameOf(member),
-              summary: (count) => t("bulk.summary", { count }),
-              actions: (
-                <>
-                  <AppMenu
-                    nativeButton
-                    tone="admin"
-                    width={260}
-                    align="end"
-                    items={templateItems((permissions) => {
-                      data.staff.filter((member) => selected.has(member.id)).forEach((member) => setDraft(member, permissions));
-                      setSelected(new Set());
-                    })}
-                    trigger={
-                      <AdminButton variant="secondary" icon={<Wand2 size={15} aria-hidden />}>
-                        {t("bulk.template")}
+          <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_300px]">
+            <div className="min-w-0">
+              <AdminDataTable
+                rows={rows}
+                columns={columns}
+                getRowId={(member) => member.id}
+                minWidth={720}
+                actionsLabel={t("column.actions")}
+                empty={data.staff.length === 0 ? tStaff("empty.title") : tStaff("noResults")}
+                pagination={{
+                  page: safePage,
+                  pageSize,
+                  onPageChange: setPage,
+                  pageSizeOptions: [10, 20, 50],
+                  onPageSizeChange: (size) => {
+                    setPageSize(size);
+                    setPage(1);
+                  },
+                }}
+                selection={{
+                  selectedIds: selected,
+                  onChange: setSelected,
+                  selectAllLabel: t("bulk.selectAll"),
+                  rowLabel: (member) => nameOf(member),
+                  summary: (count) => t("bulk.summary", { count }),
+                  actions: (
+                    <>
+                      <AppMenu
+                        nativeButton
+                        tone="admin"
+                        width={260}
+                        align="end"
+                        items={templateItems((permissions) => {
+                          data.staff.filter((member) => selected.has(member.id)).forEach((member) => setDraft(member, permissions));
+                          setSelected(new Set());
+                        })}
+                        trigger={
+                          <AdminButton variant="secondary" icon={<Wand2 size={15} aria-hidden />}>
+                            {t("bulk.template")}
+                          </AdminButton>
+                        }
+                      />
+                      <AdminButton
+                        variant="secondary"
+                        icon={<ShieldOff size={15} aria-hidden />}
+                        onClick={() => {
+                          data.staff.filter((member) => selected.has(member.id)).forEach((member) => setDraft(member, []));
+                          setSelected(new Set());
+                        }}
+                      >
+                        {t("bulk.revoke")}
                       </AdminButton>
-                    }
-                  />
-                  <AdminButton
-                    variant="secondary"
-                    icon={<ShieldOff size={15} aria-hidden />}
-                    onClick={() => {
-                      data.staff.filter((member) => selected.has(member.id)).forEach((member) => setDraft(member, []));
-                      setSelected(new Set());
-                    }}
-                  >
-                    {t("bulk.revoke")}
-                  </AdminButton>
-                </>
-              ),
-            }}
-            rowActions={(member) => (
-              <AppMenu
-                tone="admin"
-                width={260}
-                align="end"
-                items={rowMenu(member)}
-                trigger={
-                  <button type="button" aria-label={t("menu.label", { name: nameOf(member) })} className={ADMIN_ROW_ICON_BUTTON_CLASS}>
-                    <MoreHorizontal size={18} />
-                  </button>
-                }
-              />
-            )}
-            mobileRow={(member) => (
-              <div className="space-y-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1">{memberCell(member)}</div>
+                    </>
+                  ),
+                }}
+                rowActions={(member) => (
                   <AppMenu
-                    nativeButton
                     tone="admin"
                     width={260}
                     align="end"
@@ -429,43 +360,122 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
                       </button>
                     }
                   />
-                </div>
-                <ul className="grid grid-cols-2 gap-1.5">
-                  {STAFF_PERMISSIONS.map((permission) => {
-                    const now = draftOf(member).includes(permission);
-                    const was = member.permissions.includes(permission);
+                )}
+                mobileRow={(member) => (
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">{memberCell(member)}</div>
+                      <AppMenu
+                        nativeButton
+                        tone="admin"
+                        width={260}
+                        align="end"
+                        items={rowMenu(member)}
+                        trigger={
+                          <button type="button" aria-label={t("menu.label", { name: nameOf(member) })} className={ADMIN_ROW_ICON_BUTTON_CLASS}>
+                            <MoreHorizontal size={18} />
+                          </button>
+                        }
+                      />
+                    </div>
+                    <ul className="grid grid-cols-2 gap-1.5">
+                      {STAFF_PERMISSIONS.map((permission) => {
+                        const now = draftOf(member).includes(permission);
+                        const was = member.permissions.includes(permission);
+                        return (
+                          <li key={permission}>
+                            <label
+                              className={cn(
+                                "flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-2 text-xs text-[#3F3F46] sm:text-sm",
+                                now && !was ? "border-emerald-200 bg-emerald-50" : !now && was ? "border-rose-200 bg-rose-50" : "border-[#E4E4E7]"
+                              )}
+                            >
+                              <AdminCheckbox
+                                checked={now}
+                                disabled={save.isPending}
+                                onChange={(checked) => toggle(member, permission, checked)}
+                                label={tStaff(`permissions.${permission}`)}
+                              />
+                              <span className="min-w-0 truncate leading-tight">{tStaff(`permissionShort.${permission}`)}</span>
+                            </label>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                )}
+              />
+            </div>
+
+            <aside className={cn(ADMIN_CARD_CLASS, "divide-y divide-dashed divide-[#E4E4E7] lg:sticky lg:top-6")}>
+              <div className="p-4">
+                <h3 className="text-xs font-semibold text-[#71717A]">{t("matrixPanel.searchTitle")}</h3>
+                <AdminSearchInput
+                  value={search}
+                  onChange={(value) => {
+                    setSearch(value);
+                    setPage(1);
+                  }}
+                  placeholder={tStaff("searchPlaceholder")}
+                  className="mt-2.5"
+                />
+              </div>
+
+              <div className="p-4">
+                <h3 className="text-xs font-semibold text-[#71717A]">{t("matrixPanel.filterTitle")}</h3>
+                <ul className="mt-2.5 space-y-1">
+                  {ROW_FILTERS.map((value) => {
+                    const activeRow = filter === value;
                     return (
-                      <li key={permission}>
-                        <label
+                      <li key={value}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFilter(value);
+                            setPage(1);
+                          }}
                           className={cn(
-                            "flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-2 text-xs text-[#3F3F46] sm:text-sm",
-                            now && !was ? "border-emerald-200 bg-emerald-50" : !now && was ? "border-rose-200 bg-rose-50" : "border-[#E4E4E7]"
+                            "flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors",
+                            activeRow
+                              ? "bg-[#F4F4F5] font-medium text-[#09090B]"
+                              : "text-[#52525B] hover:bg-[#FAFAFA] hover:text-[#09090B]"
                           )}
                         >
-                          <AdminCheckbox
-                            checked={now}
-                            disabled={save.isPending}
-                            onChange={(checked) => toggle(member, permission, checked)}
-                            label={tStaff(`permissions.${permission}`)}
-                          />
-                          <span className="min-w-0 truncate leading-tight">{tStaff(`permissionShort.${permission}`)}</span>
-                        </label>
+                          <span className="truncate">{t(`filter.${value}`)}</span>
+                          <span className="font-mono text-xs tabular-nums text-[#71717A]">
+                            {countByRowFilter(value)}
+                          </span>
+                        </button>
                       </li>
                     );
                   })}
                 </ul>
               </div>
-            )}
-          />
+
+              <div className="p-4">
+                <h3 className="text-xs font-semibold text-[#71717A]">{t("matrixPanel.legendTitle")}</h3>
+                <ul className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#52525B]">
+                  <li className="flex items-center gap-1.5">
+                    <span className="size-3 rounded border border-emerald-200 bg-emerald-50" aria-hidden />
+                    {t("matrixPanel.legendGrant")}
+                  </li>
+                  <li className="flex items-center gap-1.5">
+                    <span className="size-3 rounded border border-rose-200 bg-rose-50" aria-hidden />
+                    {t("matrixPanel.legendRevoke")}
+                  </li>
+                </ul>
+              </div>
+            </aside>
+          </div>
         </AdminTabsContent>
 
         <AdminTabsContent value="history">
-          <PermissionHistory history={data.history} />
+          <PermissionHistory history={data.history} now={data.now} />
         </AdminTabsContent>
 
         <AdminTabsContent value="templates">
           <RoleTemplatesBoard
-            templates={filteredTemplates}
+            templates={data.templates}
             creating={creatingTemplate}
             onCreateClose={() => setCreatingTemplate(false)}
           />
@@ -473,7 +483,6 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
       </AdminTabs>
 
       {creatingStaff && <CreateStaffDialog open onOpenChange={setCreatingStaff} onCreated={() => router.refresh()} />}
-      <StaffPermissionDialog member={previewOpen ? data.staff.find((member) => member.id === previewId) ?? null : null} onClose={() => setPreviewOpen(false)} />
 
       {/* Thanh lưu: chỉ hiện khi có người đổi quyền */}
       {changed.length > 0 && (

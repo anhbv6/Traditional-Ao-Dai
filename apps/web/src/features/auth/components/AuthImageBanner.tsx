@@ -4,7 +4,7 @@ import React from 'react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { motion } from 'motion/react';
-import { FallingPetals } from '@/components/effects/FallingPetals';
+import { SeasonalEffect } from '@/components/effects/SeasonalEffect';
 
 type AuthImageBannerProps = {
   quote?: string;
@@ -63,11 +63,11 @@ export function AuthImageBanner({
       {/* Dark Overlay Gradient for text readability */}
       <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-black/30 z-10" />
 
-      {/* Cánh hoa rơi — dùng chung hiệu ứng với banner trang chủ */}
+      {/* Hiệu ứng theo mùa — đồng bộ với banner trang chủ */}
       {showBlossoms && (
         <>
-          <FallingPetals className="z-20" />
-          <FallingPetals depth="front" className="z-20" />
+          <SeasonalEffect depth="back" className="z-20" />
+          <SeasonalEffect depth="front" className="z-20" />
         </>
       )}
 

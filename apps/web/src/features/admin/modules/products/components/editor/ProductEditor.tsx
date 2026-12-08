@@ -13,9 +13,9 @@ import {
   ADMIN_PRIMARY_BUTTON_CLASS,
   AdminDetailHeader,
   AdminField,
+  ADMIN_CONTENT_LANGS,
   AdminFilterSelect,
   AdminInfoTip,
-  AdminLangSwitch,
   AdminNoticeHint,
   AdminStatusText,
   AdminSwitch,
@@ -297,26 +297,23 @@ export function ProductEditor({
         {/* Cột chính: Các phần nhập liệu sản phẩm */}
         <div className="min-w-0 space-y-5">
           {/* 1. Thông tin chung (Tên, Loại cha → con, Giá, Bảng size, Mô tả, Ảnh, Màu sắc & SKU) */}
-          <Section
-            title={t("sections.general")}
-            aside={
-              <AdminLangSwitch
-                value={lang}
-                onChange={setLang}
-                label={t("editor.langLabel")}
-                // hint={t("editor.langHint")}
-                status={{ en: values.nameEn ? undefined : "missing" }}
-              />
-            }
-          >
+          <Section title={t("sections.general")}>
             <div className="grid gap-4 sm:grid-cols-2">
               <AdminTextField
                 key={`name-${lang}`}
+                clearable
                 required={lang === "vi"}
                 label={t("field.name")}
                 value={values[fields.name]}
                 onValueChange={(value) => set(fields.name, value)}
                 placeholder={t(`placeholders.${lang}.name`)}
+                languageSelector={{
+                  value: lang,
+                  languages: ADMIN_CONTENT_LANGS,
+                  label: t("editor.langLabel"),
+                  onChange: setLang,
+                  missing: !values.nameEn ? { languages: ["en"], label: t("editor.langLabel") } : undefined,
+                }}
               />
 
               <AdminTextField

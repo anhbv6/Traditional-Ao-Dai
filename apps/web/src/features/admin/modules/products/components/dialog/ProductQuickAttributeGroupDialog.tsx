@@ -8,9 +8,9 @@ import {
   ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
   ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
   AdminButton,
+  ADMIN_CONTENT_LANGS,
   AdminDialog,
   AdminFilterSelect,
-  AdminLangSwitch,
   AdminTextField,
   type AdminContentLang,
 } from "@/features/admin/core/ui";
@@ -293,16 +293,6 @@ export function ProductQuickAttributeGroupDialog({
       description={t("quickAttribute.dialogDesc")}
       size="lg"
       disableDivider
-      headerAside={
-        isCreatingNewGroup ? (
-          <AdminLangSwitch
-            value={lang}
-            onChange={setLang}
-            label={t("editor.langLabel")}
-            status={{ en: newGroupNameEn.trim() ? undefined : "missing" }}
-          />
-        ) : undefined
-      }
       footer={
         <>
           <button type="button" onClick={onClose} className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}>
@@ -355,24 +345,22 @@ export function ProductQuickAttributeGroupDialog({
           {/* Nếu chọn tạo nhóm mới: hiện ô nhập tên nhóm mới */}
           {isCreatingNewGroup && (
             <div className="pt-1">
-              {lang === "vi" ? (
-                <AdminTextField
-                  autoFocus
-                  required
-                  label={`${t("quickAttribute.newGroupName")} (VI)`}
-                  value={newGroupName}
-                  onValueChange={handleNewGroupNameChange}
-                  placeholder={t("field.groupNamePlaceholder")}
-                />
-              ) : (
-                <AdminTextField
-                  autoFocus
-                  label={`${t("quickAttribute.newGroupName")} (EN)`}
-                  value={newGroupNameEn}
-                  onValueChange={setNewGroupNameEn}
-                  placeholder="VD: Neckline style, Sleeve length..."
-                />
-              )}
+              <AdminTextField
+                autoFocus
+                clearable
+                required={lang === "vi"}
+                label={lang === "vi" ? `${t("quickAttribute.newGroupName")} (VI)` : `${t("quickAttribute.newGroupName")} (EN)`}
+                value={lang === "vi" ? newGroupName : newGroupNameEn}
+                onValueChange={lang === "vi" ? handleNewGroupNameChange : setNewGroupNameEn}
+                placeholder={lang === "vi" ? t("field.groupNamePlaceholder") : "VD: Neckline style, Sleeve length..."}
+                languageSelector={{
+                  value: lang,
+                  languages: ADMIN_CONTENT_LANGS,
+                  label: t("editor.langLabel"),
+                  onChange: setLang,
+                  missing: !newGroupNameEn.trim() ? { languages: ["en"], label: t("editor.langLabel") } : undefined,
+                }}
+              />
             </div>
           )}
 

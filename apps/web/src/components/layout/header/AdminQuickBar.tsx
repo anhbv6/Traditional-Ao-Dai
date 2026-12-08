@@ -37,7 +37,7 @@ export function AdminQuickBar() {
     <div
       role="region"
       aria-label={t('label')}
-      className="admin-shell relative z-50 w-full select-none border-b border-white/[0.06] bg-(--admin-ink) text-zinc-400"
+      className="relative z-50 w-full select-none border-b border-white/[0.06] bg-(--admin-ink) font-[family-name:var(--font-admin)] text-zinc-400 antialiased"
     >
       <div className="flex h-10 items-center gap-4 px-4 text-xs sm:px-8">
         {/* Người đang duyệt */}

@@ -1,8 +1,19 @@
-export const SEASON_THEMES = ["DEFAULT", "SPRING_TET", "SUMMER", "AUTUMN", "WINTER_XMAS"] as const;
+export const SEASON_THEMES = ["DEFAULT", "SPRING", "SUMMER", "AUTUMN", "WINTER"] as const;
 export type SeasonTheme = (typeof SEASON_THEMES)[number];
 
 export const EFFECT_INTENSITIES = ["LOW", "MEDIUM", "HIGH"] as const;
 export type EffectIntensity = (typeof EFFECT_INTENSITIES)[number];
+
+export interface SeasonalEventConfig {
+  enabled: boolean;
+  startDate: string;
+  endDate: string;
+  badgeVi: string;
+  badgeEn: string;
+  bannerVi: string;
+  bannerEn: string;
+  bannerLink: string;
+}
 
 export interface SiteThemeSettings {
   seasonTheme: SeasonTheme;
@@ -16,6 +27,8 @@ export interface SiteThemeSettings {
   announcementVi: string;
   announcementEn: string;
   announcementLink: string;
+  tetEvent: SeasonalEventConfig;
+  christmasEvent: SeasonalEventConfig;
 }
 
 export interface SiteBrandSettings {

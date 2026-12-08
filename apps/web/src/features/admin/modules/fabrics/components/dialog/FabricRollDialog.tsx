@@ -7,9 +7,9 @@ import {
   ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
   ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
   AdminDialog,
+  ADMIN_CONTENT_LANGS,
   AdminField,
   AdminFilterSelect,
-  AdminLangSwitch,
   AdminSwitch,
   AdminTextField,
   AdminTooltip,
@@ -174,19 +174,6 @@ export function FabricRollDialog({
       description={roll ? t("rollDialog.editDescription") : t("rollDialog.createDescription")}
       size="lg"
       onSubmit={handleSubmit}
-      headerAside={
-        <div className="-mr-1 shrink-0">
-          <AdminLangSwitch
-            value={contentLang}
-            onChange={setContentLang}
-            label={t("rollDialog.langLabel")}
-            status={{
-              vi: showErrors && errors.name ? "error" : undefined,
-              en: (nameEnTouched ? nameEn : effectiveNameEn).trim() ? undefined : "missing",
-            }}
-          />
-        </div>
-      }
       footer={
         <>
           <button type="button" onClick={() => onOpenChange(false)} className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}>
@@ -291,6 +278,7 @@ export function FabricRollDialog({
         />
 
         <AdminTextField
+          clearable
           required={contentLang === "vi"}
           label={t("rollDialog.field.name")}
           value={contentLang === "vi" ? effectiveName : effectiveNameEn}
@@ -306,6 +294,15 @@ export function FabricRollDialog({
           placeholder={t("rollDialog.placeholder.name")}
           error={contentLang === "vi" ? shown("name") : undefined}
           className="sm:col-span-2"
+          languageSelector={{
+            value: contentLang,
+            languages: ADMIN_CONTENT_LANGS,
+            label: t("rollDialog.langLabel"),
+            onChange: setContentLang,
+            missing: !(nameEnTouched ? nameEn : effectiveNameEn).trim()
+              ? { languages: ["en"], label: t("rollDialog.langLabel") }
+              : undefined,
+          }}
         />
 
         {/* Khổ vải & định mức: Mặc định theo chất liệu hoặc bật switch để nhập riêng */}

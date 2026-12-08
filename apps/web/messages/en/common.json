@@ -140,5 +140,19 @@
     "open": "Open navigation menu",
     "nav": "Navigation",
     "admin": "Go to admin area"
+  },
+  "themePreview": {
+    "appearance": "Light / dark mode",
+    "seasonPalette": "Seasonal color palette",
+    "popoverTitle": "Preview store palettes",
+    "seasons": {
+      "DEFAULT": "Default",
+      "SPRING": "Spring",
+      "TET": "Lunar New Year",
+      "SUMMER": "Summer",
+      "AUTUMN": "Autumn",
+      "WINTER": "Winter",
+      "CHRISTMAS": "Christmas"
+    }
   }
 }

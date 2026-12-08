@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Globe, Palette, Share2, SlidersHorizontal, Store, Undo2 } from "lucide-react";
+import { SlidersHorizontal, Undo2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useNotify } from "@/hooks/useNotify";
 import { useRouter } from "@/i18n/routing";
@@ -10,20 +10,12 @@ import {
   ADMIN_PRIMARY_BUTTON_CLASS,
   ADMIN_SECONDARY_BUTTON_CLASS,
   AdminPageHeader,
-  AdminTabs,
-  AdminTabsList,
-  AdminTabsTrigger,
   AdminUnsavedChangesDialog,
-  type AdminContentLang,
 } from "@/features/admin/core/ui";
 import { saveSiteSettingsAction } from "../../actions/siteSettings.actions";
 import { type SiteSettingsPageData, type SiteSettingsValue } from "../../types/siteSettings.types";
 import { SiteSettingsPreview } from "../preview/SiteSettingsPreview";
 import { BrandTab } from "../tabs/BrandTab";
-import { SeoOpsTab, SocialTab } from "../tabs/SocialSeoTabs";
-import { ThemeTab } from "../tabs/ThemeTab";
-
-type SettingsTab = "theme" | "brand" | "social" | "seo";
 
 /** Màn Cấu hình › Thiết lập chung & giao diện (chỉ Super Admin) */
 export function SiteSettingsBoard({ data }: { data: SiteSettingsPageData }) {
@@ -33,8 +25,6 @@ export function SiteSettingsBoard({ data }: { data: SiteSettingsPageData }) {
   const notify = useNotify();
   const router = useRouter();
 
-  const [tab, setTab] = useState<SettingsTab>("theme");
-  const [lang, setLang] = useState<AdminContentLang>("vi");
   const [saved, setSaved] = useState<SiteSettingsValue>(data.settings);
   const [draft, setDraft] = useState<SiteSettingsValue>(data.settings);
   const [version, setVersion] = useState(data.version);
@@ -100,56 +90,15 @@ export function SiteSettingsBoard({ data }: { data: SiteSettingsPageData }) {
         }
       />
 
-      <AdminTabs value={tab} onValueChange={(next) => setTab(next as SettingsTab)}>
-        <AdminTabsList aria-label={t("tabsLabel")}>
-          <AdminTabsTrigger value="theme">
-            <Palette size={15} aria-hidden /> {t("tabs.theme")}
-          </AdminTabsTrigger>
-          <AdminTabsTrigger value="brand">
-            <Store size={15} aria-hidden /> {t("tabs.brand")}
-          </AdminTabsTrigger>
-          <AdminTabsTrigger value="social">
-            <Share2 size={15} aria-hidden /> {t("tabs.social")}
-          </AdminTabsTrigger>
-          <AdminTabsTrigger value="seo">
-            <Globe size={15} aria-hidden /> {t("tabs.seo")}
-          </AdminTabsTrigger>
-        </AdminTabsList>
-      </AdminTabs>
-
       <div className="grid items-start gap-6 xl:grid-cols-3">
         <div className="min-w-0 xl:col-span-2">
-          {tab === "theme" && (
-            <ThemeTab
-              value={draft.theme}
-              lang={lang}
-              onLangChange={setLang}
-              onChange={(patch) => patchSection("theme", patch)}
-            />
-          )}
-          {tab === "brand" && (
-            <BrandTab
-              value={draft.brand}
-              bankSummary={data.bankSummary}
-              lang={lang}
-              onLangChange={setLang}
-              onChange={(patch) => patchSection("brand", patch)}
-            />
-          )}
-          {tab === "social" && (
-            <SocialTab
-              value={draft.social}
-              onChange={(patch) => patchSection("social", patch)}
-            />
-          )}
-          {tab === "seo" && (
-            <SeoOpsTab
-              value={draft.seo}
-              lang={lang}
-              onLangChange={setLang}
-              onChange={(patch) => patchSection("seo", patch)}
-            />
-          )}
+          <BrandTab
+            brand={draft.brand}
+            theme={draft.theme}
+            bankSummary={data.bankSummary}
+            onBrandChange={(patch) => patchSection("brand", patch)}
+            onThemeChange={(patch) => patchSection("theme", patch)}
+          />
         </div>
 
         <aside className="min-w-0 xl:sticky xl:top-6">
@@ -158,6 +107,10 @@ export function SiteSettingsBoard({ data }: { data: SiteSettingsPageData }) {
             version={version}
             updatedAt={updatedAt}
             updatedBy={updatedBy}
+            onBrandChange={(patch) => patchSection("brand", patch)}
+            onThemeChange={(patch) => patchSection("theme", patch)}
+            onSocialChange={(patch) => patchSection("social", patch)}
+            onSeoChange={(patch) => patchSection("seo", patch)}
           />
         </aside>
       </div>
