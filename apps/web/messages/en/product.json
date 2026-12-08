@@ -31,8 +31,7 @@
     "nameRequired": "Please enter your name",
     "emailInvalid": "Enter a valid email address",
     "reviewRequired": "Please write your review",
-    "reviewSubmitted": "Thanks for your review",
-    "reviewSubmittedDesc": "It will appear once it has been approved.",
+    "reviewSubmitUnavailable": "Online review submission is unavailable. Your draft is still in the form.",
     "mediaLabel": "Photos / videos",
     "reviewSortLabel": "Sort",
     "reviewSort": {

@@ -35,36 +35,39 @@ export async function createStoreReviewAction(raw: z.input<typeof createStoreRev
   const isFeatured = status === "APPROVED" && input.isFeatured;
 
   try {
-    if (isFeatured) {
-      const currentFeatured = await prisma.storeReview.count({
-        where: { deletedAt: null, status: "APPROVED", isFeatured: true },
-      });
-      if (currentFeatured >= MAX_FEATURED_STORE_REVIEWS) {
-        return { success: false as const, error: "STORE_REVIEW_FEATURED_LIMIT" };
-      }
-    }
-
     const now = new Date();
-    const created = await prisma.storeReview.create({
-      data: {
-        source: "ADMIN_CURATED",
-        status,
-        authorName: input.authorName,
-        authorRole: input.authorRole,
-        authorRoleEn: input.authorRoleEn,
-        authorEmail: input.authorEmail,
-        rating: input.rating,
-        content: input.content,
-        contentEn: input.contentEn,
-        photoUrl: input.photoUrl,
-        isFeatured,
-        featuredOrder: input.featuredOrder,
-        createdById: auth.user.id,
-        moderatedById: status === "APPROVED" ? auth.user.id : null,
-        moderatedAt: status === "APPROVED" ? now : null,
-      },
-      select: { id: true, status: true, isFeatured: true },
+    const created = await prisma.$transaction(async (tx) => {
+      if (isFeatured) {
+        // Giữ việc kiểm tra số mục và thêm mục trong cùng một lượt ghi.
+        await tx.$executeRaw`LOCK TABLE "StoreReview" IN SHARE ROW EXCLUSIVE MODE`;
+        const currentFeatured = await tx.storeReview.count({
+          where: { deletedAt: null, status: "APPROVED", isFeatured: true },
+        });
+        if (currentFeatured >= MAX_FEATURED_STORE_REVIEWS) return null;
+      }
+
+      return tx.storeReview.create({
+        data: {
+          source: "ADMIN_CURATED",
+          status,
+          authorName: input.authorName,
+          authorRole: input.authorRole,
+          authorRoleEn: input.authorRoleEn,
+          authorEmail: input.authorEmail,
+          rating: input.rating,
+          content: input.content,
+          contentEn: input.contentEn,
+          photoUrl: input.photoUrl,
+          isFeatured,
+          featuredOrder: input.featuredOrder,
+          createdById: auth.user.id,
+          moderatedById: status === "APPROVED" ? auth.user.id : null,
+          moderatedAt: status === "APPROVED" ? now : null,
+        },
+        select: { id: true, status: true, isFeatured: true },
+      });
     });
+    if (!created) return { success: false as const, error: "STORE_REVIEW_FEATURED_LIMIT" };
 
     await recordAudit({
       actorId: auth.user.id,
@@ -153,16 +156,15 @@ export async function moderateStoreReviewAction(raw: z.input<typeof moderateStor
   try {
     const existing = await prisma.storeReview.findFirst({
       where: { id: input.reviewId, deletedAt: null },
-      select: { id: true, status: true, isFeatured: true },
+      select: { id: true, status: true },
     });
     if (!existing) return { success: false as const, error: "STORE_REVIEW_NOT_FOUND" };
 
-    const nextFeatured = input.status === "APPROVED" ? existing.isFeatured : false;
     await prisma.storeReview.update({
-      where: { id: existing.id },
+      where: { id: existing.id, deletedAt: null },
       data: {
         status: input.status,
-        isFeatured: nextFeatured,
+        ...(input.status === "APPROVED" ? {} : { isFeatured: false }),
         moderatedById: auth.user.id,
         moderatedAt: new Date(),
         moderationNote: input.status === "APPROVED" ? null : input.moderationNote,
@@ -207,29 +209,35 @@ export async function toggleFeaturedStoreReviewAction(raw: z.input<typeof toggle
   const input = parsed.data;
 
   try {
-    const existing = await prisma.storeReview.findFirst({
-      where: { id: input.reviewId, deletedAt: null },
-      select: { id: true, status: true, isFeatured: true },
-    });
-    if (!existing) return { success: false as const, error: "STORE_REVIEW_NOT_FOUND" };
-
-    if (input.isFeatured && existing.status !== "APPROVED") {
-      return { success: false as const, error: "STORE_REVIEW_MUST_BE_APPROVED" };
-    }
-
-    if (input.isFeatured && !existing.isFeatured) {
-      const currentFeatured = await prisma.storeReview.count({
-        where: { deletedAt: null, status: "APPROVED", isFeatured: true },
+    const result = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`LOCK TABLE "StoreReview" IN SHARE ROW EXCLUSIVE MODE`;
+      const existing = await tx.storeReview.findFirst({
+        where: { id: input.reviewId, deletedAt: null },
+        select: { id: true, status: true, isFeatured: true },
       });
-      if (currentFeatured >= MAX_FEATURED_STORE_REVIEWS) {
-        return { success: false as const, error: "STORE_REVIEW_FEATURED_LIMIT" };
-      }
-    }
+      if (!existing) return { success: false as const, error: "STORE_REVIEW_NOT_FOUND" };
 
-    await prisma.storeReview.update({
-      where: { id: existing.id },
-      data: { isFeatured: input.isFeatured },
+      if (input.isFeatured && existing.status !== "APPROVED") {
+        return { success: false as const, error: "STORE_REVIEW_MUST_BE_APPROVED" };
+      }
+
+      if (input.isFeatured && !existing.isFeatured) {
+        const currentFeatured = await tx.storeReview.count({
+          where: { deletedAt: null, status: "APPROVED", isFeatured: true },
+        });
+        if (currentFeatured >= MAX_FEATURED_STORE_REVIEWS) {
+          return { success: false as const, error: "STORE_REVIEW_FEATURED_LIMIT" };
+        }
+      }
+
+      await tx.storeReview.update({
+        where: { id: existing.id },
+        data: { isFeatured: input.isFeatured },
+      });
+      return { success: true as const, data: existing };
     });
+    if (!result.success) return result;
+    const existing = result.data;
 
     await recordAudit({
       actorId: auth.user.id,

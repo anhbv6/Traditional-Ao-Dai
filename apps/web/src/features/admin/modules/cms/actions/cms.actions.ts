@@ -36,6 +36,7 @@ const ACCESS = ADMIN_MODULE_ACCESS.cms;
 
 function revalidateCms(articleId?: string) {
   revalidatePath("/admin/cms");
+  revalidatePath("/admin/reviews/articles");
   if (articleId) revalidatePath(`/admin/cms/articles/${articleId}`);
 }
 
@@ -642,57 +643,96 @@ export async function deleteFaqTopicAction(raw: z.input<typeof faqTopicIdSchema>
 
 // ─── Bình luận bài viết ──────────────────────────────────────────────────────
 
-/** Đồng bộ số bình luận đang hiển thị trên Article (chỉ tính bình luận gốc APPROVED và reply APPROVED của cha APPROVED) */
+/** Khóa bài viết trước khi thay đổi bình luận để các lần tính lại bộ đếm chạy tuần tự. */
+async function lockArticleComments(tx: Prisma.TransactionClient, articleId: string) {
+  await tx.$queryRaw`SELECT "id" FROM "Article" WHERE "id" = ${articleId} FOR NO KEY UPDATE`;
+}
+
+/** Đồng bộ số bình luận đang hiển thị trên Article (chỉ tính bình luận gốc APPROVED và reply APPROVED của cha APPROVED, chưa xóa mềm) */
 async function syncArticleCommentCount(tx: Prisma.TransactionClient, articleId: string) {
   const commentCount = await tx.articleComment.count({
     where: {
       articleId,
       status: "APPROVED",
-      OR: [{ parentId: null }, { parent: { status: "APPROVED" } }],
+      deletedAt: null,
+      OR: [{ parentId: null }, { parent: { status: "APPROVED", deletedAt: null } }],
     },
   });
   await tx.article.update({ where: { id: articleId }, data: { commentCount } });
   return commentCount;
 }
 
-/** Server Action: Admin/Staff trả lời 1 cấp dưới bình luận gốc với nhãn tác giả / Thiên Canh */
+/** Server Action: Admin/Staff trả lời 1 cấp dưới bình luận gốc (có thể @tag người viết bình luận gốc hoặc một phản hồi trong cùng cấp) */
 export async function replyArticleCommentAction(raw: z.input<typeof replyArticleCommentSchema>) {
   const auth = await authorizeAdminAction(ACCESS);
   if (!auth.success) return auth;
   const input = parseActionInput(replyArticleCommentSchema, raw);
   if (!input.success) return input;
-  const { commentId, content } = input.data;
+  const { commentId, content, replyToCommentId } = input.data;
 
   try {
-    const parent = await prisma.articleComment.findUnique({
-      where: { id: commentId },
-      select: { id: true, articleId: true, parentId: true },
+    const parent = await prisma.articleComment.findFirst({
+      where: { id: commentId, deletedAt: null },
+      select: { id: true, articleId: true, parentId: true, userId: true },
     });
     if (!parent) return { success: false as const, error: "ARTICLE_COMMENT_NOT_FOUND" };
     if (parent.parentId !== null) return { success: false as const, error: "ARTICLE_COMMENT_REPLY_NESTED" };
 
+    // Mặc định @tag người viết bình luận gốc; nếu chọn trả lời một phản hồi cụ thể thì xác minh thuộc cùng nhánh
+    let resolvedReplyToUserId: string | null = parent.userId;
+    let resolvedReplyToCommentId: string | null = parent.id;
+    if (replyToCommentId && replyToCommentId !== parent.id) {
+      const targetReply = await prisma.articleComment.findFirst({
+        where: { id: replyToCommentId, parentId: parent.id, deletedAt: null },
+        select: { id: true, userId: true },
+      });
+      if (!targetReply) return { success: false as const, error: "ARTICLE_COMMENT_NOT_FOUND" };
+      resolvedReplyToUserId = targetReply.userId;
+      resolvedReplyToCommentId = targetReply.id;
+    }
+
+    const now = new Date();
     const created = await prisma.$transaction(async (tx) => {
+      await lockArticleComments(tx, parent.articleId);
+      const activeParent = await tx.articleComment.findUnique({
+        where: { id: parent.id, deletedAt: null },
+        select: { id: true },
+      });
+      if (!activeParent) return null;
       const reply = await tx.articleComment.create({
         data: {
           articleId: parent.articleId,
           parentId: parent.id,
+          replyToUserId: resolvedReplyToUserId,
+          replyToCommentId: resolvedReplyToCommentId,
           userId: auth.user.id,
           isAuthorReply: true,
           content,
           status: "APPROVED",
+          moderatedById: auth.user.id,
+          moderatedAt: now,
         },
-        include: { user: { select: { id: true, name: true, email: true, avatarUrl: true } } },
+        include: {
+          user: { select: { id: true, name: true, email: true, avatarUrl: true } },
+          replyToUser: { select: { id: true, name: true, email: true } },
+        },
       });
       await syncArticleCommentCount(tx, parent.articleId);
       return reply;
     });
+    if (!created) return { success: false as const, error: "ARTICLE_COMMENT_NOT_FOUND" };
 
     await recordAudit({
       actorId: auth.user.id,
       action: "ARTICLE_COMMENT_REPLIED",
       targetType: "ARTICLE_COMMENT",
       targetId: created.id,
-      metadata: { articleId: parent.articleId, parentId: parent.id },
+      metadata: {
+        articleId: parent.articleId,
+        parentId: parent.id,
+        replyToCommentId: resolvedReplyToCommentId,
+        replyToUserId: resolvedReplyToUserId,
+      },
     });
     revalidateCms(parent.articleId);
     return {
@@ -704,9 +744,16 @@ export async function replyArticleCommentAction(raw: z.input<typeof replyArticle
         authorEmail: created.user.email,
         authorAvatar: created.user.avatarUrl,
         isAuthorReply: created.isAuthorReply,
+        replyToUserId: created.replyToUserId,
+        replyToAuthorName: created.replyToUser ? created.replyToUser.name || created.replyToUser.email || null : null,
+        replyToCommentId: created.replyToCommentId,
         content: created.content,
         status: created.status,
         likeCount: created.likeCount,
+        dislikeCount: created.dislikeCount,
+        moderationNote: created.moderationNote,
+        moderatedByName: auth.user.name || auth.user.email || null,
+        moderatedAt: now.toISOString(),
         createdAt: created.createdAt.toISOString(),
         updatedAt: created.updatedAt.toISOString(),
       },
@@ -717,35 +764,53 @@ export async function replyArticleCommentAction(raw: z.input<typeof replyArticle
   }
 }
 
-/** Server Action: ẩn hoặc hiện lại bình luận / phản hồi, đồng bộ bộ đếm bài viết */
+/** Server Action: kiểm duyệt bình luận / phản hồi (APPROVED / HIDDEN / REJECTED) kèm lý do, đồng bộ bộ đếm bài viết */
 export async function moderateArticleCommentAction(raw: z.input<typeof moderateArticleCommentSchema>) {
   const auth = await authorizeAdminAction(ACCESS);
   if (!auth.success) return auth;
   const input = parseActionInput(moderateArticleCommentSchema, raw);
   if (!input.success) return input;
-  const { commentId, status } = input.data;
+  const { commentId, status, moderationNote } = input.data;
 
   try {
-    const existing = await prisma.articleComment.findUnique({
-      where: { id: commentId },
+    const existing = await prisma.articleComment.findFirst({
+      where: { id: commentId, deletedAt: null },
       select: { id: true, articleId: true, status: true },
     });
     if (!existing) return { success: false as const, error: "ARTICLE_COMMENT_NOT_FOUND" };
 
     await prisma.$transaction(async (tx) => {
+      await lockArticleComments(tx, existing.articleId);
       await tx.articleComment.update({
-        where: { id: existing.id },
-        data: { status, moderatedById: auth.user.id, moderatedAt: new Date() },
+        where: { id: existing.id, deletedAt: null },
+        data: {
+          status,
+          moderatedById: auth.user.id,
+          moderatedAt: new Date(),
+          moderationNote: status === "APPROVED" ? null : moderationNote,
+        },
       });
       await syncArticleCommentCount(tx, existing.articleId);
     });
 
+    const auditAction =
+      status === "APPROVED"
+        ? "ARTICLE_COMMENT_APPROVED"
+        : status === "REJECTED"
+          ? "ARTICLE_COMMENT_REJECTED"
+          : "ARTICLE_COMMENT_HIDDEN";
+
     await recordAudit({
       actorId: auth.user.id,
-      action: status === "APPROVED" ? "ARTICLE_COMMENT_APPROVED" : "ARTICLE_COMMENT_HIDDEN",
+      action: auditAction,
       targetType: "ARTICLE_COMMENT",
       targetId: existing.id,
-      metadata: { articleId: existing.articleId, statusBefore: existing.status, statusAfter: status },
+      metadata: {
+        articleId: existing.articleId,
+        statusBefore: existing.status,
+        statusAfter: status,
+        moderationNote,
+      },
     });
     revalidateCms(existing.articleId);
     return { success: true as const, data: { id: existing.id, status } };
@@ -755,7 +820,7 @@ export async function moderateArticleCommentAction(raw: z.input<typeof moderateA
   }
 }
 
-/** Server Action: xóa vĩnh viễn bình luận (kèm phản hồi con nếu là bình luận gốc) */
+/** Server Action: xóa mềm bình luận (kèm phản hồi con nếu là bình luận gốc) để giữ lịch sử kiểm toán */
 export async function deleteArticleCommentAction(raw: z.input<typeof articleCommentIdSchema>) {
   const auth = await authorizeAdminAction(ACCESS);
   if (!auth.success) return auth;
@@ -763,14 +828,25 @@ export async function deleteArticleCommentAction(raw: z.input<typeof articleComm
   if (!input.success) return input;
 
   try {
-    const existing = await prisma.articleComment.findUnique({
-      where: { id: input.data.commentId },
-      select: { id: true, articleId: true, parentId: true, content: true },
+    const existing = await prisma.articleComment.findFirst({
+      where: { id: input.data.commentId, deletedAt: null },
+      select: { id: true, articleId: true, parentId: true },
     });
     if (!existing) return { success: false as const, error: "ARTICLE_COMMENT_NOT_FOUND" };
 
+    const now = new Date();
     await prisma.$transaction(async (tx) => {
-      await tx.articleComment.delete({ where: { id: existing.id } });
+      await lockArticleComments(tx, existing.articleId);
+      await tx.articleComment.update({
+        where: { id: existing.id, deletedAt: null },
+        data: { deletedAt: now, deletedById: auth.user.id },
+      });
+      if (existing.parentId === null) {
+        await tx.articleComment.updateMany({
+          where: { parentId: existing.id, deletedAt: null },
+          data: { deletedAt: now, deletedById: auth.user.id },
+        });
+      }
       await syncArticleCommentCount(tx, existing.articleId);
     });
 

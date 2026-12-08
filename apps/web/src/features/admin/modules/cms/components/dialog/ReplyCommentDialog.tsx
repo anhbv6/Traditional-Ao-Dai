@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
+import { AtSign } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useNotify } from "@/hooks/useNotify";
 import {
@@ -14,32 +15,54 @@ import { replyArticleCommentAction } from "../../actions/cms.actions";
 import { type AdminArticleComment } from "../../types/cms.types";
 import { COMMENT_LIMITS } from "../../utils/cmsRules";
 
-/** Dialog trả lời bình luận gốc với tư cách tác giả / Thiên Canh */
+export interface ReplyCommentMention {
+  commentId: string;
+  authorName: string;
+  content: string;
+}
+
+/** Dialog trả lời 1 cấp dưới bình luận bài viết với tư cách tác giả / Thiên Canh, hỗ trợ @tag */
 export function ReplyCommentDialog({
   comment,
+  mentionTarget,
   onOpenChange,
   onSuccess,
 }: {
   comment: AdminArticleComment | null;
+  /** Người / phản hồi cụ thể được @tag trong cùng cấp 1 (mặc định là tác giả bình luận gốc) */
+  mentionTarget?: ReplyCommentMention | null;
   onOpenChange: (open: boolean) => void;
   onSuccess: () => void;
 }) {
   const t = useTranslations("AdminPage.cms");
   const locale = useLocale();
   const notify = useNotify();
-  const [prevId, setPrevId] = useState<string | null>(comment?.id ?? null);
+  const targetKey = `${comment?.id ?? ""}:${mentionTarget?.commentId ?? ""}`;
+  const [prevKey, setPrevKey] = useState(targetKey);
   const [content, setContent] = useState("");
   const [showError, setShowError] = useState(false);
 
-  const currentId = comment?.id ?? null;
-  if (prevId !== currentId) {
-    setPrevId(currentId);
+  if (prevKey !== targetKey) {
+    setPrevKey(targetKey);
     setContent("");
     setShowError(false);
   }
 
+  const effectiveMention: ReplyCommentMention | null = comment
+    ? (mentionTarget ?? {
+        commentId: comment.id,
+        authorName: comment.authorName,
+        content: comment.content,
+      })
+    : null;
+
   const reply = useMutation({
-    mutationFn: () => replyArticleCommentAction({ commentId: comment!.id, content: content.trim() }),
+    mutationFn: () =>
+      replyArticleCommentAction({
+        commentId: comment!.id,
+        content: content.trim(),
+        replyToCommentId: effectiveMention?.commentId ?? null,
+      }),
     onSuccess: (res) => {
       if (!res.success) return notify.error(res.error, "ARTICLE_COMMENT_REPLY_FAILED");
       notify.success(t("toast.commentReplied"));
@@ -85,26 +108,30 @@ export function ReplyCommentDialog({
         </>
       }
     >
-      {comment && (
+      {comment && effectiveMention && (
         <div className="space-y-4">
-          <p className="line-clamp-4 whitespace-pre-line border-l-2 border-[#D4D4D8] pl-3 text-sm leading-relaxed text-[#52525B]">
-            {comment.content}
-          </p>
-          <div>
-            <AdminTextArea
-              autoFocus
-              required
-              label={t("comments.replyDialog.label")}
-              placeholder={t("comments.replyDialog.placeholder")}
-              rows={4}
-              value={content}
-              onChange={(event) => setContent(event.target.value.slice(0, COMMENT_LIMITS.reply))}
-              error={showError && !content.trim() ? t("comments.replyDialog.required") : undefined}
-            />
-            <p className="mt-1 text-right font-mono text-2xs text-[#A1A1AA]">
-              {content.length}/{COMMENT_LIMITS.reply}
+          <div className="space-y-1.5 border-l-2 border-[#D4D4D8] pl-3">
+            <p className="inline-flex items-center gap-1 text-xs font-medium text-[#18181B]">
+              <AtSign size={12} aria-hidden />
+              {t("comments.replyDialog.mentioning", { name: effectiveMention.authorName })}
+            </p>
+            <p className="line-clamp-4 whitespace-pre-line text-sm leading-relaxed text-[#52525B]">
+              {effectiveMention.content}
             </p>
           </div>
+          <AdminTextArea
+            autoFocus
+            required
+            label={t("comments.replyDialog.label")}
+            placeholder={t("comments.replyDialog.placeholder")}
+            rows={4}
+            maxLength={COMMENT_LIMITS.reply}
+            showCount
+            countPosition="inside"
+            value={content}
+            onChange={(event) => setContent(event.target.value.slice(0, COMMENT_LIMITS.reply))}
+            error={showError && !content.trim() ? t("comments.replyDialog.required") : undefined}
+          />
         </div>
       )}
     </AdminDialog>

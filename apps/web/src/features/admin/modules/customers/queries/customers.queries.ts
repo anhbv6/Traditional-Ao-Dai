@@ -5,6 +5,7 @@ import {
   type AdminCustomerDetail,
   type AdminCustomerRow,
   type AdminCustomersData,
+  type CustomerFeedbackItem,
   type CustomerMeasurementProfile,
 } from "../types/customers.types";
 import { summarizeOrders } from "../utils/customerSegments";
@@ -135,6 +136,9 @@ export async function getAdminCustomerDetailQuery(userId: string, canToggleActiv
         select: {
           ...orderMoneySelect,
           orderNumber: true,
+          paymentStatus: true,
+          paymentMethod: true,
+          dueDate: true,
           isTailored: true,
           items: { select: { productName: true, quantity: true }, orderBy: { createdAt: "asc" } },
         },
@@ -142,6 +146,57 @@ export async function getAdminCustomerDetailQuery(userId: string, canToggleActiv
       },
       measurements: { orderBy: [{ isDefault: "desc" }, { updatedAt: "desc" }] },
       addresses: { orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }] },
+      appointments: {
+        select: {
+          id: true,
+          type: true,
+          status: true,
+          scheduledAt: true,
+          note: true,
+          orderId: true,
+          order: { select: { orderNumber: true } },
+        },
+        orderBy: { scheduledAt: "desc" },
+        take: 30,
+      },
+      reviews: {
+        where: { deletedAt: null },
+        select: {
+          id: true,
+          rating: true,
+          title: true,
+          comment: true,
+          status: true,
+          createdAt: true,
+          product: { select: { code: true, name: true, nameEn: true } },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 30,
+      },
+      storeReviews: {
+        where: { deletedAt: null },
+        select: {
+          id: true,
+          rating: true,
+          content: true,
+          status: true,
+          createdAt: true,
+        },
+        orderBy: { createdAt: "desc" },
+        take: 20,
+      },
+      articleComments: {
+        where: { deletedAt: null },
+        select: {
+          id: true,
+          content: true,
+          status: true,
+          createdAt: true,
+          article: { select: { title: true, titleEn: true } },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 30,
+      },
     },
   });
   if (!user) return null;
@@ -150,11 +205,14 @@ export async function getAdminCustomerDetailQuery(userId: string, canToggleActiv
     id: order.id,
     orderNumber: order.orderNumber,
     orderStatus: order.orderStatus,
+    paymentStatus: order.paymentStatus,
+    paymentMethod: order.paymentMethod,
     totalAmount: toVnd(order.totalAmount),
     paidAmount: toVnd(order.paidAmount),
     isTailored: order.isTailored,
     itemCount: order.items.reduce((sum, item) => sum + item.quantity, 0),
     firstItemName: order.items[0]?.productName ?? "",
+    dueDate: order.dueDate?.toISOString() ?? null,
     createdAt: order.createdAt.toISOString(),
   }));
 
@@ -173,6 +231,45 @@ export async function getAdminCustomerDetailQuery(userId: string, canToggleActiv
       updatedAt: profile.updatedAt.toISOString(),
     };
   });
+
+  const feedbacks: CustomerFeedbackItem[] = [
+    ...user.reviews.map<CustomerFeedbackItem>((review) => ({
+      id: `pr:${review.id}`,
+      kind: "PRODUCT_REVIEW",
+      status: review.status,
+      rating: review.rating,
+      title: review.title,
+      content: review.comment ?? "",
+      targetLabel: review.product.name,
+      targetLabelEn: review.product.nameEn,
+      targetHref: `/admin/reviews/products?search=${encodeURIComponent(review.product.code)}`,
+      createdAt: review.createdAt.toISOString(),
+    })),
+    ...user.storeReviews.map<CustomerFeedbackItem>((review) => ({
+      id: `sr:${review.id}`,
+      kind: "STORE_REVIEW",
+      status: review.status,
+      rating: review.rating,
+      title: null,
+      content: review.content,
+      targetLabel: "Thiên Canh",
+      targetLabelEn: "Thiên Canh",
+      targetHref: "/admin/reviews/store",
+      createdAt: review.createdAt.toISOString(),
+    })),
+    ...user.articleComments.map<CustomerFeedbackItem>((comment) => ({
+      id: `ac:${comment.id}`,
+      kind: "ARTICLE_COMMENT",
+      status: comment.status,
+      rating: null,
+      title: null,
+      content: comment.content,
+      targetLabel: comment.article.title,
+      targetLabelEn: comment.article.titleEn,
+      targetHref: `/admin/reviews/articles?search=${encodeURIComponent(comment.article.title)}`,
+      createdAt: comment.createdAt.toISOString(),
+    })),
+  ].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   return {
     id: user.id,
@@ -204,6 +301,16 @@ export async function getAdminCustomerDetailQuery(userId: string, canToggleActiv
       line: [address.addressLine, address.wardName, address.districtName, address.provinceName].filter(Boolean).join(", "),
       isDefault: address.isDefault,
     })),
+    appointments: user.appointments.map((item) => ({
+      id: item.id,
+      type: item.type,
+      status: item.status,
+      scheduledAt: item.scheduledAt.toISOString(),
+      note: item.note,
+      orderId: item.orderId,
+      orderNumber: item.order?.orderNumber ?? null,
+    })),
+    feedbacks,
     canToggleActive,
     now: new Date().toISOString(),
   };

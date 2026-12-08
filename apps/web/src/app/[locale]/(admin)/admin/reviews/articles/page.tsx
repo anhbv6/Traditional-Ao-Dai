@@ -7,11 +7,11 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminArticleCommentsPage() {
   await requireAdminPage(ADMIN_MODULE_ACCESS.articleComments);
-  const comments = await getArticleCommentsQuery();
+  const articles = await getArticleCommentsQuery();
 
   return (
     <AdminPage>
-      <ArticleCommentsPageBoard comments={comments} />
+      <ArticleCommentsPageBoard articles={articles} />
     </AdminPage>
   );
 }

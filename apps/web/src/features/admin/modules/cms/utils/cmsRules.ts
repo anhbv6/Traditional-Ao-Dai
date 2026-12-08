@@ -9,6 +9,11 @@ export function needsArticleCommentReply(comment: AdminArticleComment): boolean 
   return comment.status === "APPROVED" && !comment.replies.some((reply) => reply.isAuthorReply && reply.status === "APPROVED");
 }
 
+/** Đếm mỗi luồng gốc một lần khi Thiên Canh chưa phản hồi. */
+export function countUnansweredThreads(comments: readonly AdminArticleComment[]): number {
+  return comments.filter((comment) => !comment.replies.some((reply) => reply.isAuthorReply)).length;
+}
+
 export const FAQ_TOPIC_CODE_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const FAQ_TOPIC_LIMITS = { code: 40, name: 80 } as const;
 

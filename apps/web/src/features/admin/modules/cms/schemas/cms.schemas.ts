@@ -93,11 +93,19 @@ export const reorderFaqsSchema = z.object({ category: z.string().trim().min(1).m
 export const replyArticleCommentSchema = z.object({
   commentId: z.uuid(),
   content: z.string().trim().min(1, "ARTICLE_COMMENT_REPLY_REQUIRED").max(COMMENT_LIMITS.reply, "TEXT_TOO_LONG"),
+  replyToCommentId: z.uuid().optional().nullable(),
 });
 
 export const moderateArticleCommentSchema = z.object({
   commentId: z.uuid(),
-  status: z.enum(["APPROVED", "HIDDEN"]),
+  status: z.enum(["APPROVED", "HIDDEN", "REJECTED"]),
+  moderationNote: z
+    .string()
+    .trim()
+    .max(300, "TEXT_TOO_LONG")
+    .optional()
+    .nullable()
+    .transform((value) => (value ? value : null)),
 });
 
 export const articleCommentIdSchema = z.object({ commentId: z.uuid() });

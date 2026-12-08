@@ -328,7 +328,20 @@
       "save": "Lưu thay đổi",
       "saving": "Đang lưu...",
       "resetPasswordHint": "Cấp mật khẩu mới và đăng xuất mọi phiên",
-      "lockAccountHint": "Ngăn đăng nhập và thu hồi ngay mọi phiên hiện tại"
+      "lockAccountHint": "Ngăn đăng nhập và thu hồi ngay mọi phiên hiện tại",
+      "activity30dLabel": "Thao tác 30 ngày",
+      "quickTemplates": "Áp dụng nhanh vai trò mẫu",
+      "clearPermissions": "Bỏ chọn hết",
+      "willGrant": "Sắp cấp",
+      "willRevoke": "Sắp thu hồi",
+      "permissionsUpdatedAt": "Đổi quyền gần nhất",
+      "copy": "Sao chép",
+      "copied": "Đã sao chép",
+      "activityFilter": {
+        "ALL": "Tất cả",
+        "AUDIT": "Quản trị",
+        "TAILORING": "Xưởng may"
+      }
     }
   },
   "rolePermissions": {
@@ -669,13 +682,7 @@
     },
     "productReviews": {
       "title": "Đánh giá sản phẩm",
-      "description": "Kiểm duyệt đánh giá sao, hình ảnh thực tế và phản hồi khách hàng sau khi mua áo dài.",
-      "planned": [
-        "Lọc đánh giá theo số sao, trạng thái duyệt, có ảnh/video và chưa phản hồi",
-        "Xem ảnh, video thực tế khách gửi kèm từ bảng ReviewMedia",
-        "Phản hồi đánh giá dưới tên tiệm Thiên Canh",
-        "Ẩn / hiện hoặc xóa đánh giá vi phạm kèm ghi AuditLog"
-      ]
+      "description": "Duyệt đánh giá và trả lời khách hàng."
     },
     "storeReviews": {
       "title": "Đánh giá cửa hàng",
@@ -883,8 +890,9 @@
       "categoryUpdated": "Đã cập nhật chuyên mục",
       "categoryDeleted": "Đã xóa chuyên mục",
       "commentReplied": "Đã gửi phản hồi bình luận",
-      "commentShown": "Đã hiện lại bình luận",
+      "commentShown": "Đã duyệt hiển thị bình luận",
       "commentHidden": "Đã ẩn bình luận",
+      "commentRejected": "Đã từ chối bình luận",
       "commentDeleted": "Đã xóa bình luận"
     },
     "createArticle": {
@@ -1188,6 +1196,16 @@
       "NO_ENGLISH": "Chưa có bản tiếng Anh — khách xem bản EN sẽ thấy tiếng Việt"
     },
     "comments": {
+      "noArticles": "Chưa có bài viết nào.",
+      "noMatchingArticles": "Không tìm thấy bài viết phù hợp.",
+      "articleEmpty": "Bài viết này chưa có bình luận.",
+      "replyAction": "Phản hồi",
+      "dialogTitle": "Bình luận",
+      "totalComments": "Tổng bình luận",
+      "needsReplyCount": "{count} cần phản hồi",
+      "closeDialog": "Đóng",
+      "viewArticle": "Xem bài viết",
+      "articleSearch": "Tìm bài viết, tác giả hoặc nội dung bình luận…",
       "search": "Tìm theo nội dung, người gửi, tên bài…",
       "articleSearch": "Tìm theo nội dung hoặc người gửi…",
       "empty": "Chưa có bình luận nào trên các bài viết.",
@@ -1197,16 +1215,28 @@
       "unanswered": "Chưa phản hồi",
       "repliedCount": "Đã phản hồi ({count})",
       "replySummary": "{count} phản hồi",
+      "openBoard": "Mở màn kiểm duyệt bình luận",
+      "pendingRepliesBadge": "{count} phản hồi chờ duyệt",
+      "moderationNotePrefix": "Lý do: {note}",
       "delete": "Xóa bình luận",
+      "summary": {
+        "approved": "{count} đang hiển thị",
+        "unanswered": "{count} chưa phản hồi",
+        "pending": "{count} chờ kiểm duyệt"
+      },
       "filter": {
         "ALL": "Tất cả",
+        "PENDING": "Chờ kiểm duyệt",
         "UNANSWERED": "Chưa phản hồi",
         "APPROVED": "Đang hiện",
-        "HIDDEN": "Đã ẩn"
+        "HIDDEN": "Đã ẩn",
+        "REJECTED": "Đã từ chối"
       },
       "status": {
+        "PENDING": "Chờ duyệt",
         "APPROVED": "Đang hiện",
-        "HIDDEN": "Đã ẩn"
+        "HIDDEN": "Đã ẩn",
+        "REJECTED": "Đã từ chối"
       },
       "column": {
         "comment": "Bình luận",
@@ -1215,8 +1245,12 @@
       },
       "menu": {
         "label": "Thao tác cho bình luận của {author}",
+        "viewThread": "Xem hội thoại & kiểm duyệt",
+        "approve": "Duyệt hiển thị",
         "reply": "Trả lời",
+        "replyWithTag": "Trả lời @{name}",
         "hide": "Ẩn bình luận",
+        "reject": "Từ chối",
         "show": "Hiện lại",
         "openArticle": "Mở bài viết",
         "delete": "Xóa bình luận"
@@ -1230,21 +1264,34 @@
         "likes": "{count} hữu ích",
         "dislikes": "{count} chưa hữu ích"
       },
+      "threadDialog": {
+        "title": "Chi tiết hội thoại & kiểm duyệt",
+        "noReplies": "Chưa có phản hồi nào trong bình luận này."
+      },
       "replyDialog": {
         "title": "Trả lời bình luận",
+        "mentioning": "Đang nhắc tới {name}",
         "label": "Phản hồi từ Thiên Canh",
         "placeholder": "Vui lòng nhập nội dung phản hồi…",
         "required": "Vui lòng nhập nội dung phản hồi",
         "submit": "Gửi phản hồi"
       },
+      "moderateDialog": {
+        "noteLabel": "Lý do kiểm duyệt (nội bộ)",
+        "notePlaceholder": "Vui lòng nhập lý do ẩn hoặc từ chối (tùy chọn)…"
+      },
       "hideDialog": {
         "title": "Ẩn bình luận này?",
-        "body": "Bình luận sẽ bị ẩn khỏi bài viết trên cửa hàng. Bạn có thể hiện lại bất cứ lúc nào."
+        "body": "Bình luận sẽ bị ẩn khỏi bài viết trên cửa hàng. Bạn có thể duyệt hiện lại bất cứ lúc nào."
+      },
+      "rejectDialog": {
+        "title": "Từ chối bình luận này?",
+        "body": "Bình luận sẽ bị đánh dấu từ chối và không hiển thị trên bài viết."
       },
       "deleteDialog": {
         "title": "Xóa bình luận này?",
-        "body": "Bình luận sẽ bị xóa vĩnh viễn khỏi bài viết và không thể khôi phục.",
-        "bodyWithReplies": "Bình luận này cùng {count} phản hồi bên dưới sẽ bị xóa vĩnh viễn và không thể khôi phục."
+        "body": "Bình luận sẽ bị gỡ khỏi danh sách quản trị (lịch sử kiểm toán vẫn được lưu).",
+        "bodyWithReplies": "Bình luận này cùng {count} phản hồi bên dưới sẽ bị gỡ khỏi danh sách quản trị."
       }
     }
   },
@@ -1362,7 +1409,47 @@
       "loginPassword": "Email / SĐT",
       "lastLogin": "Đăng nhập gần nhất",
       "joinedAt": "Tham gia từ",
-      "lockedAt": "Khóa từ"
+      "lockedAt": "Khóa từ",
+      "copy": "Sao chép",
+      "copied": "Đã sao chép",
+      "copyMeasurements": "Sao chép số đo",
+      "dueDate": "Hẹn trả {date}",
+      "upcomingAppointment": "Lịch hẹn sắp tới: {type} · {time}",
+      "appointments": "Lịch hẹn",
+      "noAppointments": "Khách chưa có lịch hẹn tại tiệm.",
+      "appointmentType": {
+        "MEASUREMENT": "Lấy số đo",
+        "FITTING": "Thử áo / sửa phom",
+        "PICKUP": "Đến nhận áo"
+      },
+      "appointmentStatus": {
+        "SCHEDULED": "Đã hẹn",
+        "DONE": "Đã đến",
+        "CANCELLED": "Đã hủy",
+        "NO_SHOW": "Không đến"
+      },
+      "paymentStatus": {
+        "UNPAID": "Chưa thanh toán",
+        "PARTIALLY_PAID": "Đã đặt cọc",
+        "PAID": "Đã thanh toán",
+        "REFUNDED": "Đã hoàn tiền"
+      },
+      "feedbacks": "Đánh giá & bình luận",
+      "noFeedbacks": "Khách chưa gửi đánh giá hay bình luận nào.",
+      "feedbackKind": {
+        "PRODUCT_REVIEW": "Đánh giá sản phẩm",
+        "STORE_REVIEW": "Đánh giá cửa hàng",
+        "ARTICLE_COMMENT": "Bình luận bài viết"
+      },
+      "feedbackStatus": {
+        "PENDING": "Chờ duyệt",
+        "APPROVED": "Đang hiện",
+        "HIDDEN": "Đã ẩn",
+        "REJECTED": "Đã từ chối"
+      },
+      "quickLinks": "Liên kết nhanh",
+      "linkProductReviews": "Đánh giá sản phẩm của khách",
+      "linkArticleComments": "Bình luận bài viết của khách"
     }
   },
   "inventory": {
@@ -1984,6 +2071,7 @@
       "warehouseTitle": "Liên kết Danh mục Kho",
       "skuStock": "Xem & điều chỉnh tồn kho SKU",
       "fabricStock": "Xem cây vải trong kho vải",
+      "productReviews": "Xem đánh giá & bình luận sản phẩm",
       "unitCustom": "May theo số đo riêng (Không giữ tồn kho thành phẩm)",
       "unitPiece": "chiếc",
       "unitMeter": "m"
@@ -4528,6 +4616,126 @@
     "remove": "Xóa ảnh",
     "defaultBadge": "Dùng ảnh mặc định"
   },
+  "feedbackTimeline": {
+    "title": "Dòng thời gian",
+    "reply": "Phản hồi:",
+    "empty": "Không có hoạt động."
+  },
+  "productReviews": {
+    "closeDialog": "Đóng",
+    "mediaLabel": "Mở tệp đính kèm {number}",
+    "productColumn": "Sản phẩm",
+    "reviewTotal": "Tổng đánh giá",
+    "noMatchingProducts": "Không tìm thấy sản phẩm phù hợp.",
+    "reviewsDialogTitle": "Đánh giá sản phẩm",
+    "cancel": "Hủy",
+    "saving": "Đang lưu…",
+    "deleting": "Đang xóa…",
+    "searchPlaceholder": "Tìm sản phẩm, mã SP, tên khách, nội dung, mã đơn…",
+    "empty": "Chưa có đánh giá sản phẩm nào.",
+    "noMatch": "Không tìm thấy đánh giá phù hợp.",
+    "mediaCount": "{count} tệp",
+    "replyCount": "{count} phản hồi",
+    "moderationNotePrefix": "Lý do: {note}",
+    "filter": {
+      "status": "Trạng thái",
+      "rating": "Số sao",
+      "scope": "Phạm vi",
+      "all": "Tất cả",
+      "stars": "{count} sao",
+      "statusOptions": {
+        "ALL": "Tất cả",
+        "PENDING": "Chờ kiểm duyệt",
+        "APPROVED": "Đang hiện",
+        "HIDDEN": "Đã ẩn",
+        "REJECTED": "Đã từ chối"
+      },
+      "scopeOptions": {
+        "ALL": "Tất cả",
+        "WITH_MEDIA": "Có ảnh / video",
+        "VERIFIED": "Đã mua hàng",
+        "UNANSWERED": "Chưa phản hồi",
+        "CUSTOM_FIT": "Đơn may đo"
+      }
+    },
+    "status": {
+      "PENDING": "Chờ duyệt",
+      "APPROVED": "Đang hiện",
+      "HIDDEN": "Đã ẩn",
+      "REJECTED": "Đã từ chối"
+    },
+    "badge": {
+      "verified": "Đã mua",
+      "customFit": "May đo",
+      "shopReply": "Thiên Canh",
+      "replied": "Đã phản hồi",
+      "unanswered": "Chưa phản hồi",
+      "pendingReplies": "{count} phản hồi chờ duyệt"
+    },
+    "summary": {
+      "approved": "{count} đang hiện",
+      "withMedia": "{count} có ảnh / video",
+      "unanswered": "{count} chưa phản hồi",
+      "pending": "{count} chờ kiểm duyệt"
+    },
+    "column": {
+      "review": "Đánh giá & sản phẩm",
+      "rating": "Số sao",
+      "engagement": "Tương tác",
+      "status": "Trạng thái"
+    },
+    "audit": {
+      "moderatedBy": "Duyệt bởi {name}"
+    },
+    "menu": {
+      "label": "Thao tác cho đánh giá của {author}",
+      "viewDetail": "Xem chi tiết & phản hồi",
+      "viewDetailFor": "Xem đánh giá của {author}",
+      "approve": "Duyệt hiển thị",
+      "reply": "Phản hồi",
+      "replyWithTag": "Phản hồi @{name}",
+      "hide": "Ẩn đánh giá",
+      "reject": "Từ chối",
+      "openProduct": "Mở sản phẩm",
+      "delete": "Xóa"
+    },
+    "detailDialog": {
+      "title": "Chi tiết đánh giá sản phẩm",
+      "openProduct": "Xem sản phẩm",
+      "repliesHeading": "Phản hồi ({count})",
+      "noReplies": "Chưa có phản hồi nào cho đánh giá này."
+    },
+    "replyDialog": {
+      "title": "Phản hồi đánh giá sản phẩm",
+      "mentioning": "Đang nhắc tới {name}",
+      "label": "Phản hồi từ Thiên Canh",
+      "placeholder": "Vui lòng nhập nội dung phản hồi cho khách…",
+      "required": "Vui lòng nhập nội dung phản hồi",
+      "submit": "Gửi phản hồi"
+    },
+    "moderateDialog": {
+      "hideTitle": "Ẩn nội dung này?",
+      "hideBody": "Nội dung sẽ không còn hiển thị trên trang sản phẩm. Bạn có thể duyệt hiện lại bất cứ lúc nào.",
+      "rejectTitle": "Từ chối nội dung này?",
+      "rejectBody": "Nội dung sẽ bị đánh dấu từ chối và không hiển thị công khai trên cửa hàng.",
+      "noteLabel": "Lý do kiểm duyệt (nội bộ)",
+      "notePlaceholder": "Vui lòng nhập lý do ẩn hoặc từ chối (tùy chọn)…"
+    },
+    "deleteDialog": {
+      "title": "Xóa đánh giá này?",
+      "replyTitle": "Xóa phản hồi này?",
+      "body": "Nội dung sẽ bị gỡ khỏi danh sách và lịch sử kiểm toán vẫn được lưu lại.",
+      "bodyWithReplies": "Đánh giá này cùng {count} phản hồi bên dưới sẽ bị gỡ khỏi danh sách.",
+      "confirm": "Xác nhận xóa"
+    },
+    "toast": {
+      "approved": "Đã duyệt hiển thị",
+      "hidden": "Đã ẩn nội dung",
+      "rejected": "Đã từ chối nội dung",
+      "replied": "Đã gửi phản hồi từ Thiên Canh",
+      "deleted": "Đã xóa thành công"
+    }
+  },
   "storeReviews": {
     "cancel": "Hủy",
     "saving": "Đang lưu…",
@@ -4614,7 +4822,7 @@
       "saveEdit": "Lưu thay đổi",
       "field": {
         "authorName": "Tên khách hàng",
-        "authorRoleVi": "Vai trò / nghề nghiệp (VI)",
+        "authorRoleVi": "Vai trò / nghề nghiệp (tiếng Việt)",
         "authorRoleEn": "Vai trò / nghề nghiệp (EN)",
         "authorEmail": "Email khách hàng (nội bộ)",
         "rating": "Số sao",

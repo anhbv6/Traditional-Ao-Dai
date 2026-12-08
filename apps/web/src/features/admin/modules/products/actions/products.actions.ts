@@ -560,7 +560,7 @@ const PREVIEW_PRODUCT_INCLUDE = {
       },
     },
   },
-  reviews: { select: { rating: true } },
+  reviews: { where: { status: "APPROVED", deletedAt: null }, select: { rating: true } },
 } satisfies Prisma.ProductInclude;
 
 type ProductWithPreviewPayload = Prisma.ProductGetPayload<{ include: typeof PREVIEW_PRODUCT_INCLUDE }>;

@@ -328,7 +328,20 @@
       "save": "Save changes",
       "saving": "Saving...",
       "resetPasswordHint": "Set a new password and sign out all sessions",
-      "lockAccountHint": "Block sign-in and revoke all active sessions immediately"
+      "lockAccountHint": "Block sign-in and revoke all active sessions immediately",
+      "activity30dLabel": "30-day actions",
+      "quickTemplates": "Quick role templates",
+      "clearPermissions": "Clear all",
+      "willGrant": "Adding",
+      "willRevoke": "Removing",
+      "permissionsUpdatedAt": "Permissions updated",
+      "copy": "Copy",
+      "copied": "Copied",
+      "activityFilter": {
+        "ALL": "All",
+        "AUDIT": "Admin",
+        "TAILORING": "Workshop"
+      }
     }
   },
   "rolePermissions": {
@@ -669,13 +682,7 @@
     },
     "productReviews": {
       "title": "Product reviews",
-      "description": "Moderate star ratings, customer photos, and reply to post-purchase reviews.",
-      "planned": [
-        "Filter reviews by star rating, approval status, media attached, and unanswered state",
-        "Inspect customer photos and videos from ReviewMedia",
-        "Reply to reviews as Thiên Canh",
-        "Hide, restore, or remove abusive reviews with AuditLog tracking"
-      ]
+      "description": "Moderate reviews and reply to customers."
     },
     "storeReviews": {
       "title": "Store reviews",
@@ -883,8 +890,9 @@
       "categoryUpdated": "Category updated",
       "categoryDeleted": "Category deleted",
       "commentReplied": "Reply posted",
-      "commentShown": "Comment is visible again",
+      "commentShown": "Comment approved",
       "commentHidden": "Comment hidden",
+      "commentRejected": "Comment rejected",
       "commentDeleted": "Comment deleted"
     },
     "createArticle": {
@@ -1188,6 +1196,16 @@
       "NO_ENGLISH": "No English version — English visitors will see Vietnamese"
     },
     "comments": {
+      "noArticles": "No articles yet.",
+      "noMatchingArticles": "No matching articles.",
+      "articleEmpty": "This article has no comments yet.",
+      "replyAction": "Reply",
+      "dialogTitle": "Comments",
+      "totalComments": "Total comments",
+      "needsReplyCount": "{count} awaiting reply",
+      "closeDialog": "Close",
+      "viewArticle": "View article",
+      "articleSearch": "Search articles, authors, or comments…",
       "search": "Search comment, author, article…",
       "articleSearch": "Search by text or author…",
       "empty": "No comments on any articles yet.",
@@ -1197,16 +1215,28 @@
       "unanswered": "Unanswered",
       "repliedCount": "{count, plural, one {# reply} other {# replies}}",
       "replySummary": "{count, plural, one {# reply} other {# replies}}",
+      "openBoard": "Open comments moderation",
+      "pendingRepliesBadge": "{count, plural, one {# pending reply} other {# pending replies}}",
+      "moderationNotePrefix": "Note: {note}",
       "delete": "Delete comment",
+      "summary": {
+        "approved": "{count} visible",
+        "unanswered": "{count} unanswered",
+        "pending": "{count} pending review"
+      },
       "filter": {
         "ALL": "All",
+        "PENDING": "Pending review",
         "UNANSWERED": "Unanswered",
         "APPROVED": "Visible",
-        "HIDDEN": "Hidden"
+        "HIDDEN": "Hidden",
+        "REJECTED": "Rejected"
       },
       "status": {
+        "PENDING": "Pending",
         "APPROVED": "Visible",
-        "HIDDEN": "Hidden"
+        "HIDDEN": "Hidden",
+        "REJECTED": "Rejected"
       },
       "column": {
         "comment": "Comment",
@@ -1215,8 +1245,12 @@
       },
       "menu": {
         "label": "Actions for {author}'s comment",
+        "viewThread": "View thread & moderate",
+        "approve": "Approve",
         "reply": "Reply",
+        "replyWithTag": "Reply to @{name}",
         "hide": "Hide comment",
+        "reject": "Reject",
         "show": "Restore",
         "openArticle": "Open article",
         "delete": "Delete comment"
@@ -1230,21 +1264,34 @@
         "likes": "{count, plural, one {# helpful} other {# helpful}}",
         "dislikes": "{count, plural, one {# not helpful} other {# not helpful}}"
       },
+      "threadDialog": {
+        "title": "Comment thread & moderation",
+        "noReplies": "No replies to this comment yet."
+      },
       "replyDialog": {
         "title": "Reply to comment",
+        "mentioning": "Mentioning {name}",
         "label": "Reply from Thiên Canh",
         "placeholder": "Please enter your reply…",
         "required": "Please enter a reply",
         "submit": "Send reply"
       },
+      "moderateDialog": {
+        "noteLabel": "Moderation note (internal)",
+        "notePlaceholder": "Optional reason for hiding or rejecting…"
+      },
       "hideDialog": {
         "title": "Hide this comment?",
-        "body": "This comment will be hidden from the article on the storefront. You can restore it anytime."
+        "body": "This comment will be hidden from the article on the storefront. You can approve it again anytime."
+      },
+      "rejectDialog": {
+        "title": "Reject this comment?",
+        "body": "This comment will be marked as rejected and will not be shown on the article."
       },
       "deleteDialog": {
         "title": "Delete this comment?",
-        "body": "This comment will be permanently removed and cannot be recovered.",
-        "bodyWithReplies": "This comment and {count, plural, one {# reply} other {# replies}} under it will be permanently deleted."
+        "body": "This comment will be removed from the list while keeping its audit trail.",
+        "bodyWithReplies": "This comment and {count, plural, one {# reply} other {# replies}} under it will be removed from the list."
       }
     }
   },
@@ -1362,7 +1409,47 @@
       "loginPassword": "Email / phone",
       "lastLogin": "Last sign-in",
       "joinedAt": "Joined",
-      "lockedAt": "Locked since"
+      "lockedAt": "Locked since",
+      "copy": "Copy",
+      "copied": "Copied",
+      "copyMeasurements": "Copy measurements",
+      "dueDate": "Due {date}",
+      "upcomingAppointment": "Upcoming: {type} · {time}",
+      "appointments": "Appointments",
+      "noAppointments": "No studio appointments yet.",
+      "appointmentType": {
+        "MEASUREMENT": "Measurements",
+        "FITTING": "Fitting / alteration",
+        "PICKUP": "Order pickup"
+      },
+      "appointmentStatus": {
+        "SCHEDULED": "Scheduled",
+        "DONE": "Completed",
+        "CANCELLED": "Cancelled",
+        "NO_SHOW": "No-show"
+      },
+      "paymentStatus": {
+        "UNPAID": "Unpaid",
+        "PARTIALLY_PAID": "Deposit paid",
+        "PAID": "Paid",
+        "REFUNDED": "Refunded"
+      },
+      "feedbacks": "Reviews & comments",
+      "noFeedbacks": "No reviews or comments submitted yet.",
+      "feedbackKind": {
+        "PRODUCT_REVIEW": "Product review",
+        "STORE_REVIEW": "Store review",
+        "ARTICLE_COMMENT": "Article comment"
+      },
+      "feedbackStatus": {
+        "PENDING": "Pending",
+        "APPROVED": "Visible",
+        "HIDDEN": "Hidden",
+        "REJECTED": "Rejected"
+      },
+      "quickLinks": "Quick links",
+      "linkProductReviews": "Customer's product reviews",
+      "linkArticleComments": "Customer's article comments"
     }
   },
   "inventory": {
@@ -1984,6 +2071,7 @@
       "warehouseTitle": "Warehouse Links",
       "skuStock": "View & adjust SKU stock",
       "fabricStock": "View fabric rolls in warehouse",
+      "productReviews": "View product reviews & comments",
       "unitCustom": "Made to measure (No finished stock)",
       "unitPiece": "pcs",
       "unitMeter": "m"
@@ -4527,6 +4615,126 @@
     "uploading": "Uploading...",
     "remove": "Remove photo",
     "defaultBadge": "Using default image"
+  },
+  "feedbackTimeline": {
+    "title": "Timeline",
+    "reply": "Reply:",
+    "empty": "No activity yet."
+  },
+  "productReviews": {
+    "closeDialog": "Close",
+    "mediaLabel": "Open attachment {number}",
+    "productColumn": "Product",
+    "reviewTotal": "Total reviews",
+    "noMatchingProducts": "No matching products.",
+    "reviewsDialogTitle": "Product reviews",
+    "cancel": "Cancel",
+    "saving": "Saving…",
+    "deleting": "Deleting…",
+    "searchPlaceholder": "Search product, code, customer, review, order…",
+    "empty": "No product reviews yet.",
+    "noMatch": "No matching reviews found.",
+    "mediaCount": "{count, plural, one {# file} other {# files}}",
+    "replyCount": "{count, plural, one {# reply} other {# replies}}",
+    "moderationNotePrefix": "Note: {note}",
+    "filter": {
+      "status": "Status",
+      "rating": "Rating",
+      "scope": "Scope",
+      "all": "All",
+      "stars": "{count, plural, one {# star} other {# stars}}",
+      "statusOptions": {
+        "ALL": "All",
+        "PENDING": "Pending review",
+        "APPROVED": "Visible",
+        "HIDDEN": "Hidden",
+        "REJECTED": "Rejected"
+      },
+      "scopeOptions": {
+        "ALL": "All",
+        "WITH_MEDIA": "With photo / video",
+        "VERIFIED": "Verified purchase",
+        "UNANSWERED": "Unanswered",
+        "CUSTOM_FIT": "Custom-fit"
+      }
+    },
+    "status": {
+      "PENDING": "Pending",
+      "APPROVED": "Visible",
+      "HIDDEN": "Hidden",
+      "REJECTED": "Rejected"
+    },
+    "badge": {
+      "verified": "Verified",
+      "customFit": "Custom-fit",
+      "shopReply": "Thiên Canh",
+      "replied": "Replied",
+      "unanswered": "Unanswered",
+      "pendingReplies": "{count, plural, one {# pending reply} other {# pending replies}}"
+    },
+    "summary": {
+      "approved": "{count} visible",
+      "withMedia": "{count} with media",
+      "unanswered": "{count} unanswered",
+      "pending": "{count} pending review"
+    },
+    "column": {
+      "review": "Review & product",
+      "rating": "Rating",
+      "engagement": "Engagement",
+      "status": "Status"
+    },
+    "audit": {
+      "moderatedBy": "Moderated by {name}"
+    },
+    "menu": {
+      "label": "Actions for {author}'s review",
+      "viewDetail": "View details & replies",
+      "viewDetailFor": "View review by {author}",
+      "approve": "Approve",
+      "reply": "Reply",
+      "replyWithTag": "Reply to @{name}",
+      "hide": "Hide",
+      "reject": "Reject",
+      "openProduct": "Open product",
+      "delete": "Delete"
+    },
+    "detailDialog": {
+      "title": "Product review details",
+      "openProduct": "Open product",
+      "repliesHeading": "Replies ({count})",
+      "noReplies": "No replies to this review yet."
+    },
+    "replyDialog": {
+      "title": "Reply to product review",
+      "mentioning": "Mentioning {name}",
+      "label": "Reply from Thiên Canh",
+      "placeholder": "Please enter your reply to the customer…",
+      "required": "Please enter a reply",
+      "submit": "Send reply"
+    },
+    "moderateDialog": {
+      "hideTitle": "Hide this item?",
+      "hideBody": "It will no longer appear on the product page. You can approve it again anytime.",
+      "rejectTitle": "Reject this item?",
+      "rejectBody": "It will be marked as rejected and will not be shown publicly on the storefront.",
+      "noteLabel": "Moderation note (internal)",
+      "notePlaceholder": "Optional reason for hiding or rejecting…"
+    },
+    "deleteDialog": {
+      "title": "Delete this review?",
+      "replyTitle": "Delete this reply?",
+      "body": "It will be removed from the list while preserving the audit trail.",
+      "bodyWithReplies": "This review and {count, plural, one {# reply} other {# replies}} under it will be removed.",
+      "confirm": "Confirm delete"
+    },
+    "toast": {
+      "approved": "Approved for display",
+      "hidden": "Hidden from storefront",
+      "rejected": "Marked as rejected",
+      "replied": "Reply sent from Thiên Canh",
+      "deleted": "Deleted successfully"
+    }
   },
   "storeReviews": {
     "cancel": "Cancel",

@@ -1,41 +1,57 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ChevronRight, Eye, EyeOff, MessageSquareReply, MoreHorizontal, Star, ThumbsUp, Trash2 } from "lucide-react";
+import {
+  AtSign,
+  Ban,
+  Check,
+  ChevronRight,
+  ExternalLink,
+  EyeOff,
+  MessageSquareReply,
+  MoreHorizontal,
+  Star,
+  ThumbsDown,
+  ThumbsUp,
+  Trash2,
+} from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { AppMenu, type AppMenuEntry } from "@/components/shared/AppMenu";
-import { useRouter } from "@/i18n/routing";
+import { Link, useRouter } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
-import {
-  ADMIN_CARD_CLASS,
-  ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
-  ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
-  ADMIN_ROW_ICON_BUTTON_CLASS,
-  AdminDialog,
-  AdminStatusText,
-} from "@/features/admin/core/ui";
+import { ADMIN_CARD_CLASS, ADMIN_ROW_ICON_BUTTON_CLASS, AdminStatusText } from "@/features/admin/core/ui";
 import { useModerateComment } from "../../hooks/useModerateComment";
-import { type AdminArticleComment, type AdminArticleRow } from "../../types/cms.types";
+import {
+  type AdminArticleComment,
+  type AdminArticleCommentReply,
+  type AdminArticleCommentStatus,
+  type AdminArticleRow,
+} from "../../types/cms.types";
 import { needsArticleCommentReply } from "../../utils/cmsRules";
+import { COMMENT_STATUS_TONE } from "../dialog/CommentThreadDialog";
 import { DeleteCommentDialog, type DeleteCommentTarget } from "../dialog/DeleteCommentDialog";
-import { ReplyCommentDialog } from "../dialog/ReplyCommentDialog";
+import { ModerateCommentDialog, type ModerateCommentTarget } from "../dialog/ModerateCommentDialog";
+import { ReplyCommentDialog, type ReplyCommentMention } from "../dialog/ReplyCommentDialog";
 
 const SHOP_TIME_ZONE = "Asia/Ho_Chi_Minh";
 
-type ArticleFeedback = Pick<AdminArticleRow, "likeCount" | "dislikeCount" | "ratingSum" | "ratingCount" | "commentCount">;
+type ArticleFeedback = Pick<AdminArticleRow, "title" | "likeCount" | "dislikeCount" | "ratingSum" | "ratingCount" | "commentCount">;
 type ModeratableComment = Pick<AdminArticleComment, "id" | "authorName" | "status">;
 
 interface CommentEntryProps {
   authorName: string;
   authorEmail: string | null;
-  status: "APPROVED" | "HIDDEN";
+  status: AdminArticleCommentStatus;
   statusLabel: string;
   authorBadge?: string;
+  mentionName?: string | null;
   content: string;
+  moderationNote?: string | null;
+  moderationNoteLabel?: string;
   createdAt: string;
   formattedDate: string;
   likeCount: number;
-  likesLabel?: string;
+  dislikeCount: number;
   unansweredLabel?: string;
   menu: ReactNode;
 }
@@ -47,11 +63,14 @@ function CommentEntry({
   status,
   statusLabel,
   authorBadge,
+  mentionName,
   content,
+  moderationNote,
+  moderationNoteLabel,
   createdAt,
   formattedDate,
   likeCount,
-  likesLabel,
+  dislikeCount,
   unansweredLabel,
   menu,
 }: CommentEntryProps) {
@@ -66,7 +85,7 @@ function CommentEntry({
                 {authorBadge}
               </span>
             )}
-            <AdminStatusText tone={status === "APPROVED" ? "success" : "neutral"}>{statusLabel}</AdminStatusText>
+            <AdminStatusText tone={COMMENT_STATUS_TONE[status]}>{statusLabel}</AdminStatusText>
           </div>
           {authorEmail && authorEmail !== authorName && (
             <p className="mt-0.5 wrap-anywhere text-xs text-[#71717A]">{authorEmail}</p>
@@ -75,18 +94,26 @@ function CommentEntry({
         {menu}
       </div>
 
-      <p className="mt-2.5 whitespace-pre-line wrap-anywhere text-sm leading-relaxed text-[#27272A]">{content}</p>
-
-      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#71717A]">
-        <time dateTime={createdAt} className="tabular-nums">
-          {formattedDate}
-        </time>
-        {likeCount > 0 && likesLabel && (
-          <span className="inline-flex items-center gap-1 tabular-nums">
-            <ThumbsUp size={12} aria-hidden /> {likesLabel}
+      <p className="mt-2.5 whitespace-pre-line wrap-anywhere text-sm leading-relaxed text-[#27272A]">
+        {mentionName && (
+          <span className="mr-1.5 inline-flex items-center gap-0.5 rounded bg-[#F4F4F5] px-1.5 py-0.5 text-xs font-medium text-[#18181B]">
+            <AtSign size={11} aria-hidden />
+            {mentionName}
           </span>
         )}
+        {content}
+      </p>
+
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#71717A] tabular-nums">
+        <time dateTime={createdAt}>{formattedDate}</time>
+        <span className="inline-flex items-center gap-1">
+          <ThumbsUp size={12} aria-hidden /> {likeCount}
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <ThumbsDown size={12} aria-hidden /> {dislikeCount}
+        </span>
         {unansweredLabel && <span className="font-medium text-amber-600">{unansweredLabel}</span>}
+        {moderationNote && moderationNoteLabel && <span className="text-rose-700">{moderationNoteLabel}</span>}
       </div>
     </div>
   );
@@ -134,8 +161,8 @@ export function ArticleCommentsCard({ comments, feedback }: { comments: AdminArt
   const t = useTranslations("AdminPage.cms");
   const format = useFormatter();
   const router = useRouter();
-  const [replying, setReplying] = useState<AdminArticleComment | null>(null);
-  const [hiding, setHiding] = useState<ModeratableComment | null>(null);
+  const [replyState, setReplyState] = useState<{ root: AdminArticleComment; mention?: ReplyCommentMention } | null>(null);
+  const [moderating, setModerating] = useState<ModerateCommentTarget | null>(null);
   const [deleting, setDeleting] = useState<DeleteCommentTarget | null>(null);
 
   const refresh = () => router.refresh();
@@ -152,41 +179,71 @@ export function ArticleCommentsCard({ comments, feedback }: { comments: AdminArt
       timeZone: SHOP_TIME_ZONE,
     });
 
-  const actions = (comment: ModeratableComment, root?: AdminArticleComment) => {
-    const isPublic = comment.status === "APPROVED";
-    const items: AppMenuEntry[] = [
-      {
-        key: "visibility",
-        label: t(isPublic ? "comments.menu.hide" : "comments.menu.show"),
-        icon: isPublic ? EyeOff : Eye,
+  const actions = (comment: ModeratableComment, root: AdminArticleComment, replyItem?: AdminArticleCommentReply) => {
+    const items: AppMenuEntry[] = [];
+    if (comment.status !== "APPROVED") {
+      items.push({
+        key: "approve",
+        label: t("comments.menu.approve"),
+        icon: Check,
         disabled: moderate.isPending,
-        onSelect: () => {
-          if (isPublic) setHiding(comment);
-          else moderate.mutate({ commentId: comment.id, status: "APPROVED" });
-        },
-      },
+        onSelect: () => moderate.mutate({ commentId: comment.id, status: "APPROVED" }),
+      });
+    }
+
+    items.push({
+      key: "reply",
+      label: replyItem ? t("comments.menu.replyWithTag", { name: replyItem.authorName }) : t("comments.menu.reply"),
+      icon: MessageSquareReply,
+      onSelect: () =>
+        setReplyState({
+          root,
+          mention: replyItem
+            ? { commentId: replyItem.id, authorName: replyItem.authorName, content: replyItem.content }
+            : undefined,
+        }),
+    });
+
+    if (comment.status === "APPROVED") {
+      items.push({
+        key: "hide",
+        label: t("comments.menu.hide"),
+        icon: EyeOff,
+        onSelect: () => setModerating({ id: comment.id, authorName: comment.authorName, status: "HIDDEN" }),
+      });
+    }
+
+    if (comment.status === "PENDING") {
+      items.push({
+        key: "reject",
+        label: t("comments.menu.reject"),
+        icon: Ban,
+        tone: "danger",
+        onSelect: () => setModerating({ id: comment.id, authorName: comment.authorName, status: "REJECTED" }),
+      });
+    }
+
+    items.push(
       { type: "separator", key: "separator" },
       {
         key: "delete",
         label: t("comments.menu.delete"),
         icon: Trash2,
         tone: "danger",
-        onSelect: () => setDeleting({
-          id: comment.id,
-          authorName: comment.authorName,
-          isRoot: Boolean(root),
-          replyCount: root?.replies.length ?? 0,
-        }),
-      },
-    ];
-    if (root) {
-      items.unshift({ key: "reply", label: t("comments.menu.reply"), icon: MessageSquareReply, onSelect: () => setReplying(root) });
-    }
+        onSelect: () =>
+          setDeleting({
+            id: comment.id,
+            authorName: comment.authorName,
+            isRoot: !replyItem,
+            replyCount: replyItem ? 0 : root.replies.length,
+          }),
+      }
+    );
 
     return (
       <AppMenu
         tone="admin"
-        width={200}
+        width={220}
         align="end"
         items={items}
         trigger={
@@ -201,9 +258,20 @@ export function ArticleCommentsCard({ comments, feedback }: { comments: AdminArt
   return (
     <>
       <section className={cn(ADMIN_CARD_CLASS, "p-4 sm:p-5")}>
-        <header className="mb-3 border-b border-[#E4E4E7] pb-3">
-          <h2 className="text-lg font-semibold text-[#09090B]">{t("editor.sections.comments")}</h2>
-          <p className="mt-0.5 text-xs text-[#71717A]">{t("editor.commentsDescription")}</p>
+        <header className="mb-3 flex flex-wrap items-start justify-between gap-2 border-b border-[#E4E4E7] pb-3">
+          <div>
+            <h2 className="text-lg font-semibold text-[#09090B]">{t("editor.sections.comments")}</h2>
+            <p className="mt-0.5 text-xs text-[#71717A]">{t("editor.commentsDescription")}</p>
+          </div>
+          <Link
+            href={`/admin/reviews/articles?search=${encodeURIComponent(feedback.title)}`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#3F3F46] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
+          >
+            {t("comments.openBoard")}
+            <ExternalLink size={12} className="text-[#A1A1AA]" aria-hidden />
+          </Link>
         </header>
         <ArticleFeedbackSummary {...feedback} />
 
@@ -219,16 +287,20 @@ export function ArticleCommentsCard({ comments, feedback }: { comments: AdminArt
                   status={comment.status}
                   statusLabel={t(`comments.status.${comment.status}`)}
                   content={comment.content}
+                  moderationNote={comment.moderationNote}
+                  moderationNoteLabel={
+                    comment.moderationNote ? t("comments.moderationNotePrefix", { note: comment.moderationNote }) : undefined
+                  }
                   createdAt={comment.createdAt}
                   formattedDate={formatDate(comment.createdAt)}
                   likeCount={comment.likeCount}
-                  likesLabel={t("comments.stats.likes", { count: comment.likeCount })}
+                  dislikeCount={comment.dislikeCount}
                   unansweredLabel={needsArticleCommentReply(comment) ? t("comments.unanswered") : undefined}
                   menu={actions(comment, comment)}
                 />
 
                 {comment.replies.length > 0 && (
-                  <details className="group/replies mt-3">
+                  <details className="group/replies mt-3" open={comment.replies.some((r) => r.status === "PENDING")}>
                     <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-md py-1 text-xs font-medium text-[#52525B] transition-colors hover:text-[#09090B] [&::-webkit-details-marker]:hidden">
                       <ChevronRight size={14} aria-hidden className="transition-transform group-open/replies:rotate-90" />
                       {t("comments.replySummary", { count: comment.replies.length })}
@@ -242,12 +314,17 @@ export function ArticleCommentsCard({ comments, feedback }: { comments: AdminArt
                             status={reply.status}
                             statusLabel={t(`comments.status.${reply.status}`)}
                             authorBadge={reply.isAuthorReply ? t("comments.authorBadge") : undefined}
+                            mentionName={reply.replyToAuthorName}
                             content={reply.content}
+                            moderationNote={reply.moderationNote}
+                            moderationNoteLabel={
+                              reply.moderationNote ? t("comments.moderationNotePrefix", { note: reply.moderationNote }) : undefined
+                            }
                             createdAt={reply.createdAt}
                             formattedDate={formatDate(reply.createdAt)}
                             likeCount={reply.likeCount}
-                            likesLabel={t("comments.stats.likes", { count: reply.likeCount })}
-                            menu={actions(reply)}
+                            dislikeCount={reply.dislikeCount}
+                            menu={actions(reply, comment, reply)}
                           />
                         </li>
                       ))}
@@ -260,44 +337,17 @@ export function ArticleCommentsCard({ comments, feedback }: { comments: AdminArt
         )}
       </section>
 
-      <ReplyCommentDialog comment={replying} onOpenChange={(open) => !open && setReplying(null)} onSuccess={refresh} />
-      <AdminDialog
-        open={Boolean(hiding)}
-        onOpenChange={(next) => {
-          if (!next && moderate.isPending) return;
-          if (!next) setHiding(null);
-        }}
-        title={t("comments.hideDialog.title")}
-        description={hiding?.authorName}
-        footer={
-          <>
-            <button
-              type="button"
-              disabled={moderate.isPending}
-              onClick={() => setHiding(null)}
-              className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}
-            >
-              {t("cancel")}
-            </button>
-            <button
-              type="button"
-              disabled={moderate.isPending}
-              onClick={() => {
-                if (!hiding) return;
-                moderate.mutate(
-                  { commentId: hiding.id, status: "HIDDEN" },
-                  { onSuccess: (res) => res.success && setHiding(null) }
-                );
-              }}
-              className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}
-            >
-              {t("comments.menu.hide")}
-            </button>
-          </>
-        }
-      >
-        <p className="text-sm text-[#3F3F46]">{t("comments.hideDialog.body")}</p>
-      </AdminDialog>
+      <ReplyCommentDialog
+        comment={replyState?.root ?? null}
+        mentionTarget={replyState?.mention ?? null}
+        onOpenChange={(open) => !open && setReplyState(null)}
+        onSuccess={refresh}
+      />
+      <ModerateCommentDialog
+        target={moderating}
+        onOpenChange={(open) => !open && setModerating(null)}
+        onSuccess={refresh}
+      />
       <DeleteCommentDialog target={deleting} onOpenChange={(open) => !open && setDeleting(null)} onSuccess={refresh} />
     </>
   );

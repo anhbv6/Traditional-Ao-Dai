@@ -36,7 +36,9 @@ export interface AdminArticleRow {
   updatedAt: string;
 }
 
-/** Phản hồi 1 cấp dưới bình luận bài viết */
+export type AdminArticleCommentStatus = "PENDING" | "APPROVED" | "HIDDEN" | "REJECTED";
+
+/** Phản hồi 1 cấp dưới bình luận bài viết (hỗ trợ @tag trong cùng cấp) */
 export interface AdminArticleCommentReply {
   id: string;
   userId: string;
@@ -44,9 +46,16 @@ export interface AdminArticleCommentReply {
   authorEmail: string | null;
   authorAvatar: string | null;
   isAuthorReply: boolean;
+  replyToUserId: string | null;
+  replyToAuthorName: string | null;
+  replyToCommentId: string | null;
   content: string;
-  status: "APPROVED" | "HIDDEN";
+  status: AdminArticleCommentStatus;
   likeCount: number;
+  dislikeCount: number;
+  moderationNote: string | null;
+  moderatedByName: string | null;
+  moderatedAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -63,8 +72,12 @@ export interface AdminArticleComment {
   authorEmail: string | null;
   authorAvatar: string | null;
   content: string;
-  status: "APPROVED" | "HIDDEN";
+  status: AdminArticleCommentStatus;
   likeCount: number;
+  dislikeCount: number;
+  moderationNote: string | null;
+  moderatedByName: string | null;
+  moderatedAt: string | null;
   createdAt: string;
   updatedAt: string;
   replies: AdminArticleCommentReply[];

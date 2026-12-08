@@ -1,185 +1,130 @@
 "use client";
 
 import { useState } from "react";
-import { ExternalLink, Eye, EyeOff, MessageSquareReply, MoreHorizontal, ThumbsUp, Trash2 } from "lucide-react";
-import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { AppMenu, type AppMenuEntry } from "@/components/shared/AppMenu";
-import { Link, useRouter } from "@/i18n/routing";
-import {
-  ADMIN_ROW_ICON_BUTTON_CLASS,
-  AdminDataTable,
-  AdminStatusText,
-  type AdminTableColumn,
-  type AdminTablePagination,
-} from "@/features/admin/core/ui";
-import { useModerateComment } from "../../hooks/useModerateComment";
-import { type AdminArticleComment } from "../../types/cms.types";
-import { DeleteCommentDialog, type DeleteCommentTarget } from "../dialog/DeleteCommentDialog";
-import { ReplyCommentDialog } from "../dialog/ReplyCommentDialog";
+import { FileText, ThumbsDown, ThumbsUp } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { useRouter } from "@/i18n/routing";
+import { AdminDataTable, AdminFeedbackTimeline, type AdminTableColumn, type AdminTablePagination } from "@/features/admin/core/ui";
+import { type getArticleCommentsQuery } from "../../queries/cms.queries";
+import { countUnansweredThreads } from "../../utils/cmsRules";
+import { CommentThreadDialog } from "../dialog/CommentThreadDialog";
 
-const SHOP_TIME_ZONE = "Asia/Ho_Chi_Minh";
+type Article = Awaited<ReturnType<typeof getArticleCommentsQuery>>[number];
 
-/** Bảng quản lý tập trung toàn bộ bình luận bài viết trên CmsBoard */
+/** Bảng bài viết để mở luồng bình luận theo bài. */
 export function CommentsBoard({
   rows,
+  articles,
   emptyText,
   pagination,
 }: {
-  rows: AdminArticleComment[];
+  rows: Article[];
+  articles: Article[];
   emptyText: string;
-  pagination?: AdminTablePagination;
+  pagination: AdminTablePagination;
 }) {
   const t = useTranslations("AdminPage.cms");
   const locale = useLocale();
-  const format = useFormatter();
   const router = useRouter();
-  const [replying, setReplying] = useState<AdminArticleComment | null>(null);
-  const [deleting, setDeleting] = useState<DeleteCommentTarget | null>(null);
+  const [targetId, setTargetId] = useState<string | null>(null);
+  const [viewingId, setViewingId] = useState<string | null>(null);
+  const viewing = articles.find((article) => article.id === viewingId);
 
-  const moderate = useModerateComment(() => router.refresh());
-
-  const menu = (row: AdminArticleComment): AppMenuEntry[] => [
-    {
-      key: "reply",
-      label: t("comments.menu.reply"),
-      icon: MessageSquareReply,
-      onSelect: () => setReplying(row),
-    },
-    {
-      key: "toggle",
-      label: row.status === "APPROVED" ? t("comments.menu.hide") : t("comments.menu.show"),
-      icon: row.status === "APPROVED" ? EyeOff : Eye,
-      disabled: moderate.isPending,
-      onSelect: () => moderate.mutate({ commentId: row.id, status: row.status === "APPROVED" ? "HIDDEN" : "APPROVED" }),
-    },
-    {
-      key: "article",
-      label: t("comments.menu.openArticle"),
-      icon: ExternalLink,
-      href: `/admin/cms/articles/${row.articleId}`,
-    },
-    { type: "separator", key: "sep" },
-    {
-      key: "delete",
-      label: t("comments.menu.delete"),
-      icon: Trash2,
-      tone: "danger",
-      onSelect: () =>
-        setDeleting({
-          id: row.id,
-          authorName: row.authorName,
-          isRoot: true,
-          replyCount: row.replies.length,
-        }),
-    },
-  ];
-
-  const commentCell = (row: AdminArticleComment) => {
-    const authorReplies = row.replies.filter((reply) => reply.isAuthorReply && reply.status === "APPROVED");
-    const articleTitle = (locale === "en" && row.articleTitleEn?.trim()) || row.articleTitle;
-
+  const title = (row: Article) => (locale === "en" && row.titleEn?.trim()) || row.title;
+  const articleCell = (row: Article) => {
+    const unanswered = countUnansweredThreads(row.comments);
     return (
-      <div className="min-w-0 space-y-1.5">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
-          <span className="max-w-full truncate font-medium text-[#09090B]">{row.authorName}</span>
-          {row.authorEmail && <span className="max-w-full truncate text-xs text-[#71717A]">{row.authorEmail}</span>}
+      <div className="flex min-w-0 items-center gap-3">
+        <div className="grid h-10 w-14 shrink-0 place-items-center overflow-hidden rounded-md bg-[#F4F4F5] text-[#71717A]">
+          {row.thumbnail ? (
+            // eslint-disable-next-line @next/next/no-img-element -- Ảnh bìa lấy từ dữ liệu bài viết
+            <img src={row.thumbnail} alt="" loading="lazy" className="size-full object-cover" />
+          ) : <FileText size={16} aria-hidden />}
         </div>
-        <p className="line-clamp-2 break-words text-sm text-[#3F3F46]">{row.content}</p>
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-2xs text-[#71717A]">
-          <Link
-            href={`/admin/cms/articles/${row.articleId}`}
-            className="min-w-0 max-w-full truncate font-medium text-[#3F3F46] hover:underline"
+        <div className="min-w-0 space-y-1">
+          <button
+            type="button"
+            className="block max-w-full cursor-pointer truncate rounded-sm text-left font-medium hover:underline focus-visible:outline-2"
+            onClick={() => setViewingId(row.id)}
           >
-            {articleTitle}
-          </Link>
-          <span aria-hidden className="text-[#D4D4D8]">·</span>
-          {authorReplies.length > 0 ? (
-            <span className="text-emerald-700">{t("comments.repliedCount", { count: authorReplies.length })}</span>
-          ) : (
-            <span className="text-amber-700">{t("comments.unanswered")}</span>
-          )}
+            {title(row)}
+          </button>
+          <p className="text-xs text-[#71717A]">
+            {row.authorName}
+            {row.authorName && <span aria-hidden> · </span>}
+            <span className={unanswered > 0 ? "font-medium text-amber-700" : undefined}>
+              {t("comments.needsReplyCount", { count: unanswered })}
+            </span>
+          </p>
         </div>
       </div>
     );
   };
-
-  const stateCell = (row: AdminArticleComment) => (
-    <div className="whitespace-nowrap">
-      <AdminStatusText tone={row.status === "APPROVED" ? "success" : "neutral"}>
-        {t(`comments.status.${row.status}`)}
-      </AdminStatusText>
-      <p className="mt-0.5 text-xs text-[#71717A]">
-        {format.dateTime(new Date(row.createdAt), {
-          day: "2-digit",
-          month: "2-digit",
-          year: "numeric",
-          timeZone: SHOP_TIME_ZONE,
-        })}
-      </p>
+  const total = (row: Article) => row.comments.reduce((count, comment) => count + 1 + comment.replies.length, 0);
+  const engagementCell = (row: Article) => (
+    <div className="flex gap-3 whitespace-nowrap text-xs tabular-nums text-[#52525B]">
+      <span className="inline-flex items-center gap-1"><ThumbsUp size={13} aria-hidden />{row.likeCount}</span>
+      <span className="inline-flex items-center gap-1"><ThumbsDown size={13} aria-hidden />{row.dislikeCount}</span>
     </div>
   );
-
-  const engagementCell = (row: AdminArticleComment) => (
-    <div className="whitespace-nowrap text-xs text-[#52525B]">
-      <span className="inline-flex items-center gap-1 tabular-nums">
-        <ThumbsUp size={13} className="text-[#71717A]" aria-hidden />
-        {row.likeCount}
-      </span>
-      <p className="mt-0.5 text-[#71717A]">{t("comments.replySummary", { count: row.replies.length })}</p>
-    </div>
-  );
-
-  const columns: AdminTableColumn<AdminArticleComment>[] = [
-    { key: "comment", header: t("comments.column.comment"), cell: commentCell },
-    { key: "state", header: t("comments.column.state"), className: "w-36", cell: stateCell },
-    { key: "engagement", header: t("comments.column.engagement"), className: "hidden w-32 @2xl:table-cell", cell: engagementCell },
+  const columns: AdminTableColumn<Article>[] = [
+    { key: "article", header: t("articles.column.title"), cell: articleCell },
+    {
+      key: "total",
+      header: <div className="text-center">{t("comments.totalComments")}</div>,
+      className: "w-32 tabular-nums",
+      cell: (row) => <div className="text-center">{total(row)}</div>,
+    },
+    { key: "engagement", header: t("comments.column.engagement"), className: "w-32", cell: engagementCell },
   ];
+
+  const timelineEntries = articles.flatMap((article) =>
+    article.comments.flatMap((comment) => [comment, ...comment.replies].map((item) => ({
+      id: item.id,
+      createdAt: item.createdAt,
+      author: item.authorName,
+      content: item.content,
+      isReply: item.id !== comment.id,
+      onOpen: () => {
+        setTargetId(item.id);
+        setViewingId(article.id);
+      },
+    })))
+  );
 
   return (
     <>
-      <AdminDataTable
-        rows={rows}
-        columns={columns}
-        getRowId={(row) => row.id}
-        minWidth={560}
-        actionsLabel={t("actions")}
-        empty={emptyText}
-        pagination={pagination}
-        rowActions={(row) => (
-          <AppMenu
-            tone="admin"
-            width={220}
-            align="end"
-            items={menu(row)}
-            trigger={
-              <button type="button" aria-label={t("comments.menu.label", { author: row.authorName })} className={ADMIN_ROW_ICON_BUTTON_CLASS}>
-                <MoreHorizontal size={18} />
-              </button>
-            }
+      <div className="@container">
+        <div className="grid items-start gap-4 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <AdminDataTable
+            rows={rows}
+            columns={columns}
+            getRowId={(row) => row.id}
+            minWidth={500}
+            empty={emptyText}
+            pagination={pagination}
+            mobileRow={(row) => (
+              <div className="space-y-2">
+                {articleCell(row)}
+                <div className="flex flex-wrap justify-between gap-2"><span>{t("comments.totalComments")} {total(row)}</span>{engagementCell(row)}</div>
+              </div>
+            )}
           />
-        )}
-        mobileRow={(row) => (
-          <div className="space-y-2.5">
-            {commentCell(row)}
-            <div className="flex items-start justify-between gap-3 text-sm">
-              {stateCell(row)}
-              <div className="text-right">{engagementCell(row)}</div>
-            </div>
-          </div>
-        )}
-      />
-
-      <ReplyCommentDialog
-        comment={replying}
-        onOpenChange={(open) => !open && setReplying(null)}
-        onSuccess={() => router.refresh()}
-      />
-
-      <DeleteCommentDialog
-        target={deleting}
-        onOpenChange={(open) => !open && setDeleting(null)}
-        onSuccess={() => router.refresh()}
-      />
+          <AdminFeedbackTimeline entries={timelineEntries} />
+        </div>
+      </div>
+      {viewing && (
+        <CommentThreadDialog
+          articleId={viewing.id}
+          comments={viewing.comments}
+          targetId={targetId}
+          onClose={() => {
+            setTargetId(null);
+            setViewingId(null);
+          }}
+          onSuccess={() => router.refresh()}
+        />
+      )}
     </>
   );
 }

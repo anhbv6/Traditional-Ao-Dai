@@ -66,11 +66,14 @@ export interface CustomerOrderSummary {
   id: string;
   orderNumber: string;
   orderStatus: OrderStatus;
+  paymentStatus: "UNPAID" | "PARTIALLY_PAID" | "PAID" | "REFUNDED";
+  paymentMethod: string;
   totalAmount: number;
   paidAmount: number;
   isTailored: boolean;
   itemCount: number;
   firstItemName: string;
+  dueDate: string | null;
   createdAt: string;
 }
 
@@ -83,6 +86,29 @@ export interface CustomerAddress {
   isDefault: boolean;
 }
 
+export interface CustomerAppointmentItem {
+  id: string;
+  type: "MEASUREMENT" | "FITTING" | "PICKUP";
+  status: "SCHEDULED" | "DONE" | "CANCELLED" | "NO_SHOW";
+  scheduledAt: string;
+  note: string | null;
+  orderId: string | null;
+  orderNumber: string | null;
+}
+
+export interface CustomerFeedbackItem {
+  id: string;
+  kind: "PRODUCT_REVIEW" | "STORE_REVIEW" | "ARTICLE_COMMENT";
+  status: "PENDING" | "APPROVED" | "HIDDEN" | "REJECTED";
+  rating: number | null;
+  title: string | null;
+  content: string;
+  targetLabel: string;
+  targetLabelEn: string | null;
+  targetHref: string;
+  createdAt: string;
+}
+
 export interface AdminCustomerDetail extends AdminCustomerRow {
   gender: "MALE" | "FEMALE" | "OTHER" | null;
   birthDate: string | null;
@@ -93,6 +119,8 @@ export interface AdminCustomerDetail extends AdminCustomerRow {
   orders: CustomerOrderSummary[];
   measurements: CustomerMeasurementProfile[];
   addresses: CustomerAddress[];
+  appointments: CustomerAppointmentItem[];
+  feedbacks: CustomerFeedbackItem[];
   canToggleActive: boolean;
   now: string;
 }

@@ -167,10 +167,26 @@ enum ArticleVote {
   DISLIKE
 }
 
-// Trạng thái hiển thị bình luận bài viết (mặc định hiển thị ngay, quản trị có thể ẩn nếu vi phạm)
+// Bình chọn Hữu ích / Không hữu ích cho bình luận & đánh giá
+enum HelpfulVote {
+  LIKE
+  DISLIKE
+}
+
+// Trạng thái kiểm duyệt bình luận bài viết (khách gửi mặc định PENDING để kiểm duyệt; phản hồi của tiệm mặc định APPROVED)
 enum ArticleCommentStatus {
+  PENDING
   APPROVED
   HIDDEN
+  REJECTED
+}
+
+// Trạng thái kiểm duyệt đánh giá sản phẩm & phản hồi 1 cấp
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  HIDDEN
+  REJECTED
 }
 
 // Trạng thái kiểm duyệt đánh giá cửa hàng (khách gửi mặc định PENDING để chống spam trước khi lên trang chủ)
@@ -217,7 +233,16 @@ model User {
   sessions           UserSession[]
   addresses          UserAddress[]
   measurements       UserMeasurement[]
-  reviews            Review[]
+  reviews            Review[]          @relation("ProductReviewAuthor")
+  repliedReviews     Review[]          @relation("ProductReviewReplier")
+  moderatedReviews   Review[]          @relation("ProductReviewModerator")
+  deletedReviews     Review[]          @relation("ProductReviewDeleter")
+  reviewVotes        ReviewVote[]
+  reviewReplies      ReviewReply[]     @relation("ReviewReplyAuthor")
+  mentionedInReviewReplies ReviewReply[] @relation("ReviewReplyMention")
+  moderatedReviewReplies   ReviewReply[] @relation("ReviewReplyModerator")
+  deletedReviewReplies     ReviewReply[] @relation("ReviewReplyDeleter")
+  reviewReplyVotes   ReviewReplyVote[]
   orders             Order[]           @relation("CustomerOrders")
   createdOrders      Order[]           @relation("StaffCreatedOrders")
   appointments       Appointment[]     @relation("CustomerAppointments")
@@ -229,7 +254,9 @@ model User {
   articles           Article[]         @relation("AuthorArticles")
   articleFeedbacks   ArticleFeedback[]
   articleComments    ArticleComment[]  @relation("ArticleCommentAuthor")
+  mentionedInArticleComments ArticleComment[] @relation("ArticleCommentMention")
   moderatedComments  ArticleComment[]  @relation("ArticleCommentModerator")
+  deletedArticleComments ArticleComment[] @relation("ArticleCommentDeleter")
   articleCommentLikes ArticleCommentLike[]
   storeReviews         StoreReview[]     @relation("StoreReviewAuthor")
   createdStoreReviews  StoreReview[]     @relation("StoreReviewCreator")
@@ -405,6 +432,9 @@ model Product {
   primaryColorId String?          // ID thuộc tính màu chủ đạo
   colorImages Json             @default("[]") // Danh sách ảnh theo màu phụ [{ colorId: string, images: string[] }]
   soldCount   Int              @default(0)
+  // Bộ đếm cache đánh giá sản phẩm (chỉ tính Review APPROVED chưa xóa mềm — cập nhật trong transaction)
+  ratingSum   Int              @default(0)
+  ratingCount Int              @default(0)
   isCustomFit Boolean          @default(true) // Cho phép đặt may theo số đo riêng
   isActive    Boolean          @default(true)
   isFeatured  Boolean          @default(false)
@@ -694,6 +724,7 @@ model Order {
   tailoringLogs   TailoringLog[]
   appointments    Appointment[]
   accessTokens    OrderAccessToken[]
+  reviews         Review[]
   storeReviews    StoreReview[]
 
   createdAt       DateTime       @default(now())
@@ -746,6 +777,7 @@ model OrderItem {
   isCustomFit     Boolean         @default(false)
   tailoringStatus TailoringStatus @default(NOT_APPLICABLE)
   tailoringLogs   TailoringLog[]
+  review          Review?
 
   // Snapshot số đo áo dài
   height        Float?
@@ -793,27 +825,62 @@ model TailoringLog {
 // ĐÁNH GIÁ (REVIEWS)
 // ==========================================
 
+// Đánh giá sản phẩm — chỉ tài khoản đã đăng nhập mới được gửi; mặc định PENDING chờ kiểm duyệt
 model Review {
-  id          String        @id @default(uuid())
-  rating      Int           @default(5)
-  comment     String?       @db.Text
-  isApproved  Boolean       @default(true)
-  media       ReviewMedia[]
+  id                 String        @id @default(uuid())
+  rating             Int           @default(5) // 1–5 sao (CHECK constraint ở migration)
+  title              String?
+  comment            String?       @db.Text
+  status             ReviewStatus  @default(PENDING)
 
-  userId      String
-  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Liên kết sản phẩm, tác giả & đơn hàng xác thực mua
+  productId          String
+  product            Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  userId             String
+  user               User          @relation("ProductReviewAuthor", fields: [userId], references: [id], onDelete: Cascade)
+  orderId            String?
+  order              Order?        @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  orderItemId        String?       @unique // Mỗi món đã mua tối đa 1 đánh giá xác thực
+  orderItem          OrderItem?    @relation(fields: [orderItemId], references: [id], onDelete: SetNull)
+  isVerifiedPurchase Boolean       @default(false)
+  variantLabel       String?       // Snapshot phân loại lúc mua, VD: "Đỏ đô · Size M" hoặc "Đỏ đô · May đo"
+  isCustomFit        Boolean       @default(false)
 
-  productId   String
-  product     Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  // Bộ đếm tương tác cache (cập nhật trong transaction)
+  likeCount          Int           @default(0) // Hữu ích
+  dislikeCount       Int           @default(0) // Không hữu ích
+  replyCount         Int           @default(0) // Số phản hồi 1 cấp APPROVED chưa xóa mềm
 
-  reply       String?       @db.Text
-  repliedAt   DateTime?
+  // Dấu vết phản hồi gần nhất từ tiệm Thiên Canh (nội dung chi tiết nằm ở bảng ReviewReply với isShopReply = true)
+  repliedById        String?
+  repliedBy          User?         @relation("ProductReviewReplier", fields: [repliedById], references: [id], onDelete: SetNull)
+  repliedAt          DateTime?
 
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
+  // Truy vết kiểm duyệt, chống spam & xóa mềm
+  moderatedById      String?
+  moderatedBy        User?         @relation("ProductReviewModerator", fields: [moderatedById], references: [id], onDelete: SetNull)
+  moderatedAt        DateTime?
+  moderationNote     String?       // Lý do ẩn / từ chối nội bộ
+  ipAddress          String?
+  userAgent          String?
+  deletedAt          DateTime?
+  deletedById        String?
+  deletedBy          User?         @relation("ProductReviewDeleter", fields: [deletedById], references: [id], onDelete: SetNull)
 
-  @@index([productId])
+  media              ReviewMedia[]
+  votes              ReviewVote[]
+  replies            ReviewReply[]
+
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  @@index([productId, status, deletedAt, createdAt])
+  @@index([status, deletedAt, createdAt])
   @@index([userId])
+  @@index([orderId])
+  @@index([repliedById])
+  @@index([moderatedById])
+  @@index([deletedById])
 }
 
 model ReviewMedia {
@@ -821,9 +888,89 @@ model ReviewMedia {
   type         MediaType @default(IMAGE)
   url          String
   thumbnailUrl String?
+  position     Int       @default(0)
   reviewId     String
   review       Review    @relation(fields: [reviewId], references: [id], onDelete: Cascade)
   createdAt    DateTime  @default(now())
+
+  @@index([reviewId, position])
+}
+
+// Bình chọn Hữu ích / Không hữu ích cho đánh giá sản phẩm (mỗi tài khoản tối đa 1 lượt / đánh giá)
+model ReviewVote {
+  id        String      @id @default(uuid())
+  reviewId  String
+  review    Review      @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vote      HelpfulVote
+
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@unique([reviewId, userId])
+  @@index([userId])
+}
+
+// Phản hồi 1 cấp dưới đánh giá sản phẩm (hỗ trợ @tag nhau trong cùng cấp, mặc định PENDING trừ phản hồi của tiệm)
+model ReviewReply {
+  id              String            @id @default(uuid())
+  reviewId        String
+  review          Review            @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  userId          String?
+  user            User?             @relation("ReviewReplyAuthor", fields: [userId], references: [id], onDelete: Cascade)
+  isShopReply     Boolean           @default(false) // true khi Admin/Staff phản hồi dưới tên Thiên Canh
+
+  // @tag người dùng / phản hồi được nhắc tới trong cùng cấp 1
+  replyToUserId   String?
+  replyToUser     User?             @relation("ReviewReplyMention", fields: [replyToUserId], references: [id], onDelete: SetNull)
+  replyToReplyId  String?
+  replyToReply    ReviewReply?      @relation("ReviewReplyMentionTarget", fields: [replyToReplyId], references: [id], onDelete: SetNull)
+  mentionedBy     ReviewReply[]     @relation("ReviewReplyMentionTarget")
+
+  content         String            @db.Text
+  status          ReviewStatus      @default(PENDING)
+  likeCount       Int               @default(0)
+  dislikeCount    Int               @default(0)
+
+  moderatedById   String?
+  moderatedBy     User?             @relation("ReviewReplyModerator", fields: [moderatedById], references: [id], onDelete: SetNull)
+  moderatedAt     DateTime?
+  moderationNote  String?
+  ipAddress       String?
+  userAgent       String?
+  deletedAt       DateTime?
+  deletedById     String?
+  deletedBy       User?             @relation("ReviewReplyDeleter", fields: [deletedById], references: [id], onDelete: SetNull)
+
+  votes           ReviewReplyVote[]
+
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@index([reviewId, status, deletedAt, createdAt])
+  @@index([status, deletedAt, createdAt])
+  @@index([userId])
+  @@index([replyToUserId])
+  @@index([replyToReplyId])
+  @@index([moderatedById])
+  @@index([deletedById])
+}
+
+// Bình chọn Hữu ích / Không hữu ích cho phản hồi đánh giá sản phẩm
+model ReviewReplyVote {
+  id        String      @id @default(uuid())
+  replyId   String
+  reply     ReviewReply @relation(fields: [replyId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vote      HelpfulVote
+
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@unique([replyId, userId])
+  @@index([userId])
 }
 
 // Đánh giá chung về cửa hàng / dịch vụ may đo (hiển thị tổng điểm & carousel "Khoảnh khắc ý nghĩa" ở storefront)
@@ -1009,46 +1156,63 @@ model ArticleFeedback {
   @@index([userId])
 }
 
-// Bình luận & phản hồi 1 cấp trên bài viết (chỉ tài khoản đã đăng nhập; mặc định APPROVED)
+// Bình luận & phản hồi 1 cấp trên bài viết (chỉ tài khoản đã đăng nhập; mặc định PENDING chờ kiểm duyệt, hỗ trợ @tag)
 model ArticleComment {
-  id            String               @id @default(uuid())
-  articleId     String
-  article       Article              @relation(fields: [articleId], references: [id], onDelete: Cascade)
-  parentId      String?
-  parent        ArticleComment?      @relation("ArticleCommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
-  replies       ArticleComment[]     @relation("ArticleCommentReplies")
+  id               String               @id @default(uuid())
+  articleId        String
+  article          Article              @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  parentId         String?
+  parent           ArticleComment?      @relation("ArticleCommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies          ArticleComment[]     @relation("ArticleCommentReplies")
 
-  userId        String
-  user          User                 @relation("ArticleCommentAuthor", fields: [userId], references: [id], onDelete: Cascade)
-  isAuthorReply Boolean              @default(false) // true khi Admin/Staff phản hồi từ khu quản trị
-  content       String               @db.Text
-  status        ArticleCommentStatus @default(APPROVED)
-  likeCount     Int                  @default(0)
+  // @tag người dùng / bình luận được nhắc tới trong cùng cấp phản hồi
+  replyToUserId    String?
+  replyToUser      User?                @relation("ArticleCommentMention", fields: [replyToUserId], references: [id], onDelete: SetNull)
+  replyToCommentId String?
 
-  moderatedById String?
-  moderatedBy   User?                @relation("ArticleCommentModerator", fields: [moderatedById], references: [id], onDelete: SetNull)
-  moderatedAt   DateTime?
+  userId           String
+  user             User                 @relation("ArticleCommentAuthor", fields: [userId], references: [id], onDelete: Cascade)
+  isAuthorReply    Boolean              @default(false) // true khi Admin/Staff phản hồi từ khu quản trị
+  content          String               @db.Text
+  status           ArticleCommentStatus @default(PENDING)
+  likeCount        Int                  @default(0) // Hữu ích
+  dislikeCount     Int                  @default(0) // Không hữu ích
 
-  likes         ArticleCommentLike[]
+  moderatedById    String?
+  moderatedBy      User?                @relation("ArticleCommentModerator", fields: [moderatedById], references: [id], onDelete: SetNull)
+  moderatedAt      DateTime?
+  moderationNote   String?              // Lý do ẩn / từ chối nội bộ
+  ipAddress        String?
+  userAgent        String?
+  deletedAt        DateTime?            // Xóa mềm giữ lịch sử kiểm toán
+  deletedById      String?
+  deletedBy        User?                @relation("ArticleCommentDeleter", fields: [deletedById], references: [id], onDelete: SetNull)
 
-  createdAt     DateTime             @default(now())
-  updatedAt     DateTime             @updatedAt
+  likes            ArticleCommentLike[]
 
-  @@index([articleId, status, createdAt])
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  @@index([articleId, status, deletedAt, createdAt])
+  @@index([status, deletedAt, createdAt])
   @@index([parentId])
   @@index([userId])
+  @@index([replyToUserId])
   @@index([moderatedById])
+  @@index([deletedById])
 }
 
-// Lượt thích bình luận (mỗi tài khoản tối đa 1 lượt / bình luận)
+// Bình chọn Hữu ích / Không hữu ích cho bình luận bài viết (mỗi tài khoản tối đa 1 lượt / bình luận)
 model ArticleCommentLike {
   id        String         @id @default(uuid())
   commentId String
   comment   ArticleComment @relation(fields: [commentId], references: [id], onDelete: Cascade)
   userId    String
   user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vote      HelpfulVote    @default(LIKE)
 
   createdAt DateTime       @default(now())
+  updatedAt DateTime       @default(now()) @updatedAt
 
   @@unique([commentId, userId])
   @@index([userId])

@@ -1,7 +1,18 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { AlertTriangle, Boxes, Check, ExternalLink, Plus, Ruler, Scissors, ShoppingBag, SlidersHorizontal } from "lucide-react";
+import {
+  AlertTriangle,
+  Boxes,
+  Check,
+  ExternalLink,
+  MessageSquareText,
+  Plus,
+  Ruler,
+  Scissors,
+  ShoppingBag,
+  SlidersHorizontal,
+} from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { PRODUCT_GROUP_TRAITS } from "@repo/shared/sizing";
 import { useNotify } from "@/hooks/useNotify";
@@ -981,6 +992,18 @@ export function ProductEditor({
                       <ExternalLink size={12} className="text-[#A1A1AA]" />
                     </a>
                   )}
+                  <Link
+                    href={`/admin/reviews/products?search=${encodeURIComponent(product.code)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs text-[#3F3F46] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
+                  >
+                    <span className="flex items-center gap-2">
+                      <MessageSquareText size={14} className="text-[#71717A]" />
+                      {t("options.productReviews")}
+                    </span>
+                    <ExternalLink size={12} className="text-[#A1A1AA]" />
+                  </Link>
                 </div>
               </div>
             </div>

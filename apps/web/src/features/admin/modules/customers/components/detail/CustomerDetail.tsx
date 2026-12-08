@@ -1,7 +1,21 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Lock, LockOpen, MapPin, Phone, Ruler, Scissors, ShoppingBag, Star } from "lucide-react";
+import {
+  CalendarClock,
+  Check,
+  Copy,
+  ExternalLink,
+  Lock,
+  LockOpen,
+  MapPin,
+  MessageSquareText,
+  Phone,
+  Ruler,
+  Scissors,
+  ShoppingBag,
+  Star,
+} from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { formatVnd, type Locale } from "@repo/shared";
 import { type OrderStatus } from "@repo/shared/orders";
@@ -22,7 +36,14 @@ import {
   type AdminStatusTone,
 } from "@/features/admin/core/ui";
 import { useToggleCustomer } from "../../hooks/useToggleCustomer";
-import { CUSTOMER_MEASUREMENT_KEYS, type AdminCustomerDetail } from "../../types/customers.types";
+import {
+  CUSTOMER_MEASUREMENT_KEYS,
+  type AdminCustomerDetail,
+  type CustomerAppointmentItem,
+  type CustomerFeedbackItem,
+  type CustomerMeasurementProfile,
+} from "../../types/customers.types";
+import { customerSegments, type CustomerSegment } from "../../utils/customerSegments";
 import { CustomerAvatar, LockCustomerDialog, VerifiedMark } from "../shared/CustomerParts";
 
 const SHOP_TIME_ZONE = "Asia/Ho_Chi_Minh";
@@ -37,6 +58,29 @@ const ORDER_TONE: Record<OrderStatus, AdminStatusTone> = {
   DELIVERED: "success",
   CANCELLED: "danger",
   REFUNDED: "neutral",
+};
+
+const APPOINTMENT_TONE: Record<CustomerAppointmentItem["status"], AdminStatusTone> = {
+  SCHEDULED: "warning",
+  DONE: "success",
+  CANCELLED: "neutral",
+  NO_SHOW: "danger",
+};
+
+const FEEDBACK_TONE: Record<CustomerFeedbackItem["status"], AdminStatusTone> = {
+  PENDING: "warning",
+  APPROVED: "success",
+  HIDDEN: "neutral",
+  REJECTED: "danger",
+};
+
+const SEGMENT_CLASS: Record<CustomerSegment, string> = {
+  LOYAL: "bg-emerald-50 text-emerald-700",
+  NEW: "bg-sky-50 text-sky-700",
+  MEASURED: "bg-violet-50 text-violet-700",
+  OUTSTANDING: "bg-amber-50 text-amber-700",
+  DORMANT: "bg-[#F4F4F5] text-[#52525B]",
+  LOCKED: "bg-rose-50 text-rose-700",
 };
 
 function InfoRow({ label, children }: { label: string; children: ReactNode }) {
@@ -68,10 +112,11 @@ function daysToBirthday(birthDate: string, now: string): number {
 }
 
 /**
- * Hồ sơ khách hàng (cùng khung giao diện với StaffDetail):
- * - AdminDetailHeader gọn: tên, dấu xác minh + trạng thái, nút gọi / khóa bên phải.
- * - Cột chính: AdminTabs gồm Đơn hàng (phân trang), Hồ sơ số đo và Địa chỉ giao hàng.
- * - Cột phải: avatar tròn nằm giữa mép trên thẻ, bên dưới là Tổng quan mua hàng · Liên hệ · Tài khoản.
+ * Hồ sơ khách hàng:
+ * - AdminDetailHeader gọn: tên, dòng phụ tham gia / mua gần nhất, dấu xác minh + trạng thái, nút gọi / khóa.
+ * - Cột chính: thẻ Tổng quan 4 chỉ số + nhóm khách + lịch hẹn sắp tới, bên dưới là AdminTabs 5 tab
+ *   (Đơn hàng · Hồ sơ số đo · Địa chỉ · Lịch hẹn · Đánh giá & bình luận).
+ * - Cột phải: Avatar tròn nổi + Liên hệ (có copy nhanh) · Tài khoản · Liên kết nhanh.
  */
 export function CustomerDetail({ data }: { data: AdminCustomerDetail }) {
   const t = useTranslations("AdminPage.customers");
@@ -84,6 +129,7 @@ export function CustomerDetail({ data }: { data: AdminCustomerDetail }) {
   const [lockOpen, setLockOpen] = useState(false);
   const [ordersPage, setOrdersPage] = useState(1);
   const [ordersPageSize, setOrdersPageSize] = useState(10);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   if (prevData !== data) {
     setPrevData(data);
@@ -95,17 +141,48 @@ export function CustomerDetail({ data }: { data: AdminCustomerDetail }) {
     setLockOpen(false);
   });
 
+  const copyText = (key: string, value: string) => {
+    void navigator.clipboard?.writeText(value);
+    setCopiedKey(key);
+    setTimeout(() => setCopiedKey((current) => (current === key ? null : current)), 1800);
+  };
+
+  const copyMeasurementProfile = (profile: CustomerMeasurementProfile) => {
+    const lines = CUSTOMER_MEASUREMENT_KEYS.filter((key) => profile.values[key] !== undefined).map(
+      (key) => `${tm(key)}: ${profile.values[key]} ${key === "weight" ? "kg" : "cm"}`
+    );
+    if (profile.note) lines.push(profile.note);
+    copyText(`m:${profile.id}`, `${customer.name} — ${profile.profileName}\n${lines.join("\n")}`);
+  };
+
   const vnd = (amount: number) => formatVnd(amount, locale);
   const day = (iso: string) =>
-    format.dateTime(new Date(iso), { day: "numeric", month: "numeric", year: "numeric", timeZone: SHOP_TIME_ZONE });
+    format.dateTime(new Date(iso), { day: "2-digit", month: "2-digit", year: "numeric", timeZone: SHOP_TIME_ZONE });
+  const dayTime = (iso: string) =>
+    format.dateTime(new Date(iso), {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+      timeZone: SHOP_TIME_ZONE,
+    });
   const relative = (iso: string) => format.relativeTime(new Date(iso), new Date(customer.now));
+
   const locked = customer.status === "LOCKED";
   const birthdayIn = customer.birthDate ? daysToBirthday(customer.birthDate, customer.now) : null;
   const average = customer.activeOrders > 0 ? Math.round(customer.spent / customer.activeOrders) : 0;
+  const segments = customerSegments(customer, customer.now);
+  const upcomingAppointment =
+    customer.appointments
+      .filter((item) => item.status === "SCHEDULED" && item.scheduledAt >= customer.now)
+      .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt))[0] ?? null;
 
   const totalOrderPages = Math.max(1, Math.ceil(customer.orders.length / ordersPageSize));
   const safeOrderPage = Math.min(ordersPage, totalOrderPages);
   const shownOrders = customer.orders.slice((safeOrderPage - 1) * ordersPageSize, safeOrderPage * ordersPageSize);
+  const searchIdentity = customer.email || customer.name;
 
   return (
     <>
@@ -113,6 +190,11 @@ export function CustomerDetail({ data }: { data: AdminCustomerDetail }) {
         backHref="/admin/customers"
         backLabel={t("detail.back")}
         title={customer.name}
+        subtitle={
+          customer.lastOrderAt
+            ? `${t("detail.since", { date: day(customer.createdAt) })} · ${t("detail.lastOrder")}: ${relative(customer.lastOrderAt)}`
+            : t("detail.since", { date: day(customer.createdAt) })
+        }
         badge={
           <div className="flex items-center gap-2">
             <VerifiedMark verified={customer.phoneVerified || customer.emailVerified} />
@@ -140,7 +222,74 @@ export function CustomerDetail({ data }: { data: AdminCustomerDetail }) {
       />
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="min-w-0">
+        <div className="min-w-0 space-y-5">
+          {/* Dải tổng quan mua hàng + nhãn nhóm khách + lịch hẹn sắp tới */}
+          <section className={cn(ADMIN_CARD_CLASS, "p-4 sm:p-5")}>
+            <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-0 sm:divide-x sm:divide-dashed sm:divide-[#E4E4E7]">
+              <div className="sm:pr-4">
+                <dt className="text-xs text-[#71717A]">{t("detail.spent")}</dt>
+                <dd className="mt-1 font-mono text-lg font-semibold tabular-nums text-[#09090B]">
+                  {vnd(customer.spent)}
+                </dd>
+              </div>
+              <div className="sm:px-4">
+                <dt className="text-xs text-[#71717A]">{t("detail.outstanding")}</dt>
+                <dd
+                  className={cn(
+                    "mt-1 font-mono text-lg font-semibold tabular-nums",
+                    customer.outstanding > 0 ? "text-amber-700" : "text-[#09090B]"
+                  )}
+                >
+                  {customer.outstanding > 0 ? vnd(customer.outstanding) : "0 ₫"}
+                </dd>
+              </div>
+              <div className="sm:px-4">
+                <dt className="text-xs text-[#71717A]">{t("detail.activeOrders")}</dt>
+                <dd className="mt-1 font-mono text-lg font-semibold tabular-nums text-[#09090B]">
+                  {customer.activeOrders}
+                  {customer.ordersCount > customer.activeOrders && (
+                    <span className="ml-1 text-xs font-normal text-[#71717A]">/ {customer.ordersCount}</span>
+                  )}
+                </dd>
+              </div>
+              <div className="sm:pl-4">
+                <dt className="text-xs text-[#71717A]">{t("detail.average")}</dt>
+                <dd className="mt-1 font-mono text-lg font-semibold tabular-nums text-[#09090B]">
+                  {average > 0 ? vnd(average) : "—"}
+                </dd>
+              </div>
+            </dl>
+
+            {(segments.length > 0 || upcomingAppointment) && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-dashed border-[#E4E4E7] pt-3.5">
+                {segments.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {segments.map((segment) => (
+                      <span
+                        key={segment}
+                        className={cn("rounded-md px-2 py-0.5 text-2xs font-medium", SEGMENT_CLASS[segment])}
+                      >
+                        {t(`segment.${segment}`)}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {upcomingAppointment && (
+                  <p className="inline-flex items-center gap-1.5 text-xs text-[#3F3F46]">
+                    <CalendarClock size={14} className="shrink-0 text-amber-600" aria-hidden />
+                    <span>
+                      {t("detail.upcomingAppointment", {
+                        type: t(`detail.appointmentType.${upcomingAppointment.type}`),
+                        time: dayTime(upcomingAppointment.scheduledAt),
+                      })}
+                    </span>
+                  </p>
+                )}
+              </div>
+            )}
+          </section>
+
+          {/* 5 tab chi tiết vận hành */}
           <AdminTabs defaultValue="orders">
             <AdminTabsList>
               <AdminTabsTrigger value="orders" badge={<TabBadge count={customer.ordersCount} />}>
@@ -155,8 +304,17 @@ export function CustomerDetail({ data }: { data: AdminCustomerDetail }) {
                 <MapPin size={14} aria-hidden />
                 {t("detail.addresses")}
               </AdminTabsTrigger>
+              <AdminTabsTrigger value="appointments" badge={<TabBadge count={customer.appointments.length} />}>
+                <CalendarClock size={14} aria-hidden />
+                {t("detail.appointments")}
+              </AdminTabsTrigger>
+              <AdminTabsTrigger value="feedbacks" badge={<TabBadge count={customer.feedbacks.length} />}>
+                <MessageSquareText size={14} aria-hidden />
+                {t("detail.feedbacks")}
+              </AdminTabsTrigger>
             </AdminTabsList>
 
+            {/* Tab 1: Đơn hàng */}
             <AdminTabsContent value="orders">
               {customer.orders.length === 0 ? (
                 <p className={cn(ADMIN_CARD_CLASS, "py-14 text-center text-sm text-[#71717A]")}>{t("noOrders")}</p>
@@ -198,6 +356,7 @@ export function CustomerDetail({ data }: { data: AdminCustomerDetail }) {
                               {day(order.createdAt)}
                               {order.firstItemName && ` · ${order.firstItemName}`}
                               {order.itemCount > 1 && ` · ${tOrders("itemCount", { count: order.itemCount })}`}
+                              {order.dueDate && ` · ${t("detail.dueDate", { date: day(order.dueDate) })}`}
                             </p>
                           </div>
                           <div className="shrink-0 sm:text-right">
@@ -209,8 +368,14 @@ export function CustomerDetail({ data }: { data: AdminCustomerDetail }) {
                             >
                               {vnd(order.totalAmount)}
                             </p>
-                            {!closed && remaining > 0 && (
+                            {!closed && remaining > 0 ? (
                               <p className="mt-0.5 text-xs text-amber-700">{t("outstanding", { amount: vnd(remaining) })}</p>
+                            ) : (
+                              !closed && (
+                                <p className="mt-0.5 text-2xs text-emerald-700">
+                                  {t(`detail.paymentStatus.${order.paymentStatus}`)}
+                                </p>
+                              )
                             )}
                           </div>
                         </li>
@@ -234,6 +399,7 @@ export function CustomerDetail({ data }: { data: AdminCustomerDetail }) {
               )}
             </AdminTabsContent>
 
+            {/* Tab 2: Hồ sơ số đo */}
             <AdminTabsContent value="measurements">
               {customer.measurements.length === 0 ? (
                 <p className={cn(ADMIN_CARD_CLASS, "py-14 text-center text-sm text-[#71717A]")}>{t("detail.noMeasurements")}</p>
@@ -241,6 +407,7 @@ export function CustomerDetail({ data }: { data: AdminCustomerDetail }) {
                 <div className="space-y-4">
                   {customer.measurements.map((profile) => {
                     const keys = CUSTOMER_MEASUREMENT_KEYS.filter((key) => profile.values[key] !== undefined);
+                    const isCopied = copiedKey === `m:${profile.id}`;
                     return (
                       <section key={profile.id} className={cn(ADMIN_CARD_CLASS, "p-4 sm:p-5")}>
                         <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -252,7 +419,23 @@ export function CustomerDetail({ data }: { data: AdminCustomerDetail }) {
                               </span>
                             )}
                           </div>
-                          <span className="text-xs text-[#A1A1AA]">{t("detail.updated", { time: relative(profile.updatedAt) })}</span>
+                          <div className="flex items-center gap-3">
+                            <span className="text-xs text-[#A1A1AA]">{t("detail.updated", { time: relative(profile.updatedAt) })}</span>
+                            {keys.length > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => copyMeasurementProfile(profile)}
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#E4E4E7] px-2 py-1 text-2xs font-medium text-[#3F3F46] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
+                              >
+                                {isCopied ? (
+                                  <Check size={12} className="text-emerald-600" aria-hidden />
+                                ) : (
+                                  <Copy size={12} aria-hidden />
+                                )}
+                                {isCopied ? t("detail.copied") : t("detail.copyMeasurements")}
+                              </button>
+                            )}
+                          </div>
                         </header>
 
                         {keys.length > 0 ? (
@@ -282,6 +465,7 @@ export function CustomerDetail({ data }: { data: AdminCustomerDetail }) {
               )}
             </AdminTabsContent>
 
+            {/* Tab 3: Địa chỉ giao hàng */}
             <AdminTabsContent value="addresses">
               {customer.addresses.length === 0 ? (
                 <p className={cn(ADMIN_CARD_CLASS, "py-14 text-center text-sm text-[#71717A]")}>{t("detail.noAddresses")}</p>
@@ -306,28 +490,115 @@ export function CustomerDetail({ data }: { data: AdminCustomerDetail }) {
                 </ul>
               )}
             </AdminTabsContent>
+
+            {/* Tab 4: Lịch hẹn tại tiệm */}
+            <AdminTabsContent value="appointments">
+              {customer.appointments.length === 0 ? (
+                <p className={cn(ADMIN_CARD_CLASS, "py-14 text-center text-sm text-[#71717A]")}>
+                  {t("detail.noAppointments")}
+                </p>
+              ) : (
+                <section className={cn(ADMIN_CARD_CLASS, "overflow-hidden")}>
+                  <ul className="divide-y divide-dashed divide-[#E4E4E7]">
+                    {customer.appointments.map((item) => (
+                      <li
+                        key={item.id}
+                        className="flex flex-col gap-1.5 px-4 py-3.5 sm:flex-row sm:items-start sm:justify-between sm:px-5"
+                      >
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                            <span className="text-sm font-semibold text-[#09090B]">
+                              {t(`detail.appointmentType.${item.type}`)}
+                            </span>
+                            <AdminStatusText tone={APPOINTMENT_TONE[item.status]}>
+                              {t(`detail.appointmentStatus.${item.status}`)}
+                            </AdminStatusText>
+                            {item.orderId && item.orderNumber && (
+                              <Link
+                                href={`/admin/orders/${item.orderId}`}
+                                className="font-mono text-xs text-[#52525B] hover:text-[#09090B] hover:underline"
+                              >
+                                {item.orderNumber}
+                              </Link>
+                            )}
+                          </div>
+                          {item.note && <p className="text-xs leading-relaxed text-[#52525B]">{item.note}</p>}
+                        </div>
+                        <time dateTime={item.scheduledAt} className="shrink-0 text-xs text-[#71717A] tabular-nums">
+                          {dayTime(item.scheduledAt)}
+                        </time>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </AdminTabsContent>
+
+            {/* Tab 5: Đánh giá & bình luận */}
+            <AdminTabsContent value="feedbacks">
+              {customer.feedbacks.length === 0 ? (
+                <p className={cn(ADMIN_CARD_CLASS, "py-14 text-center text-sm text-[#71717A]")}>
+                  {t("detail.noFeedbacks")}
+                </p>
+              ) : (
+                <section className={cn(ADMIN_CARD_CLASS, "overflow-hidden")}>
+                  <ul className="divide-y divide-dashed divide-[#E4E4E7]">
+                    {customer.feedbacks.map((item) => {
+                      const targetName = (locale === "en" && item.targetLabelEn?.trim()) || item.targetLabel;
+                      return (
+                        <li key={item.id} className="px-4 py-3.5 transition-colors hover:bg-[#FAFAFA] sm:px-5">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                              <span className="rounded-md bg-[#F4F4F5] px-1.5 py-0.5 text-2xs font-medium text-[#52525B]">
+                                {t(`detail.feedbackKind.${item.kind}`)}
+                              </span>
+                              {item.rating !== null && (
+                                <span className="inline-flex items-center gap-0.5 font-mono text-xs font-semibold text-[#09090B] tabular-nums">
+                                  <Star size={12} className="fill-amber-400 text-amber-500" aria-hidden />
+                                  {item.rating}/5
+                                </span>
+                              )}
+                              <AdminStatusText tone={FEEDBACK_TONE[item.status]}>
+                                {t(`detail.feedbackStatus.${item.status}`)}
+                              </AdminStatusText>
+                            </div>
+                            <time dateTime={item.createdAt} className="text-xs text-[#71717A] tabular-nums">
+                              {day(item.createdAt)}
+                            </time>
+                          </div>
+                          {item.title && <p className="mt-1.5 text-sm font-medium text-[#09090B]">{item.title}</p>}
+                          {item.content && (
+                            <p className="mt-1 line-clamp-2 text-sm text-[#3F3F46]">{item.content}</p>
+                          )}
+                          <div className="mt-2">
+                            <Link
+                              href={item.targetHref}
+                              className="inline-flex items-center gap-1 text-2xs font-medium text-[#52525B] hover:text-[#09090B] hover:underline"
+                            >
+                              {targetName}
+                              <ExternalLink size={11} aria-hidden />
+                            </Link>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              )}
+            </AdminTabsContent>
           </AdminTabs>
         </div>
 
+        {/* Cột phải: Avatar + Liên hệ + Tài khoản + Liên kết nhanh */}
         <aside className="pt-9 xl:sticky xl:top-28">
           <section className={cn(ADMIN_CARD_CLASS, "p-4 sm:p-5")}>
             <div className="mx-auto -mt-13 mb-3 w-fit rounded-full bg-white p-1 ring-1 ring-[#E4E4E7] sm:-mt-14">
               <CustomerAvatar name={customer.name} src={customer.avatarUrl} size="xl" muted={locked} />
             </div>
 
-            <h2 className="text-lg font-semibold text-[#09090B]">{t("detail.overview")}</h2>
-            <div className="mt-3 space-y-2.5">
-              <InfoRow label={t("detail.spent")}>
-                <span className="font-mono font-semibold tabular-nums">{vnd(customer.spent)}</span>
-              </InfoRow>
-              {customer.outstanding > 0 && (
-                <InfoRow label={t("detail.outstanding")}>
-                  <span className="font-mono tabular-nums text-amber-700">{vnd(customer.outstanding)}</span>
-                </InfoRow>
-              )}
-              <InfoRow label={t("detail.activeOrders")}>{customer.activeOrders}</InfoRow>
-              <InfoRow label={t("detail.average")}>{average > 0 ? vnd(average) : "—"}</InfoRow>
-              <InfoRow label={t("detail.lastOrder")}>{customer.lastOrderAt ? relative(customer.lastOrderAt) : "—"}</InfoRow>
+            <div className="text-center">
+              <p className="truncate text-body font-semibold text-[#09090B]">{customer.name}</p>
+              <p className="mt-0.5 truncate text-xs text-[#71717A]">{customer.email ?? customer.phone ?? "—"}</p>
             </div>
 
             <div className="mt-4 border-t border-dashed border-[#E4E4E7] pt-4">
@@ -335,17 +606,41 @@ export function CustomerDetail({ data }: { data: AdminCustomerDetail }) {
               <div className="mt-3 space-y-2.5">
                 <InfoRow label={t("detail.phone")}>
                   {customer.phone ? (
-                    <a href={`tel:${customer.phone}`} className="inline-flex items-center gap-1 font-mono text-xs hover:underline">
-                      {customer.phone} <VerifiedMark verified={customer.phoneVerified} />
-                    </a>
+                    <span className="inline-flex items-center gap-1.5">
+                      <a href={`tel:${customer.phone}`} className="inline-flex items-center gap-1 font-mono text-xs hover:underline">
+                        {customer.phone} <VerifiedMark verified={customer.phoneVerified} />
+                      </a>
+                      <AdminTooltip content={copiedKey === "phone" ? t("detail.copied") : t("detail.copy")}>
+                        <button
+                          type="button"
+                          onClick={() => copyText("phone", customer.phone!)}
+                          aria-label={t("detail.copy")}
+                          className="cursor-pointer text-[#A1A1AA] hover:text-[#09090B]"
+                        >
+                          {copiedKey === "phone" ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
+                        </button>
+                      </AdminTooltip>
+                    </span>
                   ) : (
                     "—"
                   )}
                 </InfoRow>
                 <InfoRow label={t("detail.email")}>
                   {customer.email ? (
-                    <span className="inline-flex items-center gap-1 break-all text-xs">
-                      {customer.email} <VerifiedMark verified={customer.emailVerified} />
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="inline-flex items-center gap-1 break-all text-xs">
+                        {customer.email} <VerifiedMark verified={customer.emailVerified} />
+                      </span>
+                      <AdminTooltip content={copiedKey === "email" ? t("detail.copied") : t("detail.copy")}>
+                        <button
+                          type="button"
+                          onClick={() => copyText("email", customer.email!)}
+                          aria-label={t("detail.copy")}
+                          className="shrink-0 cursor-pointer text-[#A1A1AA] hover:text-[#09090B]"
+                        >
+                          {copiedKey === "email" ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
+                        </button>
+                      </AdminTooltip>
                     </span>
                   ) : (
                     "—"
@@ -382,6 +677,36 @@ export function CustomerDetail({ data }: { data: AdminCustomerDetail }) {
                   {customer.lockedReason}
                 </p>
               )}
+            </div>
+
+            <div className="mt-4 border-t border-dashed border-[#E4E4E7] pt-4">
+              <span className="mb-2 block text-xs font-medium text-[#71717A]">{t("detail.quickLinks")}</span>
+              <div className="space-y-1">
+                <Link
+                  href={`/admin/reviews/products?search=${encodeURIComponent(searchIdentity)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs text-[#3F3F46] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
+                >
+                  <span className="flex items-center gap-2">
+                    <Star size={14} className="text-[#71717A]" aria-hidden />
+                    {t("detail.linkProductReviews")}
+                  </span>
+                  <ExternalLink size={12} className="text-[#A1A1AA]" aria-hidden />
+                </Link>
+                <Link
+                  href={`/admin/reviews/articles?search=${encodeURIComponent(searchIdentity)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs text-[#3F3F46] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
+                >
+                  <span className="flex items-center gap-2">
+                    <MessageSquareText size={14} className="text-[#71717A]" aria-hidden />
+                    {t("detail.linkArticleComments")}
+                  </span>
+                  <ExternalLink size={12} className="text-[#A1A1AA]" aria-hidden />
+                </Link>
+              </div>
             </div>
           </section>
         </aside>

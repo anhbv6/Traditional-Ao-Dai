@@ -5,7 +5,6 @@ import { useMutation } from "@tanstack/react-query";
 import {
   Ban,
   Check,
-  Eye,
   EyeOff,
   MessageSquareReply,
   MessageSquareText,
@@ -29,6 +28,7 @@ import {
   AdminFilterSelect,
   AdminListPanel,
   AdminStatusText,
+  AdminTooltip,
   type AdminStatusTone,
   type AdminTableColumn,
 } from "@/features/admin/core/ui";
@@ -44,7 +44,6 @@ import {
   ReplyStoreReviewDialog,
 } from "../dialog/StoreReviewActionDialogs";
 import { StoreReviewEditorDialog } from "../dialog/StoreReviewEditorDialog";
-import { StoreReviewPreviewDialog } from "../dialog/StoreReviewPreviewDialog";
 
 const SHOP_TIME_ZONE = "Asia/Ho_Chi_Minh";
 
@@ -82,7 +81,6 @@ export function StoreReviewsBoard({ data }: { data: StoreReviewsBoardData }) {
   const [replying, setReplying] = useState<AdminStoreReview | null>(null);
   const [moderating, setModerating] = useState<{ review: AdminStoreReview; status: "HIDDEN" | "REJECTED" } | null>(null);
   const [deleting, setDeleting] = useState<AdminStoreReview | null>(null);
-  const [previewOpen, setPreviewOpen] = useState(false);
 
   const refresh = () => router.refresh();
 
@@ -129,10 +127,6 @@ export function StoreReviewsBoard({ data }: { data: StoreReviewsBoardData }) {
       .toLowerCase()
       .includes(keyword);
   });
-
-  const featuredReviews = data.reviews
-    .filter((row) => row.status === "APPROVED" && row.isFeatured)
-    .sort((a, b) => a.featuredOrder - b.featuredOrder);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
@@ -294,9 +288,9 @@ export function StoreReviewsBoard({ data }: { data: StoreReviewsBoardData }) {
         <div className="space-y-1">
           <AdminStatusText tone={STATUS_TONE[row.status]}>{t(`status.${row.status}`)}</AdminStatusText>
           {row.moderationNote && (
-            <p className="line-clamp-1 max-w-44 text-2xs text-[#71717A]" title={row.moderationNote}>
-              {row.moderationNote}
-            </p>
+            <AdminTooltip content={row.moderationNote}>
+              <p className="line-clamp-1 max-w-44 text-2xs text-[#71717A]">{row.moderationNote}</p>
+            </AdminTooltip>
           )}
         </div>
       ),
@@ -321,11 +315,6 @@ export function StoreReviewsBoard({ data }: { data: StoreReviewsBoardData }) {
     },
   ];
 
-  const formattedAvg = format.number(data.stats.averageRating || 0, {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  });
-
   return (
     <div className="space-y-5">
       <AdminListPanel
@@ -333,14 +322,9 @@ export function StoreReviewsBoard({ data }: { data: StoreReviewsBoardData }) {
         title={tPage("title")}
         description={tPage("description")}
         actions={
-          <>
-            <AdminButton variant="secondary" icon={<Eye size={15} aria-hidden />} onClick={() => setPreviewOpen(true)}>
-              {t("previewButton")}
-            </AdminButton>
-            <AdminButton variant="primary" onClick={() => setEditorTarget({ open: true, review: null })}>
-              {t("createButton")}
-            </AdminButton>
-          </>
+          <AdminButton variant="primary" onClick={() => setEditorTarget({ open: true, review: null })}>
+            {t("createButton")}
+          </AdminButton>
         }
         filters={
           <>
@@ -391,23 +375,6 @@ export function StoreReviewsBoard({ data }: { data: StoreReviewsBoardData }) {
           placeholder: t("searchPlaceholder"),
         }}
       />
-
-      {/* Một dòng tóm tắt gọn (thay cho thẻ KPI trang trí) */}
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#71717A] tabular-nums">
-        <span className="inline-flex items-center gap-1 font-medium text-[#09090B]">
-          <Star size={13} className="fill-amber-400 text-amber-500" aria-hidden />
-          {formattedAvg}/5
-        </span>
-        <span>{t("summary.approved", { count: format.number(data.stats.approved) })}</span>
-        <span aria-hidden className="text-[#D4D4D8]">·</span>
-        <span>{t("summary.featured", { count: data.stats.featured, max: MAX_FEATURED_STORE_REVIEWS })}</span>
-        {data.stats.pending > 0 && (
-          <>
-            <span aria-hidden className="text-[#D4D4D8]">·</span>
-            <span className="font-medium text-amber-700">{t("summary.pending", { count: data.stats.pending })}</span>
-          </>
-        )}
-      </p>
 
       <AdminDataTable
         rows={filtered}
@@ -476,13 +443,6 @@ export function StoreReviewsBoard({ data }: { data: StoreReviewsBoardData }) {
         review={deleting}
         onOpenChange={(open) => !open && setDeleting(null)}
         onSuccess={refresh}
-      />
-
-      <StoreReviewPreviewDialog
-        open={previewOpen}
-        featuredReviews={featuredReviews}
-        stats={data.stats}
-        onOpenChange={setPreviewOpen}
       />
     </div>
   );

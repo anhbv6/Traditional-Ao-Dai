@@ -25,12 +25,18 @@ const findArticles = (where: { id?: string } = {}) =>
 
 const findRootComments = (where: { articleId?: string } = {}) =>
   prisma.articleComment.findMany({
-    where: { parentId: null, ...where },
+    where: { parentId: null, deletedAt: null, ...where },
     include: {
       article: { select: { id: true, title: true, titleEn: true, slug: true } },
       user: { select: { id: true, name: true, email: true, avatarUrl: true } },
+      moderatedBy: { select: { name: true, email: true } },
       replies: {
-        include: { user: { select: { id: true, name: true, email: true, avatarUrl: true } } },
+        where: { deletedAt: null },
+        include: {
+          user: { select: { id: true, name: true, email: true, avatarUrl: true } },
+          replyToUser: { select: { id: true, name: true, email: true } },
+          moderatedBy: { select: { name: true, email: true } },
+        },
         orderBy: { createdAt: "asc" },
       },
     },
@@ -101,9 +107,16 @@ export function toAdminArticleComment(comment: CommentRecord): AdminArticleComme
     authorEmail: reply.user.email,
     authorAvatar: reply.user.avatarUrl,
     isAuthorReply: reply.isAuthorReply,
+    replyToUserId: reply.replyToUserId,
+    replyToAuthorName: reply.replyToUser ? reply.replyToUser.name || reply.replyToUser.email || null : null,
+    replyToCommentId: reply.replyToCommentId,
     content: reply.content,
     status: reply.status,
     likeCount: reply.likeCount,
+    dislikeCount: reply.dislikeCount,
+    moderationNote: reply.moderationNote,
+    moderatedByName: reply.moderatedBy?.name || reply.moderatedBy?.email || null,
+    moderatedAt: reply.moderatedAt?.toISOString() ?? null,
     createdAt: reply.createdAt.toISOString(),
     updatedAt: reply.updatedAt.toISOString(),
   }));
@@ -121,6 +134,10 @@ export function toAdminArticleComment(comment: CommentRecord): AdminArticleComme
     content: comment.content,
     status: comment.status,
     likeCount: comment.likeCount,
+    dislikeCount: comment.dislikeCount,
+    moderationNote: comment.moderationNote,
+    moderatedByName: comment.moderatedBy?.name || comment.moderatedBy?.email || null,
+    moderatedAt: comment.moderatedAt?.toISOString() ?? null,
     createdAt: comment.createdAt.toISOString(),
     updatedAt: comment.updatedAt.toISOString(),
     replies,
@@ -204,8 +221,26 @@ export async function getArticleEditorQuery(articleId: string | null): Promise<A
   };
 }
 
-/** Danh sách toàn bộ bình luận bài viết cho màn Bình luận & đánh giá › Bình luận bài viết */
-export async function getArticleCommentsQuery(): Promise<AdminArticleComment[]> {
-  const rawComments = await findRootComments();
-  return rawComments.map(toAdminArticleComment);
+/** Danh sách bài viết và luồng bình luận cho màn quản trị bình luận. */
+export async function getArticleCommentsQuery() {
+  const [articles, rawComments] = await Promise.all([
+    prisma.article.findMany({
+      select: { id: true, title: true, titleEn: true, thumbnail: true, likeCount: true, dislikeCount: true,
+        author: { select: { name: true, email: true } } },
+      orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+    }),
+    findRootComments(),
+  ]);
+  const commentsByArticle = new Map<string, AdminArticleComment[]>();
+  for (const record of rawComments) {
+    const comment = toAdminArticleComment(record);
+    const comments = commentsByArticle.get(comment.articleId);
+    if (comments) comments.push(comment);
+    else commentsByArticle.set(comment.articleId, [comment]);
+  }
+  return articles.map(({ author, ...article }) => ({
+    ...article,
+    authorName: author.name || author.email,
+    comments: commentsByArticle.get(article.id) ?? [],
+  }));
 }

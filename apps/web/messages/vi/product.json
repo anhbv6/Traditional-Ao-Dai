@@ -31,8 +31,7 @@
     "nameRequired": "Vui lòng nhập tên của bạn",
     "emailInvalid": "Email chưa đúng định dạng",
     "reviewRequired": "Vui lòng nhập nội dung đánh giá",
-    "reviewSubmitted": "Cảm ơn bạn đã đánh giá",
-    "reviewSubmittedDesc": "Đánh giá sẽ hiển thị sau khi được duyệt.",
+    "reviewSubmitUnavailable": "Chưa thể gửi đánh giá trực tuyến. Nội dung bạn nhập vẫn còn trong biểu mẫu.",
     "mediaLabel": "Ảnh / video thực tế",
     "reviewSortLabel": "Sắp xếp",
     "reviewSort": {

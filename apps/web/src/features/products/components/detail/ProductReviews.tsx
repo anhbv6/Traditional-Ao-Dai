@@ -10,7 +10,6 @@ import { AppDialog } from '@/components/shared/AppDialog';
 import { TextField } from '@/components/shared/TextField';
 import { TextAreaField } from '@/components/shared/TextAreaField';
 import { MediaUploader, type MediaItem } from '@/components/shared/MediaUploader';
-import { showToast } from '@/components/ui/toast';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Camera, PenLine } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -46,7 +45,7 @@ type ReviewErrors = Partial<Record<'rating' | 'name' | 'email' | 'content', stri
  * - Điểm trung bình + biểu đồ tỉ lệ theo số sao (bấm một hàng để lọc), rồi danh sách đánh giá
  *   với hàng chip lọc (số sao, có ảnh / video — FilterChip dùng chung với bộ lọc Cửa hàng) và sắp xếp.
  * - Nút "Thêm đánh giá" mở hộp thoại (AppDialog chung) chứa form — ô nhập dùng TextField / TextAreaField chung;
- *   kiểm tra dữ liệu ngay trên form, gửi thành công thì đóng hộp thoại. Đóng giữa chừng vẫn giữ nội dung đang nhập.
+ *   kiểm tra dữ liệu ngay trên form và giữ nội dung đang nhập khi đóng hộp thoại.
  * - Đính kèm ảnh / video thực tế (MediaUploader chung). Chưa có API đánh giá nên tệp chỉ được xem trước ở trình duyệt.
  */
 export default function ProductReviews({ locale }: ProductReviewsProps) {
@@ -59,6 +58,7 @@ export default function ProductReviews({ locale }: ProductReviewsProps) {
   const [media, setMedia] = useState<MediaItem[]>([]);
   const [errors, setErrors] = useState<ReviewErrors>({});
   const [submitCount, setSubmitCount] = useState(0);
+  const [submitUnavailable, setSubmitUnavailable] = useState(false);
 
   // ---------- Bộ lọc & sắp xếp danh sách đánh giá ----------
   const [starFilter, setStarFilter] = useState<number | null>(null);
@@ -100,15 +100,7 @@ export default function ProductReviews({ locale }: ProductReviewsProps) {
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
-    // Chưa có API đánh giá — báo đã nhận rồi làm trống form
-    showToast.success(t('reviewSubmitted'), t('reviewSubmittedDesc'));
-    setRating(0);
-    setName('');
-    setEmail('');
-    setContent('');
-    media.forEach((item) => URL.revokeObjectURL(item.previewUrl));
-    setMedia([]);
-    setIsFormOpen(false);
+    setSubmitUnavailable(true);
   };
 
   /** Sửa ô nào thì xóa lỗi của ô đó ngay */
@@ -191,6 +183,11 @@ export default function ProductReviews({ locale }: ProductReviewsProps) {
         />
 
         <MediaUploader label={t('mediaLabel')} items={media} onItemsChange={setMedia} />
+        {submitUnavailable && (
+          <p role="alert" className="text-sm text-[var(--destructive)]">
+            {t('reviewSubmitUnavailable')}
+          </p>
+        )}
       </form>
   );
 

@@ -355,9 +355,10 @@ export async function seedContent(authorId: string, customerId?: string | null) 
       })
 
       const rootCommentId = '7f1c2a80-0000-4000-8000-000000000001'
+      const shopReplyId = '7f1c2a80-0000-4000-8000-000000000002'
       await prisma.articleComment.upsert({
         where: { id: rootCommentId },
-        update: {},
+        update: { likeCount: 1, dislikeCount: 0 },
         create: {
           id: rootCommentId,
           articleId: silkCareId,
@@ -365,20 +366,39 @@ export async function seedContent(authorId: string, customerId?: string | null) 
           content: 'Bài viết rất chi tiết và dễ hiểu. Mình đã áp dụng cách phơi trong bóng râm, áo lụa giữ màu tốt hơn hẳn.',
           status: 'APPROVED',
           likeCount: 1,
+          dislikeCount: 0,
         },
       })
 
       await prisma.articleComment.upsert({
-        where: { id: '7f1c2a80-0000-4000-8000-000000000002' },
-        update: {},
+        where: { id: shopReplyId },
+        update: { replyToUserId: customerId, replyToCommentId: rootCommentId },
         create: {
-          id: '7f1c2a80-0000-4000-8000-000000000002',
+          id: shopReplyId,
           articleId: silkCareId,
           parentId: rootCommentId,
+          replyToUserId: customerId,
+          replyToCommentId: rootCommentId,
           userId: authorId,
           isAuthorReply: true,
           content: 'Cảm ơn chị đã chia sẻ! Chúc chị luôn giữ được tà áo đẹp như mới.',
           status: 'APPROVED',
+        },
+      })
+
+      await prisma.articleComment.upsert({
+        where: { id: '7f1c2a80-0000-4000-8000-000000000005' },
+        update: {},
+        create: {
+          id: '7f1c2a80-0000-4000-8000-000000000005',
+          articleId: silkCareId,
+          parentId: rootCommentId,
+          replyToUserId: authorId,
+          replyToCommentId: shopReplyId,
+          userId: customerId,
+          isAuthorReply: false,
+          content: 'Cảm ơn tiệm, sắp tới mình sẽ ghé đặt thêm một chiếc màu cốm nhạt ạ!',
+          status: 'PENDING',
         },
       })
 
@@ -390,17 +410,18 @@ export async function seedContent(authorId: string, customerId?: string | null) 
           articleId: silkCareId,
           userId: customerId,
           content: 'Có thể làm thêm bài về cách chọn chất liệu cho mùa hè không ạ? Mình hay bị nóng khi mặc gấm.',
-          status: 'APPROVED',
+          status: 'PENDING',
         },
       })
 
       await prisma.articleCommentLike.upsert({
         where: { commentId_userId: { commentId: rootCommentId, userId: authorId } },
-        update: {},
+        update: { vote: 'LIKE' },
         create: {
           id: '7f1c2a90-0000-4000-8000-000000000001',
           commentId: rootCommentId,
           userId: authorId,
+          vote: 'LIKE',
         },
       })
     }
@@ -441,7 +462,14 @@ export async function seedContent(authorId: string, customerId?: string | null) 
           _sum: { rating: true },
           _count: { rating: true },
         }),
-        prisma.articleComment.count({ where: { articleId, status: 'APPROVED' } }),
+        prisma.articleComment.count({
+          where: {
+            articleId,
+            status: 'APPROVED',
+            deletedAt: null,
+            OR: [{ parentId: null }, { parent: { status: 'APPROVED', deletedAt: null } }],
+          },
+        }),
       ])
       await prisma.article.update({
         where: { id: articleId },
@@ -463,6 +491,156 @@ export async function seedContent(authorId: string, customerId?: string | null) 
       update: data,
       create: { id, ...data },
     })
+  }
+
+  // Seed đánh giá sản phẩm mẫu (gồm APPROVED có media + phản hồi 1 cấp @tag, PENDING chờ duyệt, HIDDEN)
+  if (customerId) {
+    const sampleProducts = await prisma.product.findMany({
+      take: 2,
+      orderBy: { createdAt: 'asc' },
+      select: { id: true },
+    })
+    const firstProduct = sampleProducts[0]
+    const secondProduct = sampleProducts[1] ?? firstProduct
+
+    if (firstProduct) {
+      const approvedReviewId = '7f1c2b10-0000-4000-8000-000000000001'
+      const pendingReviewId = '7f1c2b10-0000-4000-8000-000000000002'
+      const hiddenReviewId = '7f1c2b10-0000-4000-8000-000000000003'
+      const shopReplyId = '7f1c2b20-0000-4000-8000-000000000001'
+      const customerFollowupId = '7f1c2b20-0000-4000-8000-000000000002'
+
+      await prisma.review.upsert({
+        where: { id: approvedReviewId },
+        update: {},
+        create: {
+          id: approvedReviewId,
+          productId: firstProduct.id,
+          userId: customerId,
+          rating: 5,
+          title: 'May đo vừa vặn, đường kim mũi chỉ rất tinh tế',
+          comment:
+            'Mình đặt may theo số đo để chụp ảnh gia đình, nhận áo mặc vừa như in không phải sửa lại chút nào. Vải lụa mềm rủ, lên màu ngoài đời trầm ấm và sang hơn ảnh.',
+          status: 'APPROVED',
+          isVerifiedPurchase: true,
+          variantLabel: 'Đỏ đô · May đo',
+          isCustomFit: true,
+          likeCount: 6,
+          dislikeCount: 0,
+          replyCount: 1,
+          repliedById: authorId,
+          repliedAt: new Date(),
+          moderatedById: authorId,
+          moderatedAt: new Date(),
+        },
+      })
+
+      await prisma.reviewMedia.upsert({
+        where: { id: '7f1c2b30-0000-4000-8000-000000000001' },
+        update: {},
+        create: {
+          id: '7f1c2b30-0000-4000-8000-000000000001',
+          reviewId: approvedReviewId,
+          type: 'IMAGE',
+          url: '/images/ex1.jpg',
+          position: 0,
+        },
+      })
+
+      await prisma.reviewReply.upsert({
+        where: { id: shopReplyId },
+        update: {},
+        create: {
+          id: shopReplyId,
+          reviewId: approvedReviewId,
+          userId: authorId,
+          isShopReply: true,
+          replyToUserId: customerId,
+          content: 'Thiên Canh cảm ơn chị đã tin chọn may đo ạ! Chúc chị và gia đình có những khung hình thật đẹp cùng tà áo.',
+          status: 'APPROVED',
+          moderatedById: authorId,
+          moderatedAt: new Date(),
+        },
+      })
+
+      await prisma.reviewReply.upsert({
+        where: { id: customerFollowupId },
+        update: {},
+        create: {
+          id: customerFollowupId,
+          reviewId: approvedReviewId,
+          userId: customerId,
+          isShopReply: false,
+          replyToUserId: authorId,
+          replyToReplyId: shopReplyId,
+          content: 'Cảm ơn tiệm nhiều, sắp tới dịp cưới em gái mình sẽ quay lại đặt thêm 2 bộ nữa nhé!',
+          status: 'PENDING',
+        },
+      })
+
+      await prisma.reviewVote.upsert({
+        where: { reviewId_userId: { reviewId: approvedReviewId, userId: authorId } },
+        update: { vote: 'LIKE' },
+        create: {
+          id: '7f1c2b40-0000-4000-8000-000000000001',
+          reviewId: approvedReviewId,
+          userId: authorId,
+          vote: 'LIKE',
+        },
+      })
+
+      await prisma.review.upsert({
+        where: { id: pendingReviewId },
+        update: {},
+        create: {
+          id: pendingReviewId,
+          productId: secondProduct.id,
+          userId: customerId,
+          rating: 4,
+          title: 'Vải đẹp nhưng giao trễ hơn hẹn 1 ngày',
+          comment:
+            'Chất liệu mặc mát và đứng phom, họa tiết thêu tay sắc nét. Trừ 1 sao vì đơn vị vận chuyển giao chậm hơn dự kiến một ngày nhưng tiệm có gọi báo trước.',
+          status: 'PENDING',
+          isVerifiedPurchase: true,
+          variantLabel: 'Vàng đồng · Size M',
+          isCustomFit: false,
+          likeCount: 0,
+          dislikeCount: 0,
+          replyCount: 0,
+        },
+      })
+
+      await prisma.review.upsert({
+        where: { id: hiddenReviewId },
+        update: {},
+        create: {
+          id: hiddenReviewId,
+          productId: firstProduct.id,
+          userId: customerId,
+          rating: 2,
+          title: 'Nội dung thử nghiệm (đã ẩn)',
+          comment: 'Bình luận thử nghiệm chứa liên kết quảng cáo ngoài cửa hàng.',
+          status: 'HIDDEN',
+          isVerifiedPurchase: false,
+          moderationNote: 'Chứa nội dung không liên quan tới sản phẩm.',
+          moderatedById: authorId,
+          moderatedAt: new Date(),
+        },
+      })
+
+      const touchedProductIds = Array.from(new Set(sampleProducts.map((item) => item.id)))
+      for (const productId of touchedProductIds) {
+        const agg = await prisma.review.aggregate({
+          where: { productId, status: 'APPROVED', deletedAt: null },
+          _sum: { rating: true },
+          _count: { rating: true },
+        })
+        await prisma.product.update({
+          where: { id: productId },
+          data: { ratingSum: agg._sum.rating ?? 0, ratingCount: agg._count.rating },
+        })
+      }
+    }
   }
 
   console.log(`   📰 ${DEMO_ARTICLES.length} bài viết & ${DEMO_FAQS.length} câu hỏi FAQ mẫu`)
