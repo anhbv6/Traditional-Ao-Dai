@@ -74,7 +74,7 @@ export function AdminDashboard({ user }: AdminDashboardProps) {
       )}
 
       {(access.operations || access.inventory) && (
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="admin-split lg:admin-split-left">
           {access.operations && (
             <DashboardSchedule
               appointments={dashboard.appointments}
@@ -83,12 +83,14 @@ export function AdminDashboard({ user }: AdminDashboardProps) {
             />
           )}
           {access.inventory && (
-            <DashboardFabricAlerts
-              fabrics={dashboard.fabrics}
-              isLoading={dashboard.isLoadingFabrics}
-              hidingProductId={dashboard.hidingProductId}
-              onHideProduct={dashboard.hideProduct}
-            />
+            <div className={access.operations ? "lg:admin-sticky-card" : undefined}>
+              <DashboardFabricAlerts
+                fabrics={dashboard.fabrics}
+                isLoading={dashboard.isLoadingFabrics}
+                hidingProductId={dashboard.hidingProductId}
+                onHideProduct={dashboard.hideProduct}
+              />
+            </div>
           )}
         </div>
       )}

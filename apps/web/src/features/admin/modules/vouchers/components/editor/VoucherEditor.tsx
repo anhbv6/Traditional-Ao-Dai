@@ -149,7 +149,7 @@ export function VoucherEditor({ data }: { data: VoucherEditorData }) {
         }
       />
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="admin-split xl:admin-split-left">
         <div className="min-w-0 space-y-5">
           <Card title={t("editor.sections.code")}>
             <div className="space-y-4">
@@ -289,7 +289,7 @@ export function VoucherEditor({ data }: { data: VoucherEditorData }) {
           </Card>
         </div>
 
-        <aside className="space-y-5 xl:sticky xl:top-28">
+        <aside className="space-y-5 xl:admin-sticky-detail-card">
           <VoucherTicket
             code={normalizedCode}
             rule={rule}

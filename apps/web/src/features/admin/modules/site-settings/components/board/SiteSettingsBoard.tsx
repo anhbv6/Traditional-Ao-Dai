@@ -90,8 +90,8 @@ export function SiteSettingsBoard({ data }: { data: SiteSettingsPageData }) {
         }
       />
 
-      <div className="grid items-start gap-6 xl:grid-cols-3">
-        <div className="min-w-0 xl:col-span-2">
+      <div className="admin-split xl:admin-split-left">
+        <div className="min-w-0">
           <BrandTab
             brand={draft.brand}
             theme={draft.theme}
@@ -101,7 +101,7 @@ export function SiteSettingsBoard({ data }: { data: SiteSettingsPageData }) {
           />
         </div>
 
-        <aside className="min-w-0 xl:sticky xl:top-6">
+        <aside className="min-w-0 xl:admin-sticky-card">
           <SiteSettingsPreview
             settings={draft}
             version={version}

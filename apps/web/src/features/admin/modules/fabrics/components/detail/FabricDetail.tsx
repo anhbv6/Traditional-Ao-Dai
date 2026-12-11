@@ -383,9 +383,9 @@ export function FabricDetail({ data }: FabricDetailProps) {
         }
       />
 
-      <div className="grid gap-6 lg:grid-cols-3 lg:items-start">
+      <div className="admin-split lg:admin-split-left">
         {/* ─── CỘT TRÁI (CHÍNH - 2 CỘT) ─────────────────────────────────── */}
-        <div className="space-y-6 lg:col-span-2">
+        <div className="space-y-6">
           {/* 1. Thẻ Thông tin cây vải */}
           <section className={cn(ADMIN_CARD_CLASS, "p-4 sm:p-5")}>
             <header className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#F4F4F5] pb-3">
@@ -648,7 +648,7 @@ export function FabricDetail({ data }: FabricDetailProps) {
         </div>
 
         {/* ─── CỘT PHẢI (SIDEBAR - 1 CỘT, CỐ ĐỊNH KHI CUỘN) ─────────────── */}
-        <aside className="space-y-6 lg:sticky lg:top-[7.5rem] xl:top-[8rem] lg:self-start">
+        <aside className="space-y-6 lg:admin-sticky-detail-card">
           {/* Card: Thông tin cây vải (Dạng xem trước đồng nhất với Thông tin vận hành) */}
           <section className={cn(ADMIN_CARD_CLASS, "p-4 sm:p-5")}>
             <div className="flex items-center justify-between pb-3">

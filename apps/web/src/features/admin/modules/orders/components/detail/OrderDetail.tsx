@@ -131,7 +131,7 @@ export function OrderDetail({ data }: { data: AdminOrderDetail }) {
         }
       />
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="admin-split xl:admin-split-left">
         <div className="min-w-0 space-y-5">
           <Card title={t("detail.progress")} aside={<NextStepText order={order} className="text-right" />}>
             {closed ? (
@@ -210,7 +210,7 @@ export function OrderDetail({ data }: { data: AdminOrderDetail }) {
           </Card>
         </div>
 
-        <aside className="space-y-5 xl:sticky xl:top-28">
+        <aside className="space-y-5 xl:admin-sticky-detail-card">
           <Card title={t("detail.payment")}>
             <div className="space-y-2.5">
               <InfoRow label={t("detail.subTotal")}>{vnd(order.subTotal)}</InfoRow>

@@ -10,6 +10,7 @@ export const advanceOrderSchema = z.object({
 /** Ghi nhận tiền đã nhận (đối soát chuyển khoản / thu COD tay) — số nguyên VND dương */
 export const recordOrderPaymentSchema = z.object({
   orderId: z.uuid(),
+  requestId: z.uuid(),
   amount: z.number().int().positive().max(1_000_000_000),
   note: z.string().trim().max(200).optional(),
 });

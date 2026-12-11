@@ -304,7 +304,7 @@ export function ProductEditor({
         }
       />
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="admin-split xl:admin-split-left">
         {/* Cột chính: Các phần nhập liệu sản phẩm */}
         <div className="min-w-0 space-y-5">
           {/* 1. Thông tin chung (Tên, Loại cha → con, Giá, Bảng size, Mô tả, Ảnh, Màu sắc & SKU) */}
@@ -915,7 +915,7 @@ export function ProductEditor({
         </div>
 
         {/* Cột phụ: Trạng thái sản phẩm & Vận hành */}
-        <aside className="space-y-5 xl:sticky xl:top-[8rem]">
+        <aside className="space-y-5 xl:admin-sticky-detail-card">
           <Section 
             title={t("colStatus")} 
             aside={

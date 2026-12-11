@@ -13,7 +13,7 @@ import { formatDigits, parseDigits } from "../shared/SettingsParts";
 /**
  * Thử tính một đơn với cấu hình ĐANG SOẠN (chưa lưu): vùng, phí giao (vì sao miễn / còn thiếu bao nhiêu để miễn),
  * ngày giao dự kiến, phương thức khách được chọn và số tiền chuyển trước / thu khi nhận.
- * Vùng rộng: cột phải dính; vùng hẹp: nằm cuối trang, chia hai cột nhập / kết quả.
+ * Hai cột nhập và kết quả xếp chồng khi khung thử tính hẹp.
  */
 export function OrderSimulator({ settings, provinces, now, className }: { settings: ShippingPaymentSettings; provinces: Province[]; now: string; className?: string }) {
   const t = useTranslations("AdminPage.shippingPayment");
@@ -46,7 +46,7 @@ export function OrderSimulator({ settings, provinces, now, className }: { settin
         {label}
         {note && <span className="block text-xs font-normal text-[#71717A]">{note}</span>}
       </span>
-      <span className={cn("shrink-0 font-mono tabular-nums", strong ? "text-base font-semibold text-[#09090B]" : "text-sm text-[#09090B]")}>{amount}</span>
+      <span className={cn("shrink-0 font-mono tabular-nums text-[#09090B]", strong ? "text-body font-semibold" : "text-sm")}>{amount}</span>
     </div>
   );
 

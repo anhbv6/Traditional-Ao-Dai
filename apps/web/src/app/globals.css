@@ -551,6 +551,44 @@
   to { transform: scaleX(1); }
 }
 
+/* Shared two-pane layout for admin screens. */
+@utility admin-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1.5rem;
+
+  > * {
+    min-width: 0;
+  }
+
+  > :only-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@utility admin-split-left {
+  grid-template-columns: minmax(0, 2.06fr) minmax(0, 1fr);
+}
+
+@utility admin-split-right {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.06fr);
+}
+
+/* Keep side cards within the viewport while the main pane scrolls. */
+@utility admin-sticky-card {
+  --admin-sticky-top: 1rem;
+  position: sticky;
+  top: var(--admin-sticky-top);
+  max-height: calc(100dvh - var(--admin-sticky-top) - 1rem);
+  overflow-y: auto;
+}
+
+@utility admin-sticky-detail-card {
+  @apply admin-sticky-card;
+  --admin-sticky-top: 6rem;
+}
+
 /* Thanh cuộn thương hiệu cho vùng cuộn nhỏ (giỏ mini, thân AppDialog…): mảnh, ray trong suốt,
    con trượt đỏ đô nhạt — đậm lên khi rê chuột. Dùng: class `scrollbar-brand`. */
 @utility scrollbar-brand {

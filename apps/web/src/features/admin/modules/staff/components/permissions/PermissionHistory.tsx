@@ -100,7 +100,7 @@ export function PermissionHistory({ history, now, className }: PermissionHistory
   const isFiltered = keyword.length > 0 || kindFilter !== "ALL";
 
   return (
-    <div className={cn("grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_300px]", className)}>
+    <div className={cn("admin-split lg:admin-split-left", className)}>
       {/* Cột trái: Timeline lịch sử */}
       <section className={cn(ADMIN_CARD_CLASS, "overflow-hidden")}>
         {filtered.length === 0 ? (
@@ -252,7 +252,7 @@ export function PermissionHistory({ history, now, className }: PermissionHistory
       </section>
 
       {/* Cột phải: Tìm kiếm, bộ lọc nhanh, tóm tắt biến động và chú thích */}
-      <aside className={cn(ADMIN_CARD_CLASS, "divide-y divide-dashed divide-[#E4E4E7] lg:sticky lg:top-6")}>
+      <aside className={cn(ADMIN_CARD_CLASS, "divide-y divide-dashed divide-[#E4E4E7] lg:admin-sticky-card")}>
         <div className="p-4">
           <h3 className="text-xs font-semibold text-[#71717A]">{t("matrixPanel.searchTitle")}</h3>
           <AdminSearchInput

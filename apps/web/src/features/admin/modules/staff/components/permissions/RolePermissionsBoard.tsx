@@ -293,7 +293,7 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
             </div>
           )}
 
-          <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_300px]">
+          <div className="admin-split lg:admin-split-left">
             <div className="min-w-0">
               <AdminDataTable
                 rows={rows}
@@ -407,7 +407,7 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
               />
             </div>
 
-            <aside className={cn(ADMIN_CARD_CLASS, "divide-y divide-dashed divide-[#E4E4E7] lg:sticky lg:top-6")}>
+            <aside className={cn(ADMIN_CARD_CLASS, "divide-y divide-dashed divide-[#E4E4E7] lg:admin-sticky-card")}>
               <div className="p-4">
                 <h3 className="text-xs font-semibold text-[#71717A]">{t("matrixPanel.searchTitle")}</h3>
                 <AdminSearchInput

@@ -26,7 +26,7 @@ export async function updateTailoringStatusAction(raw: z.input<typeof updateTail
   try {
     const item = await prisma.orderItem.findUnique({
       where: { id: orderItemId },
-      select: { id: true, isCustomFit: true, orderId: true, order: { select: { orderStatus: true } } },
+      select: { id: true, isCustomFit: true, orderId: true, order: { select: { orderStatus: true, paidAmount: true, depositAmount: true } } },
     });
     if (!item || !item.isCustomFit) return { success: false as const, error: "TAILORING_ITEM_NOT_FOUND" };
 
@@ -41,15 +41,19 @@ export async function updateTailoringStatusAction(raw: z.input<typeof updateTail
     if (POST_WORKSHOP_STATUSES.has(orderStatus)) {
       return { success: false as const, error: "TAILORING_ORDER_SHIPPED" };
     }
+    if (status !== "WAITING_FABRIC" && item.order.paidAmount.lt(item.order.depositAmount)) {
+      return { success: false as const, error: "ORDER_PREPAYMENT_REQUIRED" };
+    }
 
     const startsProduction = status !== "WAITING_FABRIC" && orderStatus === "CONFIRMED";
     const cleanImages = images ?? [];
 
     const log = await prisma.$transaction(async (tx) => {
+      await tx.order.update({
+        where: { id: item.orderId, orderStatus, paidAmount: item.order.paidAmount, depositAmount: item.order.depositAmount },
+        data: { orderStatus: startsProduction ? "IN_PRODUCTION" : orderStatus },
+      });
       await tx.orderItem.update({ where: { id: orderItemId }, data: { tailoringStatus: status } });
-      if (startsProduction) {
-        await tx.order.update({ where: { id: item.orderId }, data: { orderStatus: "IN_PRODUCTION" } });
-      }
       return tx.tailoringLog.create({
         data: {
           orderId: item.orderId,

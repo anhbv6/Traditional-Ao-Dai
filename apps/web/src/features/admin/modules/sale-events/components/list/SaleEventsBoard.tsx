@@ -266,7 +266,7 @@ export function SaleEventsBoard({ data }: { data: SaleEventsBoardData }) {
 
       {/* Điểm ngắt theo bề rộng vùng nội dung (khung admin có thêm cột phải) chứ không theo màn hình */}
       <div className="@container">
-      <div className="grid items-start gap-5 @5xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="admin-split @5xl:admin-split-left">
         <section className={cn(ADMIN_CARD_CLASS, "order-2 min-w-0 p-4 sm:p-5 @5xl:order-1")}>
           <header className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             <h2 className="flex items-center gap-2 text-lg font-semibold text-[#09090B]">
@@ -278,7 +278,7 @@ export function SaleEventsBoard({ data }: { data: SaleEventsBoardData }) {
           <SaleTimeline events={filtered} now={data.now} />
         </section>
 
-        <InsightsPanel insights={insights} className="order-1 @5xl:order-2" />
+        <InsightsPanel insights={insights} className="order-1 @5xl:order-2 @5xl:admin-sticky-card" />
       </div>
       </div>
 

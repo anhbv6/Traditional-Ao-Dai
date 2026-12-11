@@ -18,6 +18,7 @@ import {
   AdminDialog,
   AdminDialogFooter,
   AdminField,
+  AdminFilterSelect,
   AdminSegmentedControl,
   AdminSwitch,
   AdminTextArea,
@@ -27,21 +28,28 @@ import {
 } from "@/features/admin/core/ui";
 import { type Carrier, type CarrierKind, type Province, type ShippingPaymentSettings, type ShippingZone } from "../../types/shippingPayment.types";
 import { findZone, mockId } from "../../utils/shippingRules";
-import { MiniLabel, SettingsCard, SwitchRow, formatDigits, parseDigits } from "../shared/SettingsParts";
+import { MiniLabel, SettingsSection, SwitchRow, formatDigits, parseDigits } from "../shared/SettingsParts";
 import { ZoneDialog } from "../dialog/ZoneDialog";
 
 type Update = (change: (settings: ShippingPaymentSettings) => ShippingPaymentSettings) => void;
 
 const KIND_ICON = { COURIER: Truck, SHOP_DELIVERY: Bike, PICKUP: Store } as const;
+const clockOptions = (count: number) => Array.from({ length: count }, (_, index) => {
+  const value = String(index).padStart(2, "0");
+  return { value, label: value };
+});
+const CLOCK_HOURS = clockOptions(24);
+const CLOCK_MINUTES = clockOptions(60);
 
 /** Tab Vận chuyển: vùng & phí (kèm bản đồ phủ 34 tỉnh), đơn vị giao, miễn phí giao, chuẩn bị hàng & ngày nghỉ */
-export function ShippingTab({ settings, provinces, update }: { settings: ShippingPaymentSettings; provinces: Province[]; update: Update }) {
+export function ShippingTab({ settings, provinces, update, section }: { section: "carriers" | "zones" | "advanced"; settings: ShippingPaymentSettings; provinces: Province[]; update: Update }) {
   const t = useTranslations("AdminPage.shippingPayment");
   const locale = useLocale() as Locale;
   const [editingZone, setEditingZone] = useState<ShippingZone | null>(null);
   const [editingCarrier, setEditingCarrier] = useState<Carrier | null>(null);
   const [deletingZone, setDeletingZone] = useState<ShippingZone | null>(null);
   const [hoverZone, setHoverZone] = useState<string | null>(null);
+  const [cutoffHour, cutoffMinute] = settings.fulfillment.cutoffTime.split(":");
 
   const carrierName = (id: string) => settings.carriers.find((carrier) => carrier.id === id);
   const provinceName = (code: string) => provinces.find((province) => province.code === code)?.name ?? code;
@@ -134,11 +142,11 @@ export function ShippingTab({ settings, provinces, update }: { settings: Shippin
 
   return (
     <div className="space-y-5">
-      {/* 1 · Vùng & phí */}
-      <SettingsCard
+      {section === "zones" && <>
+      <SettingsSection
         id="zones"
         title={t("zones.title")}
-        description={t("zones.description")}
+        description={t("configuration.zoneExplanation")}
         aside={
           <button type="button" onClick={() => setEditingZone(newZone())} className={ADMIN_SECONDARY_BUTTON_CLASS}>
             <Plus size={15} aria-hidden /> <span className="hidden sm:inline">{t("zones.add")}</span>
@@ -183,7 +191,7 @@ export function ShippingTab({ settings, provinces, update }: { settings: Shippin
             </div>
           ))}
         </div>
-      </SettingsCard>
+      </SettingsSection>
 
       <div onMouseLeave={() => setHoverZone(null)}>
         <AdminDataTable
@@ -227,9 +235,11 @@ export function ShippingTab({ settings, provinces, update }: { settings: Shippin
         />
       </div>
 
-      {/* 2 · Miễn phí giao + chuẩn bị hàng — cạnh nhau ở vùng rộng */}
-      <div className="grid items-start gap-5 @3xl:grid-cols-2">
-        <SettingsCard
+      </>}
+
+      {section === "advanced" && (
+      <div className="grid items-start gap-5 @2xl:grid-cols-2">
+        <SettingsSection
           id="free"
           title={t("free.title")}
           description={t("free.description")}
@@ -259,10 +269,10 @@ export function ShippingTab({ settings, provinces, update }: { settings: Shippin
               </p>
             )}
           </fieldset>
-        </SettingsCard>
+        </SettingsSection>
 
-        <SettingsCard id="fulfillment" title={t("fulfillment.title")} description={t("fulfillment.description")}>
-          <div className="grid grid-cols-2 gap-3">
+        <SettingsSection id="fulfillment" title={t("fulfillment.title")} description={t("fulfillment.description")}>
+          <div className="grid gap-3">
             <AdminTextField
               label={t("fulfillment.prepDays")}
               hint={t("fulfillment.prepDaysHint")}
@@ -272,14 +282,27 @@ export function ShippingTab({ settings, provinces, update }: { settings: Shippin
               suffix={<span className="text-xs text-[#A1A1AA]">{t("zones.days")}</span>}
               inputClassName="font-mono tabular-nums"
             />
-            <AdminTextField
-              label={t("fulfillment.cutoff")}
-              hint={t("fulfillment.cutoffHint")}
-              value={fulfillment.cutoffTime}
-              onValueChange={(next) => setFulfillment({ cutoffTime: next.replace(/[^0-9:]/g, "").slice(0, 5) })}
-              placeholder="15:00"
-              inputClassName="font-mono tabular-nums"
-            />
+            <AdminField label={t("fulfillment.cutoff")} hint={t("fulfillment.cutoffHint")}>
+              <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+                <AdminFilterSelect
+                  label={t("fulfillment.clockHour")}
+                  value={cutoffHour}
+                  options={CLOCK_HOURS}
+                  onChange={(hour) => setFulfillment({ cutoffTime: `${hour}:${cutoffMinute}` })}
+                  maxVisibleOptions={6}
+                  className="h-10 w-full"
+                />
+                <span aria-hidden className="text-[#71717A]">:</span>
+                <AdminFilterSelect
+                  label={t("fulfillment.clockMinute")}
+                  value={cutoffMinute}
+                  options={CLOCK_MINUTES}
+                  onChange={(minute) => setFulfillment({ cutoffTime: `${cutoffHour}:${minute}` })}
+                  maxVisibleOptions={6}
+                  className="h-10 w-full"
+                />
+              </div>
+            </AdminField>
           </div>
           <div className="mt-1 divide-y divide-dashed divide-[#E4E4E7]">
             <SwitchRow
@@ -329,14 +352,14 @@ export function ShippingTab({ settings, provinces, update }: { settings: Shippin
               )}
             </SwitchRow>
           </div>
-        </SettingsCard>
+        </SettingsSection>
       </div>
 
-      {/* 3 · Đơn vị giao */}
-      <SettingsCard
+      )}
+
+      {section === "carriers" && (
+      <SettingsSection
         id="carriers"
-        title={t("carriers.title")}
-        description={t("carriers.description")}
         aside={
           <button
             type="button"
@@ -386,7 +409,8 @@ export function ShippingTab({ settings, provinces, update }: { settings: Shippin
             );
           })}
         </ul>
-      </SettingsCard>
+      </SettingsSection>
+      )}
 
       {editingZone && (
         <ZoneDialog zone={editingZone} zones={settings.zones} carriers={settings.carriers} provinces={provinces} onClose={() => setEditingZone(null)} onSave={saveZone} />

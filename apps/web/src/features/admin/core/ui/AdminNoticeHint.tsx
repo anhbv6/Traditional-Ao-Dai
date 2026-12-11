@@ -72,6 +72,8 @@ export function AdminNoticeHint({
           positionMethod={positionMethod}
           side="bottom"
           align="end"
+          alignOffset={-8}
+          arrowPadding={12}
           sideOffset={8}
           collisionPadding={12}
           className="z-50 outline-none"

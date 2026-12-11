@@ -2,33 +2,35 @@
 
 import { type ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { ADMIN_CARD_CLASS, AdminInfoTip, AdminSwitch } from "@/features/admin/core/ui";
+import { AdminInfoTip, AdminSwitch } from "@/features/admin/core/ui";
 
-/** Thẻ cấu hình: tiêu đề + mô tả ngắn, nút / công tắc bên phải */
-export function SettingsCard({
+/** Nhóm cấu hình trong dialog, với tiêu đề hoặc thao tác khi cần */
+export function SettingsSection({
   title,
   description,
   aside,
   children,
-  className,
   id,
 }: {
-  title: string;
+  title?: string;
   description?: string;
   aside?: ReactNode;
   children: ReactNode;
-  className?: string;
   id?: string;
 }) {
   return (
-    <section id={id} className={cn(ADMIN_CARD_CLASS, "scroll-mt-28 p-4 sm:p-5", className)}>
-      <header className="mb-4 flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-lg font-semibold text-[#09090B]">{title}</h2>
-          {description && <p className="mt-0.5 text-xs text-[#71717A]">{description}</p>}
-        </div>
-        {aside && <div className="flex shrink-0 items-center gap-2">{aside}</div>}
-      </header>
+    <section id={id}>
+      {(title || aside) && (
+        <header className="mb-4 flex items-start justify-end gap-3">
+          {title && (
+            <div className="min-w-0 flex-1">
+              <h3 className="text-body font-semibold text-[#09090B]">{title}</h3>
+              {description && <p className="mt-0.5 text-xs text-[#71717A]">{description}</p>}
+            </div>
+          )}
+          {aside && <div className="flex shrink-0 items-center gap-2">{aside}</div>}
+        </header>
+      )}
       {children}
     </section>
   );

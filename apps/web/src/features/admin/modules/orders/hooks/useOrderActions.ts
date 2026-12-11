@@ -30,7 +30,7 @@ export function useOrderActions(onPatch: (patch: OrderPatch) => void) {
   });
 
   const recordPayment = useMutation({
-    mutationFn: (input: { orderId: string; amount: number; note?: string }) =>
+    mutationFn: (input: { orderId: string; requestId: string; amount: number; note?: string }) =>
       recordOrderPaymentAction(input).then((res) => ({ input, res })),
     onSuccess: ({ input, res }) => {
       if (!res.success) return notify.error(res.error, "PAYMENT_STATUS_UPDATE_FAILED");

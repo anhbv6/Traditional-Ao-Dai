@@ -8,6 +8,7 @@ import { type ApprovalStatus } from "@repo/db";
 import { getApprovalRequestsQuery } from "../queries/approval.queries";
 import { type z } from "zod";
 import { parseActionInput } from "@/features/admin/core/server/actionInput";
+import { revalidatePath } from "next/cache";
 import { listApprovalsSchema, reviewApprovalSchema } from "../schemas/approval.schemas";
 
 /**
@@ -65,62 +66,107 @@ export async function reviewApprovalRequestAction(raw: z.input<typeof reviewAppr
   const input = parsed.data;
 
   try {
-    const existing = await prisma.approvalRequest.findUnique({
-      where: { id: input.requestId },
-    });
-
-    if (!existing) {
-      return {
-        success: false,
-        error: "APPROVAL_NOT_FOUND",
-      };
-    }
-
-    if (existing.status !== "PENDING") {
-      return {
-        success: false,
-        error: "APPROVAL_ALREADY_PROCESSED",
-      };
-    }
-
-    // Cập nhật trạng thái yêu cầu
-    const updated = await prisma.approvalRequest.update({
-      where: { id: input.requestId },
-      data: {
-        status: input.status,
-        reviewedById: auth.user.id,
-        reviewedAt: new Date(),
-        rejectReason: input.status === "REJECTED" ? input.rejectReason : null,
-      },
-      include: {
-        requestedBy: {
-          select: { id: true, name: true, email: true },
-        },
-        reviewedBy: {
-          select: { id: true, name: true, email: true },
-        },
-      },
-    });
-
-    // Nếu phê duyệt thành công, tự động thực thi logic nghiệp vụ tương ứng
-    if (input.status === "APPROVED" && existing.actionType === "CANCEL_ORDER" && existing.targetId) {
-      await prisma.order.update({
-        where: { id: existing.targetId },
-        data: { orderStatus: "CANCELLED" },
+    const result = await prisma.$transaction(async (tx) => {
+      const existing = await tx.approvalRequest.findUnique({
+        where: { id: input.requestId },
       });
-    }
+
+      if (!existing) {
+        return {
+          success: false as const,
+          error: "APPROVAL_NOT_FOUND",
+        };
+      }
+
+      if (existing.status !== "PENDING") {
+        return {
+          success: false as const,
+          error: "APPROVAL_ALREADY_PROCESSED",
+        };
+      }
+
+      if (input.status === "APPROVED" && ["REFUND", "MANUAL_DISCOUNT"].includes(existing.actionType)) {
+        return { success: false as const, error: "ORDER_APPROVAL_NOT_IMPLEMENTED" };
+      }
+
+      const cancellation = input.status === "APPROVED" && existing.actionType === "CANCEL_ORDER";
+      const order = cancellation && existing.targetId
+        ? await tx.order.findUnique({
+            where: { id: existing.targetId },
+            select: {
+              id: true, orderStatus: true, paidAmount: true, stockReserved: true,
+              items: { where: { isCustomFit: false }, select: { variantId: true, quantity: true }, orderBy: { variantId: "asc" } },
+            },
+          })
+        : null;
+      if (cancellation) {
+        if (!order) return { success: false as const, error: "ORDER_NOT_FOUND" };
+        if (["SHIPPING", "DELIVERED", "CANCELLED", "REFUNDED"].includes(order.orderStatus)) {
+          return { success: false as const, error: "ORDER_STATUS_TRANSITION_INVALID" };
+        }
+        if (order.paidAmount.gt(0)) return { success: false as const, error: "ORDER_CANCEL_REQUIRES_REFUND" };
+      }
+
+      const updated = await tx.approvalRequest.updateMany({
+        where: { id: input.requestId, status: "PENDING" },
+        data: {
+          status: input.status,
+          reviewedById: auth.user.id,
+          reviewedAt: new Date(),
+          rejectReason: input.status === "REJECTED" ? input.rejectReason : null,
+        },
+      });
+      if (updated.count !== 1) return { success: false as const, error: "APPROVAL_ALREADY_PROCESSED" };
+
+      if (order) {
+        await tx.order.update({
+          where: { id: order.id, orderStatus: order.orderStatus, paidAmount: order.paidAmount },
+          data: { orderStatus: "CANCELLED", stockReserved: false, stockReleasedAt: order.stockReserved ? new Date() : null },
+        });
+        if (order.stockReserved) {
+          for (const item of order.items) {
+            if (!item.variantId) continue;
+            await tx.productVariant.update({
+              where: { id: item.variantId },
+              data: { stock: { increment: item.quantity } },
+            });
+          }
+        }
+      }
+
+      const data = await tx.approvalRequest.findUniqueOrThrow({
+        where: { id: input.requestId },
+        include: {
+          requestedBy: {
+            select: { id: true, name: true, email: true },
+          },
+          reviewedBy: {
+            select: { id: true, name: true, email: true },
+          },
+        },
+      });
+
+      return { success: true as const, data, cancelledOrderId: order?.id };
+    });
+    if (!result.success) return result;
+    const { data, cancelledOrderId } = result;
 
     await recordAudit({
       actorId: auth.user.id,
       action: input.status === "APPROVED" ? "APPROVAL_APPROVED" : "APPROVAL_REJECTED",
       targetType: "APPROVAL",
-      targetId: existing.id,
-      metadata: { actionType: existing.actionType, targetId: existing.targetId },
+      targetId: data.id,
+      metadata: { actionType: data.actionType, targetId: data.targetId },
     });
+    if (cancelledOrderId) {
+      revalidatePath("/[locale]/admin/orders", "page");
+      revalidatePath("/[locale]/admin/orders/[id]", "page");
+      revalidatePath("/[locale]/admin/inventory", "layout");
+    }
 
     return {
       success: true,
-      data: updated,
+      data,
     };
   } catch (error) {
     console.error("Lỗi Action reviewApprovalRequestAction:", error);

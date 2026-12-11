@@ -180,10 +180,10 @@ export function CategoryTreeBoard({
 
       {/*
         Xếp theo bề rộng vùng nội dung (container query, không theo viewport — admin còn menu trái / cột phải):
-        đủ rộng thì bảng | sơ đồ dính khi cuộn, hẹp hơn thì bảng trên sơ đồ dưới. Điện thoại: chỉ danh sách gọn.
+        đủ rộng thì bảng | sơ đồ, hẹp hơn thì bảng trên sơ đồ dưới. Điện thoại: chỉ danh sách gọn.
       */}
       <div className="@container">
-        <div className="grid items-start gap-5 @5xl:grid-cols-[minmax(0,1fr)_minmax(340px,0.75fr)]">
+        <div className="admin-split @5xl:admin-split-left">
           <div className="min-w-0 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3 px-1">
               <div className="min-w-0">
@@ -206,7 +206,7 @@ export function CategoryTreeBoard({
           </div>
 
           {showDiagram && (
-            <div className="@5xl:sticky @5xl:top-3">
+            <div className="@5xl:admin-sticky-card">
               <CategoryTreeDiagram
                 tree={visibleTree}
                 isExpanded={isExpanded}

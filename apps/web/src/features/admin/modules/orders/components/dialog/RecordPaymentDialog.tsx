@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Banknote } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { buildTransferContent } from "@repo/shared/orders";
@@ -17,7 +17,7 @@ interface RecordPaymentDialogProps {
   order: AdminOrderRow;
   pending: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (input: { amount: number; note?: string }) => void;
+  onSubmit: (input: { amount: number; note?: string; requestId: string }) => void;
 }
 
 /**
@@ -29,6 +29,7 @@ export function RecordPaymentDialog({ order, pending, onOpenChange, onSubmit }: 
   const vnd = useVnd();
   const [raw, setRaw] = useState("");
   const [note, setNote] = useState("");
+  const lastSubmission = useRef<{ amount: number; note?: string; requestId: string } | null>(null);
   const remaining = Math.max(0, order.totalAmount - order.paidAmount);
   const depositLeft = Math.max(0, order.depositAmount - order.paidAmount);
   const amount = Number(raw.replace(/\D/g, "")) || 0;
@@ -41,8 +42,12 @@ export function RecordPaymentDialog({ order, pending, onOpenChange, onSubmit }: 
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (amount <= 0 || error) return;
-    onSubmit({ amount, note: note.trim() || undefined });
+    if (pending || amount <= 0 || error) return;
+    const cleanNote = note.trim() || undefined;
+    if (lastSubmission.current?.amount !== amount || lastSubmission.current.note !== cleanNote) {
+      lastSubmission.current = { amount, note: cleanNote, requestId: crypto.randomUUID() };
+    }
+    onSubmit(lastSubmission.current);
   };
 
   return (

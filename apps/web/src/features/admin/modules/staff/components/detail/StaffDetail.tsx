@@ -256,7 +256,7 @@ export function StaffDetail({ data, isSelf }: { data: StaffDetailData; isSelf: b
         }
       />
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="admin-split xl:admin-split-left">
         <div className="min-w-0 space-y-5">
           {/* Dải tổng quan 4 chỉ số + áp dụng nhanh vai trò mẫu */}
           <section className={cn(ADMIN_CARD_CLASS, "p-4 sm:p-5")}>
@@ -504,9 +504,9 @@ export function StaffDetail({ data, isSelf }: { data: StaffDetailData; isSelf: b
         </div>
 
         {/* Cột phải: Avatar + Liên hệ + Tài khoản + Bảo mật + Liên kết nhanh */}
-        <aside className="pt-9 xl:sticky xl:top-28">
+        <aside className="xl:admin-sticky-detail-card">
           <section className={cn(ADMIN_CARD_CLASS, "p-4 sm:p-5")}>
-            <div className="mx-auto -mt-13 mb-3 w-fit rounded-full bg-white p-1 ring-1 ring-[#E4E4E7] sm:-mt-14">
+            <div className="mx-auto mb-3 w-fit rounded-full bg-white p-1 ring-1 ring-[#E4E4E7]">
               <StaffAvatar name={name} src={member.avatarUrl} size="xl" muted={savedLocked} />
             </div>
 

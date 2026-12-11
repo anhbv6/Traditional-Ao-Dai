@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Banknote, Copy, Landmark, Lock, PiggyBank, QrCode, Wallet } from "lucide-react";
+import { useId, useState } from "react";
+import { ArrowDown, ArrowUp, Banknote, ChevronDown, Copy, Lock, PiggyBank, QrCode, Wallet } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { formatVnd, type Locale } from "@repo/shared";
 import { DEPOSIT_PERCENT_MAX, DEPOSIT_PERCENT_MIN, buildTransferContent, type PaymentMethod } from "@repo/shared/orders";
@@ -17,7 +18,7 @@ import {
 } from "@/features/admin/core/ui";
 import { type ShippingPaymentData, type ShippingPaymentSettings } from "../../types/shippingPayment.types";
 import { normalizeAccountName } from "../../utils/shippingRules";
-import { SettingsCard, SwitchRow, formatDigits, parseDigits } from "../shared/SettingsParts";
+import { formatDigits, parseDigits } from "../shared/SettingsParts";
 
 type Update = (change: (settings: ShippingPaymentSettings) => ShippingPaymentSettings) => void;
 
@@ -30,10 +31,12 @@ const SAMPLE_AMOUNT = 1_890_000;
  * Tab Thanh toán: phương thức (bật / tắt, thứ tự hiện ở trang thanh toán, quy tắc riêng của từng phương thức ngay dưới nó),
  * tài khoản nhận chuyển khoản kèm xem trước đúng thông tin khách thấy, hạn thanh toán.
  */
-export function PaymentTab({ data, settings, update }: { data: ShippingPaymentData; settings: ShippingPaymentSettings; update: Update }) {
+export function PaymentTab({ data, settings, update, section }: { section: "methods" | "bank"; data: ShippingPaymentData; settings: ShippingPaymentSettings; update: Update }) {
   const t = useTranslations("AdminPage.shippingPayment");
   const locale = useLocale() as Locale;
   const notify = useNotify();
+  const detailsId = useId();
+  const [expandedMethod, setExpandedMethod] = useState<PaymentMethod | null>(null);
   const { cod, deposit, bank, deadline } = settings;
 
   const setMethod = (method: PaymentMethod, change: Partial<ShippingPaymentSettings["methods"][number]>) =>
@@ -90,7 +93,7 @@ export function PaymentTab({ data, settings, update }: { data: ShippingPaymentDa
             hint={t("methods.deposit.percentHint", { min: DEPOSIT_PERCENT_MIN, max: DEPOSIT_PERCENT_MAX })}
             error={depositInvalid ? t("methods.deposit.percentError", { min: DEPOSIT_PERCENT_MIN, max: DEPOSIT_PERCENT_MAX }) : undefined}
           >
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <AdminSegmentedControl
                 value={String(deposit.percent)}
                 onChange={(value) => setDeposit({ percent: Number(value) })}
@@ -122,27 +125,31 @@ export function PaymentTab({ data, settings, update }: { data: ShippingPaymentDa
           />
         </div>
       );
+    const hours = Array.from({ length: 999 }, (_, index) => index + 1);
+    const hourOptions = [...new Set([...hours, deadline.remindAfterHours, deadline.autoCancelAfterHours])]
+      .filter((value): value is number => value !== null)
+      .sort((a, b) => a - b)
+      .map((value) => ({ value: String(value), label: `${value} ${t("hours")}` }));
     return (
       <div className="grid gap-3 sm:grid-cols-2">
-        <AdminTextField
-          label={t("methods.transfer.remind")}
-          hint={t("methods.transfer.remindHint")}
-          value={String(deadline.remindAfterHours)}
-          onValueChange={(next) => setDeadline({ remindAfterHours: Number(next.replace(/\D/g, "").slice(0, 3) || 0) })}
-          inputMode="numeric"
-          suffix={<span className="text-xs text-[#A1A1AA]">{t("hours")}</span>}
-          inputClassName="font-mono tabular-nums"
-        />
-        <AdminTextField
-          label={t("methods.transfer.autoCancel")}
-          hint={t("methods.transfer.autoCancelHint")}
-          value={deadline.autoCancelAfterHours === null ? "" : String(deadline.autoCancelAfterHours)}
-          onValueChange={(next) => setDeadline({ autoCancelAfterHours: next.replace(/\D/g, "") ? Number(next.replace(/\D/g, "").slice(0, 3)) : null })}
-          inputMode="numeric"
-          placeholder={t("methods.transfer.never")}
-          suffix={<span className="text-xs text-[#A1A1AA]">{t("hours")}</span>}
-          inputClassName="font-mono tabular-nums"
-        />
+        <AdminField label={t("methods.transfer.remind")} hint={t("methods.transfer.remindHint")}>
+          <AdminFilterSelect
+            value={String(deadline.remindAfterHours)}
+            options={hourOptions}
+            onChange={(value) => setDeadline({ remindAfterHours: Number(value) })}
+            maxVisibleOptions={7}
+            className="h-10 w-full"
+          />
+        </AdminField>
+        <AdminField label={t("methods.transfer.autoCancel")} hint={t("methods.transfer.autoCancelHint")}>
+          <AdminFilterSelect
+            value={deadline.autoCancelAfterHours === null ? "never" : String(deadline.autoCancelAfterHours)}
+            options={[{ value: "never", label: t("methods.transfer.never") }, ...hourOptions]}
+            onChange={(value) => setDeadline({ autoCancelAfterHours: value === "never" ? null : Number(value) })}
+            maxVisibleOptions={7}
+            className="h-10 w-full"
+          />
+        </AdminField>
       </div>
     );
   };
@@ -157,69 +164,90 @@ export function PaymentTab({ data, settings, update }: { data: ShippingPaymentDa
 
   return (
     <div className="space-y-5">
-      <SettingsCard id="methods" title={t("methods.title")} description={t("methods.description")}>
+      {section === "methods" && (
         <ol className="-mx-1 divide-y divide-dashed divide-[#E4E4E7]">
           {settings.methods.map((item, index) => {
             const Icon = METHOD_ICON[item.method];
+            const isExpanded = expandedMethod === item.method;
+            const panelId = `${detailsId}-${item.method}`;
             return (
-              <li key={item.method} className="px-1 py-4 first:pt-1">
-                <div className="flex items-start gap-3">
-                  <span className={cn("grid size-9 shrink-0 place-items-center rounded-full border", item.enabled ? "border-[#18181B] text-[#18181B]" : "border-dashed border-[#D4D4D8] text-[#A1A1AA]")}>
-                    <Icon size={16} aria-hidden />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className={cn("text-body font-medium", item.enabled ? "text-[#09090B]" : "text-[#A1A1AA]")}>
-                      <span className="mr-2 font-mono text-xs text-[#A1A1AA]">{index + 1}</span>
-                      {t(`methods.name.${item.method}`)}
-                    </p>
-                    <p className="mt-0.5 text-xs leading-relaxed text-[#71717A]">
-                      {item.method === "DEPOSIT"
-                        ? t("methods.summary.DEPOSIT", { percent: deposit.percent })
-                        : item.method === "COD"
-                          ? cod.maxOrderValue
-                            ? t("methods.summary.CODLimited", { amount: formatVnd(cod.maxOrderValue, locale) })
-                            : t("methods.summary.COD")
-                          : t("methods.summary.BANK_TRANSFER")}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-0.5">
-                    <AdminTooltip content={t("methods.up")}>
-                      <button type="button" disabled={index === 0} onClick={() => move(index, -1)} aria-label={t("methods.up")} className={cn(ADMIN_ROW_ICON_BUTTON_CLASS, "size-8")}>
-                        <ArrowUp size={15} />
-                      </button>
-                    </AdminTooltip>
-                    <AdminTooltip content={t("methods.down")}>
-                      <button
-                        type="button"
-                        disabled={index === settings.methods.length - 1}
-                        onClick={() => move(index, 1)}
-                        aria-label={t("methods.down")}
-                        className={cn(ADMIN_ROW_ICON_BUTTON_CLASS, "mr-2 size-8")}
-                      >
-                        <ArrowDown size={15} />
-                      </button>
-                    </AdminTooltip>
-                    <AdminSwitch checked={item.enabled} onChange={(enabled) => setMethod(item.method, { enabled })} label={t(`methods.name.${item.method}`)} />
-                  </div>
+              <li key={item.method} className="px-1 py-3 first:pt-1">
+                <div className="flex items-center gap-1 sm:gap-3">
+                  <button
+                    type="button"
+                    aria-expanded={isExpanded}
+                    aria-controls={panelId}
+                    onClick={() => setExpandedMethod(isExpanded ? null : item.method)}
+                    className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg px-1 py-1 text-left outline-none hover:bg-[#F4F4F5] focus-visible:ring-2 focus-visible:ring-[#18181B]/25"
+                  >
+                    <span className={cn("grid size-8 shrink-0 place-items-center rounded-full border", item.enabled ? "border-[#E4E4E7] text-[#52525B]" : "border-dashed border-[#D4D4D8] text-[#A1A1AA]")}>
+                      <Icon size={15} aria-hidden />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className={cn("block text-sm font-medium", item.enabled ? "text-[#09090B]" : "text-[#71717A]")}>
+                        <span className="mr-2 font-mono text-xs text-[#A1A1AA]">{index + 1}</span>
+                        {t(`methods.name.${item.method}`)}
+                      </span>
+                      <span className="mt-0.5 hidden text-xs leading-relaxed text-[#71717A] sm:block">
+                        {item.method === "DEPOSIT"
+                          ? t("methods.summary.DEPOSIT", { percent: deposit.percent })
+                          : item.method === "COD"
+                            ? cod.maxOrderValue
+                              ? t("methods.summary.CODLimited", { amount: formatVnd(cod.maxOrderValue, locale) })
+                              : t("methods.summary.COD")
+                            : t("methods.summary.BANK_TRANSFER")}
+                      </span>
+                    </span>
+                    <ChevronDown size={15} className={cn("shrink-0 text-[#71717A] transition-transform", isExpanded && "rotate-180")} aria-hidden />
+                  </button>
                 </div>
-                {item.enabled && (
-                  <div className="mt-3 space-y-3 sm:pl-12">
-                    <AdminTextField
-                      label={t("methods.customerNote")}
-                      hint={t("methods.customerNoteHint")}
-                      value={item.customerNote}
-                      onValueChange={(customerNote) => setMethod(item.method, { customerNote })}
-                      maxLength={120}
-                      placeholder={t("methods.customerNotePlaceholder")}
-                    />
-                    {methodRules(item.method)}
-                  </div>
-                )}
+                <div id={panelId} hidden={!isExpanded}>
+                  {isExpanded && (
+                    <div className="mt-2 space-y-2.5 sm:pl-11">
+                      {item.enabled && (
+                        <>
+                        <AdminTextField
+                          label={t("methods.customerNote")}
+                          hint={t("methods.customerNoteHint")}
+                          value={item.customerNote}
+                          onValueChange={(customerNote) => setMethod(item.method, { customerNote })}
+                          maxLength={120}
+                          placeholder={t("methods.customerNotePlaceholder")}
+                        />
+                        {methodRules(item.method)}
+                        </>
+                      )}
+                      <div className="flex items-center justify-end gap-1">
+                        <AdminTooltip content={t("methods.up")}>
+                          <button type="button" disabled={index === 0} onClick={() => move(index, -1)} aria-label={t("methods.up")} className={cn(ADMIN_ROW_ICON_BUTTON_CLASS, "size-8")}>
+                            <ArrowUp size={15} />
+                          </button>
+                        </AdminTooltip>
+                        <AdminTooltip content={t("methods.down")}>
+                          <button
+                            type="button"
+                            disabled={index === settings.methods.length - 1}
+                            onClick={() => move(index, 1)}
+                            aria-label={t("methods.down")}
+                            className={cn(ADMIN_ROW_ICON_BUTTON_CLASS, "mr-2 size-8")}
+                          >
+                            <ArrowDown size={15} />
+                          </button>
+                        </AdminTooltip>
+                        <AdminSwitch
+                          checked={item.enabled}
+                          onChange={(enabled) => setMethod(item.method, { enabled })}
+                          label={t(`methods.name.${item.method}`)}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
               </li>
             );
           })}
           {/* Cổng thanh toán: chưa tích hợp — hiện để biết hướng mở rộng, không bật được */}
-          <li className="flex items-start gap-3 px-1 py-4 opacity-60">
+          <li className="flex items-start gap-3 px-1 py-3 opacity-60">
             <span className="grid size-9 shrink-0 place-items-center rounded-full border border-dashed border-[#D4D4D8] text-[#A1A1AA]">
               <Wallet size={16} aria-hidden />
             </span>
@@ -230,14 +258,10 @@ export function PaymentTab({ data, settings, update }: { data: ShippingPaymentDa
             <span className="shrink-0 rounded-md border border-[#E4E4E7] px-2 py-0.5 text-2xs text-[#71717A]">{t("methods.notConnected")}</span>
           </li>
         </ol>
-      </SettingsCard>
+      )}
 
-      <SettingsCard
-        id="bank"
-        title={t("bank.title")}
-        description={usesBank ? t("bank.description") : t("bank.unused")}
-        aside={<Landmark size={18} className="text-[#A1A1AA]" aria-hidden />}
-      >
+      {section === "bank" && <>
+        {!usesBank && <p className="text-xs text-[#71717A]">{t("bank.unused")}</p>}
         <div className="grid items-start gap-5 @3xl:grid-cols-[minmax(0,1fr)_300px]">
           <div className="grid gap-4 sm:grid-cols-2">
             <AdminField label={t("bank.bank")} required className="sm:col-span-2">
@@ -327,11 +351,7 @@ export function PaymentTab({ data, settings, update }: { data: ShippingPaymentDa
             )}
           </div>
         </div>
-      </SettingsCard>
-
-      <SettingsCard id="reconcile" title={t("reconcile.title")} description={t("reconcile.description")}>
-        <SwitchRow className="pt-0" label={t("reconcile.webhook")} hint={t("reconcile.webhookHint")} checked={false} onChange={() => undefined} disabled />
-      </SettingsCard>
+      </>}
     </div>
   );
 }

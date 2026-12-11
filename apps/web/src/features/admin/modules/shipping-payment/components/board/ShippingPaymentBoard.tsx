@@ -3,77 +3,62 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { saveShippingPaymentSettings } from "../../actions/settings.actions";
-import { AdminTabs, AdminTabsList, AdminTabsContent, AdminTabsTrigger } from "@/features/admin/core/ui";
-import { AlertTriangle, CircleX, Truck } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { Truck } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { TAILORING_STATUSES } from "@repo/shared/orders";
 import { useNotify } from "@/hooks/useNotify";
-import { cn } from "@/lib/utils";
 import {
+  ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
+  ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
   ADMIN_CARD_CLASS,
-  ADMIN_PRIMARY_BUTTON_CLASS,
-  ADMIN_SECONDARY_BUTTON_CLASS,
+  AdminDialog,
+  AdminInfoTip,
   AdminPageHeader,
+  AdminSwitch,
 } from "@/features/admin/core/ui";
 import { type ShippingPaymentData, type ShippingPaymentSettings } from "../../types/shippingPayment.types";
-import { SHOP_TIME_ZONE, settingsIssues, type SettingsIssue } from "../../utils/shippingRules";
+import { settingsIssues, type SettingsIssue } from "../../utils/shippingRules";
 import { PaymentTab } from "../payment/PaymentTab";
 import { ShippingTab } from "../shipping/ShippingTab";
 import { OrderSimulator } from "../simulator/OrderSimulator";
+import { ShippingPaymentPreview, type ConfigurationSection } from "./ShippingPaymentPreview";
 
-type Tab = "shipping" | "payment" | "simulator";
+const TAILORING_STAGES = TAILORING_STATUSES.filter((stage) => stage !== "NOT_APPLICABLE");
 
-/** Vấn đề cấu hình thuộc tab nào — để chấm báo trên tab và nút "Xem" nhảy đúng chỗ */
-const ISSUE_TARGET: Record<SettingsIssue["kind"], { tab: Tab; anchor: string }> = {
-  UNASSIGNED: { tab: "shipping", anchor: "zones" },
-  DUPLICATE: { tab: "shipping", anchor: "zones" },
-  ZONE_EMPTY: { tab: "shipping", anchor: "zones" },
-  ETA_INVALID: { tab: "shipping", anchor: "zones" },
-  ZONE_CARRIER_OFF: { tab: "shipping", anchor: "carriers" },
-  CUTOFF_INVALID: { tab: "shipping", anchor: "fulfillment" },
-  NO_METHOD: { tab: "payment", anchor: "methods" },
-  NO_TAILORED_METHOD: { tab: "payment", anchor: "methods" },
-  DEPOSIT_RANGE: { tab: "payment", anchor: "methods" },
-  COD_BELOW_DEPOSIT: { tab: "payment", anchor: "methods" },
-  BANK_INCOMPLETE: { tab: "payment", anchor: "bank" },
-};
-
-/**
- * Màn Cấu hình › Vận chuyển & thanh toán. Không chia đều: dải "cần sửa" trên cùng (chỉ khi có), hai tab theo hai nửa
- * nghiệp vụ, và bộ "Thử tính đơn" luôn chạy trên cấu hình đang soạn để thấy ngay hệ quả của từng thay đổi.
- * Thanh lưu chỉ hiện khi có thay đổi. Dữ liệu mock — lưu chỉ đổi state ở client.
- */
 export function ShippingPaymentBoard({ data }: { data: ShippingPaymentData }) {
   const t = useTranslations("AdminPage.shippingPayment");
   const tPage = useTranslations("AdminPage.pages.shippingPayment");
-  const format = useFormatter();
+  const tTailoring = useTranslations("AdminPage.tailoring.stage");
   const notify = useNotify();
   const [saved, setSaved] = useState(data.settings);
   const [settings, setSettings] = useState(data.settings);
-  const [savedMeta, setSavedMeta] = useState({ version: data.version, at: data.updatedAt, by: data.updatedBy });
-  const [tab, setTab] = useState<Tab>("shipping");
+  const [version, setVersion] = useState(data.version);
+  const [section, setSection] = useState<ConfigurationSection | null>(null);
 
   const update = (change: (current: ShippingPaymentSettings) => ShippingPaymentSettings) => setSettings((current) => change(current));
-  const dirty = JSON.stringify(settings) !== JSON.stringify(saved);
-  const issues = settingsIssues(settings, data.provinces);
+  const readOnlyDialog = section === "simulator" || section === "tailoring";
+  const snapshot = section ? { ...settings, bank: saved.bank } : { ...saved, bank: settings.bank };
+  const dirty = JSON.stringify(snapshot) !== JSON.stringify(saved);
+  const issues = settingsIssues(snapshot, data.provinces);
   const blocking = issues.filter((issue) => issue.level === "block");
-  const tabIssues = (value: Tab) => issues.filter((issue) => ISSUE_TARGET[issue.kind].tab === value);
 
   const save = useMutation({
-    mutationFn: (snapshot: ShippingPaymentSettings) => saveShippingPaymentSettings({ settings: snapshot, version: savedMeta.version }),
-    onSuccess: (result, snapshot) => {
+    mutationFn: ({ snapshot }: { snapshot: ShippingPaymentSettings; fromDialog: boolean }) => saveShippingPaymentSettings({ settings: snapshot, version }),
+    onSuccess: (result, { snapshot, fromDialog }) => {
       if (!result.success) return notify.error(result.error, "SHIPPING_PAYMENT_SAVE_FAILED");
       setSaved(snapshot);
-      setSavedMeta(result);
+      setSettings((current) => fromDialog ? { ...snapshot, bank: current.bank } : snapshot);
+      setVersion(result.version);
+      setSection(null);
       notify.success(t("toast.saved"));
     },
     onError: () => notify.error("SHIPPING_PAYMENT_SAVE_FAILED"),
   });
 
-  const jump = (issue: SettingsIssue) => {
-    const target = ISSUE_TARGET[issue.kind];
-    setTab(target.tab);
-    // Đợi tab mới render rồi mới cuộn tới thẻ
-    requestAnimationFrame(() => document.getElementById(target.anchor)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  const closeDialog = () => {
+    if (save.isPending) return;
+    setSettings((current) => ({ ...saved, bank: current.bank }));
+    setSection(null);
   };
 
   const issueText = (issue: SettingsIssue) => {
@@ -99,69 +84,107 @@ export function ShippingPaymentBoard({ data }: { data: ShippingPaymentData }) {
         eyebrow={t("eyebrow")}
         title={tPage("title")}
         description={tPage("description")}
-        meta={savedMeta.version > 0 &&
-          <span>
-            {t("lastSaved", {
-              by: savedMeta.by,
-              date: format.dateTime(new Date(savedMeta.at), { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: SHOP_TIME_ZONE }),
-            })}
-          </span>
-        }
       />
 
-      {issues.length > 0 && (
-        <section className={cn(ADMIN_CARD_CLASS, "px-4 py-3 sm:px-5", blocking.length && "border-rose-200")}>
-          <p className={cn("mb-2 text-sm font-medium", blocking.length ? "text-rose-700" : "text-amber-800")}>
-            {blocking.length ? t("issue.titleBlock", { count: blocking.length }) : t("issue.titleWarn", { count: issues.length })}
-          </p>
-          <ul className="space-y-1.5">
-            {issues.map((issue, index) => (
-              <li key={`${issue.kind}-${index}`} className="flex items-start gap-2 text-sm">
-                {issue.level === "block" ? (
-                  <CircleX size={15} className="mt-0.5 shrink-0 text-rose-600" aria-hidden />
-                ) : (
-                  <AlertTriangle size={15} className="mt-0.5 shrink-0 text-amber-600" aria-hidden />
-                )}
-                <span className="min-w-0 flex-1 text-[#3F3F46]">{issueText(issue)}</span>
-                <button type="button" onClick={() => jump(issue)} className="shrink-0 cursor-pointer text-xs font-medium text-[#09090B] underline-offset-2 hover:underline">
-                  {t("issue.go")}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <AdminTabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
-        <AdminTabsList aria-label={t("tabsLabel")}>
-          {(["shipping", "payment", "simulator"] as const).map((value) => (
-            <AdminTabsTrigger key={value} value={value} badge={tabIssues(value).length || undefined}>
-              {t(value === "simulator" ? "sim.title" : `tab.${value}`)}
-            </AdminTabsTrigger>
-          ))}
-        </AdminTabsList>
-        <AdminTabsContent value="shipping" className="@container"><ShippingTab settings={settings} provinces={data.provinces} update={update} /></AdminTabsContent>
-        <AdminTabsContent value="payment"><PaymentTab settings={settings} data={data} update={update} /></AdminTabsContent>
-        <AdminTabsContent value="simulator"><OrderSimulator settings={settings} provinces={data.provinces} now={data.now} /></AdminTabsContent>
-      </AdminTabs>
-      <p className="text-sm text-[#71717A]">{t("policyScope")}</p>
-
-      {/* Thanh lưu: chỉ hiện khi có thay đổi, dính đáy vùng nội dung */}
-      {dirty && (
-        <div className="sticky bottom-4 z-20">
-          <div className="mx-auto flex max-w-2xl flex-wrap items-center gap-3 rounded-2xl border border-[#E4E4E7] bg-white/95 px-4 py-3 shadow-[0_16px_40px_-20px_rgba(9,9,11,0.45)] backdrop-blur">
-            <span className="mr-auto text-sm text-[#3F3F46]">
-              {blocking.length ? <span className="text-rose-700">{t("bar.blocked", { count: blocking.length })}</span> : t("bar.unsaved")}
-            </span>
-            <button type="button" disabled={save.isPending} onClick={() => setSettings(saved)} className={ADMIN_SECONDARY_BUTTON_CLASS}>
-              {t("bar.discard")}
-            </button>
-            <button type="button" onClick={() => save.mutate(settings)} disabled={save.isPending || blocking.length > 0} className={ADMIN_PRIMARY_BUTTON_CLASS}>
-              {t("bar.save")}
-            </button>
-          </div>
+      <div className="@container">
+        <div className="admin-split @4xl:admin-split-left">
+          <form
+            noValidate
+            className={`${ADMIN_CARD_CLASS} @container min-w-0 space-y-5 p-4 sm:p-5`}
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!section && dirty && !save.isPending && blocking.length === 0) save.mutate({ snapshot, fromDialog: false });
+            }}
+          >
+            <header>
+              <h2 className="text-lg font-semibold text-[#09090B]">{t("configuration.bank")}</h2>
+              <p className="mt-1 text-xs text-[#71717A]">{t("configuration.bankDescription")}</p>
+            </header>
+            <fieldset disabled={save.isPending || section !== null} className="min-w-0">
+              <PaymentTab section="bank" settings={settings} data={data} update={update} />
+            </fieldset>
+            <p className="text-xs text-[#71717A]">{t("policyScope")}</p>
+            <div className="flex flex-wrap justify-end gap-2 border-t border-[#E4E4E7] pt-4">
+              <button type="button" onClick={() => setSettings(saved)} disabled={!!section || !dirty || save.isPending} className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}>
+                {t("configuration.undo")}
+              </button>
+              <button type="submit" disabled={!!section || !dirty || save.isPending || blocking.length > 0} className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}>
+                {t(save.isPending && !section ? "configuration.saving" : "bar.save")}
+              </button>
+            </div>
+          </form>
+          <ShippingPaymentPreview
+            savedSettings={saved}
+            notices={issues.map((issue) => ({
+              tone: issue.level === "block" ? "warn" : "info",
+              text: issueText(issue),
+            }))}
+            onConfigure={(next) => { if (!save.isPending) setSection(next); }}
+          />
         </div>
+      </div>
+
+      {section && (
+        <AdminDialog
+          open
+          onOpenChange={(open) => !open && closeDialog()}
+          title={t(`configuration.${section}`)}
+          description={t(section === "tailoring" ? "configuration.tailoringDescription" : section === "simulator" ? "policyScope" : "configuration.draft")}
+          size={section === "advanced" || section === "zones" || section === "simulator" ? "3xl" : "2xl"}
+          bodyClassName="@container py-3"
+          footer={
+            readOnlyDialog ? (
+              <button type="button" onClick={closeDialog} className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}>{t("configuration.close")}</button>
+            ) : <>
+              {section === "methods" && (
+                <div className="mr-auto flex items-center gap-2 text-sm">
+                  <AdminSwitch checked={false} disabled onChange={() => undefined} label={t("reconcile.title")} />
+                  <span>{t("reconcile.title")}</span>
+                  <AdminInfoTip content={t("reconcile.webhookHint")} />
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => setSettings((current) => ({ ...saved, bank: current.bank }))}
+                disabled={!dirty || save.isPending}
+                className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}
+              >
+                {t("configuration.undo")}
+              </button>
+              <button type="button" onClick={closeDialog} disabled={save.isPending} className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}>
+                {t("cancel")}
+              </button>
+              <button
+                type="button"
+                disabled={!dirty || save.isPending || blocking.length > 0}
+                onClick={() => save.mutate({ snapshot, fromDialog: true })}
+                className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}
+              >
+                {t(save.isPending ? "configuration.saving" : "bar.save")}
+              </button>
+            </>
+          }
+        >
+          <fieldset disabled={save.isPending} className="min-w-0">
+            {section === "methods" && <PaymentTab section="methods" settings={settings} data={data} update={update} />}
+            {(section === "carriers" || section === "zones" || section === "advanced") && (
+              <ShippingTab section={section} settings={settings} provinces={data.provinces} update={update} />
+            )}
+            {section === "simulator" && <OrderSimulator settings={saved} provinces={data.provinces} now={data.now} />}
+            {section === "tailoring" && (
+              <ol className="divide-y divide-[#E4E4E7]">
+                {TAILORING_STAGES.map((stage, index) => (
+                  <li key={stage} className="flex items-center gap-3 py-3 text-sm text-[#09090B]">
+                    <span className="grid size-7 shrink-0 place-items-center rounded-full border border-[#E4E4E7] text-xs tabular-nums text-[#71717A]" aria-hidden>{index + 1}</span>
+                    {tTailoring(stage)}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </fieldset>
+        </AdminDialog>
       )}
+
     </>
   );
 }

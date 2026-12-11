@@ -216,7 +216,7 @@ export function ProductReviewsBoard({
       />
 
       <div className="@container">
-        <div className="grid items-start gap-4 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="admin-split @3xl:admin-split-left">
           <AdminDataTable
             rows={products}
             columns={columns}
@@ -240,7 +240,9 @@ export function ProductReviewsBoard({
               },
             }}
           />
-          <AdminFeedbackTimeline entries={timelineEntries} />
+          <div className="@3xl:admin-sticky-card">
+            <AdminFeedbackTimeline entries={timelineEntries} />
+          </div>
         </div>
       </div>
 

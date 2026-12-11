@@ -30,7 +30,7 @@ export async function advanceOrderAction(raw: z.input<typeof advanceOrderSchema>
   try {
     const order = await prisma.order.findUnique({
       where: { id: orderId },
-      select: { orderStatus: true, items: { select: { isCustomFit: true, tailoringStatus: true } } },
+      select: { orderStatus: true, updatedAt: true, paidAmount: true, depositAmount: true, items: { select: { isCustomFit: true, tailoringStatus: true } } },
     });
     if (!order) return { success: false as const, error: "ORDER_NOT_FOUND" };
     const workshopDone = canPack(order.items.filter((item) => item.isCustomFit).map((item) => item.tailoringStatus));
@@ -39,7 +39,14 @@ export async function advanceOrderAction(raw: z.input<typeof advanceOrderSchema>
       return { success: false as const, error: "ORDER_STATUS_TRANSITION_INVALID" };
     }
 
-    await prisma.order.update({ where: { id: orderId }, data: { orderStatus: status } });
+    if (status !== "DELIVERED" && order.paidAmount.lt(order.depositAmount)) {
+      return { success: false as const, error: "ORDER_PREPAYMENT_REQUIRED" };
+    }
+    const updated = await prisma.order.updateMany({
+      where: { id: orderId, orderStatus: order.orderStatus, updatedAt: order.updatedAt },
+      data: { orderStatus: status },
+    });
+    if (updated.count !== 1) return { success: false as const, error: "ORDER_CHANGED_RETRY" };
     await recordAudit({
       actorId: auth.user.id,
       action: "ORDER_STATUS_CHANGED",
@@ -64,33 +71,54 @@ export async function recordOrderPaymentAction(raw: z.input<typeof recordOrderPa
   if (!auth.success) return auth;
   const input = parseActionInput(recordOrderPaymentSchema, raw);
   if (!input.success) return input;
-  const { orderId, amount, note } = input.data;
+  const { orderId, requestId, amount, note } = input.data;
 
   try {
-    const order = await prisma.order.findUnique({
-      where: { id: orderId },
-      select: { totalAmount: true, paidAmount: true, paymentStatus: true, orderStatus: true },
-    });
-    if (!order) return { success: false as const, error: "ORDER_NOT_FOUND" };
-    if (order.orderStatus === "CANCELLED" || order.orderStatus === "REFUNDED") {
-      return { success: false as const, error: "ORDER_CLOSED" };
-    }
-    const total = toVnd(order.totalAmount);
-    const before = toVnd(order.paidAmount);
-    if (before + amount > total) return { success: false as const, error: "ORDER_PAYMENT_EXCEEDS_TOTAL" };
+    const entryKey = { source: "MANUAL", reference: requestId };
+    const result = await prisma.$transaction(async (tx) => {
+      const order = await tx.order.findUnique({
+        where: { id: orderId },
+        select: { totalAmount: true, paidAmount: true, paymentStatus: true, orderStatus: true },
+      });
+      if (!order) return { success: false as const, error: "ORDER_NOT_FOUND" };
+      const existing = await tx.orderPaymentEntry.findUnique({ where: { source_reference: entryKey } });
+      if (existing) {
+        if (existing.orderId !== orderId || !existing.amount.eq(amount) || existing.note !== (note || null)) {
+          return { success: false as const, error: "ORDER_CHANGED_RETRY" };
+        }
+        return { success: true as const, data: { paidAmount: toVnd(order.paidAmount), paymentStatus: order.paymentStatus } };
+      }
+      if (order.orderStatus === "CANCELLED" || order.orderStatus === "REFUNDED") {
+        return { success: false as const, error: "ORDER_CLOSED" };
+      }
+      const total = toVnd(order.totalAmount);
+      const before = toVnd(order.paidAmount);
+      if (before + amount > total) return { success: false as const, error: "ORDER_PAYMENT_EXCEEDS_TOTAL" };
 
-    const paid = before + amount;
-    const paymentStatus = resolvePaymentStatus(paid, total, order.paymentStatus);
-    await prisma.order.update({ where: { id: orderId }, data: { paidAmount: paid, paymentStatus } });
-    await recordAudit({
-      actorId: auth.user.id,
-      action: "ORDER_PAYMENT_RECORDED",
-      targetType: "ORDER",
-      targetId: orderId,
-      metadata: { amount, before, after: paid, note: note || null },
+      const paid = before + amount;
+      const paymentStatus = resolvePaymentStatus(paid, total, order.paymentStatus);
+      const updated = await tx.order.updateMany({
+        where: { id: orderId, paidAmount: order.paidAmount, totalAmount: order.totalAmount, orderStatus: order.orderStatus },
+        data: { paidAmount: paid, paymentStatus },
+      });
+      if (updated.count !== 1) return { success: false as const, error: "ORDER_CHANGED_RETRY" };
+      await tx.orderPaymentEntry.create({
+        data: { ...entryKey, orderId, kind: "RECEIPT", amount, note: note || null, recordedById: auth.user.id },
+      });
+      return { success: true as const, data: { paidAmount: paid, paymentStatus }, before };
     });
+    if (!result.success) return result;
+    if (result.before !== undefined) {
+      await recordAudit({
+        actorId: auth.user.id,
+        action: "ORDER_PAYMENT_RECORDED",
+        targetType: "ORDER",
+        targetId: orderId,
+        metadata: { amount, before: result.before, after: result.data.paidAmount, note: note || null },
+      });
+    }
     revalidateOrder(orderId);
-    return { success: true as const, data: { paidAmount: paid, paymentStatus } };
+    return { success: true as const, data: result.data };
   } catch (error) {
     console.error("Lỗi recordOrderPaymentAction:", error);
     return { success: false as const, error: "PAYMENT_STATUS_UPDATE_FAILED" };

@@ -251,7 +251,7 @@ export function FaqDesk({
 
   return (
     <div className={cn(ADMIN_CARD_CLASS, "@container overflow-hidden")}>
-      <div className="grid @3xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] @3xl:divide-x @3xl:divide-dashed @3xl:divide-[#E4E4E7]">
+      <div className="admin-split @3xl:admin-split-right gap-0 @3xl:divide-x @3xl:divide-dashed @3xl:divide-[#E4E4E7]">
         <div className={cn(editing && "hidden @3xl:block")}>{list}</div>
         <div className={cn(!editing && "hidden @3xl:block")}>
           {selected ? (

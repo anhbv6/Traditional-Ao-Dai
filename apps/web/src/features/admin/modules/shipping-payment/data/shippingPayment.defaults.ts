@@ -65,7 +65,7 @@ export function initialShippingPayment(): ShippingPaymentData {
         { id: "z-hcm", name: "Nội thành TP. Hồ Chí Minh", provinceCodes: ["HCM"], baseFee: 20_000, extraItemFee: 0, etaMinDays: 0, etaMaxDays: 1, carrierId: "c-shop", freeShipEligible: true },
         { id: "z-south", name: "Miền Nam", provinceCodes: ["DNA", "TNI", "CT", "VL", "DT", "CM", "AG"], baseFee: 30_000, extraItemFee: 5_000, etaMinDays: 1, etaMaxDays: 3, carrierId: "c-ghn", freeShipEligible: true },
         { id: "z-central", name: "Miền Trung & Tây Nguyên", provinceCodes: ["TH", "NA", "HT", "QT", "HUE", "DN", "QNG", "GL", "KH", "DL", "LD"], baseFee: 35_000, extraItemFee: 5_000, etaMinDays: 2, etaMaxDays: 4, carrierId: "c-ghn", freeShipEligible: true },
-        { id: "z-north", name: "Miền Bắc", provinceCodes: ["HN", "HP", "QNI", "BN", "HY", "NB", "PT", "TN", "TQ", "LS"], baseFee: 35_000, extraItemFee: 5_000, etaMinDays: 3, etaMaxDays: 5, carrierId: "c-vtp", freeShipEligible: true },
+        { id: "z-north", name: "Miền Bắc", provinceCodes: ["HN", "HP", "QNI", "BN", "HY", "NB", "PT", "TN", "TQ", "LS", "CB"], baseFee: 35_000, extraItemFee: 5_000, etaMinDays: 3, etaMaxDays: 5, carrierId: "c-vtp", freeShipEligible: true },
         // Vùng cao — quê hương những thước vải của tiệm, đường xa nên không miễn phí theo ngưỡng
         { id: "z-highland", name: "Vùng cao Tây Bắc", provinceCodes: ["LC", "SL", "DB", "LCH"], baseFee: 55_000, extraItemFee: 10_000, etaMinDays: 4, etaMaxDays: 7, carrierId: "c-vtp", freeShipEligible: false },
       ],

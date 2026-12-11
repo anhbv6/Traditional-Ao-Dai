@@ -135,8 +135,8 @@ export function ReturnsDesk({ data }: { data: ReturnsDeskData }) {
 
       {/* Hai khung theo bề rộng vùng nội dung (container query) — cột phải admin có thể chiếm chỗ */}
       <div className="@container">
-        <div className="grid items-start gap-5 @4xl:grid-cols-[minmax(300px,380px)_minmax(0,1fr)]">
-          <section className={cn(ADMIN_CARD_CLASS, "overflow-hidden", selected && "hidden @4xl:block")} aria-label={t("queueLabel")}>
+        <div className="admin-split @4xl:admin-split-right">
+          <section className={cn(ADMIN_CARD_CLASS, "overflow-x-hidden @4xl:admin-sticky-card", selected && "hidden @4xl:block")} aria-label={t("queueLabel")}>
             {queue.length === 0 ? (
               <p className="px-5 py-16 text-center text-sm text-[#71717A]">{t(`empty.${tab}`)}</p>
             ) : (

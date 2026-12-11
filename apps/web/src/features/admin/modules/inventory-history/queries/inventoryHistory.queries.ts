@@ -77,7 +77,9 @@ export async function getStockHistoryQuery(locale: Locale = "vi"): Promise<Stock
       take: MAX_ROWS_PER_SOURCE,
     }),
     prisma.orderItem.findMany({
-      where: { variantId: { not: null }, isCustomFit: false, order: { createdAt: { gte: since } } },
+      where: { variantId: { not: null }, isCustomFit: false, order: {
+        OR: [{ createdAt: { gte: since } }, { stockReleasedAt: { gte: since } }],
+      } },
       select: {
         id: true,
         quantity: true,
@@ -86,7 +88,7 @@ export async function getStockHistoryQuery(locale: Locale = "vi"): Promise<Stock
         productName: true,
         product: { select: { code: true, name: true, nameEn: true, images: true, category: { select: { group: true } } } },
         variant: { select: { size: true, color: true, colorValue: { select: { name: true, nameEn: true, hex: true } } } },
-        order: { select: { id: true, orderNumber: true, orderStatus: true, customerName: true, createdAt: true } },
+        order: { select: { id: true, orderNumber: true, orderStatus: true, customerName: true, createdAt: true, stockReleasedAt: true } },
       },
       orderBy: { order: { createdAt: "desc" } },
       take: MAX_ROWS_PER_SOURCE,
@@ -168,7 +170,7 @@ export async function getStockHistoryQuery(locale: Locale = "vi"): Promise<Stock
     const key = `${item.order.id}:${item.productId}`;
     orderGroups.set(key, [...(orderGroups.get(key) ?? []), item]);
   }
-  const orderEvents: StockEvent[] = [...orderGroups.entries()].map(([key, items]) => {
+  const orderEvents: StockEvent[] = [...orderGroups.entries()].flatMap(([key, items]) => {
     const first = items[0];
     const lines = items.map((item) => ({
       code: item.sku ?? item.productName,
@@ -179,7 +181,7 @@ export async function getStockHistoryQuery(locale: Locale = "vi"): Promise<Stock
       delta: -item.quantity,
     }));
     const localizedProductName = pickLocalized(first.product, "name", locale) || first.productName;
-    return {
+    const event: StockEvent = {
       id: `order-${key}`,
       subject: "SKU",
       kind: "ONLINE_ORDER",
@@ -191,7 +193,7 @@ export async function getStockHistoryQuery(locale: Locale = "vi"): Promise<Stock
       lines,
       delta: lines.reduce((sum, line) => sum + line.delta, 0),
       orderCode: first.order.orderNumber,
-      orderCancelled: first.order.orderStatus === "CANCELLED" || first.order.orderStatus === "REFUNDED",
+      orderCancelled: !first.order.stockReleasedAt && (first.order.orderStatus === "CANCELLED" || first.order.orderStatus === "REFUNDED"),
       note: null,
       actorName: first.order.customerName,
       actorIsCustomer: true,
@@ -200,6 +202,22 @@ export async function getStockHistoryQuery(locale: Locale = "vi"): Promise<Stock
       href: `/admin/products/${first.productId}`,
       searchTerms: [first.productName, first.product.name, first.product.nameEn ?? ""].filter(Boolean),
     };
+    const events = first.order.createdAt >= since ? [event] : [];
+    const releasedAt = first.order.stockReleasedAt;
+    if (releasedAt && releasedAt >= since) {
+      events.push({
+        ...event,
+        id: `order-release-${key}`,
+        kind: "RETURNED",
+        lines: lines.map((line) => ({ ...line, delta: -line.delta })),
+        delta: -event.delta,
+        actorName: null,
+        actorIsCustomer: false,
+        createdAt: releasedAt.toISOString(),
+        dayKey: toShopDayKey(releasedAt),
+      });
+    }
+    return events;
   });
 
   // ─── Biến động cây vải (cắt may, nhập thêm, hao hụt, kiểm kê từ DB) ────────

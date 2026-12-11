@@ -245,6 +245,7 @@ model User {
   reviewReplyVotes   ReviewReplyVote[]
   orders             Order[]           @relation("CustomerOrders")
   createdOrders      Order[]           @relation("StaffCreatedOrders")
+  orderPaymentEntries OrderPaymentEntry[]
   appointments       Appointment[]     @relation("CustomerAppointments")
   assignedTasks      TailoringLog[]    @relation("TailorStaff")
 
@@ -719,8 +720,11 @@ model Order {
   isTailored      Boolean        @default(false)
   // Địa chỉ dạng cấu trúc { province, district, ward, addressLine } — để sửa địa chỉ / tạo UserAddress khi khách tạo tài khoản
   shippingDetail  Json?
+  stockReserved   Boolean        @default(false)
+  stockReleasedAt DateTime?
 
   items           OrderItem[]
+  paymentEntries  OrderPaymentEntry[]
   tailoringLogs   TailoringLog[]
   appointments    Appointment[]
   accessTokens    OrderAccessToken[]
@@ -734,6 +738,29 @@ model Order {
   @@index([userId])
   @@index([orderStatus])
   @@index([dueDate])
+}
+
+enum OrderPaymentEntryKind {
+  RECEIPT
+  REFUND
+}
+
+model OrderPaymentEntry {
+  id          String                 @id @default(uuid())
+  orderId     String
+  order       Order                  @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  kind        OrderPaymentEntryKind
+  amount      Decimal                @db.Decimal(12, 2)
+  source      String
+  reference   String
+  note        String?
+  recordedById String?
+  recordedBy   User?                 @relation(fields: [recordedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime               @default(now())
+
+  @@unique([source, reference])
+  @@index([orderId, createdAt])
+  @@index([recordedById])
 }
 
 // Link tra cứu đơn (magic link) cho khách vãng lai — chỉ lưu hash của token, token gốc chỉ nằm trong link gửi khách

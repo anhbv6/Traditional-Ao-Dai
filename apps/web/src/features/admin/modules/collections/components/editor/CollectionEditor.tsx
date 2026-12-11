@@ -331,7 +331,7 @@ export function CollectionEditor({ collection: initial, products, homepageUsedBy
         }
       />
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="admin-split xl:admin-split-left">
         <div className="min-w-0 space-y-5">
           <Section
             title={t("editor.sections.info")}
@@ -662,7 +662,7 @@ export function CollectionEditor({ collection: initial, products, homepageUsedBy
           </Section>
         </div>
 
-        <aside className="hidden space-y-5 xl:sticky xl:top-[8rem] xl:block xl:self-start">
+        <aside className="hidden space-y-5 xl:block xl:admin-sticky-detail-card">
           <Section title={t("editor.sections.lifecycle")} aside={<CollectionNoticeHint notices={warnings} />}>
             <CollectionLifecyclePanel collection={saved} isDirty={isDirty} onChangeStatus={setStatusTarget} />
           </Section>

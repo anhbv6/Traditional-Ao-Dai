@@ -241,7 +241,7 @@ export function MaterialEditor({ initialMaterial }: { initialMaterial: AdminMate
         }
       />
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="admin-split lg:admin-split-left">
         <div className="min-w-0 space-y-5">
 
           <Card title={t("sections.identity")}>
@@ -481,7 +481,7 @@ export function MaterialEditor({ initialMaterial }: { initialMaterial: AdminMate
           </Card>
         </div>
 
-        <aside className="space-y-5 lg:sticky lg:top-[8rem]">
+        <aside className="space-y-5 lg:admin-sticky-detail-card">
           <section className={cn(ADMIN_CARD_CLASS, "overflow-hidden")}>
             <MaterialSwatch src={values.closeupImages[0] ?? null} className="aspect-[4/3]">
               <span className="absolute left-2.5 top-2.5 rounded bg-white/90 px-1.5 py-0.5 font-mono text-2xs font-semibold text-[#09090B] shadow-2xs">

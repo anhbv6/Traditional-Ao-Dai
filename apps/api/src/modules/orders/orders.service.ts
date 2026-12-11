@@ -310,6 +310,7 @@ export async function placeOrder(input: PlaceOrderInput, userId?: string): Promi
             customerPhone: phone,
             shippingAddress: formatAddress(input.shipping),
             shippingDetail: { ...shippingDetail },
+            stockReserved: lines.some((line) => !line.isCustomFit && line.variantId !== null),
             note: input.note || null,
             subTotal,
             shippingFee,

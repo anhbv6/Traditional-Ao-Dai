@@ -137,7 +137,7 @@ export function TailoringOrderDetail({ data }: { data: TailoringOrderDetailData 
         }
       />
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="admin-split xl:admin-split-left">
         <div className="min-w-0 space-y-5">
           {order.items.map((item, index) => {
             const next = nextStage(item.status);
@@ -335,7 +335,7 @@ export function TailoringOrderDetail({ data }: { data: TailoringOrderDetailData 
           </Card>
         </div>
 
-        <aside className="space-y-5 xl:sticky xl:top-28">
+        <aside className="space-y-5 xl:admin-sticky-detail-card">
           <Card title={t("detail.schedule")}>
             <div className="space-y-2.5">
               <InfoRow label={t("detail.dueDate")}>

@@ -95,7 +95,7 @@ export function CommentsBoard({
   return (
     <>
       <div className="@container">
-        <div className="grid items-start gap-4 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="admin-split @3xl:admin-split-left">
           <AdminDataTable
             rows={rows}
             columns={columns}
@@ -110,7 +110,9 @@ export function CommentsBoard({
               </div>
             )}
           />
-          <AdminFeedbackTimeline entries={timelineEntries} />
+          <div className="@3xl:admin-sticky-card">
+            <AdminFeedbackTimeline entries={timelineEntries} />
+          </div>
         </div>
       </div>
       {viewing && (
