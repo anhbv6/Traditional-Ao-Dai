@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { PRODUCT_GROUPS, type ProductGroup } from "@repo/shared/sizing";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useNotify } from "@/hooks/useNotify";
+import { AdminRightRailSlot } from "@/features/admin/core/layout";
 import { AdminButton, AdminFilterSelect, AdminListPanel } from "@/features/admin/core/ui";
 import { reorderCategoriesAction, updateCategoryAction } from "../../actions/categories.actions";
 import { type AdminCategoryNode, type SizeChartOption } from "../../types/categories.types";
@@ -159,6 +160,7 @@ export function CategoryTreeBoard({
         icon={FolderTree}
         title={tPage("title")}
         description={tPage("description")}
+        toolbarPlacement="inline"
         search={{ value: search, onChange: setSearch, placeholder: t("searchPlaceholder") }}
         actions={<AdminButton variant="primary" onClick={() => setEditor({ node: null, parent: null })}>{t("createType")}</AdminButton>}
         filters={
@@ -182,31 +184,31 @@ export function CategoryTreeBoard({
         Xếp theo bề rộng vùng nội dung (container query, không theo viewport — admin còn menu trái / cột phải):
         đủ rộng thì bảng | sơ đồ, hẹp hơn thì bảng trên sơ đồ dưới. Điện thoại: chỉ danh sách gọn.
       */}
-      <div className="@container">
-        <div className="admin-split @5xl:admin-split-left">
-          <div className="min-w-0 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-3 px-1">
-              <div className="min-w-0">
-                <h2 className="text-lg font-semibold text-[#09090B]">{t("list.title")}</h2>
-                <p className="mt-0.5 text-xs text-[#71717A]">
-                  {t("summary", { roots: tree.length, children: totalChildren })}
-                </p>
-              </div>
+      <div className="space-y-5">
+        <div className="min-w-0 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+            <div className="min-w-0">
+              <h2 className="text-lg font-semibold text-[#09090B]">{t("list.title")}</h2>
+              <p className="mt-0.5 text-xs text-[#71717A]">
+                {t("summary", { roots: tree.length, children: totalChildren })}
+              </p>
             </div>
-            <CategoryListTable
-              tree={visibleTree}
-              sizeCharts={chartMap}
-              reorderDisabled={isFiltering}
-              pendingIds={pendingIds}
-              activeId={activeId}
-              onActivate={setActiveId}
-              empty={isFiltering ? t("noResults") : t("empty")}
-              {...handlers}
-            />
           </div>
+          <CategoryListTable
+            tree={visibleTree}
+            sizeCharts={chartMap}
+            reorderDisabled={isFiltering}
+            pendingIds={pendingIds}
+            activeId={activeId}
+            onActivate={setActiveId}
+            empty={isFiltering ? t("noResults") : t("empty")}
+            {...handlers}
+          />
+        </div>
 
-          {showDiagram && (
-            <div className="@5xl:admin-sticky-card">
+        {showDiagram && (
+          <AdminRightRailSlot>
+            <div className="w-full">
               <CategoryTreeDiagram
                 tree={visibleTree}
                 isExpanded={isExpanded}
@@ -219,8 +221,8 @@ export function CategoryTreeBoard({
                 {...reorder}
               />
             </div>
-          )}
-        </div>
+          </AdminRightRailSlot>
+        )}
       </div>
 
       {editor && (

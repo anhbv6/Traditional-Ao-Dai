@@ -4,6 +4,7 @@ import { useState } from "react";
 import { FileText, ThumbsDown, ThumbsUp } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/routing";
+import { AdminRightRailSlot } from "@/features/admin/core/layout";
 import { AdminDataTable, AdminFeedbackTimeline, type AdminTableColumn, type AdminTablePagination } from "@/features/admin/core/ui";
 import { type getArticleCommentsQuery } from "../../queries/cms.queries";
 import { countUnansweredThreads } from "../../utils/cmsRules";
@@ -94,26 +95,26 @@ export function CommentsBoard({
 
   return (
     <>
-      <div className="@container">
-        <div className="admin-split @3xl:admin-split-left">
-          <AdminDataTable
-            rows={rows}
-            columns={columns}
-            getRowId={(row) => row.id}
-            minWidth={500}
-            empty={emptyText}
-            pagination={pagination}
-            mobileRow={(row) => (
-              <div className="space-y-2">
-                {articleCell(row)}
-                <div className="flex flex-wrap justify-between gap-2"><span>{t("comments.totalComments")} {total(row)}</span>{engagementCell(row)}</div>
-              </div>
-            )}
-          />
-          <div className="@3xl:admin-sticky-card">
+      <div className="space-y-5">
+        <AdminDataTable
+          rows={rows}
+          columns={columns}
+          getRowId={(row) => row.id}
+          minWidth={500}
+          empty={emptyText}
+          pagination={pagination}
+          mobileRow={(row) => (
+            <div className="space-y-2">
+              {articleCell(row)}
+              <div className="flex flex-wrap justify-between gap-2"><span>{t("comments.totalComments")} {total(row)}</span>{engagementCell(row)}</div>
+            </div>
+          )}
+        />
+        <AdminRightRailSlot>
+          <div className="w-full">
             <AdminFeedbackTimeline entries={timelineEntries} />
           </div>
-        </div>
+        </AdminRightRailSlot>
       </div>
       {viewing && (
         <CommentThreadDialog

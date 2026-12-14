@@ -26,6 +26,7 @@ import { Link, useRouter } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
 import { uploadImageApi } from "@/features/upload";
 import { toSlug } from "@/features/admin/modules/products";
+import { AdminRightRailSlot } from "@/features/admin/core/layout";
 import {
   ADMIN_CARD_CLASS,
   ADMIN_CONTENT_LANGS,
@@ -439,7 +440,7 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
         }
       />
 
-      <div className="admin-split xl:admin-split-left">
+      <div className="space-y-6">
         <div className="min-w-0 space-y-6">
             <Card title={t("editor.sections.main")} description={t("editor.mainDescription")}>
               <div className="space-y-4">
@@ -632,7 +633,8 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
             {existing && <ArticleCommentsCard comments={data.comments} feedback={existing} />}
           </div>
 
-          <aside className="min-w-0 space-y-6 xl:admin-sticky-detail-card">
+          <AdminRightRailSlot>
+            <aside className="w-full min-w-0 space-y-6">
             <Card title={t("editor.sections.details")}>
               <dl className="text-xs">
                 <div className="flex items-start justify-between gap-3 py-2.5">
@@ -743,7 +745,8 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
                 )}
               </div>
             </Card>
-          </aside>
+            </aside>
+          </AdminRightRailSlot>
         </div>
 
       {seoPreviewOpen && (

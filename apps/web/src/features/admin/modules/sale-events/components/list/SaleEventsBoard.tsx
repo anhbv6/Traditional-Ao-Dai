@@ -25,6 +25,7 @@ import { AppMenu, type AppMenuEntry } from "@/components/shared/AppMenu";
 import { useNotify } from "@/hooks/useNotify";
 import { Link, useRouter } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
+import { AdminRightRailSlot } from "@/features/admin/core/layout";
 import {
   ADMIN_CARD_CLASS,
   ADMIN_DIALOG_DANGER_BUTTON_CLASS,
@@ -252,6 +253,7 @@ export function SaleEventsBoard({ data }: { data: SaleEventsBoardData }) {
         icon={Tags}
         title={tPage("title")}
         description={tPage("description")}
+        toolbarPlacement="inline"
         filters={
           <AdminFilterSelect<ScopeFilter>
             label={t("filter.scope")}
@@ -264,10 +266,8 @@ export function SaleEventsBoard({ data }: { data: SaleEventsBoardData }) {
         action={{ label: t("create"), onClick: () => router.push("/admin/sale-events/new") }}
       />
 
-      {/* Điểm ngắt theo bề rộng vùng nội dung (khung admin có thêm cột phải) chứ không theo màn hình */}
-      <div className="@container">
-      <div className="admin-split @5xl:admin-split-left">
-        <section className={cn(ADMIN_CARD_CLASS, "order-2 min-w-0 p-4 sm:p-5 @5xl:order-1")}>
+      <div className="space-y-5">
+        <section className={cn(ADMIN_CARD_CLASS, "min-w-0 p-4 sm:p-5")}>
           <header className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             <h2 className="flex items-center gap-2 text-lg font-semibold text-[#09090B]">
               <CalendarRange size={18} className="text-[#71717A]" aria-hidden />
@@ -278,8 +278,9 @@ export function SaleEventsBoard({ data }: { data: SaleEventsBoardData }) {
           <SaleTimeline events={filtered} now={data.now} />
         </section>
 
-        <InsightsPanel insights={insights} className="order-1 @5xl:order-2 @5xl:admin-sticky-card" />
-      </div>
+        <AdminRightRailSlot>
+          <InsightsPanel insights={insights} className="w-full" />
+        </AdminRightRailSlot>
       </div>
 
       <div role="tablist" aria-label={t("tabsLabel")} className="-mx-1 flex gap-1 overflow-x-auto border-b border-[#E4E4E7] px-1 [scrollbar-width:none]">

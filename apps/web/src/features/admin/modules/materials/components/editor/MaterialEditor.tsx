@@ -6,6 +6,7 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useNotify } from "@/hooks/useNotify";
 import { useRouter } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
+import { AdminRightRailSlot } from "@/features/admin/core/layout";
 import {
   ADMIN_CARD_CLASS,
   ADMIN_INPUT_CLASS,
@@ -241,7 +242,7 @@ export function MaterialEditor({ initialMaterial }: { initialMaterial: AdminMate
         }
       />
 
-      <div className="admin-split lg:admin-split-left">
+      <div className="space-y-5">
         <div className="min-w-0 space-y-5">
 
           <Card title={t("sections.identity")}>
@@ -481,88 +482,90 @@ export function MaterialEditor({ initialMaterial }: { initialMaterial: AdminMate
           </Card>
         </div>
 
-        <aside className="space-y-5 lg:admin-sticky-detail-card">
-          <section className={cn(ADMIN_CARD_CLASS, "overflow-hidden")}>
-            <MaterialSwatch src={values.closeupImages[0] ?? null} className="aspect-[4/3]">
-              <span className="absolute left-2.5 top-2.5 rounded bg-white/90 px-1.5 py-0.5 font-mono text-2xs font-semibold text-[#09090B] shadow-2xs">
-                {values.code}
-              </span>
-            </MaterialSwatch>
-            <div className="space-y-3 px-4 pb-4 pt-1">
-              <div>
-                <p className="truncate text-body font-semibold text-[#09090B]">{values[fields.name] || values.name}</p>
-                <p className="truncate text-xs text-[#71717A]">{values[fields.origin] || t("card.noOrigin")}</p>
-              </div>
-              <CompositionBar items={values.composition} />
-              {!compositionOk && <p className="text-xs text-amber-700">{t("composition.notFull")}</p>}
-
-              <label className="flex cursor-pointer items-start justify-between gap-3 border-t border-dashed border-[#E4E4E7] pt-3">
-                <span className="min-w-0">
-                  <span className="block text-sm font-semibold text-[#09090B]">{t("field.isActive")}</span>
-                  <span className="mt-0.5 block text-2xs leading-4 text-[#A1A1AA]">{t("hints.isActive")}</span>
+        <AdminRightRailSlot>
+          <aside className="w-full space-y-5">
+            <section className={cn(ADMIN_CARD_CLASS, "overflow-hidden")}>
+              <MaterialSwatch src={values.closeupImages[0] ?? null} className="aspect-[4/3]">
+                <span className="absolute left-2.5 top-2.5 rounded bg-white/90 px-1.5 py-0.5 font-mono text-2xs font-semibold text-[#09090B] shadow-2xs">
+                  {values.code}
                 </span>
-                <input
-                  type="checkbox"
-                  role="switch"
-                  checked={values.isActive}
-                  onChange={(e) => set("isActive", e.target.checked)}
-                  className="peer sr-only"
-                />
-                <span
-                  aria-hidden
-                  className={cn(
-                    "relative mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-[#18181B]/25",
-                    values.isActive ? "bg-[#18181B]" : "bg-[#E4E4E7]"
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "size-4 rounded-full bg-white shadow-xs transition-transform",
-                      values.isActive ? "translate-x-[18px]" : "translate-x-0.5"
-                    )}
+              </MaterialSwatch>
+              <div className="space-y-3 px-4 pb-4 pt-1">
+                <div>
+                  <p className="truncate text-body font-semibold text-[#09090B]">{values[fields.name] || values.name}</p>
+                  <p className="truncate text-xs text-[#71717A]">{values[fields.origin] || t("card.noOrigin")}</p>
+                </div>
+                <CompositionBar items={values.composition} />
+                {!compositionOk && <p className="text-xs text-amber-700">{t("composition.notFull")}</p>}
+
+                <label className="flex cursor-pointer items-start justify-between gap-3 border-t border-dashed border-[#E4E4E7] pt-3">
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold text-[#09090B]">{t("field.isActive")}</span>
+                    <span className="mt-0.5 block text-2xs leading-4 text-[#A1A1AA]">{t("hints.isActive")}</span>
+                  </span>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={values.isActive}
+                    onChange={(e) => set("isActive", e.target.checked)}
+                    className="peer sr-only"
                   />
-                </span>
-              </label>
-            </div>
-          </section>
-
-          <section className={cn(ADMIN_CARD_CLASS, "p-4")}>
-            <h2 className="mb-3 text-lg font-semibold text-[#09090B]">{t("stock.title")}</h2>
-            <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-lg bg-[#FAFAFA] px-3 py-2.5">
-                <p className="font-mono text-xl font-semibold tabular-nums text-[#09090B]">{format.number(totalMeters)}</p>
-                <p className="text-xs text-[#71717A]">{t("stock.meters", { rolls: material.rolls.length })}</p>
-              </div>
-              <div className="rounded-lg bg-[#FAFAFA] px-3 py-2.5">
-                <p className="font-mono text-xl font-semibold tabular-nums text-[#09090B]">{tops ?? "—"}</p>
-                <p className="text-xs text-[#71717A]">{t("stock.tops")}</p>
-              </div>
-            </div>
-            {tops === null && <p className="mt-2 text-2xs text-[#A1A1AA]">{t("stock.needYield")}</p>}
-            {material.rolls.length > 0 ? (
-              <ul className="mt-3 divide-y divide-dashed divide-[#E4E4E7] border-t border-dashed border-[#E4E4E7]">
-                {material.rolls.map((roll) => (
-                  <li key={roll.id} className="flex items-center gap-2 py-2 text-sm">
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[#09090B]">{roll.name}</span>
-                      <span className="block font-mono text-2xs text-[#71717A]">{roll.code}</span>
-                    </span>
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "relative mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-[#18181B]/25",
+                      values.isActive ? "bg-[#18181B]" : "bg-[#E4E4E7]"
+                    )}
+                  >
                     <span
                       className={cn(
-                        "font-mono text-sm tabular-nums",
-                        roll.isLow ? "font-semibold text-rose-600" : "text-[#09090B]"
+                        "size-4 rounded-full bg-white shadow-xs transition-transform",
+                        values.isActive ? "translate-x-[18px]" : "translate-x-0.5"
                       )}
-                    >
-                      {format.number(roll.remainingMeters)} m
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-3 text-xs text-[#71717A]">{t("stock.empty")}</p>
-            )}
-          </section>
-        </aside>
+                    />
+                  </span>
+                </label>
+              </div>
+            </section>
+
+            <section className={cn(ADMIN_CARD_CLASS, "p-4")}>
+              <h2 className="mb-3 text-lg font-semibold text-[#09090B]">{t("stock.title")}</h2>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="rounded-lg bg-[#FAFAFA] px-3 py-2.5">
+                  <p className="font-mono text-xl font-semibold tabular-nums text-[#09090B]">{format.number(totalMeters)}</p>
+                  <p className="text-xs text-[#71717A]">{t("stock.meters", { rolls: material.rolls.length })}</p>
+                </div>
+                <div className="rounded-lg bg-[#FAFAFA] px-3 py-2.5">
+                  <p className="font-mono text-xl font-semibold tabular-nums text-[#09090B]">{tops ?? "—"}</p>
+                  <p className="text-xs text-[#71717A]">{t("stock.tops")}</p>
+                </div>
+              </div>
+              {tops === null && <p className="mt-2 text-2xs text-[#A1A1AA]">{t("stock.needYield")}</p>}
+              {material.rolls.length > 0 ? (
+                <ul className="mt-3 divide-y divide-dashed divide-[#E4E4E7] border-t border-dashed border-[#E4E4E7]">
+                  {material.rolls.map((roll) => (
+                    <li key={roll.id} className="flex items-center gap-2 py-2 text-sm">
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[#09090B]">{roll.name}</span>
+                        <span className="block font-mono text-2xs text-[#71717A]">{roll.code}</span>
+                      </span>
+                      <span
+                        className={cn(
+                          "font-mono text-sm tabular-nums",
+                          roll.isLow ? "font-semibold text-rose-600" : "text-[#09090B]"
+                        )}
+                      >
+                        {format.number(roll.remainingMeters)} m
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-3 text-xs text-[#71717A]">{t("stock.empty")}</p>
+              )}
+            </section>
+          </aside>
+        </AdminRightRailSlot>
       </div>
 
       {confirmDelete && (

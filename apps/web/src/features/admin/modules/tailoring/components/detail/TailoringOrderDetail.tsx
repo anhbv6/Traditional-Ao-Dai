@@ -6,6 +6,7 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { formatVnd, type Locale } from "@repo/shared";
 import { AppMenu } from "@/components/shared/AppMenu";
 import { cn } from "@/lib/utils";
+import { AdminRightRailSlot } from "@/features/admin/core/layout";
 import {
   ADMIN_CARD_CLASS,
   ADMIN_PRIMARY_BUTTON_CLASS,
@@ -137,7 +138,7 @@ export function TailoringOrderDetail({ data }: { data: TailoringOrderDetailData 
         }
       />
 
-      <div className="admin-split xl:admin-split-left">
+      <div className="space-y-5">
         <div className="min-w-0 space-y-5">
           {order.items.map((item, index) => {
             const next = nextStage(item.status);
@@ -335,7 +336,8 @@ export function TailoringOrderDetail({ data }: { data: TailoringOrderDetailData 
           </Card>
         </div>
 
-        <aside className="space-y-5 xl:admin-sticky-detail-card">
+        <AdminRightRailSlot>
+          <aside className="w-full space-y-5">
           <Card title={t("detail.schedule")}>
             <div className="space-y-2.5">
               <InfoRow label={t("detail.dueDate")}>
@@ -381,7 +383,8 @@ export function TailoringOrderDetail({ data }: { data: TailoringOrderDetailData 
             </div>
             {order.note && <p className="mt-4 rounded-lg bg-[#FAFAFA] px-3 py-2 text-sm text-[#3F3F46]">{order.note}</p>}
           </Card>
-        </aside>
+          </aside>
+        </AdminRightRailSlot>
       </div>
     </>
   );

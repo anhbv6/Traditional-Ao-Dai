@@ -1,9 +1,10 @@
 "use client";
 
 import { type ReactNode } from "react";
-import { type LucideIcon } from "lucide-react";
+import { Plus, type LucideIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { AdminRightRailSlot, useIsAdminRightRailActive } from "../layout/components/AdminRightRail";
 import { findAdminNavGroupInfo } from "../layout/utils/navigation";
 import { AdminPageHeader } from "./AdminPage";
 import { AdminSearchInput } from "./AdminSearchInput";
@@ -16,19 +17,27 @@ export interface AdminListPanelProps {
   description?: string;
   /** Thông tin tóm tắt hiển thị bên phải ở phần header (tương tự AdminPageHeader) */
   meta?: ReactNode;
-  /** Nút thao tác ở phần header */
+  /** Nút thao tác ở phần header (tự động chuyển sang thẻ cột phải khi dùng `toolbarPlacement="rail"`) */
   actions?: ReactNode;
-  /** Bộ lọc bên trái (thường là các AdminFilterSelect) */
+  /** Bộ lọc (thường là các AdminFilterSelect) */
   filters?: ReactNode;
   search?: { value: string; onChange: (value: string) => void; placeholder: string };
-  /** Nút tạo mới đặt cạnh ô tìm kiếm */
+  /** Nút tạo mới */
   action?: { label: string; onClick: () => void };
+  /**
+   * Vị trí đặt thanh lọc, tìm kiếm & nút thao tác trên màn desktop `>= xl`:
+   * - `"rail"` (mặc định): chuyển gọn vào cột phải `AdminRightRail` khi màn danh sách không có thẻ phụ riêng.
+   * - `"inline"`: giữ ngang ngay phía trên bảng (dùng cho các màn đã có thẻ chuyên biệt ở cột phải).
+   */
+  toolbarPlacement?: "rail" | "inline";
 }
 
 /**
  * Khối đầu màn danh sách admin:
- * - Header chuẩn AdminPageHeader kiểu màn Vận chuyển & thanh toán (eyebrow + icon, tiêu đề, mô tả, đường kẻ viền dưới).
- * - Thanh công cụ lọc & tìm kiếm riêng biệt bên dưới trong card trắng sạch sẽ.
+ * - Header chuẩn AdminPageHeader (eyebrow + icon, tiêu đề, mô tả).
+ * - Trên màn `>= xl` (mặc định `toolbarPlacement="rail"`): đưa nút tạo mới, tìm kiếm và bộ lọc vào 1 thẻ tối giản
+ *   trong cột phải `AdminRightRail` để vùng bảng bên trái thoáng và rộng tối đa.
+ * - Trên màn nhỏ hơn `< xl` (hoặc `toolbarPlacement="inline"`): hiển thị thanh công cụ ngang ngay trên bảng.
  */
 export function AdminListPanel({
   icon: Icon,
@@ -40,9 +49,12 @@ export function AdminListPanel({
   filters,
   search,
   action,
+  toolbarPlacement = "rail",
 }: AdminListPanelProps) {
   const pathname = usePathname();
   const tNav = useTranslations("AdminPage.nav");
+  const tList = useTranslations("AdminPage.listPanel");
+  const isRailActive = useIsAdminRightRailActive();
 
   let resolvedEyebrow = eyebrow;
   if (!resolvedEyebrow && pathname) {
@@ -55,6 +67,8 @@ export function AdminListPanel({
   }
 
   const hasToolbar = Boolean(filters || search || action);
+  const hasRailControls = Boolean(hasToolbar || actions);
+  const renderInRail = toolbarPlacement === "rail" && isRailActive && hasRailControls;
 
   return (
     <>
@@ -64,43 +78,84 @@ export function AdminListPanel({
         title={title}
         description={description}
         meta={meta}
-        actions={actions}
+        actions={renderInRail ? undefined : actions}
       />
 
-      {hasToolbar && (
-        <section>
-          <div className="flex flex-wrap items-center gap-3">
-            {/* Đồng bộ chiều rộng từng filter (13.5rem = 216px), tối đa 4 filter mỗi dòng rồi tự xuống dòng */}
-            {filters && (
-              <div className="flex w-full flex-col gap-3 sm:w-auto sm:max-w-[calc(4*13.5rem+3*0.75rem)] sm:flex-row sm:flex-wrap sm:items-center [&>*]:w-full! sm:[&>*]:w-54!">
-                {filters}
-              </div>
-            )}
-
-            {/* Cụm tìm kiếm + nút tạo luôn dạt phải; thiếu chỗ thì tự xuống dòng */}
-            {(search || action) && (
-              <div className="flex min-w-[280px] flex-1 items-center justify-end gap-2">
-                {search && (
-                  <AdminSearchInput
-                    value={search.value}
-                    onChange={search.onChange}
-                    placeholder={search.placeholder}
-                    className="flex-1 sm:max-w-72"
-                  />
-                )}
+      {renderInRail ? (
+        <AdminRightRailSlot>
+          <aside className="w-full divide-y divide-dashed divide-[#E4E4E7] rounded-2xl border border-[#E4E4E7] bg-white shadow-2xs">
+            {(action || actions) && (
+              <div className="flex flex-col gap-2 p-4 [&>a]:w-full [&>a]:justify-center [&>button]:w-full [&>button]:justify-center">
                 {action && (
                   <button
                     type="button"
                     onClick={action.onClick}
-                    className="inline-flex h-9 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-lg border border-[#E4E4E7] bg-white px-3.5 text-sm font-medium text-[#09090B] transition-colors hover:bg-[#FAFAFA]"
+                    className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#18181B] px-4 text-sm font-medium text-white transition-colors hover:bg-[#09090B]"
                   >
+                    <Plus size={16} aria-hidden />
                     {action.label}
                   </button>
                 )}
+                {actions}
               </div>
             )}
-          </div>
-        </section>
+
+            {search && (
+              <div className="p-4">
+                <p className="mb-2 text-xs font-medium text-[#71717A]">{tList("search")}</p>
+                <AdminSearchInput
+                  value={search.value}
+                  onChange={search.onChange}
+                  placeholder={search.placeholder}
+                  className="w-full"
+                />
+              </div>
+            )}
+
+            {filters && (
+              <div className="p-4">
+                <p className="mb-2.5 text-xs font-medium text-[#71717A]">{tList("filters")}</p>
+                <div className="flex flex-col gap-2.5 [&>*]:w-full!">{filters}</div>
+              </div>
+            )}
+          </aside>
+        </AdminRightRailSlot>
+      ) : (
+        hasToolbar && (
+          <section>
+            <div className="flex flex-wrap items-center gap-3">
+              {/* Đồng bộ chiều rộng từng filter (13.5rem = 216px), tối đa 4 filter mỗi dòng rồi tự xuống dòng */}
+              {filters && (
+                <div className="flex w-full flex-col gap-3 sm:w-auto sm:max-w-[calc(4*13.5rem+3*0.75rem)] sm:flex-row sm:flex-wrap sm:items-center [&>*]:w-full! sm:[&>*]:w-54!">
+                  {filters}
+                </div>
+              )}
+
+              {/* Cụm tìm kiếm + nút tạo luôn dạt phải; thiếu chỗ thì tự xuống dòng */}
+              {(search || action) && (
+                <div className="flex min-w-[280px] flex-1 items-center justify-end gap-2">
+                  {search && (
+                    <AdminSearchInput
+                      value={search.value}
+                      onChange={search.onChange}
+                      placeholder={search.placeholder}
+                      className="flex-1 sm:max-w-72"
+                    />
+                  )}
+                  {action && (
+                    <button
+                      type="button"
+                      onClick={action.onClick}
+                      className="inline-flex h-9 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-lg border border-[#E4E4E7] bg-white px-3.5 text-sm font-medium text-[#09090B] transition-colors hover:bg-[#FAFAFA]"
+                    >
+                      {action.label}
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          </section>
+        )
       )}
     </>
   );

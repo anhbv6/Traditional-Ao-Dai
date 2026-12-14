@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { MoreHorizontal, Package, Pencil, Plus, Store, Trash2, Truck, Bike } from "lucide-react";
+import { Globe, MoreHorizontal, Package, Pencil, Plus, Store, Trash2, Truck, Bike } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { formatVnd, type Locale } from "@repo/shared";
 import { AppMenu } from "@/components/shared/AppMenu";
@@ -26,7 +26,7 @@ import {
   AdminTooltip,
   type AdminTableColumn,
 } from "@/features/admin/core/ui";
-import { type Carrier, type CarrierKind, type Province, type ShippingPaymentSettings, type ShippingZone } from "../../types/shippingPayment.types";
+import { type Carrier, type CarrierKind, type CountryOption, type InternationalShippingZone, type Province, type ShippingPaymentSettings, type ShippingZone } from "../../types/shippingPayment.types";
 import { findZone, mockId } from "../../utils/shippingRules";
 import { MiniLabel, SettingsSection, SwitchRow, formatDigits, parseDigits } from "../shared/SettingsParts";
 import { ZoneDialog } from "../dialog/ZoneDialog";
@@ -41,8 +41,20 @@ const clockOptions = (count: number) => Array.from({ length: count }, (_, index)
 const CLOCK_HOURS = clockOptions(24);
 const CLOCK_MINUTES = clockOptions(60);
 
-/** Tab Vận chuyển: vùng & phí (kèm bản đồ phủ 34 tỉnh), đơn vị giao, miễn phí giao, chuẩn bị hàng & ngày nghỉ */
-export function ShippingTab({ settings, provinces, update, section }: { section: "carriers" | "zones" | "advanced"; settings: ShippingPaymentSettings; provinces: Province[]; update: Update }) {
+/** Tab Vận chuyển: vùng & phí (nội địa 34 tỉnh + quốc tế theo quốc gia), đơn vị giao, miễn phí giao, chuẩn bị hàng & ngày nghỉ */
+export function ShippingTab({
+  settings,
+  provinces,
+  countries,
+  update,
+  section,
+}: {
+  section: "carriers" | "zones" | "advanced";
+  settings: ShippingPaymentSettings;
+  provinces: Province[];
+  countries: CountryOption[];
+  update: Update;
+}) {
   const t = useTranslations("AdminPage.shippingPayment");
   const locale = useLocale() as Locale;
   const [editingZone, setEditingZone] = useState<ShippingZone | null>(null);
@@ -53,6 +65,12 @@ export function ShippingTab({ settings, provinces, update, section }: { section:
 
   const carrierName = (id: string) => settings.carriers.find((carrier) => carrier.id === id);
   const provinceName = (code: string) => provinces.find((province) => province.code === code)?.name ?? code;
+  const countryName = (iso2: string) => countries.find((country) => country.iso2 === iso2)?.name ?? iso2;
+  const updateIntlZone = (id: string, patch: Partial<InternationalShippingZone>) =>
+    update((s) => ({
+      ...s,
+      internationalZones: s.internationalZones.map((item) => (item.id === id ? { ...item, ...patch } : item)),
+    }));
   const { freeShipping, fulfillment } = settings;
   const setFree = (change: Partial<ShippingPaymentSettings["freeShipping"]>) => update((s) => ({ ...s, freeShipping: { ...s.freeShipping, ...change } }));
   const setFulfillment = (change: Partial<ShippingPaymentSettings["fulfillment"]>) => update((s) => ({ ...s, fulfillment: { ...s.fulfillment, ...change } }));
@@ -235,41 +253,127 @@ export function ShippingTab({ settings, provinces, update, section }: { section:
         />
       </div>
 
+      {/* Vùng giao quốc tế (Mô hình lai: VN dùng 34 tỉnh/xã, quốc tế dùng danh sách quốc gia từ @countrystatecity/countries) */}
+      <div className="border-t border-dashed border-[#E4E4E7] pt-5">
+        <div className="mb-3 flex items-start justify-between gap-4">
+          <div className="flex min-w-0 items-start gap-2">
+            <Globe size={17} className="mt-0.5 shrink-0 text-[#52525B]" aria-hidden />
+            <div className="min-w-0">
+              <h3 className="text-body font-semibold text-[#09090B]">{t("zones.internationalTitle")}</h3>
+              <p className="mt-0.5 text-xs text-[#71717A]">{t("zones.internationalDescription")}</p>
+            </div>
+          </div>
+          <AdminSwitch
+            checked={settings.internationalShippingEnabled}
+            onChange={(internationalShippingEnabled) => update((s) => ({ ...s, internationalShippingEnabled }))}
+            label={t("zones.internationalTitle")}
+          />
+        </div>
+
+        {settings.internationalShippingEnabled && (
+          <div className="space-y-2.5">
+            {settings.internationalZones.map((zone) => (
+              <div key={zone.id} className="rounded-xl border border-[#E4E4E7] bg-[#FAFAFA]/60 p-3.5">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-[#09090B]">{zone.name}</p>
+                    <p className="mt-0.5 text-xs text-[#71717A]">
+                      {zone.countryCodes.map(countryName).join(", ")}
+                    </p>
+                  </div>
+                  <span className="shrink-0 rounded-md border border-[#E4E4E7] bg-white px-2 py-0.5 font-mono text-2xs text-[#52525B]">
+                    {t("zones.etaRange", { min: zone.etaMinDays, max: zone.etaMaxDays })}
+                  </span>
+                </div>
+                <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                  <AdminTextField
+                    label={t("zones.field.baseFee")}
+                    mask="currency"
+                    suffix="₫"
+                    inputMode="numeric"
+                    value={formatDigits(zone.baseFee)}
+                    onValueChange={(next) => updateIntlZone(zone.id, { baseFee: parseDigits(next) ?? 0 })}
+                    inputClassName="font-mono tabular-nums"
+                  />
+                  <AdminTextField
+                    label={t("zones.field.extraFee")}
+                    mask="currency"
+                    suffix="₫"
+                    inputMode="numeric"
+                    value={formatDigits(zone.extraItemFee)}
+                    onValueChange={(next) => updateIntlZone(zone.id, { extraItemFee: parseDigits(next) ?? 0 })}
+                    inputClassName="font-mono tabular-nums"
+                  />
+                  <AdminTextField
+                    label={t("zones.field.carrier")}
+                    value={zone.carrierName}
+                    onValueChange={(carrierNameValue) => updateIntlZone(zone.id, { carrierName: carrierNameValue })}
+                    maxLength={60}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       </>}
 
       {section === "advanced" && (
       <div className="grid items-start gap-5 @2xl:grid-cols-2">
-        <SettingsSection
-          id="free"
-          title={t("free.title")}
-          description={t("free.description")}
-          aside={<AdminSwitch checked={freeShipping.enabled} onChange={(enabled) => setFree({ enabled })} label={t("free.title")} />}
-        >
-          <fieldset disabled={!freeShipping.enabled} className={cn("space-y-4 transition-opacity", !freeShipping.enabled && "opacity-50")}>
-            <AdminTextField
-              label={t("free.threshold")}
-              hint={t("free.thresholdHint")}
-              mask="currency"
-              suffix="₫"
-              inputMode="numeric"
-              value={formatDigits(freeShipping.threshold)}
-              onValueChange={(next) => setFree({ threshold: parseDigits(next) ?? 0 })}
-              inputClassName="font-mono tabular-nums"
-            />
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-sm font-medium text-[#3F3F46]">{t("free.tailored")}</p>
-                <p className="mt-0.5 text-xs text-[#71717A]">{t("free.tailoredHint")}</p>
+        <div className="space-y-5">
+          <SettingsSection
+            id="free"
+            title={t("free.title")}
+            description={t("free.description")}
+            aside={<AdminSwitch checked={freeShipping.enabled} onChange={(enabled) => setFree({ enabled })} label={t("free.title")} />}
+          >
+            <fieldset disabled={!freeShipping.enabled} className={cn("space-y-4 transition-opacity", !freeShipping.enabled && "opacity-50")}>
+              <AdminTextField
+                label={t("free.threshold")}
+                hint={t("free.thresholdHint")}
+                mask="currency"
+                suffix="₫"
+                inputMode="numeric"
+                value={formatDigits(freeShipping.threshold)}
+                onValueChange={(next) => setFree({ threshold: parseDigits(next) ?? 0 })}
+                inputClassName="font-mono tabular-nums"
+              />
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-sm font-medium text-[#3F3F46]">{t("free.tailored")}</p>
+                  <p className="mt-0.5 text-xs text-[#71717A]">{t("free.tailoredHint")}</p>
+                </div>
+                <AdminSwitch checked={freeShipping.tailoredAlwaysFree} onChange={(tailoredAlwaysFree) => setFree({ tailoredAlwaysFree })} label={t("free.tailored")} />
               </div>
-              <AdminSwitch checked={freeShipping.tailoredAlwaysFree} onChange={(tailoredAlwaysFree) => setFree({ tailoredAlwaysFree })} label={t("free.tailored")} />
-            </div>
-            {settings.zones.some((zone) => !zone.freeShipEligible) && (
-              <p className="rounded-lg bg-[#FAFAFA] px-3 py-2 text-xs text-[#52525B]">
-                {t("free.excludedZones", { names: settings.zones.filter((zone) => !zone.freeShipEligible).map((zone) => zone.name).join(", ") })}
-              </p>
+              {settings.zones.some((zone) => !zone.freeShipEligible) && (
+                <p className="rounded-lg bg-[#FAFAFA] px-3 py-2 text-xs text-[#52525B]">
+                  {t("free.excludedZones", { names: settings.zones.filter((zone) => !zone.freeShipEligible).map((zone) => zone.name).join(", ") })}
+                </p>
+              )}
+            </fieldset>
+          </SettingsSection>
+
+          <div className="border-t border-dashed border-[#E4E4E7] pt-5">
+            {locale === "vi" ? (
+              <SwitchRow
+                className="py-0"
+                label={t("advancedPayment.internationalTitle")}
+                hint={t("advancedPayment.internationalHint")}
+                checked={settings.internationalPaymentEnabled}
+                onChange={(internationalPaymentEnabled) => update((s) => ({ ...s, internationalPaymentEnabled }))}
+              />
+            ) : (
+              <SwitchRow
+                className="py-0"
+                label={t("advancedPayment.domesticTitle")}
+                hint={t("advancedPayment.domesticHint")}
+                checked={settings.domesticPaymentEnabled}
+                onChange={(domesticPaymentEnabled) => update((s) => ({ ...s, domesticPaymentEnabled }))}
+              />
             )}
-          </fieldset>
-        </SettingsSection>
+          </div>
+        </div>
 
         <SettingsSection id="fulfillment" title={t("fulfillment.title")} description={t("fulfillment.description")}>
           <div className="grid gap-3">

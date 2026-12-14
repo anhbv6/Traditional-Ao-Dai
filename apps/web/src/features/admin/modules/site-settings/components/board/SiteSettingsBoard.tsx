@@ -6,6 +6,7 @@ import { SlidersHorizontal, Undo2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useNotify } from "@/hooks/useNotify";
 import { useRouter } from "@/i18n/routing";
+import { AdminRightRailSlot } from "@/features/admin/core/layout";
 import {
   ADMIN_PRIMARY_BUTTON_CLASS,
   ADMIN_SECONDARY_BUTTON_CLASS,
@@ -90,7 +91,7 @@ export function SiteSettingsBoard({ data }: { data: SiteSettingsPageData }) {
         }
       />
 
-      <div className="admin-split xl:admin-split-left">
+      <div className="space-y-5">
         <div className="min-w-0">
           <BrandTab
             brand={draft.brand}
@@ -101,18 +102,20 @@ export function SiteSettingsBoard({ data }: { data: SiteSettingsPageData }) {
           />
         </div>
 
-        <aside className="min-w-0 xl:admin-sticky-card">
-          <SiteSettingsPreview
-            settings={draft}
-            version={version}
-            updatedAt={updatedAt}
-            updatedBy={updatedBy}
-            onBrandChange={(patch) => patchSection("brand", patch)}
-            onThemeChange={(patch) => patchSection("theme", patch)}
-            onSocialChange={(patch) => patchSection("social", patch)}
-            onSeoChange={(patch) => patchSection("seo", patch)}
-          />
-        </aside>
+        <AdminRightRailSlot>
+          <aside className="w-full min-w-0">
+            <SiteSettingsPreview
+              settings={draft}
+              version={version}
+              updatedAt={updatedAt}
+              updatedBy={updatedBy}
+              onBrandChange={(patch) => patchSection("brand", patch)}
+              onThemeChange={(patch) => patchSection("theme", patch)}
+              onSocialChange={(patch) => patchSection("social", patch)}
+              onSeoChange={(patch) => patchSection("seo", patch)}
+            />
+          </aside>
+        </AdminRightRailSlot>
       </div>
     </div>
   );

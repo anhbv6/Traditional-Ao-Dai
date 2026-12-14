@@ -25,6 +25,7 @@ export function AdminAssistantPanel() {
   const send = useAssistantStore((state) => state.send);
   const reset = useAssistantStore((state) => state.reset);
   const [draft, setDraft] = useState("");
+  const panelRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -33,13 +34,22 @@ export function AdminAssistantPanel() {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
   }, [messages.length, isTyping]);
 
-  // Esc đóng khung chat
+  // Esc hoặc bấm ra ngoài popover tự đóng khung chat
   useEffect(() => {
+    const onPointerDown = (event: MouseEvent) => {
+      if (panelRef.current && !panelRef.current.contains(event.target as Node)) {
+        close();
+      }
+    };
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key === "Escape") close();
     };
+    document.addEventListener("mousedown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
   }, [close]);
 
   const submit = (text: string) => {
@@ -65,6 +75,7 @@ export function AdminAssistantPanel() {
 
   return (
     <motion.section
+      ref={panelRef}
       role="dialog"
       aria-label={t("title")}
       initial={{ opacity: 0, y: 16, scale: 0.98 }}

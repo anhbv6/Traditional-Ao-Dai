@@ -297,6 +297,7 @@ export function TextField({
   const [copied, setCopied] = useState(false);
 
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const isComposingRef = useRef(false);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -317,9 +318,29 @@ export function TextField({
     [ref],
   );
 
-  /* ---------- Xử lý nhập ---------- */
-  const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const input = event.target;
+  /* ---------- Trạng thái ---------- */
+  const isInteractive = !disabled && !readOnly;
+  const hasValue = currentValue.length > 0;
+  const hasError = Boolean(error);
+  const errorMessage = typeof error === "boolean" ? null : error;
+  const isPassword = type === "password";
+  const htmlType = isPassword && showPassword ? "text" : mask && type === "number" ? "text" : type;
+  const resolvedInputMode = inputMode ?? resolveInputMode(type, mask, currencyOptions);
+  const isNumericInput =
+    htmlType === "number" ||
+    mask === "currency" ||
+    mask === "phone" ||
+    mask === "card" ||
+    mask === "date" ||
+    resolvedInputMode === "numeric";
+
+  /* ---------- Xử lý nhập (an toàn với bộ gõ IME tiếng Việt Telex/VNI) ---------- */
+  const applyValueChange = (input: HTMLInputElement, event?: ChangeEvent<HTMLInputElement>) => {
+    // Tránh trình duyệt xóa sạch giá trị của <input type="number"> khi bộ gõ tiếng Việt gây badInput
+    if (htmlType === "number" && input.validity.badInput) {
+      return;
+    }
+
     let display = input.value;
     let raw = input.value;
 
@@ -337,7 +358,7 @@ export function TextField({
     }
 
     if (!isControlled) setUncontrolledValue(display);
-    onChange?.(event);
+    if (event) onChange?.(event);
     onValueChange?.(display, raw);
 
     if (onDebouncedChange) {
@@ -347,6 +368,42 @@ export function TextField({
       } else {
         onDebouncedChange(display, raw);
       }
+    }
+  };
+
+  const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
+    // Trong lúc bộ gõ IME tiếng Việt đang ghép dấu trên ô số/mask, không cắt ngang buffer để tránh mất chữ số đứng trước
+    if (isComposingRef.current && (maskFn || isNumericInput)) {
+      return;
+    }
+    applyValueChange(event.target, event);
+  };
+
+  const handleBeforeInput = (event: React.InputEvent<HTMLInputElement>) => {
+    inputProps.onBeforeInput?.(event);
+    if (event.defaultPrevented) return;
+    if (htmlType === "number") {
+      if (event.data && /[^0-9.,+-]/.test(event.data)) {
+        event.preventDefault();
+      }
+    }
+  };
+
+  const handleCompositionStart = (event: React.CompositionEvent<HTMLInputElement>) => {
+    isComposingRef.current = true;
+    inputProps.onCompositionStart?.(event);
+  };
+
+  const handleCompositionEnd = (event: React.CompositionEvent<HTMLInputElement>) => {
+    isComposingRef.current = false;
+    inputProps.onCompositionEnd?.(event);
+    const input = event.currentTarget;
+    if (htmlType === "number" && input.validity.badInput) {
+      input.value = currentValue;
+      return;
+    }
+    if (maskFn || isNumericInput) {
+      applyValueChange(input);
     }
   };
 
@@ -368,14 +425,6 @@ export function TextField({
       /* Trình duyệt chặn clipboard (http, quyền) — bỏ qua, không làm vỡ giao diện */
     }
   };
-
-  /* ---------- Trạng thái ---------- */
-  const isInteractive = !disabled && !readOnly;
-  const hasValue = currentValue.length > 0;
-  const hasError = Boolean(error);
-  const errorMessage = typeof error === "boolean" ? null : error;
-  const isPassword = type === "password";
-  const htmlType = isPassword && showPassword ? "text" : mask && type === "number" ? "text" : type;
 
   const handleWheel = (event: React.WheelEvent<HTMLInputElement>) => {
     inputProps.onWheel?.(event);
@@ -470,7 +519,7 @@ export function TextField({
           required={required}
           maxLength={maxLength}
           placeholder={placeholder}
-          inputMode={inputMode ?? resolveInputMode(type, mask, currencyOptions)}
+          inputMode={resolvedInputMode}
           autoComplete={autoComplete ?? (typeof mask === "string" ? MASK_AUTOCOMPLETE[mask] : undefined)}
           aria-invalid={hasError || undefined}
           aria-required={required || undefined}
@@ -480,6 +529,9 @@ export function TextField({
           size={fullWidth ? undefined : Math.max(currentValue.length, placeholder?.length ?? 0, 4) + 1}
           {...(isControlled ? { value: currentValue } : { defaultValue: uncontrolledValue })}
           onChange={handleChange}
+          onBeforeInput={handleBeforeInput}
+          onCompositionStart={handleCompositionStart}
+          onCompositionEnd={handleCompositionEnd}
           onWheel={handleWheel}
           className={cn(INPUT_CLASS, !fullWidth && "flex-none", inputClassName)}
         />

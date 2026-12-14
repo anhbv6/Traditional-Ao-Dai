@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Shirt, Star } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/routing";
+import { AdminRightRailSlot } from "@/features/admin/core/layout";
 import {
   AdminDataTable,
   AdminFeedbackTimeline,
@@ -164,6 +165,7 @@ export function ProductReviewsBoard({
         icon={Star}
         title={tPage("title")}
         description={tPage("description")}
+        toolbarPlacement="inline"
         meta={totalPending > 0 ? t("summary.pending", { count: format.number(totalPending) }) : undefined}
         filters={
           <>
@@ -215,35 +217,35 @@ export function ProductReviewsBoard({
         }}
       />
 
-      <div className="@container">
-        <div className="admin-split @3xl:admin-split-left">
-          <AdminDataTable
-            rows={products}
-            columns={columns}
-            minWidth={450}
-            mobileRow={(item) => (
-              <div className="space-y-2">
-                {productCell(item)}
-                <p className="pl-12 text-xs text-[#71717A]">{t("reviewTotal")} {reviewCount(item)}</p>
-              </div>
-            )}
-            getRowId={(item) => item.id}
-            empty={<p className="py-12 text-center text-sm text-[#71717A]">{t("noMatchingProducts")}</p>}
-            pagination={{
-              page: safePage,
-              pageSize,
-              onPageChange: setPage,
-              pageSizeOptions: [10, 20, 50],
-              onPageSizeChange: (next) => {
-                setPageSize(next);
-                setPage(1);
-              },
-            }}
-          />
-          <div className="@3xl:admin-sticky-card">
+      <div className="space-y-5">
+        <AdminDataTable
+          rows={products}
+          columns={columns}
+          minWidth={450}
+          mobileRow={(item) => (
+            <div className="space-y-2">
+              {productCell(item)}
+              <p className="pl-12 text-xs text-[#71717A]">{t("reviewTotal")} {reviewCount(item)}</p>
+            </div>
+          )}
+          getRowId={(item) => item.id}
+          empty={<p className="py-12 text-center text-sm text-[#71717A]">{t("noMatchingProducts")}</p>}
+          pagination={{
+            page: safePage,
+            pageSize,
+            onPageChange: setPage,
+            pageSizeOptions: [10, 20, 50],
+            onPageSizeChange: (next) => {
+              setPageSize(next);
+              setPage(1);
+            },
+          }}
+        />
+        <AdminRightRailSlot>
+          <div className="w-full">
             <AdminFeedbackTimeline entries={timelineEntries} />
           </div>
-        </div>
+        </AdminRightRailSlot>
       </div>
 
       {product && (

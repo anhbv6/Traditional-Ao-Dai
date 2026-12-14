@@ -5,6 +5,8 @@ import {
   AdminHeader,
   AdminSidebar,
   AdminRightRail,
+  AdminRightRailProvider,
+  AdminTodayNotesDock,
   AdminAccessDenied,
   useAdminLayout,
 } from "@/features/admin/core/layout";
@@ -73,31 +75,36 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
 
   // 4. Khung sườn layout quản trị chuẩn: menu trái ở desktop, thanh trên + ngăn kéo ở màn nhỏ
   return (
-    <div className={`${SHELL_CLASS} bg-[#FAFAFA] lg:flex-row`}>
-      <AdminSidebar {...navProps} />
+    <AdminRightRailProvider>
+      <div className={`${SHELL_CLASS} bg-[#FAFAFA] lg:flex-row`}>
+        <AdminSidebar {...navProps} />
 
-      {/* min-w-0: để bảng / bảng kanban tự cuộn ngang thay vì đẩy tràn khung trang */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <AdminHeader {...navProps} />
+        {/* min-w-0: để bảng / bảng kanban tự cuộn ngang thay vì đẩy tràn khung trang */}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <AdminHeader {...navProps} />
 
-        {/* Vùng nội dung chính */}
-        <main className="flex-1 flex flex-col">{children}</main>
+          {/* Vùng nội dung chính */}
+          <main className="flex-1 flex flex-col">{children}</main>
+        </div>
+
+        {/* Cột phải (chỉ từ xl): tài khoản ở góc trên + thẻ phụ của màn hiện tại */}
+        <AdminRightRail {...navProps} />
+
+        {/* Lịch & việc hôm nay nổi góc dưới phải (ngay trên trợ lý AI) */}
+        <AdminTodayNotesDock />
+
+        {/* Trợ lý AI nổi góc dưới phải */}
+        <AdminAssistantDock />
+
+        {/* Modal sửa hồ sơ tài khoản quản trị viên */}
+        <AdminProfileDialog
+          open={isProfileOpen}
+          onOpenChange={setIsProfileOpen}
+        />
+
+        {/* Loading overlay chung khi đang thực hiện thao tác logout */}
+        <AppLoading visible={isLoggingOut} />
       </div>
-
-      {/* Cột phải (chỉ từ xl): tài khoản ở góc trên + ghi chú việc hôm nay */}
-      <AdminRightRail {...navProps} />
-
-      {/* Trợ lý AI nổi góc dưới phải */}
-      <AdminAssistantDock />
-
-      {/* Modal sửa hồ sơ tài khoản quản trị viên */}
-      <AdminProfileDialog
-        open={isProfileOpen}
-        onOpenChange={setIsProfileOpen}
-      />
-
-      {/* Loading overlay chung khi đang thực hiện thao tác logout */}
-      <AppLoading visible={isLoggingOut} />
-    </div>
+    </AdminRightRailProvider>
   );
 }

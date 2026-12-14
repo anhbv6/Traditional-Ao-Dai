@@ -40,7 +40,7 @@ export function ShippingPaymentPreview({
   };
 
   return (
-    <aside className={cn(ADMIN_CARD_CLASS, "min-w-0 overflow-x-hidden text-[#09090B] @4xl:admin-sticky-card")}>
+    <aside className={cn(ADMIN_CARD_CLASS, "w-full min-w-0 overflow-x-hidden text-[#09090B]")}>
       <div className="p-5">
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 className="text-lg font-semibold">{t("summaryTitle")}</h2>

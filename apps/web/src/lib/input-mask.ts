@@ -109,10 +109,12 @@ export function resolveMask(
 
 /**
  * Tính lại vị trí con trỏ sau khi định dạng, để gõ / xóa ở giữa chuỗi không bị nhảy về cuối.
- * Nguyên tắc: giữ nguyên số ký tự "có nghĩa" (chữ số / chữ cái) đứng trước con trỏ.
+ * Nếu chuỗi kết quả chỉ gồm số và dấu phân cách (currency/phone/card/date), chỉ đếm chữ số để
+ * khi người dùng vô tình gõ chữ/dấu tiếng Việt thì con trỏ không bị nhảy lệch.
  */
 export function mapCaretPosition(previousInput: string, caret: number, nextDisplay: string): number {
-  const isMeaningful = (char: string) => /[\p{L}\p{N}]/u.test(char);
+  const numericMask = !/\p{L}/u.test(nextDisplay);
+  const isMeaningful = (char: string) => (numericMask ? /\d/.test(char) : /[\p{L}\p{N}]/u.test(char));
   const meaningfulBefore = [...previousInput.slice(0, caret)].filter(isMeaningful).length;
 
   if (meaningfulBefore === 0) return 0;

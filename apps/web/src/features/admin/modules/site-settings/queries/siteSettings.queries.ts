@@ -11,7 +11,12 @@ function extractBankSummary(raw: unknown): LinkedBankSummary | null {
   const record = bank as Record<string, unknown>;
   const bankName = typeof record.bankName === "string" ? record.bankName : "";
   const accountNumber = typeof record.accountNumber === "string" ? record.accountNumber : "";
-  const accountHolder = typeof record.accountHolder === "string" ? record.accountHolder : "";
+  const accountHolder =
+    typeof record.accountName === "string"
+      ? record.accountName
+      : typeof record.accountHolder === "string"
+        ? record.accountHolder
+        : "";
   if (!bankName && !accountNumber && !accountHolder) return null;
   return { bankName, accountNumber, accountHolder };
 }

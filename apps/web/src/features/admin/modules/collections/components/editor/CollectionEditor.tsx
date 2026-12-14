@@ -8,6 +8,7 @@ import { Eye, Lock, Search, Star } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useNotify } from "@/hooks/useNotify";
 import { cn } from "@/lib/utils";
+import { AdminRightRailSlot } from "@/features/admin/core/layout";
 import {
   ADMIN_CARD_CLASS,
   ADMIN_PRIMARY_BUTTON_CLASS,
@@ -331,7 +332,7 @@ export function CollectionEditor({ collection: initial, products, homepageUsedBy
         }
       />
 
-      <div className="admin-split xl:admin-split-left">
+      <div className="space-y-5">
         <div className="min-w-0 space-y-5">
           <Section
             title={t("editor.sections.info")}
@@ -662,12 +663,14 @@ export function CollectionEditor({ collection: initial, products, homepageUsedBy
           </Section>
         </div>
 
-        <aside className="hidden space-y-5 xl:block xl:admin-sticky-detail-card">
-          <Section title={t("editor.sections.lifecycle")} aside={<CollectionNoticeHint notices={warnings} />}>
-            <CollectionLifecyclePanel collection={saved} isDirty={isDirty} onChangeStatus={setStatusTarget} />
-          </Section>
-          {homepageBadge}
-        </aside>
+        <AdminRightRailSlot>
+          <aside className="hidden w-full space-y-5 xl:block">
+            <Section title={t("editor.sections.lifecycle")} aside={<CollectionNoticeHint notices={warnings} />}>
+              <CollectionLifecyclePanel collection={saved} isDirty={isDirty} onChangeStatus={setStatusTarget} />
+            </Section>
+            {homepageBadge}
+          </aside>
+        </AdminRightRailSlot>
       </div>
 
       {/* iPad / điện thoại: thẻ Tiến trình chuyển vào nút nổi cạnh nút trợ lý AI */}

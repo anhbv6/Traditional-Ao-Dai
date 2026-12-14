@@ -8,6 +8,7 @@ import { buildTransferContent } from "@repo/shared/orders";
 import { AppMenu, type AppMenuEntry } from "@/components/shared/AppMenu";
 import { Link } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
+import { AdminRightRailSlot } from "@/features/admin/core/layout";
 import {
   ADMIN_CARD_CLASS,
   ADMIN_PRIMARY_BUTTON_CLASS,
@@ -131,7 +132,7 @@ export function OrderDetail({ data }: { data: AdminOrderDetail }) {
         }
       />
 
-      <div className="admin-split xl:admin-split-left">
+      <div className="space-y-5">
         <div className="min-w-0 space-y-5">
           <Card title={t("detail.progress")} aside={<NextStepText order={order} className="text-right" />}>
             {closed ? (
@@ -210,7 +211,8 @@ export function OrderDetail({ data }: { data: AdminOrderDetail }) {
           </Card>
         </div>
 
-        <aside className="space-y-5 xl:admin-sticky-detail-card">
+        <AdminRightRailSlot>
+          <aside className="w-full space-y-5">
           <Card title={t("detail.payment")}>
             <div className="space-y-2.5">
               <InfoRow label={t("detail.subTotal")}>{vnd(order.subTotal)}</InfoRow>
@@ -259,7 +261,8 @@ export function OrderDetail({ data }: { data: AdminOrderDetail }) {
             </div>
             {order.note && <p className="mt-4 rounded-lg bg-[#FAFAFA] px-3 py-2 text-sm text-[#3F3F46]">{order.note}</p>}
           </Card>
-        </aside>
+          </aside>
+        </AdminRightRailSlot>
       </div>
 
       {dialog === "payment" && (

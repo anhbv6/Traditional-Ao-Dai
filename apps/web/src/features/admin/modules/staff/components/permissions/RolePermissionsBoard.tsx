@@ -19,6 +19,7 @@ import { AppMenu, type AppMenuEntry } from "@/components/shared/AppMenu";
 import { useNotify } from "@/hooks/useNotify";
 import { Link, useRouter } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
+import { AdminRightRailSlot } from "@/features/admin/core/layout";
 import {
   ADMIN_CARD_CLASS,
   ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
@@ -247,6 +248,7 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
         icon={ShieldCheck}
         title={tPage("title")}
         description={tPage("description")}
+        toolbarPlacement="inline"
         actions={
           activeTab === "matrix" ? (
             <AdminButton variant="primary" onClick={() => setCreatingStaff(true)}>
@@ -293,7 +295,7 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
             </div>
           )}
 
-          <div className="admin-split lg:admin-split-left">
+          <div className="space-y-5">
             <div className="min-w-0">
               <AdminDataTable
                 rows={rows}
@@ -407,7 +409,8 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
               />
             </div>
 
-            <aside className={cn(ADMIN_CARD_CLASS, "divide-y divide-dashed divide-[#E4E4E7] lg:admin-sticky-card")}>
+            <AdminRightRailSlot>
+              <aside className={cn(ADMIN_CARD_CLASS, "w-full divide-y divide-dashed divide-[#E4E4E7]")}>
               <div className="p-4">
                 <h3 className="text-xs font-semibold text-[#71717A]">{t("matrixPanel.searchTitle")}</h3>
                 <AdminSearchInput
@@ -465,7 +468,8 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
                   </li>
                 </ul>
               </div>
-            </aside>
+              </aside>
+            </AdminRightRailSlot>
           </div>
         </AdminTabsContent>
 

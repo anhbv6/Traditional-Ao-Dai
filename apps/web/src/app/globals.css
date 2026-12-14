@@ -667,8 +667,11 @@
   html { font-size: 14.5px; }
   @media (min-width: 64rem) { html { font-size: 15px; } }
   @media (min-width: 96rem) { html { font-size: 16px; } }
-  /* Admin dùng thang riêng, không co theo storefront */
-  html:has(.admin-shell) { font-size: 16px; }
+  /* Admin dùng thang riêng, không co theo storefront; giữ sẵn rãnh cuộn để không giật/bó layout khi nội dung đổi chiều cao */
+  html:has(.admin-shell) {
+    font-size: 16px;
+    scrollbar-gutter: stable;
+  }
 
   /* Khóa cuộn trang khi mở overlay / drawer */
   html.is-scroll-locked,
@@ -739,6 +742,11 @@
     /* Chú thích 12px khó đọc với Inter trên màn admin dày chữ — nâng text-xs lên 13px; 12px dành cho text-2xs */
     --text-xs: 0.8125rem;
     --text-xs--line-height: 1.125rem;
+  }
+
+  /* Mọi vùng cuộn dọc trong admin giữ sẵn rãnh cuộn để tránh co giật giao diện khi thanh cuộn xuất hiện */
+  .admin-shell .overflow-y-auto {
+    scrollbar-gutter: stable;
   }
 
   /* Màn nhỏ: bảng giữ nguyên dòng và vuốt ngang, không bóp cột làm chữ xuống từng từ */

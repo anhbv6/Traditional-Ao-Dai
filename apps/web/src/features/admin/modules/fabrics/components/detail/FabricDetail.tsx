@@ -15,6 +15,7 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useNotify } from "@/hooks/useNotify";
 import { useRouter } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
+import { AdminRightRailSlot } from "@/features/admin/core/layout";
 import {
   ADMIN_CARD_CLASS,
   ADMIN_PRIMARY_BUTTON_CLASS,
@@ -383,8 +384,8 @@ export function FabricDetail({ data }: FabricDetailProps) {
         }
       />
 
-      <div className="admin-split lg:admin-split-left">
-        {/* ─── CỘT TRÁI (CHÍNH - 2 CỘT) ─────────────────────────────────── */}
+      <div className="space-y-6">
+        {/* ─── CỘT TRÁI (CHÍNH) ─────────────────────────────────── */}
         <div className="space-y-6">
           {/* 1. Thẻ Thông tin cây vải */}
           <section className={cn(ADMIN_CARD_CLASS, "p-4 sm:p-5")}>
@@ -647,8 +648,9 @@ export function FabricDetail({ data }: FabricDetailProps) {
           </section>
         </div>
 
-        {/* ─── CỘT PHẢI (SIDEBAR - 1 CỘT, CỐ ĐỊNH KHI CUỘN) ─────────────── */}
-        <aside className="space-y-6 lg:admin-sticky-detail-card">
+        {/* ─── CỘT PHẢI (SIDEBAR) ─────────────── */}
+        <AdminRightRailSlot>
+          <aside className="w-full space-y-6">
           {/* Card: Thông tin cây vải (Dạng xem trước đồng nhất với Thông tin vận hành) */}
           <section className={cn(ADMIN_CARD_CLASS, "p-4 sm:p-5")}>
             <div className="flex items-center justify-between pb-3">
@@ -769,7 +771,8 @@ export function FabricDetail({ data }: FabricDetailProps) {
               </div>
             </div>
           </section>
-        </aside>
+          </aside>
+        </AdminRightRailSlot>
       </div>
 
       {isMovementOpen && (

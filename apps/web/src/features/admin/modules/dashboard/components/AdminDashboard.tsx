@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { LayoutDashboard } from "lucide-react";
 import { ADMIN_ACTION_ACCESS, canAccess } from "../../../core/session/permissions";
 import { type AdminSessionUser } from "../../../core/server/adminAuth.server";
+import { AdminRightRailSlot } from "@/features/admin/core/layout";
 import { ADMIN_CARD_CLASS, AdminPage, AdminPageHeader } from "@/features/admin/core/ui";
 import { useAdminDashboard } from "../hooks/useAdminDashboard";
 import { type PipelineStage, type TodayAppointment } from "../types/dashboard.types";
@@ -74,7 +75,7 @@ export function AdminDashboard({ user }: AdminDashboardProps) {
       )}
 
       {(access.operations || access.inventory) && (
-        <div className="admin-split lg:admin-split-left">
+        <div className="space-y-5">
           {access.operations && (
             <DashboardSchedule
               appointments={dashboard.appointments}
@@ -82,16 +83,26 @@ export function AdminDashboard({ user }: AdminDashboardProps) {
               onOpenMeasurement={setMeasurementFor}
             />
           )}
-          {access.inventory && (
-            <div className={access.operations ? "lg:admin-sticky-card" : undefined}>
+          {access.inventory &&
+            (access.operations ? (
+              <AdminRightRailSlot>
+                <div className="w-full">
+                  <DashboardFabricAlerts
+                    fabrics={dashboard.fabrics}
+                    isLoading={dashboard.isLoadingFabrics}
+                    hidingProductId={dashboard.hidingProductId}
+                    onHideProduct={dashboard.hideProduct}
+                  />
+                </div>
+              </AdminRightRailSlot>
+            ) : (
               <DashboardFabricAlerts
                 fabrics={dashboard.fabrics}
                 isLoading={dashboard.isLoadingFabrics}
                 hidingProductId={dashboard.hidingProductId}
                 onHideProduct={dashboard.hideProduct}
               />
-            </div>
-          )}
+            ))}
         </div>
       )}
 

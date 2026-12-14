@@ -70,6 +70,33 @@ export interface DepositRule {
   requiredAbove: number | null;
 }
 
+export interface InternationalSwiftConfig {
+  enabled: boolean;
+  /** Mã SWIFT/BIC chuẩn ISO 9362 (8 hoặc 11 ký tự) — tự gợi ý theo ngân hàng VietQR */
+  swiftCode: string;
+  /** Hướng dẫn chuyển khoản quốc tế cho khách (Wise, Remitly, phí chuyển…) */
+  note: string;
+}
+
+export interface InternationalPaypalConfig {
+  enabled: boolean;
+  /** Email PayPal hoặc link paypal.me/... */
+  account: string;
+  /** Ghi chú hiển thị dưới tùy chọn PayPal */
+  note: string;
+}
+
+export interface InternationalCardGatewayConfig {
+  /** Cổng thẻ quốc tế (Visa / Mastercard / Apple Pay) — chưa kết nối */
+  enabled: false;
+}
+
+export interface InternationalPaymentConfig {
+  swift: InternationalSwiftConfig;
+  paypal: InternationalPaypalConfig;
+  cardGateway: InternationalCardGatewayConfig;
+}
+
 export interface BankAccount {
   bankBin: string;
   bankName: string;
@@ -77,6 +104,7 @@ export interface BankAccount {
   /** In hoa, không dấu — đúng như tên in trên app ngân hàng của khách */
   accountName: string;
   branch: string;
+  international: InternationalPaymentConfig;
 }
 
 export interface PaymentDeadline {
@@ -86,8 +114,30 @@ export interface PaymentDeadline {
   autoCancelAfterHours: number | null;
 }
 
+/** Vùng giao quốc tế: nhóm quốc gia (ISO-2, trừ VN) cùng mức phí và hãng chuyển phát quốc tế */
+export interface InternationalShippingZone {
+  id: string;
+  name: string;
+  /** Mã quốc gia ISO-2 viết hoa (VD: US, AU, JP, FR — không gồm VN) */
+  countryCodes: string[];
+  baseFee: number;
+  extraItemFee: number;
+  etaMinDays: number;
+  etaMaxDays: number;
+  /** Hãng chuyển phát quốc tế (VD: DHL Express, VNPost EMS, FedEx) */
+  carrierName: string;
+  freeShipEligible: boolean;
+}
+
 export interface ShippingPaymentSettings {
   zones: ShippingZone[];
+  /** Bật giao hàng quốc tế (mô hình lai: VN 34 tỉnh/xã + quốc tế theo quốc gia) */
+  internationalShippingEnabled: boolean;
+  internationalZones: InternationalShippingZone[];
+  /** Bật thêm cấu hình thanh toán Việt Nam (khi dùng ngôn ngữ quốc tế) */
+  domesticPaymentEnabled: boolean;
+  /** Bật thêm cấu hình thanh toán quốc tế (khi dùng ngôn ngữ tiếng Việt) */
+  internationalPaymentEnabled: boolean;
   carriers: Carrier[];
   freeShipping: FreeShippingRule;
   fulfillment: FulfillmentRule;
@@ -100,17 +150,54 @@ export interface ShippingPaymentSettings {
 
 export interface Province {
   code: string;
+  /** Mã số chuẩn Tổng cục Thống kê (khớp provinces.open-api.vn/api/v2) */
+  apiCode: number;
   name: string;
+  fullName: string;
   /** Miền — để gom nhanh khi chọn tỉnh cho vùng */
   region: "NORTH" | "CENTRAL" | "SOUTH";
+}
+
+export interface WardOption {
+  code: number;
+  name: string;
+  divisionType: string;
+}
+
+export interface CountryOption {
+  /** Mã quốc gia ISO-2 viết hoa (VN, US, AU, JP…) */
+  iso2: string;
+  name: string;
+  region: string;
+}
+
+export interface StateOption {
+  iso2: string;
+  name: string;
+}
+
+export interface CityOption {
+  name: string;
+}
+
+export interface BankOption {
+  bin: string;
+  code: string;
+  name: string;
+  fullName: string;
+  swiftCode: string | null;
+  logo: string | null;
 }
 
 export interface ShippingPaymentData {
   version: number;
   settings: ShippingPaymentSettings;
   provinces: Province[];
-  /** Ngân hàng phổ biến (BIN theo NAPAS) để chọn nhanh */
-  banks: { bin: string; name: string }[];
+  /** Danh sách quốc gia trên thế giới từ @countrystatecity/countries (Việt Nam đứng đầu) */
+  countries: CountryOption[];
+  /** Danh sách ngân hàng chuẩn NAPAS 100% từ API VietQR */
+  banks: BankOption[];
+  banksLoadFailed: boolean;
   updatedAt: string;
   updatedBy: string;
   now: string;

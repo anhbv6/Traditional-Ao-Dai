@@ -18,6 +18,7 @@ import { PRODUCT_GROUP_TRAITS } from "@repo/shared/sizing";
 import { useNotify } from "@/hooks/useNotify";
 import { Link } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
+import { AdminRightRailSlot } from "@/features/admin/core/layout";
 import {
   ADMIN_CARD_CLASS,
   ADMIN_INPUT_CLASS,
@@ -304,7 +305,7 @@ export function ProductEditor({
         }
       />
 
-      <div className="admin-split xl:admin-split-left">
+      <div className="space-y-5">
         {/* Cột chính: Các phần nhập liệu sản phẩm */}
         <div className="min-w-0 space-y-5">
           {/* 1. Thông tin chung (Tên, Loại cha → con, Giá, Bảng size, Mô tả, Ảnh, Màu sắc & SKU) */}
@@ -915,100 +916,102 @@ export function ProductEditor({
         </div>
 
         {/* Cột phụ: Trạng thái sản phẩm & Vận hành */}
-        <aside className="space-y-5 xl:admin-sticky-detail-card">
-          <Section 
-            title={t("colStatus")} 
-            aside={
-              <AdminNoticeHint
-                notices={productNotices}
-                title={t("hints.readyConditions")}
-                emptyText={t("hints.readyAllMet")}
-                ariaLabel={t("hints.readyConditions")}
-              />
-            }
-            // customHeader="border-b border-dashed border-[#E4E4E7]" 
-          >
-            <div className="space-y-4">
-              {/* 1. Trạng thái Mở bán */}
-              <div>
+        <AdminRightRailSlot>
+          <aside className="w-full space-y-5">
+            <Section 
+              title={t("colStatus")} 
+              aside={
+                <AdminNoticeHint
+                  notices={productNotices}
+                  title={t("hints.readyConditions")}
+                  emptyText={t("hints.readyAllMet")}
+                  ariaLabel={t("hints.readyConditions")}
+                />
+              }
+              // customHeader="border-b border-dashed border-[#E4E4E7]" 
+            >
+              <div className="space-y-4">
+                {/* 1. Trạng thái Mở bán */}
+                <div>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <span className="block text-sm font-medium text-[#09090B]">{t("field.isActive")}</span>
+                      <p className="mt-0.5 text-xs text-[#71717A]">
+                        {values.isActive ? t("hints.activeStatus") : t("hints.hiddenStatus")}
+                      </p>
+                    </div>
+                    <AdminSwitch
+                      checked={values.isActive}
+                      onChange={(checked) => set("isActive", checked)}
+                      disabled={!values.isActive && issues.length > 0}
+                      label={t("field.isActive")}
+                    />
+                  </div>
+                </div>
+
+                {/* 2. Sản phẩm nổi bật */}
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium text-[#09090B]">{t("field.isActive")}</span>
-                    <p className="mt-0.5 text-xs text-[#71717A]">
-                      {values.isActive ? t("hints.activeStatus") : t("hints.hiddenStatus")}
-                    </p>
+                    <span className="block text-sm font-medium text-[#09090B]">{t("field.isFeatured")}</span>
+                    <p className="mt-0.5 text-xs text-[#71717A]">{t("hints.featuredHint")}</p>
                   </div>
                   <AdminSwitch
-                    checked={values.isActive}
-                    onChange={(checked) => set("isActive", checked)}
-                    disabled={!values.isActive && issues.length > 0}
-                    label={t("field.isActive")}
+                    checked={values.isFeatured}
+                    onChange={(checked) => set("isFeatured", checked)}
+                    label={t("field.isFeatured")}
                   />
                 </div>
-              </div>
 
-              {/* 2. Sản phẩm nổi bật */}
-              <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <span className="block text-sm font-medium text-[#09090B]">{t("field.isFeatured")}</span>
-                  <p className="mt-0.5 text-xs text-[#71717A]">{t("hints.featuredHint")}</p>
-                </div>
-                <AdminSwitch
-                  checked={values.isFeatured}
-                  onChange={(checked) => set("isFeatured", checked)}
-                  label={t("field.isFeatured")}
-                />
-              </div>
-
-              {/* 3. Liên kết kho hàng */}
-              <div className="border-t border-dashed border-[#E4E4E7] pt-4">
-                <span className="mb-2 block text-xs font-medium text-[#71717A]">
-                  {t("options.warehouseTitle")}
-                </span>
-                <div className="space-y-1">
-                  <a
-                    href={`/admin/inventory/skus?search=${product.code}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs text-[#3F3F46] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
-                  >
-                    <span className="flex items-center gap-2">
-                      <Boxes size={14} className="text-[#71717A]" />
-                      {t("options.skuStock")}
-                    </span>
-                    <ExternalLink size={12} className="text-[#A1A1AA]" />
-                  </a>
-                  {values.materialId && (
+                {/* 3. Liên kết kho hàng */}
+                <div className="border-t border-dashed border-[#E4E4E7] pt-4">
+                  <span className="mb-2 block text-xs font-medium text-[#71717A]">
+                    {t("options.warehouseTitle")}
+                  </span>
+                  <div className="space-y-1">
                     <a
-                      href={`/admin/inventory/fabrics?search=${product.code}`}
+                      href={`/admin/inventory/skus?search=${product.code}`}
                       target="_blank"
                       rel="noreferrer"
                       className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs text-[#3F3F46] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
                     >
                       <span className="flex items-center gap-2">
-                        <Scissors size={14} className="text-[#71717A]" />
-                        {t("options.fabricStock")}
+                        <Boxes size={14} className="text-[#71717A]" />
+                        {t("options.skuStock")}
                       </span>
                       <ExternalLink size={12} className="text-[#A1A1AA]" />
                     </a>
-                  )}
-                  <Link
-                    href={`/admin/reviews/products?search=${encodeURIComponent(product.code)}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs text-[#3F3F46] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
-                  >
-                    <span className="flex items-center gap-2">
-                      <MessageSquareText size={14} className="text-[#71717A]" />
-                      {t("options.productReviews")}
-                    </span>
-                    <ExternalLink size={12} className="text-[#A1A1AA]" />
-                  </Link>
+                    {values.materialId && (
+                      <a
+                        href={`/admin/inventory/fabrics?search=${product.code}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs text-[#3F3F46] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
+                      >
+                        <span className="flex items-center gap-2">
+                          <Scissors size={14} className="text-[#71717A]" />
+                          {t("options.fabricStock")}
+                        </span>
+                        <ExternalLink size={12} className="text-[#A1A1AA]" />
+                      </a>
+                    )}
+                    <Link
+                      href={`/admin/reviews/products?search=${encodeURIComponent(product.code)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs text-[#3F3F46] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
+                    >
+                      <span className="flex items-center gap-2">
+                        <MessageSquareText size={14} className="text-[#71717A]" />
+                        {t("options.productReviews")}
+                      </span>
+                      <ExternalLink size={12} className="text-[#A1A1AA]" />
+                    </Link>
+                  </div>
                 </div>
               </div>
-            </div>
-          </Section>
-        </aside>
+            </Section>
+          </aside>
+        </AdminRightRailSlot>
       </div>
 
       {createChartOpen && (

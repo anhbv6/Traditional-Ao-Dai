@@ -1,34 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import { Check, X } from "lucide-react";
-import { motion, useReducedMotion, useScroll, useSpring, useTransform, useVelocity } from "motion/react";
+import { CalendarDays, Check, X } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { useTodayTodos } from "../hooks/useTodayTodos";
 import { AdminMiniCalendar } from "./AdminMiniCalendar";
 
-// Độ lệch tối đa (px) khi cuộn nhanh và lò xo mềm, hơi thiếu giảm chấn để thẻ trượt lố rồi từ từ quay về
-const DRIFT_MAX = 36;
-const DRIFT_SPRING = { stiffness: 70, damping: 11, mass: 1.2 };
-
 /**
- * Thẻ lịch tháng + việc cần làm hôm nay (ngay dưới khối tài khoản trong AdminRightRail), chiều cao cố định
- * (danh sách dài thì cuộn bên trong). Khi trang cuộn, thẻ trôi trễ theo quán tính rồi bật về chỗ cũ.
+ * Nội dung popover lịch tháng + việc cần làm hôm nay (mở từ nút nổi góc dưới phải).
  */
-export function AdminTodayNotes() {
+export function AdminTodayNotes({ onClose }: { onClose?: () => void }) {
   const t = useTranslations("AdminPage.todayNotes");
   const format = useFormatter();
   const { items, add, toggle, remove, clearDone } = useTodayTodos();
   const [draft, setDraft] = useState("");
   const doneCount = items.filter((item) => item.done).length;
-
-  // Vận tốc cuộn trang -> độ lệch ngược chiều (thẻ "bị kéo theo" nội dung), qua lò xo để có độ lố và êm
-  const reduceMotion = useReducedMotion();
-  const { scrollY } = useScroll();
-  const scrollVelocity = useVelocity(scrollY);
-  const drift = useTransform(scrollVelocity, [-2500, 0, 2500], [DRIFT_MAX, 0, -DRIFT_MAX], { clamp: true });
-  const y = useSpring(drift, DRIFT_SPRING);
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -37,26 +24,50 @@ export function AdminTodayNotes() {
   };
 
   return (
-    <motion.section
-      style={{ y: reduceMotion ? 0 : y }}
-      className="flex h-[600px] max-h-full w-full flex-col rounded-2xl border border-[#E4E4E7] bg-white shadow-[0_12px_32px_-20px_rgba(9,9,11,0.18)] will-change-transform"
-    >
+    <div className="flex min-h-0 flex-1 flex-col">
+      {onClose && (
+        <>
+          <header className="flex items-center gap-3 px-4 py-3 pt-[max(0.875rem,env(safe-area-inset-top))] sm:pt-3">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full border border-[#E4E4E7] text-[#52525B]">
+              <CalendarDays size={16} aria-hidden />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2 className="truncate text-sm font-semibold text-[#09090B]">{t("title")}</h2>
+              <p className="truncate text-xs capitalize text-[#71717A]">
+                {format.dateTime(new Date(), { weekday: "long", day: "numeric", month: "numeric" })}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={t("close")}
+              className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg text-[#71717A] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
+            >
+              <X size={17} aria-hidden />
+            </button>
+          </header>
+          <div aria-hidden className="mx-4 border-t border-dashed border-[#E4E4E7]" />
+        </>
+      )}
+
       <AdminMiniCalendar />
 
       <div aria-hidden className="mx-4 border-t border-dashed border-[#E4E4E7]" />
 
       {/* Phần việc hôm nay nối ngay dưới lịch, cùng một thẻ */}
-      <header className="flex items-baseline gap-2 px-4 pt-3">
-        <h2 className="text-sm font-semibold text-[#09090B]">{t("title")}</h2>
-        <p className="min-w-0 flex-1 truncate text-xs capitalize text-[#71717A]">
-          {format.dateTime(new Date(), { weekday: "long", day: "numeric", month: "numeric" })}
-        </p>
+      <div className="flex items-baseline gap-2 px-4 pt-3">
+        <h3 className="text-sm font-semibold text-[#09090B]">{t("title")}</h3>
+        {!onClose && (
+          <p className="min-w-0 flex-1 truncate text-xs capitalize text-[#71717A]">
+            {format.dateTime(new Date(), { weekday: "long", day: "numeric", month: "numeric" })}
+          </p>
+        )}
         {items.length > 0 && (
-          <span className="font-mono text-xs font-semibold tabular-nums text-[#71717A]">
+          <span className="ml-auto font-mono text-xs font-semibold tabular-nums text-[#71717A]">
             {doneCount}/{items.length}
           </span>
         )}
-      </header>
+      </div>
 
       <form onSubmit={handleSubmit} className="flex gap-2 px-4 pt-2.5">
         <input
@@ -77,7 +88,7 @@ export function AdminTodayNotes() {
       </form>
 
       {items.length === 0 ? (
-        <p className="grid flex-1 place-items-center px-6 text-center text-xs text-[#A1A1AA]">{t("empty")}</p>
+        <p className="grid flex-1 place-items-center px-6 py-6 text-center text-xs text-[#A1A1AA]">{t("empty")}</p>
       ) : (
         <ul className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-2 py-3">
           {items.map((item) => (
@@ -119,16 +130,16 @@ export function AdminTodayNotes() {
       )}
 
       {doneCount > 0 && (
-        <div className="border-t border-[#E4E4E7] px-4 py-2.5">
+        <div className="border-t border-dashed border-[#E4E4E7] px-4 py-2.5">
           <button
             type="button"
             onClick={clearDone}
-            className="cursor-pointer text-xs font-medium text-[#71717A] hover:text-[#09090B]"
+            className="cursor-pointer text-xs text-[#71717A] transition-colors hover:text-[#09090B]"
           >
             {t("clearDone", { count: doneCount })}
           </button>
         </div>
       )}
-    </motion.section>
+    </div>
   );
 }

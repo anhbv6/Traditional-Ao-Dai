@@ -7,6 +7,7 @@ import { Truck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { TAILORING_STATUSES } from "@repo/shared/orders";
 import { useNotify } from "@/hooks/useNotify";
+import { AdminRightRailSlot } from "@/features/admin/core/layout";
 import {
   ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
   ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
@@ -31,23 +32,41 @@ export function ShippingPaymentBoard({ data }: { data: ShippingPaymentData }) {
   const tTailoring = useTranslations("AdminPage.tailoring.stage");
   const notify = useNotify();
   const [saved, setSaved] = useState(data.settings);
-  const [settings, setSettings] = useState(data.settings);
+  /** Bản nháp riêng cho phần Tài khoản ngân hàng ở trang chính */
+  const [bankDraft, setBankDraft] = useState(data.settings.bank);
+  /** Bản nháp riêng cho dialog đang mở — chỉ áp dụng khi bấm Lưu thay đổi */
+  const [dialogDraft, setDialogDraft] = useState<ShippingPaymentSettings | null>(null);
   const [version, setVersion] = useState(data.version);
   const [section, setSection] = useState<ConfigurationSection | null>(null);
 
-  const update = (change: (current: ShippingPaymentSettings) => ShippingPaymentSettings) => setSettings((current) => change(current));
+  const pageSettings: ShippingPaymentSettings = { ...saved, bank: bankDraft };
+  const updateBankSettings = (change: (current: ShippingPaymentSettings) => ShippingPaymentSettings) =>
+    setBankDraft((currentBank) => change({ ...saved, bank: currentBank }).bank);
+  const updateDialogSettings = (change: (current: ShippingPaymentSettings) => ShippingPaymentSettings) =>
+    setDialogDraft((current) => (current ? change(current) : current));
+
   const readOnlyDialog = section === "simulator" || section === "tailoring";
-  const snapshot = section ? { ...settings, bank: saved.bank } : { ...saved, bank: settings.bank };
-  const dirty = JSON.stringify(snapshot) !== JSON.stringify(saved);
-  const issues = settingsIssues(snapshot, data.provinces);
+  const pageDirty = JSON.stringify(bankDraft) !== JSON.stringify(saved.bank);
+  const dialogDirty = Boolean(dialogDraft && JSON.stringify(dialogDraft) !== JSON.stringify(saved));
+  const activeSnapshot = section && dialogDraft ? dialogDraft : pageSettings;
+  const issues = settingsIssues(activeSnapshot, data.provinces);
   const blocking = issues.filter((issue) => issue.level === "block");
+  const pageIssues = settingsIssues(pageSettings, data.provinces);
+  const pageBlocking = pageIssues.filter((issue) => issue.level === "block");
+
+  const openSection = (next: ConfigurationSection) => {
+    if (save.isPending) return;
+    setDialogDraft(saved);
+    setSection(next);
+  };
 
   const save = useMutation({
     mutationFn: ({ snapshot }: { snapshot: ShippingPaymentSettings; fromDialog: boolean }) => saveShippingPaymentSettings({ settings: snapshot, version }),
     onSuccess: (result, { snapshot, fromDialog }) => {
       if (!result.success) return notify.error(result.error, "SHIPPING_PAYMENT_SAVE_FAILED");
       setSaved(snapshot);
-      setSettings((current) => fromDialog ? { ...snapshot, bank: current.bank } : snapshot);
+      if (!fromDialog) setBankDraft(snapshot.bank);
+      setDialogDraft(null);
       setVersion(result.version);
       setSection(null);
       notify.success(t("toast.saved"));
@@ -57,7 +76,7 @@ export function ShippingPaymentBoard({ data }: { data: ShippingPaymentData }) {
 
   const closeDialog = () => {
     if (save.isPending) return;
-    setSettings((current) => ({ ...saved, bank: current.bank }));
+    setDialogDraft(null);
     setSection(null);
   };
 
@@ -86,42 +105,46 @@ export function ShippingPaymentBoard({ data }: { data: ShippingPaymentData }) {
         description={tPage("description")}
       />
 
-      <div className="@container">
-        <div className="admin-split @4xl:admin-split-left">
-          <form
-            noValidate
-            className={`${ADMIN_CARD_CLASS} @container min-w-0 space-y-5 p-4 sm:p-5`}
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (!section && dirty && !save.isPending && blocking.length === 0) save.mutate({ snapshot, fromDialog: false });
-            }}
-          >
-            <header>
-              <h2 className="text-lg font-semibold text-[#09090B]">{t("configuration.bank")}</h2>
-              <p className="mt-1 text-xs text-[#71717A]">{t("configuration.bankDescription")}</p>
-            </header>
-            <fieldset disabled={save.isPending || section !== null} className="min-w-0">
-              <PaymentTab section="bank" settings={settings} data={data} update={update} />
-            </fieldset>
-            <p className="text-xs text-[#71717A]">{t("policyScope")}</p>
-            <div className="flex flex-wrap justify-end gap-2 border-t border-[#E4E4E7] pt-4">
-              <button type="button" onClick={() => setSettings(saved)} disabled={!!section || !dirty || save.isPending} className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}>
+      <div className="space-y-5">
+        <form
+          noValidate
+          className={`${ADMIN_CARD_CLASS} @container min-w-0 space-y-5 p-4 sm:p-5`}
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!section && pageDirty && !save.isPending && pageBlocking.length === 0) {
+              save.mutate({ snapshot: pageSettings, fromDialog: false });
+            }
+          }}
+        >
+          <header>
+            <h2 className="text-lg font-semibold text-[#09090B]">{t("configuration.bank")}</h2>
+            <p className="mt-1 text-xs text-[#71717A]">{t("configuration.bankDescription")}</p>
+          </header>
+          <fieldset disabled={save.isPending || section !== null} className="min-w-0">
+            <PaymentTab section="bank" settings={pageSettings} data={data} update={updateBankSettings} />
+          </fieldset>
+          <p className="text-xs text-[#71717A]">{t("policyScope")}</p>
+          <div className="flex flex-wrap justify-end gap-2 border-t border-[#E4E4E7] pt-4">
+            {pageDirty && (
+              <button type="button" onClick={() => setBankDraft(saved.bank)} disabled={!!section || save.isPending} className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}>
                 {t("configuration.undo")}
               </button>
-              <button type="submit" disabled={!!section || !dirty || save.isPending || blocking.length > 0} className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}>
-                {t(save.isPending && !section ? "configuration.saving" : "bar.save")}
-              </button>
-            </div>
-          </form>
+            )}
+            <button type="submit" disabled={!!section || !pageDirty || save.isPending || pageBlocking.length > 0} className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}>
+              {t(save.isPending && !section ? "configuration.saving" : "bar.save")}
+            </button>
+          </div>
+        </form>
+        <AdminRightRailSlot>
           <ShippingPaymentPreview
             savedSettings={saved}
-            notices={issues.map((issue) => ({
+            notices={pageIssues.map((issue) => ({
               tone: issue.level === "block" ? "warn" : "info",
               text: issueText(issue),
             }))}
-            onConfigure={(next) => { if (!save.isPending) setSection(next); }}
+            onConfigure={openSection}
           />
-        </div>
+        </AdminRightRailSlot>
       </div>
 
       {section && (
@@ -143,21 +166,23 @@ export function ShippingPaymentBoard({ data }: { data: ShippingPaymentData }) {
                   <AdminInfoTip content={t("reconcile.webhookHint")} />
                 </div>
               )}
-              <button
-                type="button"
-                onClick={() => setSettings((current) => ({ ...saved, bank: current.bank }))}
-                disabled={!dirty || save.isPending}
-                className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}
-              >
-                {t("configuration.undo")}
-              </button>
+              {dialogDirty && (
+                <button
+                  type="button"
+                  onClick={() => setDialogDraft(saved)}
+                  disabled={save.isPending}
+                  className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}
+                >
+                  {t("configuration.undo")}
+                </button>
+              )}
               <button type="button" onClick={closeDialog} disabled={save.isPending} className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}>
                 {t("cancel")}
               </button>
               <button
                 type="button"
-                disabled={!dirty || save.isPending || blocking.length > 0}
-                onClick={() => save.mutate({ snapshot, fromDialog: true })}
+                disabled={!dialogDirty || save.isPending || blocking.length > 0}
+                onClick={() => dialogDraft && save.mutate({ snapshot: dialogDraft, fromDialog: true })}
                 className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}
               >
                 {t(save.isPending ? "configuration.saving" : "bar.save")}
@@ -166,11 +191,15 @@ export function ShippingPaymentBoard({ data }: { data: ShippingPaymentData }) {
           }
         >
           <fieldset disabled={save.isPending} className="min-w-0">
-            {section === "methods" && <PaymentTab section="methods" settings={settings} data={data} update={update} />}
-            {(section === "carriers" || section === "zones" || section === "advanced") && (
-              <ShippingTab section={section} settings={settings} provinces={data.provinces} update={update} />
+            {section === "methods" && dialogDraft && (
+              <PaymentTab section="methods" settings={dialogDraft} data={data} update={updateDialogSettings} />
             )}
-            {section === "simulator" && <OrderSimulator settings={saved} provinces={data.provinces} now={data.now} />}
+            {(section === "carriers" || section === "zones" || section === "advanced") && dialogDraft && (
+              <ShippingTab section={section} settings={dialogDraft} provinces={data.provinces} countries={data.countries} update={updateDialogSettings} />
+            )}
+            {section === "simulator" && (
+              <OrderSimulator settings={saved} provinces={data.provinces} countries={data.countries} now={data.now} />
+            )}
             {section === "tailoring" && (
               <ol className="divide-y divide-[#E4E4E7]">
                 {TAILORING_STAGES.map((stage, index) => (

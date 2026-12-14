@@ -8,6 +8,7 @@ import { formatVnd, type Locale } from "@repo/shared";
 import { useNotify } from "@/hooks/useNotify";
 import { useRouter } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
+import { AdminRightRailSlot } from "@/features/admin/core/layout";
 import {
   ADMIN_CARD_CLASS,
   ADMIN_PRIMARY_BUTTON_CLASS,
@@ -149,7 +150,7 @@ export function VoucherEditor({ data }: { data: VoucherEditorData }) {
         }
       />
 
-      <div className="admin-split xl:admin-split-left">
+      <div className="space-y-5">
         <div className="min-w-0 space-y-5">
           <Card title={t("editor.sections.code")}>
             <div className="space-y-4">
@@ -289,7 +290,8 @@ export function VoucherEditor({ data }: { data: VoucherEditorData }) {
           </Card>
         </div>
 
-        <aside className="space-y-5 xl:admin-sticky-detail-card">
+        <AdminRightRailSlot>
+          <aside className="w-full space-y-5">
           <VoucherTicket
             code={normalizedCode}
             rule={rule}
@@ -331,7 +333,8 @@ export function VoucherEditor({ data }: { data: VoucherEditorData }) {
             </Card>
           )}
           <p className="text-xs leading-relaxed text-[#A1A1AA]">{t("editor.checkoutNote")}</p>
-        </aside>
+          </aside>
+        </AdminRightRailSlot>
       </div>
     </form>
   );

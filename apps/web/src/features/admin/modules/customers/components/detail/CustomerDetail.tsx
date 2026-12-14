@@ -21,6 +21,7 @@ import { formatVnd, type Locale } from "@repo/shared";
 import { type OrderStatus } from "@repo/shared/orders";
 import { Link } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
+import { AdminRightRailSlot } from "@/features/admin/core/layout";
 import {
   ADMIN_CARD_CLASS,
   ADMIN_SECONDARY_BUTTON_CLASS,
@@ -221,7 +222,7 @@ export function CustomerDetail({ data }: { data: AdminCustomerDetail }) {
         }
       />
 
-      <div className="admin-split xl:admin-split-left">
+      <div className="space-y-5">
         <div className="min-w-0 space-y-5">
           {/* Dải tổng quan mua hàng + nhãn nhóm khách + lịch hẹn sắp tới */}
           <section className={cn(ADMIN_CARD_CLASS, "p-4 sm:p-5")}>
@@ -590,7 +591,8 @@ export function CustomerDetail({ data }: { data: AdminCustomerDetail }) {
         </div>
 
         {/* Cột phải: Avatar + Liên hệ + Tài khoản + Liên kết nhanh */}
-        <aside className="xl:admin-sticky-detail-card">
+        <AdminRightRailSlot>
+          <aside className="w-full">
           <section className={cn(ADMIN_CARD_CLASS, "p-4 sm:p-5")}>
             <div className="mx-auto mb-3 w-fit rounded-full bg-white p-1 ring-1 ring-[#E4E4E7]">
               <CustomerAvatar name={customer.name} src={customer.avatarUrl} size="xl" muted={locked} />
@@ -709,7 +711,8 @@ export function CustomerDetail({ data }: { data: AdminCustomerDetail }) {
               </div>
             </div>
           </section>
-        </aside>
+          </aside>
+        </AdminRightRailSlot>
       </div>
 
       {lockOpen && (

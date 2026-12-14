@@ -8,6 +8,7 @@ import { AppMenu, type AppMenuEntry } from "@/components/shared/AppMenu";
 import { useNotify } from "@/hooks/useNotify";
 import { useRouter } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
+import { AdminRightRailSlot } from "@/features/admin/core/layout";
 import {
   ADMIN_CARD_CLASS,
   ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
@@ -423,7 +424,7 @@ export function SaleEventEditor({ data }: { data: SaleEventEditorData }) {
 
       {/* Điểm ngắt theo bề rộng vùng nội dung (khung admin có thêm cột phải) — không theo màn hình */}
       <div className="@container">
-      <div className="admin-split @5xl:admin-split-left">
+      <div className="space-y-5">
         <fieldset disabled={readOnly} className="@container min-w-0 space-y-5">
           {/* 1 · Hiển thị */}
           <Card
@@ -727,8 +728,8 @@ export function SaleEventEditor({ data }: { data: SaleEventEditorData }) {
           </Card>
         </fieldset>
 
-        {/* Vùng hẹp: cột phải xuống dưới, các thẻ xếp 2 cột để không thành một dải dài */}
-        <aside className="grid min-w-0 items-start gap-5 @3xl:grid-cols-2 @5xl:grid-cols-1 @5xl:admin-sticky-detail-card">
+        <AdminRightRailSlot>
+          <aside className="w-full space-y-5">
           {readOnly && saved?.stats && <SaleResults stats={saved.stats} products={data.products} />}
           {!readOnly && <PublishChecklist items={checks} live={state !== "DRAFT"} />}
           <StorefrontPreview
@@ -753,7 +754,8 @@ export function SaleEventEditor({ data }: { data: SaleEventEditorData }) {
             </div>
           )}
           <p className="px-1 text-xs leading-relaxed text-[#A1A1AA]">{t("editor.mockNote")}</p>
-        </aside>
+          </aside>
+        </AdminRightRailSlot>
       </div>
       </div>
 
