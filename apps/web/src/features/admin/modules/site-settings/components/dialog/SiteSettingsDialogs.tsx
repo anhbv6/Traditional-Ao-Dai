@@ -1,32 +1,43 @@
 "use client";
 
 import { useRef, useState, type ChangeEvent } from "react";
-import { AlertTriangle, ImagePlus, Loader2, Sparkles, X } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { AlertTriangle, ChevronDown, ImagePlus, Loader2, MapPin, Plus, Sparkles, Star, Trash2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { MAX_IMAGE_BYTES } from "@repo/shared";
 import { useNotify } from "@/hooks/useNotify";
 import { uploadImageApi } from "@/features/upload";
+import { cn } from "@/lib/utils";
 import {
   ADMIN_CONTENT_LANGS,
   ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
+  ADMIN_ROW_ICON_BUTTON_CLASS,
+  ADMIN_SECONDARY_BUTTON_CLASS,
   AdminDateRangePicker,
   AdminDialog,
   AdminField,
   AdminFilterSelect,
   AdminLangSwitch,
+  AdminSearchSelect,
+  AdminStatusText,
   AdminSwitch,
   AdminTextArea,
   AdminTextField,
+  AdminTooltip,
   type AdminContentLang,
 } from "@/features/admin/core/ui";
+import { getSiteLocationWardsAction } from "../../actions/siteSettings.actions";
+import { formatLocationAddress } from "../../data/siteSettings.defaults";
 import {
   EFFECT_INTENSITIES,
   type EffectIntensity,
   type SeasonalEventConfig,
   type SiteBrandSettings,
+  type SiteProvinceOption,
   type SiteSeoOpsSettings,
   type SiteSocialSettings,
   type SiteThemeSettings,
+  type StoreLocation,
 } from "../../types/siteSettings.types";
 
 /** Dialog Tùy chọn nâng cao: ClickSpark, Hiệu ứng rơi theo mùa, Dark Mode, Nút chat nổi, Chế độ bảo trì */
@@ -333,21 +344,291 @@ export function AnnouncementBarDialog({
   );
 }
 
-/** Dialog Liên hệ & Showroom */
+function LocationEditorCard({
+  location,
+  provinces,
+  lang,
+  languageSelector,
+  expanded,
+  canDelete,
+  onToggleExpand,
+  onSetPrimary,
+  onDelete,
+  onChange,
+}: {
+  location: StoreLocation;
+  provinces: SiteProvinceOption[];
+  lang: AdminContentLang;
+  languageSelector: {
+    value: AdminContentLang;
+    languages: typeof ADMIN_CONTENT_LANGS;
+    label: string;
+    onChange: (lang: AdminContentLang) => void;
+    missing?: { languages: readonly AdminContentLang[]; label: string };
+  };
+  expanded: boolean;
+  canDelete: boolean;
+  onToggleExpand: () => void;
+  onSetPrimary: () => void;
+  onDelete: () => void;
+  onChange: (patch: Partial<StoreLocation>) => void;
+}) {
+  const t = useTranslations("AdminPage.siteSettings");
+  const selectedProvince = provinces.find((item) => item.code === location.provinceCode) ?? null;
+
+  const wardsQuery = useQuery({
+    queryKey: ["admin-site-location-wards", selectedProvince?.apiCode ?? 0],
+    enabled: expanded && Boolean(selectedProvince?.apiCode),
+    staleTime: 60 * 60 * 1000,
+    queryFn: async () => {
+      if (!selectedProvince) return [];
+      const res = await getSiteLocationWardsAction({ apiCode: selectedProvince.apiCode });
+      return res.success ? res.data : [];
+    },
+  });
+
+  const wards = wardsQuery.data ?? [];
+  const fullAddress = formatLocationAddress(location, lang);
+  const displayName = (lang === "en" ? location.nameEn || location.nameVi : location.nameVi || location.nameEn).trim();
+
+  const active = location.isPrimary ? true : location.isActive;
+
+  return (
+    <li
+      className={cn(
+        "overflow-hidden rounded-xl border transition-colors",
+        active ? "border-[#E4E4E7] bg-white" : "border-[#E4E4E7] bg-[#FAFAFA]/70"
+      )}
+    >
+      <div className="flex items-center gap-2 px-3.5 py-3">
+        <button
+          type="button"
+          onClick={onToggleExpand}
+          className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left outline-none"
+        >
+          <span
+            className={cn(
+              "grid size-8 shrink-0 place-items-center rounded-full border",
+              active
+                ? "border-[#E4E4E7] bg-[#FAFAFA] text-[#18181B]"
+                : "border-dashed border-[#D4D4D8] bg-white text-[#A1A1AA]"
+            )}
+          >
+            <MapPin size={15} aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="flex flex-wrap items-center gap-2">
+              <span className={cn("text-sm font-medium", active ? "text-[#09090B]" : "text-[#71717A]")}>
+                {displayName || t("brand.locations.unnamed")}
+              </span>
+              {location.isPrimary ? (
+                <span className="rounded-md border border-[#E4E4E7] bg-[#F4F4F5] px-2 py-0.5 text-2xs font-medium text-[#18181B]">
+                  {t("brand.locations.primaryBadge")}
+                </span>
+              ) : !active ? (
+                <AdminStatusText tone="neutral">{t("brand.locations.inactiveBadge")}</AdminStatusText>
+              ) : null}
+            </span>
+            <span className="mt-0.5 block truncate text-xs text-[#71717A]">
+              {fullAddress || t("brand.locations.addressEmpty")}
+            </span>
+          </span>
+        </button>
+
+        <div className="flex shrink-0 items-center gap-1.5">
+          {!location.isPrimary && (
+            <button
+              type="button"
+              onClick={onSetPrimary}
+              className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg px-2 text-xs text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#09090B]"
+            >
+              <Star size={12} aria-hidden />
+              <span className="hidden sm:inline">{t("brand.locations.setPrimary")}</span>
+            </button>
+          )}
+          {location.isPrimary ? (
+            <AdminTooltip content={t("brand.locations.primaryAlwaysActive")}>
+              <span className="inline-flex">
+                <AdminSwitch
+                  checked
+                  disabled
+                  onChange={() => undefined}
+                  label={t("brand.locations.activeLabel")}
+                />
+              </span>
+            </AdminTooltip>
+          ) : (
+            <AdminSwitch
+              checked={active}
+              onChange={(isActive) => onChange({ isActive })}
+              label={t("brand.locations.activeLabel")}
+            />
+          )}
+          {canDelete && (
+            <button
+              type="button"
+              onClick={onDelete}
+              aria-label={t("brand.locations.remove")}
+              className={cn(ADMIN_ROW_ICON_BUTTON_CLASS, "size-7 hover:text-rose-600")}
+            >
+              <Trash2 size={14} />
+            </button>
+          )}
+          <button
+            type="button"
+            aria-expanded={expanded}
+            onClick={onToggleExpand}
+            className={cn(ADMIN_ROW_ICON_BUTTON_CLASS, "size-7")}
+          >
+            <ChevronDown
+              size={15}
+              className={cn("text-[#71717A] transition-transform", expanded && "rotate-180")}
+              aria-hidden
+            />
+          </button>
+        </div>
+      </div>
+
+      {expanded && (
+        <div className="space-y-4 border-t border-dashed border-[#E4E4E7] bg-[#FAFAFA]/50 px-4 py-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <AdminTextField
+              clearable
+              required={lang === "vi"}
+              label={t(lang === "vi" ? "brand.locations.nameVi" : "brand.locations.nameEn")}
+              value={lang === "vi" ? location.nameVi : location.nameEn}
+              onValueChange={(next) => onChange(lang === "vi" ? { nameVi: next } : { nameEn: next })}
+              placeholder={t("brand.locations.namePlaceholder")}
+              maxLength={120}
+              languageSelector={languageSelector}
+            />
+            <AdminTextField
+              label={t("brand.locations.branchHotline")}
+              value={location.hotline}
+              onValueChange={(hotline) => onChange({ hotline })}
+              placeholder={t("brand.locations.branchHotlinePlaceholder")}
+              maxLength={40}
+            />
+          </div>
+
+          {/* Chọn địa chỉ theo từng bước: 1. Tỉnh/Thành → 2. Phường/Xã → 3. Số nhà, tên đường */}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <AdminField required label={t("brand.locations.province")}>
+              <AdminSearchSelect
+                value={location.provinceCode}
+                onChange={(provinceCode) => {
+                  const found = provinces.find((item) => item.code === provinceCode);
+                  onChange({
+                    provinceCode,
+                    provinceName: found?.name ?? "",
+                    wardCode: null,
+                    wardName: "",
+                  });
+                }}
+                placeholder={t("brand.locations.provincePlaceholder")}
+                searchPlaceholder={t("brand.locations.provinceSearch")}
+                emptyText={t("brand.locations.noMatch")}
+                options={provinces.map((province) => ({
+                  value: province.code,
+                  label: province.name,
+                  sublabel: province.fullName !== province.name ? province.fullName : undefined,
+                  keywords: `${province.name} ${province.fullName} ${province.code}`,
+                }))}
+                className="h-10 w-full"
+              />
+            </AdminField>
+
+            <AdminField label={t("brand.locations.ward")}>
+              <AdminSearchSelect
+                value={location.wardCode ? String(location.wardCode) : ""}
+                clearable
+                loading={wardsQuery.isLoading}
+                disabled={!selectedProvince || wardsQuery.isLoading}
+                onChange={(rawCode) => {
+                  if (!rawCode) {
+                    onChange({ wardCode: null, wardName: "" });
+                    return;
+                  }
+                  const wardCode = Number(rawCode);
+                  const found = wards.find((item) => item.code === wardCode);
+                  onChange({ wardCode, wardName: found?.name ?? "" });
+                }}
+                placeholder={
+                  wardsQuery.isLoading
+                    ? t("brand.locations.wardLoading")
+                    : !selectedProvince
+                      ? t("brand.locations.wardSelectProvinceFirst")
+                      : t("brand.locations.wardPlaceholder")
+                }
+                searchPlaceholder={t("brand.locations.wardSearch")}
+                emptyText={t("brand.locations.noMatch")}
+                options={wards.map((ward) => ({
+                  value: String(ward.code),
+                  label: ward.name,
+                  keywords: `${ward.name} ${ward.divisionType}`,
+                }))}
+                className="h-10 w-full"
+              />
+            </AdminField>
+          </div>
+
+          <AdminTextField
+            clearable
+            label={t(lang === "vi" ? "brand.locations.streetVi" : "brand.locations.streetEn")}
+            value={lang === "vi" ? location.streetVi : location.streetEn}
+            onValueChange={(next) => onChange(lang === "vi" ? { streetVi: next } : { streetEn: next })}
+            placeholder={t("brand.locations.streetPlaceholder")}
+            maxLength={200}
+            languageSelector={languageSelector}
+          />
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <AdminTextField
+              clearable
+              label={t(lang === "vi" ? "brand.workingHoursVi" : "brand.workingHoursEn")}
+              value={lang === "vi" ? location.workingHoursVi : location.workingHoursEn}
+              onValueChange={(next) =>
+                onChange(lang === "vi" ? { workingHoursVi: next } : { workingHoursEn: next })
+              }
+              placeholder={t("brand.placeholder.workingHours")}
+              maxLength={120}
+              languageSelector={languageSelector}
+            />
+            <AdminTextField
+              label={t("brand.googleMapsUrl")}
+              hint={t("brand.googleMapsHint")}
+              value={location.googleMapsUrl}
+              onValueChange={(googleMapsUrl) => onChange({ googleMapsUrl })}
+              placeholder="https://maps.google.com/..."
+              maxLength={500}
+            />
+          </div>
+        </div>
+      )}
+    </li>
+  );
+}
+
+/** Dialog Cấu hình địa chỉ & liên hệ (hỗ trợ nhiều cơ sở, chọn địa giới 2 cấp theo API) */
 export function ContactShowroomDialog({
   open,
   onOpenChange,
   value,
+  provinces,
   onChange,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   value: SiteBrandSettings;
+  provinces: SiteProvinceOption[];
   onChange: (patch: Partial<SiteBrandSettings>) => void;
 }) {
   const t = useTranslations("AdminPage.siteSettings");
   const [lang, setLang] = useState<AdminContentLang>("vi");
-  const missingEn = !value.addressEn.trim() || !value.workingHoursEn.trim();
+  const [expandedId, setExpandedId] = useState<string | null>(() => value.locations[0]?.id ?? null);
+
+  const locations = value.locations;
+  const missingEn = locations.some((item) => !item.nameEn.trim() || !item.streetEn.trim());
   const languageSelector = {
     value: lang,
     languages: ADMIN_CONTENT_LANGS,
@@ -356,21 +637,62 @@ export function ContactShowroomDialog({
     missing: missingEn ? { languages: ["en"] as const, label: t("missingEn") } : undefined,
   };
 
+  /** Đồng bộ danh sách cơ sở cùng các trường tóm tắt của cơ sở chính */
+  const commitLocations = (nextLocations: StoreLocation[]) => {
+    const primary = nextLocations.find((item) => item.isPrimary) ?? nextLocations[0];
+    onChange({
+      locations: nextLocations,
+      ...(primary
+        ? {
+            addressVi: formatLocationAddress(primary, "vi"),
+            addressEn: formatLocationAddress(primary, "en"),
+            workingHoursVi: primary.workingHoursVi,
+            workingHoursEn: primary.workingHoursEn,
+            googleMapsUrl: primary.googleMapsUrl,
+          }
+        : {}),
+    });
+  };
+
+  const addLocation = () => {
+    const id = `loc-${Math.random().toString(36).slice(2, 8)}`;
+    const next: StoreLocation = {
+      id,
+      nameVi: "",
+      nameEn: "",
+      isPrimary: locations.length === 0,
+      isActive: true,
+      provinceCode: "",
+      provinceName: "",
+      wardCode: null,
+      wardName: "",
+      streetVi: "",
+      streetEn: "",
+      hotline: "",
+      workingHoursVi: value.workingHoursVi,
+      workingHoursEn: value.workingHoursEn,
+      googleMapsUrl: "",
+    };
+    commitLocations([...locations, next]);
+    setExpandedId(id);
+  };
+
   return (
     <AdminDialog
       open={open}
       onOpenChange={onOpenChange}
       title={t("brand.contactTitle")}
       description={t("brand.contactDescription")}
-      size="xl"
+      size="2xl"
       footer={
         <button type="button" onClick={() => onOpenChange(false)} className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}>
           {t("options.done")}
         </button>
       }
     >
-      <div className="space-y-4">
-        <div className="grid gap-4 sm:grid-cols-2">
+      <div className="space-y-5">
+        {/* Thông tin liên hệ chung của toàn hệ thống */}
+        <div className="grid gap-3 sm:grid-cols-3">
           <AdminTextField
             label={t("brand.hotline")}
             value={value.hotline}
@@ -386,18 +708,6 @@ export function ContactShowroomDialog({
             placeholder="chamsoctiem@tiemthiencanh.vn"
             maxLength={120}
           />
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <AdminTextField
-            clearable
-            label={t(lang === "vi" ? "brand.workingHoursVi" : "brand.workingHoursEn")}
-            value={lang === "vi" ? value.workingHoursVi : value.workingHoursEn}
-            onValueChange={(next) => onChange(lang === "vi" ? { workingHoursVi: next } : { workingHoursEn: next })}
-            placeholder={t("brand.placeholder.workingHours")}
-            maxLength={120}
-            languageSelector={languageSelector}
-          />
           <AdminTextField
             label={t("brand.taxCode")}
             hint={t("brand.taxCodeHint")}
@@ -408,24 +718,55 @@ export function ContactShowroomDialog({
           />
         </div>
 
-        <AdminTextField
-          clearable
-          label={t(lang === "vi" ? "brand.addressVi" : "brand.addressEn")}
-          value={lang === "vi" ? value.addressVi : value.addressEn}
-          onValueChange={(next) => onChange(lang === "vi" ? { addressVi: next } : { addressEn: next })}
-          placeholder={t("brand.placeholder.address")}
-          maxLength={240}
-          languageSelector={languageSelector}
-        />
+        {/* Danh sách cơ sở / cửa hàng */}
+        <div className="space-y-3 border-t border-dashed border-[#E4E4E7] pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-body font-semibold text-[#09090B]">{t("brand.locations.title")}</h3>
+              <p className="mt-0.5 text-xs text-[#71717A]">{t("brand.locations.description")}</p>
+            </div>
+            <button type="button" onClick={addLocation} className={ADMIN_SECONDARY_BUTTON_CLASS}>
+              <Plus size={15} aria-hidden /> {t("brand.locations.add")}
+            </button>
+          </div>
 
-        <AdminTextField
-          label={t("brand.googleMapsUrl")}
-          hint={t("brand.googleMapsHint")}
-          value={value.googleMapsUrl}
-          onValueChange={(googleMapsUrl) => onChange({ googleMapsUrl })}
-          placeholder="https://maps.google.com/..."
-          maxLength={500}
-        />
+          <ul className="space-y-2.5">
+            {locations.map((location) => (
+              <LocationEditorCard
+                key={location.id}
+                location={location}
+                provinces={provinces}
+                lang={lang}
+                languageSelector={languageSelector}
+                expanded={expandedId === location.id}
+                canDelete={locations.length > 1}
+                onToggleExpand={() => setExpandedId(expandedId === location.id ? null : location.id)}
+                onSetPrimary={() =>
+                  commitLocations(
+                    locations.map((item) => ({
+                      ...item,
+                      isPrimary: item.id === location.id,
+                      isActive: item.id === location.id ? true : item.isActive,
+                    }))
+                  )
+                }
+                onDelete={() => {
+                  const remaining = locations.filter((item) => item.id !== location.id);
+                  if (remaining.length > 0 && !remaining.some((item) => item.isPrimary)) {
+                    remaining[0] = { ...remaining[0]!, isPrimary: true, isActive: true };
+                  }
+                  commitLocations(remaining);
+                  if (expandedId === location.id) setExpandedId(remaining[0]?.id ?? null);
+                }}
+                onChange={(patch) =>
+                  commitLocations(
+                    locations.map((item) => (item.id === location.id ? { ...item, ...patch } : item))
+                  )
+                }
+              />
+            ))}
+          </ul>
+        </div>
       </div>
     </AdminDialog>
   );

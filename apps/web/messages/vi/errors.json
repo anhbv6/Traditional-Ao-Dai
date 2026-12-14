@@ -282,6 +282,8 @@
   "SHIPPING_PAYMENT_CONFLICT": "Cấu hình đã thay đổi. Tải lại trang trước khi lưu.",
   "SHIPPING_PAYMENT_SAVE_FAILED": "Không thể lưu cấu hình.",
   "SHIPPING_PAYMENT_INVALID": "Cấu hình còn lỗi cần sửa trước khi lưu",
+  "PARTNER_TOKEN_REQUIRED": "Vui lòng nhập Token API trước khi kiểm tra kết nối.",
+  "PARTNER_TEST_FAILED": "Không thể kết nối tới cổng đối tác. Kiểm tra lại Token, Shop ID hoặc chế độ Sandbox.",
   "DUPLICATE_STAFF_IN_BATCH": "Một nhân viên xuất hiện hai lần trong lần lưu",
   "ARTICLE_CREATE_FAILED": "Không tạo được bài viết.",
   "ARTICLE_DELETE_FAILED": "Không xóa được bài viết.",

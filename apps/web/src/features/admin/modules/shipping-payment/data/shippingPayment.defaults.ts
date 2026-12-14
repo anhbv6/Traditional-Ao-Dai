@@ -1,8 +1,12 @@
 import {
+  type FallbackShippingConfig,
   type InternationalPaymentConfig,
   type InternationalShippingZone,
   type Province,
+  type ShippingPartnerConfig,
   type ShippingPaymentData,
+  type ShopDeliveryConfig,
+  type StorePickupConfig,
 } from "../types/shippingPayment.types";
 
 /** 34 tỉnh / thành theo địa giới mới từ 07/2025 (kèm mã chuẩn Tổng cục Thống kê khớp provinces.open-api.vn v2) */
@@ -44,6 +48,67 @@ export const FALLBACK_PROVINCES: Province[] = (
     ["AG", 91, "An Giang", "Tỉnh An Giang", "SOUTH"],
   ] as const
 ).map(([code, apiCode, name, fullName, region]) => ({ code, apiCode, name, fullName, region }));
+
+export const DEFAULT_STORE_PICKUP: StorePickupConfig = {
+  enabled: true,
+  locationIds: [],
+  note: "Khuyến khích đặt lịch trước khi qua để tiệm chuẩn bị áo và phòng thử.",
+};
+
+export const DEFAULT_SHOP_DELIVERY: ShopDeliveryConfig = {
+  enabled: true,
+  branches: [],
+  provinceCode: "HCM",
+  wardCodes: [],
+  fee: 20_000,
+  extraItemFee: 0,
+  etaMinDays: 0,
+  etaMaxDays: 1,
+  freeShipEligible: true,
+  note: "Tiệm trực tiếp giao trong ngày cho khu vực lân cận cửa hàng.",
+};
+
+export const DEFAULT_SHIPPING_PARTNERS: ShippingPartnerConfig[] = [
+  {
+    code: "GHN",
+    enabled: false,
+    shopName: "",
+    shopId: "",
+    tokenMasked: "",
+    hasToken: false,
+    sandbox: false,
+    note: "",
+  },
+  {
+    code: "GHTK",
+    enabled: false,
+    shopName: "",
+    shopId: "",
+    tokenMasked: "",
+    hasToken: false,
+    sandbox: false,
+    note: "",
+  },
+  {
+    code: "VIETTEL_POST",
+    enabled: false,
+    shopName: "",
+    shopId: "",
+    tokenMasked: "",
+    hasToken: false,
+    sandbox: false,
+    note: "",
+  },
+];
+
+export const DEFAULT_FALLBACK_SHIPPING: FallbackShippingConfig = {
+  defaultWeightGrams: 500,
+  baseFee: 35_000,
+  extraItemFee: 5_000,
+  etaMinDays: 2,
+  etaMaxDays: 4,
+  freeShipEligible: true,
+};
 
 export const DEFAULT_INTERNATIONAL_ZONES: InternationalShippingZone[] = [
   {
@@ -100,6 +165,8 @@ export const DEFAULT_INTERNATIONAL_PAYMENT: InternationalPaymentConfig = {
 export function initialShippingPayment(): ShippingPaymentData {
   const now = Date.now();
   return {
+    storeAddress: null,
+    storeLocations: [],
     provinces: FALLBACK_PROVINCES,
     countries: [{ iso2: "VN", name: "Vietnam", region: "Asia" }],
     banks: [],
@@ -109,33 +176,16 @@ export function initialShippingPayment(): ShippingPaymentData {
     updatedBy: "",
     now: new Date(now).toISOString(),
     settings: {
-      zones: [
-        { id: "z-hcm", name: "Nội thành TP. Hồ Chí Minh", provinceCodes: ["HCM"], baseFee: 20_000, extraItemFee: 0, etaMinDays: 0, etaMaxDays: 1, carrierId: "c-shop", freeShipEligible: true },
-        { id: "z-south", name: "Miền Nam", provinceCodes: ["DNA", "TNI", "CT", "VL", "DT", "CM", "AG"], baseFee: 30_000, extraItemFee: 5_000, etaMinDays: 1, etaMaxDays: 3, carrierId: "c-ghn", freeShipEligible: true },
-        { id: "z-central", name: "Miền Trung & Tây Nguyên", provinceCodes: ["TH", "NA", "HT", "QT", "HUE", "DN", "QNG", "GL", "KH", "DL", "LD"], baseFee: 35_000, extraItemFee: 5_000, etaMinDays: 2, etaMaxDays: 4, carrierId: "c-ghn", freeShipEligible: true },
-        { id: "z-north", name: "Miền Bắc", provinceCodes: ["HN", "HP", "QNI", "BN", "HY", "NB", "PT", "TN", "TQ", "LS", "CB"], baseFee: 35_000, extraItemFee: 5_000, etaMinDays: 3, etaMaxDays: 5, carrierId: "c-vtp", freeShipEligible: true },
-        // Vùng cao — quê hương những thước vải của tiệm, đường xa nên không miễn phí theo ngưỡng
-        { id: "z-highland", name: "Vùng cao Tây Bắc", provinceCodes: ["LC", "SL", "DB", "LCH"], baseFee: 55_000, extraItemFee: 10_000, etaMinDays: 4, etaMaxDays: 7, carrierId: "c-vtp", freeShipEligible: false },
-      ],
+      pickup: { ...DEFAULT_STORE_PICKUP, locationIds: [] },
+      shopDelivery: { ...DEFAULT_SHOP_DELIVERY, branches: [], wardCodes: [] },
+      partners: DEFAULT_SHIPPING_PARTNERS.map((partner) => ({ ...partner })),
+      fallbackShipping: { ...DEFAULT_FALLBACK_SHIPPING },
       internationalShippingEnabled: false,
       internationalZones: DEFAULT_INTERNATIONAL_ZONES.map((zone) => ({ ...zone, countryCodes: [...zone.countryCodes] })),
       domesticPaymentEnabled: true,
       internationalPaymentEnabled: false,
-      carriers: [
-        { id: "c-shop", name: "Tiệm tự giao", kind: "SHOP_DELIVERY", isActive: true, note: "" },
-        { id: "c-ghn", name: "Giao Hàng Nhanh", kind: "COURIER", isActive: true, note: "" },
-        { id: "c-vtp", name: "Viettel Post", kind: "COURIER", isActive: true, note: "" },
-        { id: "c-ghtk", name: "Giao Hàng Tiết Kiệm", kind: "COURIER", isActive: false, note: "" },
-        { id: "c-pickup", name: "Nhận tại showroom", kind: "PICKUP", isActive: true, note: "" },
-      ],
       freeShipping: { enabled: true, threshold: 2_000_000, tailoredAlwaysFree: true },
-      fulfillment: {
-        prepDays: 1,
-        cutoffTime: "15:00",
-        giftWrapEnabled: true,
-        giftWrapFee: 30_000,
-        pause: null,
-      },
+      deliveryPause: null,
       methods: [
         { method: "BANK_TRANSFER", enabled: true, customerNote: "Quét mã VietQR — tiệm xác nhận đơn trong giờ làm việc." },
         { method: "DEPOSIT", enabled: true, customerNote: "Cọc trước, phần còn lại trả khi nhận áo." },

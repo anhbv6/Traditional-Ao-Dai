@@ -1,33 +1,104 @@
 import { type PaymentMethod } from "@repo/shared/orders";
 
-/** Vùng giao hàng: nhóm tỉnh / thành cùng mức phí và thời gian giao */
-export interface ShippingZone {
-  id: string;
-  name: string;
-  /** Mã tỉnh (địa giới mới từ 07/2025 — 34 tỉnh / thành) */
-  provinceCodes: string[];
-  /** Phí món đầu tiên */
-  baseFee: number;
-  /** Cộng thêm cho mỗi món từ món thứ hai (áo dài gấp nặng, hộp to) */
+export const SHIPPING_PARTNER_CODES = ["GHN", "GHTK", "VIETTEL_POST"] as const;
+export type ShippingPartnerCode = (typeof SHIPPING_PARTNER_CODES)[number];
+
+/** Nhận hàng trực tiếp tại tiệm (dùng danh sách cơ sở từ Thiết lập chung) */
+export interface StorePickupConfig {
+  enabled: boolean;
+  /** Danh sách ID cơ sở áp dụng nhận tại tiệm (rỗng = áp dụng tất cả cơ sở) */
+  locationIds: string[];
+  /** Ghi chú hiển thị cho khách (VD: khuyến khích đặt lịch thử đồ trước) */
+  note: string;
+}
+
+/** Cấu hình tiệm tự giao cho từng cơ sở cụ thể */
+export interface ShopDeliveryBranchRule {
+  locationId: string;
+  enabled: boolean;
+  /** Mã tỉnh/thành của cơ sở (tự đồng bộ từ Thiết lập chung) */
+  provinceCode: string;
+  /** Danh sách mã Phường/Xã áp dụng tiệm tự giao — rỗng = áp dụng toàn tỉnh của cơ sở */
+  wardCodes: number[];
+  /** Phí giao cố định món đầu tiên */
+  fee: number;
+  /** Phụ phí mỗi món thêm */
   extraItemFee: number;
-  /** Số ngày giao sau khi đóng gói xong */
   etaMinDays: number;
   etaMaxDays: number;
-  /** Đơn vị giao mặc định của vùng */
-  carrierId: string;
-  /** Vùng này có được miễn phí giao theo ngưỡng chung không (vùng xa thường không) */
+  freeShipEligible: boolean;
+  note: string;
+}
+
+/** Tiệm tự giao (cách gọn & miễn phí: đồng bộ số lượng theo danh sách cơ sở ở Thiết lập chung) */
+export interface ShopDeliveryConfig {
+  enabled: boolean;
+  /** Cấu hình riêng cho từng cơ sở hiện có */
+  branches: ShopDeliveryBranchRule[];
+  /** Trường dự phòng tương thích ngược với bản ghi cũ trước khi hỗ trợ nhiều cơ sở */
+  provinceCode: string;
+  wardCodes: number[];
+  fee: number;
+  extraItemFee: number;
+  etaMinDays: number;
+  etaMaxDays: number;
+  freeShipEligible: boolean;
+  note: string;
+}
+
+/** Cấu hình kết nối 1 hãng vận chuyển bên thứ 3 được hệ thống hỗ trợ sẵn */
+export interface ShippingPartnerConfig {
+  code: ShippingPartnerCode;
+  enabled: boolean;
+  /** Tên cửa hàng đã đăng ký trên cổng đối tác (giúp đối chiếu nhanh) */
+  shopName: string;
+  /** Mã ShopId (GHN) hoặc mã kho GROUPADDRESS_ID (Viettel Post); GHTK để trống */
+  shopId: string;
+  /** Token đã được che ở server (VD: ••••7f2a) — không bao giờ trả token thật về trình duyệt */
+  tokenMasked: string;
+  /** Cờ cho biết server đang lưu token kết nối của hãng này */
+  hasToken: boolean;
+  /** Chế độ Sandbox (thử nghiệm) hay Production */
+  sandbox: boolean;
+  /** Ghi chú nội bộ: giờ lấy hàng, đầu mối… */
+  note: string;
+}
+
+/** Phí giao tiêu chuẩn dự phòng (khi chưa nối API hãng hoặc API hãng lỗi/timeout) + cân nặng mặc định */
+export interface FallbackShippingConfig {
+  /** Khối lượng mặc định 1 sản phẩm (gram) gửi sang API hãng khi sản phẩm chưa nhập riêng */
+  defaultWeightGrams: number;
+  baseFee: number;
+  extraItemFee: number;
+  etaMinDays: number;
+  etaMaxDays: number;
   freeShipEligible: boolean;
 }
 
-export type CarrierKind = "COURIER" | "SHOP_DELIVERY" | "PICKUP";
+/** Bản cập nhật token gửi 1 chiều từ client lên server (string = lưu mới, null = xóa, undefined = giữ nguyên) */
+export type PartnerTokenUpdates = Partial<Record<ShippingPartnerCode, string | null>>;
 
-export interface Carrier {
+/** Tóm tắt một cơ sở đọc từ StorefrontSettings.brand.locations */
+export interface StoreLocationSummary {
   id: string;
-  name: string;
-  kind: CarrierKind;
-  isActive: boolean;
-  /** Ghi chú nội bộ: giờ lấy hàng, đầu mối… */
-  note: string;
+  nameVi: string;
+  nameEn: string;
+  provinceCode: string;
+  provinceName: string;
+  addressVi: string;
+  addressEn: string;
+  isPrimary: boolean;
+}
+
+/** Tóm tắt địa chỉ cửa hàng đọc từ StorefrontSettings (nguồn sự thật duy nhất) */
+export interface StoreAddressSummary {
+  nameVi: string;
+  nameEn: string;
+  addressVi: string;
+  addressEn: string;
+  workingHoursVi: string;
+  workingHoursEn: string;
+  hotline: string;
 }
 
 export interface FreeShippingRule {
@@ -38,15 +109,11 @@ export interface FreeShippingRule {
   tailoredAlwaysFree: boolean;
 }
 
-export interface FulfillmentRule {
-  /** Số ngày chuẩn bị hàng may sẵn trước khi giao */
-  prepDays: number;
-  /** Đặt trước giờ này (giờ tiệm) thì tính chuẩn bị từ hôm nay */
-  cutoffTime: string;
-  giftWrapEnabled: boolean;
-  giftWrapFee: number;
-  /** Tạm ngưng giao (Tết…) — null = không ngưng */
-  pause: { from: string; to: string; message: string } | null;
+/** Tạm ngưng giao hàng theo khoảng ngày (dịp Tết, lễ lớn…) */
+export interface DeliveryPauseRule {
+  from: string;
+  to: string;
+  message: string;
 }
 
 export interface PaymentMethodConfig {
@@ -130,17 +197,20 @@ export interface InternationalShippingZone {
 }
 
 export interface ShippingPaymentSettings {
-  zones: ShippingZone[];
-  /** Bật giao hàng quốc tế (mô hình lai: VN 34 tỉnh/xã + quốc tế theo quốc gia) */
+  pickup: StorePickupConfig;
+  shopDelivery: ShopDeliveryConfig;
+  partners: ShippingPartnerConfig[];
+  fallbackShipping: FallbackShippingConfig;
+  /** Bật giao hàng quốc tế (3–4 khu vực lớn, gửi thủ công) */
   internationalShippingEnabled: boolean;
   internationalZones: InternationalShippingZone[];
   /** Bật thêm cấu hình thanh toán Việt Nam (khi dùng ngôn ngữ quốc tế) */
   domesticPaymentEnabled: boolean;
   /** Bật thêm cấu hình thanh toán quốc tế (khi dùng ngôn ngữ tiếng Việt) */
   internationalPaymentEnabled: boolean;
-  carriers: Carrier[];
   freeShipping: FreeShippingRule;
-  fulfillment: FulfillmentRule;
+  /** Tạm ngưng giao hàng (Tết / lễ) — null = đang giao bình thường */
+  deliveryPause: DeliveryPauseRule | null;
   methods: PaymentMethodConfig[];
   cod: CodRule;
   deposit: DepositRule;
@@ -154,7 +224,7 @@ export interface Province {
   apiCode: number;
   name: string;
   fullName: string;
-  /** Miền — để gom nhanh khi chọn tỉnh cho vùng */
+  /** Miền */
   region: "NORTH" | "CENTRAL" | "SOUTH";
 }
 
@@ -192,6 +262,10 @@ export interface BankOption {
 export interface ShippingPaymentData {
   version: number;
   settings: ShippingPaymentSettings;
+  /** Địa chỉ cửa hàng đọc từ StorefrontSettings để hiển thị đồng bộ */
+  storeAddress: StoreAddressSummary | null;
+  /** Danh sách cơ sở đọc từ StorefrontSettings.brand.locations để chọn nhiều điểm nhận tại tiệm */
+  storeLocations: StoreLocationSummary[];
   provinces: Province[];
   /** Danh sách quốc gia trên thế giới từ @countrystatecity/countries (Việt Nam đứng đầu) */
   countries: CountryOption[];

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DEFAULT_CHRISTMAS_EVENT, DEFAULT_TET_EVENT } from "../data/siteSettings.defaults";
+import { DEFAULT_CHRISTMAS_EVENT, DEFAULT_PRIMARY_LOCATION, DEFAULT_TET_EVENT } from "../data/siteSettings.defaults";
 import { EFFECT_INTENSITIES, SEASON_THEMES } from "../types/siteSettings.types";
 
 /** Chặn javascript: / data: XSS — chỉ nhận URL https://, http:// hoặc rỗng */
@@ -59,6 +59,24 @@ const seasonalEventSchema = z
     path: ["endDate"],
   });
 
+const storeLocationSchema = z.object({
+  id: z.string().trim().min(1, "VALIDATION_ERROR").max(80, "VALIDATION_ERROR"),
+  nameVi: z.string().trim().max(120, "VALIDATION_ERROR"),
+  nameEn: z.string().trim().max(120, "VALIDATION_ERROR"),
+  isPrimary: z.boolean().default(false),
+  isActive: z.boolean().default(true),
+  provinceCode: z.string().trim().max(20, "VALIDATION_ERROR"),
+  provinceName: z.string().trim().max(120, "VALIDATION_ERROR"),
+  wardCode: z.number().int().positive().nullable().default(null),
+  wardName: z.string().trim().max(120, "VALIDATION_ERROR"),
+  streetVi: z.string().trim().max(200, "VALIDATION_ERROR"),
+  streetEn: z.string().trim().max(200, "VALIDATION_ERROR"),
+  hotline: z.string().trim().max(40, "VALIDATION_ERROR"),
+  workingHoursVi: z.string().trim().max(120, "VALIDATION_ERROR"),
+  workingHoursEn: z.string().trim().max(120, "VALIDATION_ERROR"),
+  googleMapsUrl: safeExternalUrl,
+});
+
 export const siteSettingsValueSchema = z
   .object({
     theme: z.object({
@@ -98,6 +116,10 @@ export const siteSettingsValueSchema = z
       addressEn: z.string().trim().max(240, "VALIDATION_ERROR"),
       googleMapsUrl: safeExternalUrl,
       taxCode: z.string().trim().max(40, "VALIDATION_ERROR"),
+      locations: z
+        .array(storeLocationSchema)
+        .max(50, "VALIDATION_ERROR")
+        .default(() => [{ ...DEFAULT_PRIMARY_LOCATION }]),
     }),
     social: z.object({
       facebookUrl: safeExternalUrl,

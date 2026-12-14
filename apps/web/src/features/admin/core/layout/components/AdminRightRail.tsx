@@ -52,11 +52,11 @@ export function AdminRightRail(props: Omit<AdminUserMenuProps, "variant">) {
   const context = useContext(AdminRightRailContext);
 
   return (
-    <aside className="sticky top-0 hidden h-screen w-[340px] shrink-0 flex-col gap-3 p-3 pl-0 xl:flex 2xl:w-[360px]">
+    <aside className="sticky top-0 hidden h-screen w-[380px] shrink-0 flex-col gap-3 p-3 pl-0 xl:flex 2xl:w-[400px]">
       <AdminUserMenu variant="corner" {...props} />
       <div
         ref={context?.setSlotElement}
-        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-20"
+        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-20 [scrollbar-width:thin]"
       />
     </aside>
   );

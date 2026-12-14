@@ -2732,9 +2732,12 @@
       "title": "Configuration",
       "methods": "Payment methods",
       "summaryTitle": "Enabled payment methods",
+      "accountInfoTitle": "Account information",
+      "domesticBlock": "Vietnam payment",
+      "internationalBlock": "International payment",
       "bank": "Store bank account",
       "bankDescription": "Set up the account for receiving bank transfers and deposits.",
-      "carriers": "Delivery providers",
+      "carriers": "Shipping methods",
       "zones": "Delivery zones",
       "tailoring": "Tailoring stages",
       "tailoringSummary": "View the steps for made-to-measure orders",
@@ -2742,6 +2745,9 @@
       "simulator": "Order estimate",
       "simulatorSummary": "Estimate shipping and payment amounts",
       "close": "Close",
+      "pause": "Delivery pause",
+      "pauseOff": "Delivering normally",
+      "pauseActive": "Paused · {from} → {to}",
       "advanced": "Advanced",
       "method": { "COD": "COD", "BANK_TRANSFER": "Bank transfer" },
       "depositSummary": "{percent}% deposit",
@@ -2749,8 +2755,8 @@
       "bankSummary": "{bank} •••• {suffix}",
       "bankEmpty": "No receiving account configured",
       "methodsSummary": "{count} payment methods enabled",
-      "carriersSummary": "{count} active providers or pickup points",
-      "advancedSummary": "Delivery pauses, free shipping, and gift wrapping",
+      "carriersSummary": "{count, plural, one {# active delivery option} other {# active delivery options}}",
+      "advancedSummary": "Free shipping and international payment",
       "moreCarriers": "+{count} more",
       "carriersEmpty": "No active providers or pickup points",
       "zonesSummary": "{count, plural, one {# zone} other {# zones}}",
@@ -2779,6 +2785,139 @@
     "toast": {
       "saved": "Shipping & payment settings saved"
     },
+    "shipping": {
+      "freeShipEligible": "Eligible for free shipping threshold",
+      "etaMin": "Minimum days",
+      "etaMax": "Maximum days",
+      "internationalFallbackNote": "Countries outside the regions above will display \"Contact store for a shipping quote\" at checkout.",
+      "intl": {
+        "hint": "Add, edit, or delete regions and pick eligible countries (each country belongs to one region).",
+        "addZone": "Add region",
+        "deleteZone": "Delete region",
+        "unnamed": "Unnamed region",
+        "empty": "No international regions yet. Click \"Add region\" to create one.",
+        "zoneName": "Region name",
+        "zoneNamePlaceholder": "e.g. Southeast Asia, North America & Europe…",
+        "countriesLabel": "Eligible countries",
+        "clearCountries": "Clear all",
+        "noCountries": "No countries selected",
+        "countriesSummary": "{count} countries ({names}…)",
+        "region": {
+          "ALL": "All",
+          "Asia": "Asia",
+          "Europe": "Europe",
+          "Americas": "Americas",
+          "Oceania": "Oceania",
+          "Africa": "Africa"
+        }
+      },
+      "pickup": {
+        "title": "Store pickup",
+        "description": "Customers can visit the atelier to try on garments and pick up for free. Address is synced from General settings.",
+        "locationsLabel": "Pickup locations",
+        "locationsPlaceholder": "Select 1 or more locations (empty = all)",
+        "locationsSummary": "{count, plural, one {# location selected} other {# locations selected}}",
+        "selectAll": "Select all",
+        "deselectAll": "Clear",
+        "primaryBadge": "Primary",
+        "addressMissing": "Store address is not configured in General settings yet.",
+        "editAddress": "Edit address",
+        "note": "Note for customers",
+        "notePlaceholder": "e.g. Please book an appointment ahead so we can prepare the fitting room."
+      },
+      "shopDelivery": {
+        "title": "Store self-delivery",
+        "description": "Applies when the customer is in the same province and within nearby wards/communes.",
+        "province": "Store province / city",
+        "provinceHint": "Used to match nearby deliveries without requiring a paid maps API.",
+        "fee": "First-item fee",
+        "extraFee": "Extra item fee",
+        "eta": "Estimated delivery",
+        "wardsTitle": "Eligible wards/communes in {province}",
+        "wardsCount": "{count, plural, one {# ward} other {# wards}}",
+        "branchesSummary": "{active}/{total} branches enabled for self-delivery",
+        "wardsHint": "Pick nearby wards/communes (~10km). Leave empty to cover the entire province.",
+        "clearWards": "Clear ({count})",
+        "note": "Note for customers",
+        "notePlaceholder": "e.g. Delivered directly by our atelier courier within the day."
+      },
+      "fallback": {
+        "title": "Default weight & Fallback shipping fee",
+        "description": "Used as the estimated fee when no carrier API is connected or if the carrier API times out during checkout.",
+        "defaultWeight": "Default weight / item",
+        "defaultWeightHint": "Sent to carrier APIs when a product does not specify its own weight.",
+        "baseFee": "Fallback flat fee",
+        "extraFee": "Extra item fee",
+        "eta": "Estimated delivery"
+      }
+    },
+    "partners": {
+      "title": "Third-party shipping partners",
+      "connectedCount": "{count, plural, one {# carrier connected} other {# carriers connected}}",
+      "description": "Pre-integrated carriers. Register a shop on the carrier portal to obtain your API Token.",
+      "guideTitle": "Quick steps to get your Token",
+      "openPortal": "Open carrier portal",
+      "testConnection": "Test connection",
+      "testing": "Testing…",
+      "testSuccess": "Connected to {partner} successfully",
+      "clearToken": "Remove saved token",
+      "keepSavedToken": "Keep saved token",
+      "showToken": "Show token",
+      "hideToken": "Hide token",
+      "status": {
+        "connected": "Connected",
+        "incomplete": "Incomplete",
+        "notConnected": "Not connected"
+      },
+      "name": {
+        "GHN": "Giao Hàng Nhanh (GHN)",
+        "GHTK": "Giao Hàng Tiết Kiệm (GHTK)",
+        "VIETTEL_POST": "Viettel Post"
+      },
+      "summary": {
+        "GHN": "Live rate calculation & waybill creation via Token + Shop ID",
+        "GHTK": "Live rate calculation & waybill creation via GHTK API Token",
+        "VIETTEL_POST": "Live rate calculation & waybill creation via Viettel Post Token"
+      },
+      "steps": {
+        "GHN": {
+          "step1": "Sign in to khachhang.ghn.vn and create a shop with your pickup address.",
+          "step2": "Open Store Owner settings and copy your Shop ID and API Token.",
+          "step3": "Paste your Shop ID and Token below, then click Test connection."
+        },
+        "GHTK": {
+          "step1": "Sign in to khachhang.giaohangtietkiem.vn and verify your pickup address.",
+          "step2": "Open Store Information → Edit and copy your API Token.",
+          "step3": "Paste your Token below, then click Test connection."
+        },
+        "VIETTEL_POST": {
+          "step1": "Sign in to partner.viettelpost.vn and register your warehouse.",
+          "step2": "Copy your API Token and Warehouse ID (GROUPADDRESS_ID).",
+          "step3": "Paste your Token and Warehouse ID below, then click Test connection."
+        }
+      },
+      "field": {
+        "shopName": "Registered shop name",
+        "shopNamePlaceholder": "e.g. Thiên Canh Atelier",
+        "shopId": {
+          "GHN": "Shop ID (GHN)",
+          "GHTK": "Shop ID",
+          "VIETTEL_POST": "Warehouse ID (GROUPADDRESS_ID)"
+        },
+        "shopIdPlaceholder": {
+          "GHN": "e.g. 192837",
+          "GHTK": "Optional",
+          "VIETTEL_POST": "e.g. 1234567"
+        },
+        "token": "API Token",
+        "tokenHint": "Tokens are encrypted on the server and never sent back in plain text.",
+        "tokenPlaceholder": "Paste API Token from carrier portal",
+        "tokenSavedPlaceholder": "Saved ({masked}) — leave blank to keep",
+        "sandbox": "Use Sandbox environment",
+        "note": "Internal note",
+        "notePlaceholder": "e.g. Courier picks up daily at 16:00"
+      }
+    },
     "region": {
       "NORTH": "North",
       "CENTRAL": "Central",
@@ -2793,6 +2932,12 @@
       "ZONE_EMPTY": "Zone \"{zone}\" has no provinces.",
       "ETA_INVALID": "Zone \"{zone}\": minimum delivery days exceed the maximum.",
       "ZONE_CARRIER_OFF": "Zone \"{zone}\" ships with {carrier}, which is turned off.",
+      "SHOP_DELIVERY_NO_PROVINCE": "Select the store province for Store self-delivery.",
+      "SHOP_DELIVERY_ETA_INVALID": "Store self-delivery: minimum delivery days exceed the maximum.",
+      "FALLBACK_ETA_INVALID": "Fallback shipping: minimum delivery days exceed the maximum.",
+      "INTL_ZONE_INVALID": "International region \"{zone}\": enter a name, carrier, at least 1 country, and valid delivery days.",
+      "PAUSE_INVALID": "Delivery pause: select a valid start and end date.",
+      "PARTNER_INCOMPLETE": "Partner {partner} is enabled but missing required credentials (Token / Shop ID).",
       "NO_METHOD": "No payment method is enabled.",
       "NO_TAILORED_METHOD": "Made-to-measure orders cannot use COD — enable Bank transfer or Deposit.",
       "BANK_INCOMPLETE": "The receiving bank account is incomplete (bank, account number, holder).",
@@ -2912,9 +3057,9 @@
     },
     "free": {
       "title": "Free shipping",
-      "description": "Applies to zones with the threshold turned on.",
-      "threshold": "Orders from",
-      "thresholdHint": "Based on the subtotal after discounts, excluding gift wrap.",
+      "description": "Applies to delivery options with \"eligible for free shipping threshold\" enabled.",
+      "threshold": "Free shipping from",
+      "thresholdHint": "Calculated on the order subtotal after discounts.",
       "tailored": "Made-to-measure orders always ship free",
       "tailoredHint": "High-value pieces shipped once, after tailoring.",
       "excludedZones": "Not applied to: {names}."
@@ -3003,6 +3148,7 @@
       "bankLoadFailedHint": "VietQR API is temporarily unreachable. Check your connection and retry.",
       "retryBanks": "Retry",
       "accountNumber": "Account number / Alias",
+      "accountNumberShort": "Account number",
       "accountNumberHint": "Supports both numeric account numbers and bank alias accounts (uppercase letters and digits, e.g. THIENCANH).",
       "accountNumberPlaceholder": "e.g. 19036888999 or THIENCANH",
       "accountNumberError": "3–25 uppercase letters or digits",
@@ -3048,6 +3194,7 @@
         "accountHint": "Enter your PayPal email or paypal.me/... link.",
         "accountPlaceholder": "e.g. paypal.me/tiemthiencanh",
         "accountError": "Please enter a PayPal email or PayPal.me link",
+        "qrHint": "Enter a paypal.me/... link to automatically generate a scannable QR code.",
         "note": "Note for customers",
         "notePlaceholder": "Please enter a note"
       },
@@ -3099,6 +3246,9 @@
       "giftWrap": "Gift wrap",
       "noZone": "{province} is not in any delivery zone — customers cannot order.",
       "zoneLine": "{zone} · {carrier}",
+      "modeShopDelivery": "Store self-delivery (near store)",
+      "modePartner": "{partner} · estimated for {weight}g (live API rate applies at checkout)",
+      "modeFallback": "Standard fallback shipping · {weight}g",
       "shipping": "Shipping",
       "free": "Free",
       "freeReason": {
@@ -5034,6 +5184,8 @@
     },
     "options": {
       "contactEmpty": "No contact details yet",
+      "locationsSummary": "{count, plural, one {# store} other {# stores}} · Main: {primary}",
+      "moreLocations": "+{count, plural, one {# more store} other {# more stores}}",
       "advancedTitle": "Advanced options",
       "advancedDescription": "Interaction effects, seasonal particles, dark mode, floating chat, and maintenance mode.",
       "advancedSummary": "{count}/{total} options enabled",
@@ -5150,8 +5302,38 @@
       "upload": "Upload",
       "uploading": "Uploading…",
       "removeImage": "Remove image",
-      "contactTitle": "Contact & Showroom",
-      "contactDescription": "Shown in the footer, Contact page, and fitting appointment confirmations.",
+      "contactTitle": "Address configuration",
+      "contactDescription": "General contact info and the list of store locations / branches.",
+      "locations": {
+        "title": "Store locations & branches",
+        "description": "Select Province → Ward step by step. The primary location is synced to storefront and shipping.",
+        "add": "Add location",
+        "unnamed": "Unnamed location",
+        "primaryBadge": "Primary",
+        "inactiveBadge": "Inactive",
+        "activeLabel": "Toggle location active status",
+        "primaryAlwaysActive": "Primary location is always active (set another location as primary first to disable this one)",
+        "setPrimary": "Set as primary",
+        "remove": "Remove location",
+        "addressEmpty": "No address selected yet",
+        "nameVi": "Location name (Vietnamese)",
+        "nameEn": "Location name (English)",
+        "namePlaceholder": "e.g. District 1 Atelier, Hanoi Branch…",
+        "branchHotline": "Branch hotline (optional)",
+        "branchHotlinePlaceholder": "Leave blank to use general hotline",
+        "province": "1. Province / City",
+        "provincePlaceholder": "Select Province / City",
+        "provinceSearch": "Search province / city…",
+        "ward": "2. Ward / Commune",
+        "wardSelectProvinceFirst": "Select a Province / City first",
+        "wardLoading": "Loading wards / communes…",
+        "wardPlaceholder": "Select Ward / Commune",
+        "wardSearch": "Search ward / commune…",
+        "noMatch": "No matching results",
+        "streetVi": "3. Street address (Vietnamese)",
+        "streetEn": "3. Street address (English)",
+        "streetPlaceholder": "e.g. 18 Silk Street"
+      },
       "hotline": "Hotline",
       "supportEmail": "Support email",
       "workingHoursVi": "Opening hours (Vietnamese)",

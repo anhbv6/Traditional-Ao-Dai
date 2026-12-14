@@ -42,11 +42,15 @@ const envSchema = z.object({
   // Brevo HTTP API key (dạng xkeysib-..., KHÔNG phải SMTP key xsmtpsib-...). Có key thì ưu tiên hơn SMTP.
   BREVO_API_KEY: z.string().optional(),
   
-  // Tài khoản nhận chuyển khoản (VietQR). Để trống nếu chưa thiết lập.
+  // Tài khoản nhận chuyển khoản dự phòng (VietQR) khi Admin chưa cấu hình trong ShippingPaymentPolicy.
   BANK_BIN: z.string().default(''),
   BANK_NAME: z.string().default(''),
   BANK_ACCOUNT_NUMBER: z.string().default(''),
   BANK_ACCOUNT_NAME: z.string().default(''),
+
+  // Khóa bí mật mã hóa AES-256-GCM cho Token đối tác vận chuyển (GHN / GHTK / Viettel Post) trong DB.
+  // Bắt buộc cấu hình giá trị cố định giống nhau giữa apps/web và apps/api ở production để không bị hỏng khi đổi DATABASE_URL.
+  SHIPPING_TOKEN_SECRET: z.string().optional(),
 
   CLOUDINARY_CLOUD_NAME: z.string().min(1, 'CLOUDINARY_CLOUD_NAME is required'),
   CLOUDINARY_API_KEY: z.string().min(1, 'CLOUDINARY_API_KEY is required'),

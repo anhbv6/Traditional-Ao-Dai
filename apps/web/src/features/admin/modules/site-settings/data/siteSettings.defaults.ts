@@ -1,4 +1,29 @@
-import { type SeasonalEventConfig, type SiteSettingsValue } from "../types/siteSettings.types";
+import { type SeasonalEventConfig, type SiteSettingsValue, type StoreLocation } from "../types/siteSettings.types";
+
+export const DEFAULT_PRIMARY_LOCATION: StoreLocation = {
+  id: "loc-main",
+  nameVi: "Showroom chính",
+  nameEn: "Main Atelier",
+  isPrimary: true,
+  isActive: true,
+  provinceCode: "HCM",
+  provinceName: "TP. Hồ Chí Minh",
+  wardCode: null,
+  wardName: "",
+  streetVi: "Số 18 Đường Lụa",
+  streetEn: "18 Silk Street",
+  hotline: "",
+  workingHoursVi: "09:00 – 20:00 (Thứ 2 – Chủ Nhật)",
+  workingHoursEn: "09:00 – 20:00 (Mon – Sun)",
+  googleMapsUrl: "",
+};
+
+/** Ghép địa chỉ đầy đủ từ số nhà + phường/xã + tỉnh/thành */
+export function formatLocationAddress(location: StoreLocation, lang: "vi" | "en" = "vi"): string {
+  const street = (lang === "en" ? location.streetEn || location.streetVi : location.streetVi || location.streetEn).trim();
+  const parts = [street, location.wardName.trim(), location.provinceName.trim()].filter(Boolean);
+  return parts.join(", ");
+}
 
 export const DEFAULT_TET_EVENT: SeasonalEventConfig = {
   enabled: false,
@@ -58,6 +83,7 @@ export function defaultSiteSettings(): SiteSettingsValue {
       addressEn: "18 Silk Street, District 1, Ho Chi Minh City",
       googleMapsUrl: "",
       taxCode: "",
+      locations: [{ ...DEFAULT_PRIMARY_LOCATION }],
     },
     social: {
       facebookUrl: "",

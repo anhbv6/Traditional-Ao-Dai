@@ -1,14 +1,22 @@
 "use server";
 
 import { z } from "zod";
+import { type Prisma } from "@repo/db";
 import { prisma } from "../../../core/server/db.server";
 import { parseActionInput } from "../../../core/server/actionInput";
 import { authorizeAdminAction } from "../../../core/server/adminAuth.server";
 import { ADMIN_MODULE_ACCESS } from "../../../core/session/permissions";
+import {
+  applyPartnerMasks,
+  decryptPartnerToken,
+  mergeEncryptedSecrets,
+  readEncryptedSecrets,
+  testPartnerConnection,
+} from "../queries/partnerToken.server";
 import { fetchProvinceWards } from "../queries/provincesApi.server";
 import { fetchVietQrBanks } from "../queries/vietqrBanks.server";
 import { fetchCountryStates, fetchStateCities } from "../queries/worldLocations.server";
-import { saveSchema } from "../schemas/settings.schemas";
+import { saveSchema, testPartnerSchema } from "../schemas/settings.schemas";
 
 class VersionConflict extends Error {}
 
@@ -79,24 +87,75 @@ export async function getStateCitiesAction(raw: z.input<typeof stateCitiesInputS
   }
 }
 
+/** Kiểm tra token kết nối đối tác vận chuyển (dùng token vừa nhập hoặc token đang lưu trong DB) */
+export async function testShippingPartnerAction(raw: z.input<typeof testPartnerSchema>) {
+  const auth = await authorizeAdminAction(ADMIN_MODULE_ACCESS.shippingPayment);
+  if (!auth.success) return auth;
+  const input = parseActionInput(testPartnerSchema, raw);
+  if (!input.success) return input;
+
+  let token = input.data.token?.trim() ?? "";
+  if (!token) {
+    const existing = await prisma.shippingPaymentPolicy.findUnique({ where: { id: 1 }, select: { settings: true } });
+    const encrypted = readEncryptedSecrets(existing?.settings)[input.data.code];
+    token = (encrypted ? decryptPartnerToken(encrypted) : null) ?? "";
+  }
+  if (!token) return { success: false as const, error: "PARTNER_TOKEN_REQUIRED" };
+
+  const result = await testPartnerConnection({
+    code: input.data.code,
+    token,
+    shopId: input.data.shopId,
+    sandbox: input.data.sandbox,
+  });
+  if (!result.ok) return { success: false as const, error: "PARTNER_TEST_FAILED" };
+  return {
+    success: true as const,
+    data: { shopName: result.shopName, shopId: result.shopId },
+  };
+}
+
 export async function saveShippingPaymentSettings(raw: unknown) {
   const auth = await authorizeAdminAction(ADMIN_MODULE_ACCESS.shippingPayment);
   if (!auth.success) return auth;
   const parsed = saveSchema.safeParse(raw);
   if (!parsed.success) return { success: false as const, error: "SHIPPING_PAYMENT_INVALID" };
-  const { version, settings } = parsed.data;
+  const { version, settings, tokenUpdates } = parsed.data;
   const updatedAt = new Date();
   const updatedBy = auth.user.name || auth.user.email || auth.user.id;
-  const data = { version: version + 1, settings, updatedAt, updatedBy };
+
   try {
+    const existingRow = await prisma.shippingPaymentPolicy.findUnique({ where: { id: 1 }, select: { settings: true } });
+    const mergedSecrets = mergeEncryptedSecrets(readEncryptedSecrets(existingRow?.settings), tokenUpdates);
+    const sanitizedSettings = applyPartnerMasks(settings, mergedSecrets);
+    const storedPayload = {
+      ...sanitizedSettings,
+      _partnerSecrets: mergedSecrets,
+    } as unknown as Prisma.InputJsonValue;
+
+    const data = { version: version + 1, settings: storedPayload, updatedAt, updatedBy };
     await prisma.$transaction(async (tx) => {
       const result = version === 0
         ? await tx.shippingPaymentPolicy.createMany({ data: [{ id: 1, ...data }], skipDuplicates: true })
         : await tx.shippingPaymentPolicy.updateMany({ where: { id: 1, version }, data });
       if (result.count !== 1) throw new VersionConflict();
-      await tx.auditLog.create({ data: { actorId: auth.user.id, action: "SHIPPING_PAYMENT_UPDATED", targetType: "SHIPPING_PAYMENT", targetId: "1", metadata: { version: data.version } } });
+      await tx.auditLog.create({
+        data: {
+          actorId: auth.user.id,
+          action: "SHIPPING_PAYMENT_UPDATED",
+          targetType: "SHIPPING_PAYMENT",
+          targetId: "1",
+          metadata: { version: data.version },
+        },
+      });
     });
-    return { success: true as const, version: data.version, at: updatedAt.toISOString(), by: updatedBy };
+    return {
+      success: true as const,
+      version: data.version,
+      at: updatedAt.toISOString(),
+      by: updatedBy,
+      partners: sanitizedSettings.partners,
+    };
   } catch (error) {
     if (error instanceof VersionConflict) return { success: false as const, error: "SHIPPING_PAYMENT_CONFLICT" };
     console.error("Shipping policy save failed", error);

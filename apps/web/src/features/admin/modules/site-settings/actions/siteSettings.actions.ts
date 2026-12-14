@@ -1,22 +1,76 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { type z } from "zod";
+import { z } from "zod";
+import { type Prisma } from "@repo/db";
 import { authorizeAdminAction } from "../../../core/server/adminAuth.server";
 import { parseActionInput } from "../../../core/server/actionInput";
 import { recordAudit } from "../../../core/server/audit.server";
 import { prisma } from "../../../core/server/db.server";
 import { ADMIN_MODULE_ACCESS } from "../../../core/session/permissions";
+import { fetchProvinceWards } from "../../shipping-payment/queries/provincesApi.server";
+import { formatLocationAddress } from "../data/siteSettings.defaults";
 import { saveSiteSettingsSchema } from "../schemas/siteSettings.schemas";
-import { type SiteSettingsValue } from "../types/siteSettings.types";
+import { type SiteSettingsValue, type StoreLocation } from "../types/siteSettings.types";
 
 const ACCESS = ADMIN_MODULE_ACCESS.siteSettings;
 const REVALIDATE_URL = "/admin/settings/general";
+
+const wardsInputSchema = z.object({
+  apiCode: z.number().int().positive().max(999),
+});
 
 function diffSections(prev: SiteSettingsValue | null, next: SiteSettingsValue): string[] {
   if (!prev) return ["theme", "brand", "social", "seo"];
   const keys = ["theme", "brand", "social", "seo"] as const;
   return keys.filter((key) => JSON.stringify(prev[key]) !== JSON.stringify(next[key]));
+}
+
+/** Đảm bảo có đúng 1 cơ sở chính và đồng bộ trường tóm tắt `addressVi/En`, `workingHours`, `googleMapsUrl` */
+function normalizeLocationsAndBrand(settings: SiteSettingsValue): SiteSettingsValue {
+  const rawLocations = settings.brand.locations;
+  if (rawLocations.length === 0) return settings;
+
+  const primaryIndex = Math.max(
+    0,
+    rawLocations.findIndex((item) => item.isPrimary)
+  );
+  const locations: StoreLocation[] = rawLocations.map((item, index) => ({
+    ...item,
+    isPrimary: index === primaryIndex,
+    isActive: index === primaryIndex ? true : item.isActive,
+  }));
+  const primary = locations[primaryIndex]!;
+  const primaryAddressVi = formatLocationAddress(primary, "vi");
+  const primaryAddressEn = formatLocationAddress(primary, "en");
+
+  return {
+    ...settings,
+    brand: {
+      ...settings.brand,
+      locations,
+      addressVi: primaryAddressVi || settings.brand.addressVi,
+      addressEn: primaryAddressEn || settings.brand.addressEn,
+      workingHoursVi: primary.workingHoursVi || settings.brand.workingHoursVi,
+      workingHoursEn: primary.workingHoursEn || settings.brand.workingHoursEn,
+      googleMapsUrl: primary.googleMapsUrl || settings.brand.googleMapsUrl,
+    },
+  };
+}
+
+/** Lấy danh sách Phường/Xã theo mã tỉnh từ provinces.open-api.vn v2 cho Cấu hình địa chỉ */
+export async function getSiteLocationWardsAction(raw: z.input<typeof wardsInputSchema>) {
+  const auth = await authorizeAdminAction(ACCESS);
+  if (!auth.success) return auth;
+  const input = parseActionInput(wardsInputSchema, raw);
+  if (!input.success) return input;
+  try {
+    const wards = await fetchProvinceWards(input.data.apiCode);
+    return { success: true as const, data: wards };
+  } catch (error) {
+    console.error("Không tải được danh sách phường/xã:", error);
+    return { success: false as const, error: "PROVINCE_WARDS_LOAD_FAILED" };
+  }
 }
 
 /**
@@ -29,7 +83,8 @@ export async function saveSiteSettingsAction(raw: z.input<typeof saveSiteSetting
   const parsed = parseActionInput(saveSiteSettingsSchema, raw);
   if (!parsed.success) return parsed;
 
-  const { version, settings } = parsed.data;
+  const { version } = parsed.data;
+  const settings = normalizeLocationsAndBrand(parsed.data.settings);
   const actorName = auth.user.name || auth.user.email || auth.user.id;
 
   try {
@@ -42,12 +97,13 @@ export async function saveSiteSettingsAction(raw: z.input<typeof saveSiteSetting
       return { success: false as const, error: "SITE_SETTINGS_CONFLICT" };
     }
 
+    const jsonSettings = settings as unknown as Prisma.InputJsonValue;
     const updated = existing
       ? await prisma.storefrontSettings.update({
           where: { id: 1 },
           data: {
             version: existing.version + 1,
-            settings,
+            settings: jsonSettings,
             updatedBy: actorName,
           },
         })
@@ -55,7 +111,7 @@ export async function saveSiteSettingsAction(raw: z.input<typeof saveSiteSetting
           data: {
             id: 1,
             version: 1,
-            settings,
+            settings: jsonSettings,
             updatedBy: actorName,
           },
         });
@@ -75,10 +131,12 @@ export async function saveSiteSettingsAction(raw: z.input<typeof saveSiteSetting
         changedSections,
         seasonTheme: settings.theme.seasonTheme,
         maintenanceMode: settings.seo.maintenanceMode,
+        locationCount: settings.brand.locations.length,
       },
     });
 
     revalidatePath(REVALIDATE_URL);
+    revalidatePath("/admin/settings/shipping-payment");
     return {
       success: true as const,
       data: {

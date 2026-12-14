@@ -282,6 +282,8 @@
   "SHIPPING_PAYMENT_CONFLICT": "Settings changed. Reload before saving.",
   "SHIPPING_PAYMENT_SAVE_FAILED": "Could not save settings.",
   "SHIPPING_PAYMENT_INVALID": "Please fix the errors before saving",
+  "PARTNER_TOKEN_REQUIRED": "Please enter an API Token before testing the connection.",
+  "PARTNER_TEST_FAILED": "Could not connect to the carrier portal. Check your Token, Shop ID, or Sandbox mode.",
   "DUPLICATE_STAFF_IN_BATCH": "A staff member appears twice in this save",
   "ARTICLE_CREATE_FAILED": "Could not create the article.",
   "ARTICLE_DELETE_FAILED": "Could not delete the article.",

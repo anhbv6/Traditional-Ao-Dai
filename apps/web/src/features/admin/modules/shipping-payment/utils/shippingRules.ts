@@ -1,17 +1,21 @@
+import { DEPOSIT_PERCENT_MAX, DEPOSIT_PERCENT_MIN } from "@repo/shared/orders";
 import {
-  DEPOSIT_PERCENT_MAX,
-  DEPOSIT_PERCENT_MIN,
-  computePrepayAmount,
-  isPaymentMethodAllowed,
-  type PaymentMethod,
-} from "@repo/shared/orders";
+  isShippingPartnerConfigured,
+  quoteDomesticShipping,
+  quoteIntlShipping,
+  resolvePaymentOptions,
+  type DomesticDeliveryMode,
+  type FreeReason,
+  type MethodBlock,
+  type SharedInternationalShippingQuote,
+  type SharedPaymentOption,
+  type SharedShippingQuote,
+} from "@repo/shared/shipping-payment";
 import {
   type BankAccount,
-  type Carrier,
   type InternationalShippingZone,
-  type Province,
+  type ShippingPartnerCode,
   type ShippingPaymentSettings,
-  type ShippingZone,
 } from "../types/shippingPayment.types";
 
 /*
@@ -20,153 +24,37 @@ import {
  */
 
 export const SHOP_TIME_ZONE = "Asia/Ho_Chi_Minh";
-const DAY_MS = 24 * 60 * 60 * 1000;
-export const TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
 export const SWIFT_REGEX = /^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/;
 /** Số tài khoản ngân hàng: 3–25 ký tự chữ không dấu hoặc số (hỗ trợ cả STK truyền thống và Alias/Nickname ngân hàng) */
 export const ACCOUNT_NUMBER_REGEX = /^[A-Z0-9]{3,25}$/;
 
-export const findZone = (provinceCode: string, zones: ShippingZone[]) => zones.find((zone) => zone.provinceCodes.includes(provinceCode)) ?? null;
 export const findInternationalZone = (countryCode: string, zones: InternationalShippingZone[]) =>
   zones.find((zone) => zone.countryCodes.includes(countryCode.toUpperCase())) ?? null;
 
-export interface InternationalShippingQuote {
-  zone: InternationalShippingZone | null;
-  rawFee: number;
-  fee: number;
-  freeReason: FreeReason;
-  missingForFree: number | null;
-  etaMinDays: number;
-  etaMaxDays: number;
-}
+export type { DomesticDeliveryMode, FreeReason, MethodBlock };
+export type InternationalShippingQuote = SharedInternationalShippingQuote;
+export type ShippingQuote = SharedShippingQuote;
+export type PaymentOption = SharedPaymentOption;
 
-/** Phí giao quốc tế theo mã quốc gia ISO-2 (chỉ áp dụng khi bật giao hàng quốc tế) */
-export function quoteInternationalShipping(
-  settings: ShippingPaymentSettings,
-  input: { countryCode: string; subtotal: number; items: number; hasTailored: boolean }
-): InternationalShippingQuote {
-  if (!settings.internationalShippingEnabled) {
-    return { zone: null, rawFee: 0, fee: 0, freeReason: null, missingForFree: null, etaMinDays: 0, etaMaxDays: 0 };
-  }
-  const zone = findInternationalZone(input.countryCode, settings.internationalZones);
-  if (!zone) return { zone: null, rawFee: 0, fee: 0, freeReason: null, missingForFree: null, etaMinDays: 0, etaMaxDays: 0 };
-  const rawFee = zone.baseFee + Math.max(0, input.items - 1) * zone.extraItemFee;
-  const { freeShipping } = settings;
-  let freeReason: FreeReason = null;
-  if (freeShipping.enabled && zone.freeShipEligible && freeShipping.tailoredAlwaysFree && input.hasTailored) freeReason = "TAILORED";
-  else if (freeShipping.enabled && zone.freeShipEligible && input.subtotal >= freeShipping.threshold) freeReason = "THRESHOLD";
-  const missingForFree =
-    !freeReason && freeShipping.enabled && zone.freeShipEligible && rawFee > 0 ? Math.max(0, freeShipping.threshold - input.subtotal) : null;
-  return {
-    zone,
-    rawFee,
-    fee: freeReason ? 0 : rawFee,
-    freeReason,
-    missingForFree,
-    etaMinDays: zone.etaMinDays,
-    etaMaxDays: zone.etaMaxDays,
-  };
-}
-
-export type FreeReason = "THRESHOLD" | "TAILORED" | "PICKUP" | null;
-
-export interface ShippingQuote {
-  zone: ShippingZone | null;
-  carrier: Carrier | null;
-  /** Phí trước khi miễn */
-  rawFee: number;
-  fee: number;
-  freeReason: FreeReason;
-  /** Còn thiếu bao nhiêu để được miễn phí (null = không áp / đã miễn) */
-  missingForFree: number | null;
-  etaMinDays: number;
-  etaMaxDays: number;
-}
-
-/**
- * Phí giao một đơn: phí món đầu + phụ phí mỗi món thêm theo vùng; miễn khi nhận tại tiệm, đơn có áo may đo (nếu bật)
- * hoặc đạt ngưỡng (chỉ vùng được miễn). Tỉnh chưa thuộc vùng nào → `zone` null (không giao được).
- */
-export function quoteShipping(
-  settings: ShippingPaymentSettings,
-  input: { provinceCode: string; subtotal: number; items: number; hasTailored: boolean; pickup: boolean }
-): ShippingQuote {
-  if (input.pickup) {
-    const carrier = settings.carriers.find((item) => item.kind === "PICKUP" && item.isActive) ?? null;
-    return { zone: null, carrier, rawFee: 0, fee: 0, freeReason: "PICKUP", missingForFree: null, etaMinDays: 0, etaMaxDays: 0 };
-  }
-  const zone = findZone(input.provinceCode, settings.zones);
-  if (!zone) return { zone: null, carrier: null, rawFee: 0, fee: 0, freeReason: null, missingForFree: null, etaMinDays: 0, etaMaxDays: 0 };
-  const carrier = settings.carriers.find((item) => item.id === zone.carrierId) ?? null;
-  const rawFee = zone.baseFee + Math.max(0, input.items - 1) * zone.extraItemFee;
-  const { freeShipping } = settings;
-  let freeReason: FreeReason = null;
-  if (freeShipping.enabled && freeShipping.tailoredAlwaysFree && input.hasTailored) freeReason = "TAILORED";
-  else if (freeShipping.enabled && zone.freeShipEligible && input.subtotal >= freeShipping.threshold) freeReason = "THRESHOLD";
-  const missingForFree =
-    !freeReason && freeShipping.enabled && zone.freeShipEligible && rawFee > 0 ? Math.max(0, freeShipping.threshold - input.subtotal) : null;
-  return {
-    zone,
-    carrier,
-    rawFee,
-    fee: freeReason ? 0 : rawFee,
-    freeReason,
-    missingForFree,
-    etaMinDays: zone.etaMinDays,
-    etaMaxDays: zone.etaMaxDays,
-  };
-}
-
-export type MethodBlock = "DISABLED" | "TAILORED_NO_COD" | "COD_LIMIT" | "PHONE_REQUIRED" | "DEPOSIT_REQUIRED" | null;
-
-export interface PaymentOption {
-  method: PaymentMethod;
-  block: MethodBlock;
-  /** Phải chuyển khoản trước */
-  prepay: number;
-  /** Thu khi nhận hàng */
-  onDelivery: number;
-}
-
-/** Phương thức khách được chọn cho một đơn + số tiền chuyển trước / thu khi nhận (dùng đúng `computePrepayAmount` của API) */
-export function paymentOptions(settings: ShippingPaymentSettings, input: { total: number; hasTailored: boolean; verifiedPhone: boolean }): PaymentOption[] {
-  return settings.methods.map(({ method, enabled }) => {
-    let block: MethodBlock = null;
-    if (!enabled) block = "DISABLED";
-    else if (!isPaymentMethodAllowed(method, input.hasTailored)) block = "TAILORED_NO_COD";
-    else if (method === "COD" && settings.cod.verifiedPhoneOnly && !input.verifiedPhone) block = "PHONE_REQUIRED";
-    else if (method === "COD" && settings.cod.maxOrderValue !== null && input.total > settings.cod.maxOrderValue) block = "COD_LIMIT";
-    else if (method === "COD" && settings.deposit.requiredAbove !== null && input.total >= settings.deposit.requiredAbove) block = "DEPOSIT_REQUIRED";
-    const prepay = computePrepayAmount(input.total, method, settings.deposit.percent);
-    return { method, block, prepay, onDelivery: Math.max(0, input.total - prepay) };
-  });
-}
-
-/** Ngày giao dự kiến: đặt trước giờ chốt thì chuẩn bị từ hôm nay; + ngày chuẩn bị + ngày đi đường (YYYY-MM-DD giờ tiệm) */
-export function deliveryWindow(now: string, prepDays: number, cutoffTime: string, etaMinDays: number, etaMaxDays: number): { from: string; to: string } {
-  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: SHOP_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(now));
-  const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? "00";
-  const today = Date.parse(`${get("year")}-${get("month")}-${get("day")}T00:00:00Z`);
-  const afterCutoff = `${get("hour")}:${get("minute")}` >= cutoffTime;
-  const ready = today + ((afterCutoff ? 1 : 0) + prepDays) * DAY_MS;
-  const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
-  return { from: day(ready + etaMinDays * DAY_MS), to: day(ready + etaMaxDays * DAY_MS) };
-}
+export const isPartnerConfigured = isShippingPartnerConfigured;
+export const quoteShipping = quoteDomesticShipping;
+export const quoteInternationalShipping = quoteIntlShipping;
+export const paymentOptions = resolvePaymentOptions;
 
 export type SettingsIssue =
-  | { kind: "UNASSIGNED"; level: "block"; provinces: Province[] }
-  | { kind: "DUPLICATE"; level: "block"; province: Province; zones: string[] }
+  | { kind: "SHOP_DELIVERY_NO_PROVINCE"; level: "block" }
+  | { kind: "SHOP_DELIVERY_ETA_INVALID"; level: "block" }
+  | { kind: "FALLBACK_ETA_INVALID"; level: "block" }
+  | { kind: "INTL_ZONE_INVALID"; level: "block"; zone: string }
+  | { kind: "PAUSE_INVALID"; level: "block" }
+  | { kind: "PARTNER_INCOMPLETE"; level: "warn"; partner: ShippingPartnerCode }
   | { kind: "NO_METHOD"; level: "block" }
   | { kind: "NO_TAILORED_METHOD"; level: "block" }
   | { kind: "BANK_INCOMPLETE"; level: "block" }
   | { kind: "SWIFT_INCOMPLETE"; level: "block" }
   | { kind: "PAYPAL_INCOMPLETE"; level: "block" }
-  | { kind: "ZONE_CARRIER_OFF"; level: "warn"; zone: ShippingZone; carrier: string }
-  | { kind: "ETA_INVALID"; level: "block"; zone: ShippingZone }
-  | { kind: "ZONE_EMPTY"; level: "warn"; zone: ShippingZone }
   | { kind: "DEPOSIT_RANGE"; level: "block" }
-  | { kind: "COD_BELOW_DEPOSIT"; level: "warn" }
-  | { kind: "CUTOFF_INVALID"; level: "block" };
+  | { kind: "COD_BELOW_DEPOSIT"; level: "warn" };
 
 export type PaymentChannel = "domestic" | "international";
 
@@ -220,20 +108,41 @@ export function resolvePaymentChannelsForLocale(
 }
 
 /** Kiểm tra cấu hình trước khi lưu — `block` chặn lưu, `warn` chỉ nhắc */
-export function settingsIssues(settings: ShippingPaymentSettings, provinces: Province[]): SettingsIssue[] {
+export function settingsIssues(settings: ShippingPaymentSettings): SettingsIssue[] {
   const issues: SettingsIssue[] = [];
-  const unassigned = provinces.filter((province) => !findZone(province.code, settings.zones));
-  if (unassigned.length) issues.push({ kind: "UNASSIGNED", level: "block", provinces: unassigned });
-  for (const province of provinces) {
-    const zones = settings.zones.filter((zone) => zone.provinceCodes.includes(province.code));
-    if (zones.length > 1) issues.push({ kind: "DUPLICATE", level: "block", province, zones: zones.map((zone) => zone.name) });
+
+  if (settings.shopDelivery.enabled) {
+    if (settings.shopDelivery.branches.length > 0) {
+      const enabledBranches = settings.shopDelivery.branches.filter((branch) => branch.enabled);
+      if (enabledBranches.some((branch) => !branch.provinceCode)) {
+        issues.push({ kind: "SHOP_DELIVERY_NO_PROVINCE", level: "block" });
+      }
+      if (enabledBranches.some((branch) => branch.etaMinDays > branch.etaMaxDays)) {
+        issues.push({ kind: "SHOP_DELIVERY_ETA_INVALID", level: "block" });
+      }
+    } else {
+      if (!settings.shopDelivery.provinceCode) issues.push({ kind: "SHOP_DELIVERY_NO_PROVINCE", level: "block" });
+      if (settings.shopDelivery.etaMinDays > settings.shopDelivery.etaMaxDays) {
+        issues.push({ kind: "SHOP_DELIVERY_ETA_INVALID", level: "block" });
+      }
+    }
   }
-  for (const zone of settings.zones) {
-    if (zone.provinceCodes.length === 0) issues.push({ kind: "ZONE_EMPTY", level: "warn", zone });
-    if (zone.etaMinDays > zone.etaMaxDays) issues.push({ kind: "ETA_INVALID", level: "block", zone });
-    const carrier = settings.carriers.find((item) => item.id === zone.carrierId);
-    if (carrier && !carrier.isActive) issues.push({ kind: "ZONE_CARRIER_OFF", level: "warn", zone, carrier: carrier.name });
+  if (settings.fallbackShipping.etaMinDays > settings.fallbackShipping.etaMaxDays) {
+    issues.push({ kind: "FALLBACK_ETA_INVALID", level: "block" });
   }
+  if (settings.internationalShippingEnabled) {
+    for (const zone of settings.internationalZones) {
+      if (!zone.name.trim() || !zone.carrierName.trim() || zone.countryCodes.length === 0 || zone.etaMinDays > zone.etaMaxDays) {
+        issues.push({ kind: "INTL_ZONE_INVALID", level: "block", zone: zone.name.trim() || zone.id });
+      }
+    }
+  }
+  for (const partner of settings.partners) {
+    if (partner.enabled && !isPartnerConfigured(partner)) {
+      issues.push({ kind: "PARTNER_INCOMPLETE", level: "warn", partner: partner.code });
+    }
+  }
+
   const enabled = new Set(settings.methods.filter((item) => item.enabled).map((item) => item.method));
   if (enabled.size === 0) issues.push({ kind: "NO_METHOD", level: "block" });
   else if (!enabled.has("BANK_TRANSFER") && !enabled.has("DEPOSIT")) issues.push({ kind: "NO_TAILORED_METHOD", level: "block" });
@@ -265,7 +174,14 @@ export function settingsIssues(settings: ShippingPaymentSettings, provinces: Pro
     settings.deposit.requiredAbove > settings.cod.maxOrderValue
   )
     issues.push({ kind: "COD_BELOW_DEPOSIT", level: "warn" });
-  if (!TIME_REGEX.test(settings.fulfillment.cutoffTime)) issues.push({ kind: "CUTOFF_INVALID", level: "block" });
+  if (
+    settings.deliveryPause !== null &&
+    (!settings.deliveryPause.from ||
+      !settings.deliveryPause.to ||
+      settings.deliveryPause.from > settings.deliveryPause.to)
+  ) {
+    issues.push({ kind: "PAUSE_INVALID", level: "block" });
+  }
   return issues;
 }
 
@@ -273,7 +189,7 @@ export function settingsIssues(settings: ShippingPaymentSettings, provinces: Pro
 export const normalizeAccountName = (raw: string) =>
   raw
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/đ/g, "d")
     .replace(/Đ/g, "D")
     .toUpperCase()
@@ -295,7 +211,7 @@ export const normalizeAccountNumber = (raw: string) =>
 /** Chuẩn hóa mã SWIFT/BIC: in hoa, chỉ giữ chữ cái và số, tối đa 11 ký tự */
 export const normalizeSwiftCode = (raw: string) => raw.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 11);
 
-/** Dựng URL ảnh VietQR động (chuẩn NAPAS) để xem trước và hiển thị cho khách (amount tùy chọn) */
+/** Dựng URL ảnh VietQR chỉ gồm mã QR (`qr_only`) để hiển thị sắc nét và tự render thông tin tài khoản bằng chữ HTML rõ ràng */
 export function buildVietQrUrl(
   bank: Pick<BankAccount, "bankBin" | "accountNumber" | "accountName">,
   addInfo: string,
@@ -305,7 +221,29 @@ export function buildVietQrUrl(
   const params = new URLSearchParams({ addInfo });
   if (amount !== undefined && amount > 0) params.set("amount", String(amount));
   if (bank.accountName.trim()) params.set("accountName", bank.accountName.trim());
-  return `https://img.vietqr.io/image/${bank.bankBin}-${bank.accountNumber}-compact2.png?${params.toString()}`;
+  return `https://img.vietqr.io/image/${bank.bankBin}-${bank.accountNumber}-qr_only.png?${params.toString()}`;
 }
 
-export const mockId = (prefix: string) => `${prefix}-${Math.random().toString(36).slice(2, 8)}`;
+/** Chuẩn hóa link PayPal.me (trả về null nếu người dùng nhập email hoặc không phải link paypal.me) */
+export function resolvePaypalMeUrl(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.includes("@")) return null;
+  const withProtocol = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const parsed = new URL(withProtocol);
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
+    const handle = parsed.pathname.replace(/^\/+|\/+$/g, "");
+    if (host !== "paypal.me" || !handle) return null;
+    return `https://paypal.me/${handle}`;
+  } catch {
+    return null;
+  }
+}
+
+/** Dựng URL ảnh QR trỏ thẳng tới trang PayPal.me để khách quốc tế quét bằng camera điện thoại */
+export function buildPaypalQrUrl(rawAccount: string): string | null {
+  const paypalUrl = resolvePaypalMeUrl(rawAccount);
+  if (!paypalUrl) return null;
+  const params = new URLSearchParams({ size: "240x240", margin: "0", data: paypalUrl });
+  return `https://api.qrserver.com/v1/create-qr-code/?${params.toString()}`;
+}

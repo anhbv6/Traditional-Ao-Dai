@@ -16,6 +16,7 @@ export * from "./AdminLanguageMenu";
 export * from "./AdminSwitch";
 export * from "./AdminTextField";
 export * from "./AdminSearchInput";
+export * from "./AdminSearchSelect";
 export * from "./AdminTooltip";
 export * from "./AdminImageSlot";
 export * from "./AdminAdvancedOptions";

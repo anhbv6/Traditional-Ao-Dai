@@ -106,6 +106,7 @@ export function SiteSettingsBoard({ data }: { data: SiteSettingsPageData }) {
           <aside className="w-full min-w-0">
             <SiteSettingsPreview
               settings={draft}
+              provinces={data.provinces}
               version={version}
               updatedAt={updatedAt}
               updatedBy={updatedBy}

@@ -33,11 +33,13 @@ import {
   type EffectIntensity,
   type SeasonTheme,
   type SiteBrandSettings,
+  type SiteProvinceOption,
   type SiteSeoOpsSettings,
   type SiteSettingsValue,
   type SiteSocialSettings,
   type SiteThemeSettings,
 } from "../../types/siteSettings.types";
+import { formatLocationAddress } from "../../data/siteSettings.defaults";
 import {
   AdvancedOptionsDialog,
   AnnouncementBarDialog,
@@ -203,6 +205,7 @@ function PreviewOptionRow({
  */
 export function SiteSettingsPreview({
   settings,
+  provinces,
   version,
   updatedAt,
   updatedBy,
@@ -212,6 +215,7 @@ export function SiteSettingsPreview({
   onSeoChange,
 }: {
   settings: SiteSettingsValue;
+  provinces: SiteProvinceOption[];
   version: number;
   updatedAt: string | null;
   updatedBy: string | null;
@@ -267,10 +271,16 @@ export function SiteSettingsPreview({
   ];
   const linkedSocialCount = socialUrls.filter((url) => url.trim().length > 0).length;
 
+  const locations = settings.brand.locations;
+  const activeLocations = locations.filter((item) => item.isPrimary || item.isActive);
+  const primaryLocation = locations.find((item) => item.isPrimary) ?? locations[0] ?? null;
+  const primaryAddress = (primaryLocation ? formatLocationAddress(primaryLocation, "vi") : "") || settings.brand.addressVi;
   const contactSummary =
-    [settings.brand.hotline, settings.brand.addressVi].filter((item) => item.trim().length > 0).join(" · ") ||
-    settings.brand.supportEmail.trim() ||
-    t("options.contactEmpty");
+    activeLocations.length > 1
+      ? t("options.locationsSummary", { count: activeLocations.length, primary: primaryLocation?.provinceName || primaryAddress || "—" })
+      : [settings.brand.hotline, primaryAddress].filter((item) => item.trim().length > 0).join(" · ") ||
+        settings.brand.supportEmail.trim() ||
+        t("options.contactEmpty");
 
   const announcementSummary = settings.theme.announcementEnabled
     ? settings.theme.announcementVi.trim() || t("options.announcementEnabledEmpty")
@@ -394,9 +404,17 @@ export function SiteSettingsPreview({
                   <Mail size={12} aria-hidden /> {settings.brand.supportEmail}
                 </p>
               )}
-              {settings.brand.addressVi && (
+              {primaryAddress && (
                 <p className="flex items-start gap-1.5">
-                  <MapPin size={12} className="mt-0.5 shrink-0" aria-hidden /> {settings.brand.addressVi}
+                  <MapPin size={12} className="mt-0.5 shrink-0" aria-hidden />
+                  <span>
+                    {primaryAddress}
+                    {activeLocations.length > 1 && (
+                      <span className="ml-1 opacity-75">
+                        ({t("options.moreLocations", { count: activeLocations.length - 1 })})
+                      </span>
+                    )}
+                  </span>
                 </p>
               )}
             </div>
@@ -519,6 +537,7 @@ export function SiteSettingsPreview({
         open={activeDialog === "contact"}
         onOpenChange={(open) => !open && setActiveDialog(null)}
         value={settings.brand}
+        provinces={provinces}
         onChange={onBrandChange}
       />
       <AdvancedOptionsDialog

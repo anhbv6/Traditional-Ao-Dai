@@ -2732,9 +2732,12 @@
       "title": "Cấu hình",
       "methods": "Phương thức thanh toán",
       "summaryTitle": "Phương thức đang bật",
+      "accountInfoTitle": "Thông tin tài khoản",
+      "domesticBlock": "Thanh toán Việt Nam",
+      "internationalBlock": "Thanh toán quốc tế",
       "bank": "Tài khoản ngân hàng",
       "bankDescription": "Thiết lập thông tin tài khoản nhận tiền chuyển khoản và tiền cọc.",
-      "carriers": "Đơn vị vận chuyển",
+      "carriers": "Phương thức giao hàng",
       "zones": "Vùng vận chuyển",
       "tailoring": "Công đoạn may",
       "tailoringSummary": "Xem các bước xử lý đơn may đo",
@@ -2742,6 +2745,9 @@
       "simulator": "Tính trước đơn hàng",
       "simulatorSummary": "Thử tính phí giao và số tiền phải trả",
       "close": "Đóng",
+      "pause": "Tạm ngưng giao hàng",
+      "pauseOff": "Đang giao bình thường",
+      "pauseActive": "Tạm ngưng · {from} → {to}",
       "advanced": "Nâng cao",
       "method": { "COD": "COD", "BANK_TRANSFER": "Chuyển khoản" },
       "depositSummary": "Cọc {percent}%",
@@ -2749,8 +2755,8 @@
       "bankSummary": "{bank} •••• {suffix}",
       "bankEmpty": "Chưa thiết lập tài khoản nhận tiền",
       "methodsSummary": "Đang bật {count} phương thức",
-      "carriersSummary": "{count} đơn vị hoặc điểm nhận đang bật",
-      "advancedSummary": "Tạm ngưng giao, miễn phí giao và gói quà",
+      "carriersSummary": "Đang bật {count} hình thức giao nhận",
+      "advancedSummary": "Miễn phí giao hàng và thanh toán quốc tế",
       "moreCarriers": "+{count} đơn vị",
       "carriersEmpty": "Chưa bật đơn vị giao hoặc điểm nhận",
       "zonesSummary": "{count} vùng giao",
@@ -2779,6 +2785,139 @@
     "toast": {
       "saved": "Đã lưu cấu hình vận chuyển & thanh toán"
     },
+    "shipping": {
+      "freeShipEligible": "Áp dụng miễn phí giao theo ngưỡng chung",
+      "etaMin": "Số ngày tối thiểu",
+      "etaMax": "Số ngày tối đa",
+      "internationalFallbackNote": "Quốc gia ngoài danh sách trên sẽ hiển thị \"Liên hệ tiệm báo phí vận chuyển\" khi khách đặt hàng.",
+      "intl": {
+        "hint": "Tự do thêm, sửa, xóa khu vực và chọn quốc gia áp dụng (mỗi quốc gia chỉ thuộc 1 khu vực).",
+        "addZone": "Thêm khu vực",
+        "deleteZone": "Xóa khu vực",
+        "unnamed": "Khu vực chưa đặt tên",
+        "empty": "Chưa có khu vực giao hàng quốc tế nào. Bấm \"Thêm khu vực\" để tạo.",
+        "zoneName": "Tên khu vực",
+        "zoneNamePlaceholder": "VD: Đông Nam Á, Bắc Mỹ & Châu Âu…",
+        "countriesLabel": "Quốc gia áp dụng",
+        "clearCountries": "Bỏ chọn hết",
+        "noCountries": "Chưa chọn quốc gia nào",
+        "countriesSummary": "{count} quốc gia ({names}…)",
+        "region": {
+          "ALL": "Tất cả",
+          "Asia": "Châu Á",
+          "Europe": "Châu Âu",
+          "Americas": "Châu Mỹ",
+          "Oceania": "Châu Đại Dương",
+          "Africa": "Châu Phi"
+        }
+      },
+      "pickup": {
+        "title": "Nhận tại tiệm",
+        "description": "Khách qua trực tiếp cửa hàng để thử đồ và nhận áo miễn phí. Địa chỉ lấy từ Thiết lập chung.",
+        "locationsLabel": "Cơ sở áp dụng",
+        "locationsPlaceholder": "Chọn 1 hoặc nhiều cơ sở (để trống = tất cả)",
+        "locationsSummary": "{count} cơ sở đã chọn",
+        "selectAll": "Chọn tất cả",
+        "deselectAll": "Bỏ chọn",
+        "primaryBadge": "Chính",
+        "addressMissing": "Chưa cấu hình địa chỉ cửa hàng trong Thiết lập chung.",
+        "editAddress": "Sửa địa chỉ",
+        "note": "Ghi chú cho khách",
+        "notePlaceholder": "VD: Khuyến khích đặt lịch trước khi qua để tiệm chuẩn bị phòng thử."
+      },
+      "shopDelivery": {
+        "title": "Tiệm tự giao",
+        "description": "Áp dụng khi khách ở cùng tỉnh và thuộc các Phường/Xã lân cận cửa hàng.",
+        "province": "Tỉnh/Thành của cửa hàng",
+        "provinceHint": "Dùng làm mốc nhận diện khu vực gần tiệm mà không cần API bản đồ.",
+        "fee": "Phí giao món đầu",
+        "extraFee": "Phụ phí mỗi món thêm",
+        "eta": "Thời gian giao dự kiến",
+        "wardsTitle": "Phường/Xã áp dụng tại {province}",
+        "wardsCount": "{count} phường/xã",
+        "branchesSummary": "Đang bật {active}/{total} cơ sở tự giao",
+        "wardsHint": "Chọn các Phường/Xã gần tiệm (~10km). Để trống nếu áp dụng cho toàn bộ tỉnh/thành này.",
+        "clearWards": "Bỏ chọn ({count})",
+        "note": "Ghi chú cho khách",
+        "notePlaceholder": "VD: Nhân viên tiệm giao trực tiếp trong ngày."
+      },
+      "fallback": {
+        "title": "Cân nặng mặc định & Phí giao dự phòng",
+        "description": "Dùng làm cước tạm tính khi chưa kết nối API đối tác hoặc khi API hãng gặp sự cố lúc đặt hàng.",
+        "defaultWeight": "Khối lượng mặc định / 1 sản phẩm",
+        "defaultWeightHint": "Gửi sang API hãng vận chuyển khi sản phẩm chưa nhập cân nặng riêng.",
+        "baseFee": "Phí đồng giá dự phòng",
+        "extraFee": "Phụ phí mỗi món thêm",
+        "eta": "Thời gian giao dự kiến"
+      }
+    },
+    "partners": {
+      "title": "Các hãng vận chuyển bên thứ 3",
+      "connectedCount": "Đã kết nối {count} hãng",
+      "description": "Các hãng được hệ thống hỗ trợ sẵn. Đăng ký tài khoản trên cổng của hãng để lấy Token và kết nối.",
+      "guideTitle": "Hướng dẫn nhanh lấy Token",
+      "openPortal": "Mở cổng đối tác",
+      "testConnection": "Kiểm tra kết nối",
+      "testing": "Đang kiểm tra…",
+      "testSuccess": "Kết nối {partner} thành công",
+      "clearToken": "Xóa token đã lưu",
+      "keepSavedToken": "Giữ lại token đã lưu",
+      "showToken": "Hiện token",
+      "hideToken": "Ẩn token",
+      "status": {
+        "connected": "Đã kết nối",
+        "incomplete": "Thiếu thông tin",
+        "notConnected": "Chưa kết nối"
+      },
+      "name": {
+        "GHN": "Giao Hàng Nhanh (GHN)",
+        "GHTK": "Giao Hàng Tiết Kiệm (GHTK)",
+        "VIETTEL_POST": "Viettel Post"
+      },
+      "summary": {
+        "GHN": "Tự động tính cước & tạo vận đơn qua Token + Shop ID",
+        "GHTK": "Tự động tính cước & tạo vận đơn qua Token tài khoản GHTK",
+        "VIETTEL_POST": "Tự động tính cước & tạo vận đơn qua Token đối tác Viettel Post"
+      },
+      "steps": {
+        "GHN": {
+          "step1": "Đăng nhập khachhang.ghn.vn và tạo cửa hàng kèm địa chỉ kho lấy hàng.",
+          "step2": "Vào mục Chủ cửa hàng → sao chép Mã cửa hàng (Shop ID) và Token API.",
+          "step3": "Dán Shop ID và Token vào bên dưới rồi bấm Kiểm tra kết nối."
+        },
+        "GHTK": {
+          "step1": "Đăng nhập khachhang.giaohangtietkiem.vn và xác nhận địa chỉ lấy hàng.",
+          "step2": "Vào Thông tin cửa hàng → Sửa thông tin → sao chép API Token.",
+          "step3": "Dán Token vào bên dưới rồi bấm Kiểm tra kết nối."
+        },
+        "VIETTEL_POST": {
+          "step1": "Đăng nhập cổng đối tác partner.viettelpost.vn và tạo kho gửi hàng.",
+          "step2": "Lấy Token xác thực và Mã kho (GROUPADDRESS_ID) từ tài khoản đối tác.",
+          "step3": "Dán Token và Mã kho vào bên dưới rồi bấm Kiểm tra kết nối."
+        }
+      },
+      "field": {
+        "shopName": "Tên cửa hàng trên cổng đối tác",
+        "shopNamePlaceholder": "VD: Tiệm Áo Dài Thiên Canh",
+        "shopId": {
+          "GHN": "Shop ID (GHN)",
+          "GHTK": "Mã cửa hàng",
+          "VIETTEL_POST": "Mã kho (GROUPADDRESS_ID)"
+        },
+        "shopIdPlaceholder": {
+          "GHN": "VD: 192837",
+          "GHTK": "Không bắt buộc",
+          "VIETTEL_POST": "VD: 1234567"
+        },
+        "token": "Token API",
+        "tokenHint": "Token được mã hóa tại máy chủ và không bao giờ hiển thị lại nguyên bản.",
+        "tokenPlaceholder": "Dán Token lấy từ cổng đối tác",
+        "tokenSavedPlaceholder": "Đã lưu ({masked}) — để trống để giữ nguyên",
+        "sandbox": "Dùng môi trường thử nghiệm (Sandbox)",
+        "note": "Ghi chú nội bộ",
+        "notePlaceholder": "VD: Bưu tá lấy hàng lúc 16:00 hằng ngày"
+      }
+    },
     "region": {
       "NORTH": "Miền Bắc",
       "CENTRAL": "Miền Trung",
@@ -2793,6 +2932,12 @@
       "ZONE_EMPTY": "Vùng \"{zone}\" chưa có tỉnh nào.",
       "ETA_INVALID": "Vùng \"{zone}\": số ngày giao tối thiểu lớn hơn tối đa.",
       "ZONE_CARRIER_OFF": "Vùng \"{zone}\" đang giao bằng {carrier} — đơn vị này đã tắt.",
+      "SHOP_DELIVERY_NO_PROVINCE": "Cần chọn Tỉnh/Thành của cửa hàng cho mục Tiệm tự giao.",
+      "SHOP_DELIVERY_ETA_INVALID": "Tiệm tự giao: số ngày giao tối thiểu lớn hơn tối đa.",
+      "FALLBACK_ETA_INVALID": "Phí giao dự phòng: số ngày giao tối thiểu lớn hơn tối đa.",
+      "INTL_ZONE_INVALID": "Khu vực quốc tế \"{zone}\": cần nhập tên, hãng giao, chọn ít nhất 1 quốc gia và ngày giao hợp lệ.",
+      "PAUSE_INVALID": "Tạm ngưng giao hàng: cần chọn ngày bắt đầu và ngày kết thúc hợp lệ.",
+      "PARTNER_INCOMPLETE": "Đối tác {partner} đang bật nhưng chưa nhập đủ thông tin kết nối (Token / Shop ID).",
       "NO_METHOD": "Chưa bật phương thức thanh toán nào.",
       "NO_TAILORED_METHOD": "Đơn may đo không COD được — cần bật Chuyển khoản hoặc Đặt cọc.",
       "BANK_INCOMPLETE": "Tài khoản nhận chuyển khoản chưa đủ thông tin (ngân hàng, số tài khoản, chủ tài khoản).",
@@ -2911,10 +3056,10 @@
       }
     },
     "free": {
-      "title": "Miễn phí giao",
-      "description": "Áp cho các vùng có bật \"miễn phí theo ngưỡng\".",
-      "threshold": "Đơn từ",
-      "thresholdHint": "Tính trên tạm tính sau giảm giá, chưa gồm phí gói quà.",
+      "title": "Miễn phí giao hàng",
+      "description": "Áp dụng cho các hình thức giao hàng có bật \"miễn phí theo ngưỡng\".",
+      "threshold": "Miễn phí cho đơn từ",
+      "thresholdHint": "Tính trên tổng tiền hàng sau khi đã trừ mã giảm giá.",
       "tailored": "Đơn có áo may đo luôn miễn phí",
       "tailoredHint": "Áo may đo giá cao và giao một lần sau khi may xong.",
       "excludedZones": "Không áp cho: {names}."
@@ -3003,6 +3148,7 @@
       "bankLoadFailedHint": "API VietQR tạm thời không phản hồi. Kiểm tra kết nối mạng và thử tải lại.",
       "retryBanks": "Tải lại",
       "accountNumber": "Số tài khoản / Alias",
+      "accountNumberShort": "Số tài khoản",
       "accountNumberHint": "Hỗ trợ cả số tài khoản truyền thống và tài khoản Alias (chữ không dấu + số, VD: THIENCANH).",
       "accountNumberPlaceholder": "VD: 19036888999 hoặc THIENCANH",
       "accountNumberError": "Gồm 3–25 ký tự chữ không dấu hoặc chữ số",
@@ -3048,6 +3194,7 @@
         "accountHint": "Nhập email tài khoản PayPal Business hoặc đường dẫn paypal.me/...",
         "accountPlaceholder": "VD: paypal.me/tiemthiencanh",
         "accountError": "Vui lòng nhập email hoặc link PayPal.me",
+        "qrHint": "Nhập link paypal.me/... để tự động tạo mã QR cho khách quét.",
         "note": "Ghi chú cho khách",
         "notePlaceholder": "Vui lòng nhập ghi chú"
       },
@@ -3099,6 +3246,9 @@
       "giftWrap": "Gói quà",
       "noZone": "{province} chưa thuộc vùng giao nào — khách không đặt được.",
       "zoneLine": "{zone} · {carrier}",
+      "modeShopDelivery": "Tiệm tự giao (khu vực gần cửa hàng)",
+      "modePartner": "Đối tác {partner} · tạm tính theo {weight}g (API sẽ tính cước thật khi đặt hàng)",
+      "modeFallback": "Phí giao tiêu chuẩn dự phòng · {weight}g",
       "shipping": "Phí giao",
       "free": "Miễn phí",
       "freeReason": {
@@ -5034,6 +5184,8 @@
     },
     "options": {
       "contactEmpty": "Chưa nhập thông tin liên hệ",
+      "locationsSummary": "{count} cơ sở · Chính: {primary}",
+      "moreLocations": "+{count} cơ sở khác",
       "advancedTitle": "Tùy chọn nâng cao",
       "advancedDescription": "Hiệu ứng tương tác, hiệu ứng theo mùa, giao diện tối, nút chat nổi và chế độ bảo trì.",
       "advancedSummary": "Đang bật {count}/{total} tùy chọn",
@@ -5150,8 +5302,38 @@
       "upload": "Tải ảnh",
       "uploading": "Đang tải…",
       "removeImage": "Xóa ảnh",
-      "contactTitle": "Liên hệ & Showroom",
-      "contactDescription": "Thông tin hiển thị ở chân trang, trang Liên hệ và phiếu đặt hẹn.",
+      "contactTitle": "Cấu hình địa chỉ",
+      "contactDescription": "Thông tin liên hệ chung và danh sách các cơ sở / cửa hàng của tiệm.",
+      "locations": {
+        "title": "Danh sách cơ sở / cửa hàng",
+        "description": "Chọn Tỉnh/Thành → Phường/Xã theo địa giới mới. Cơ sở chính dùng mặc định cho cửa hàng và vận chuyển.",
+        "add": "Thêm cơ sở",
+        "unnamed": "Cơ sở chưa đặt tên",
+        "primaryBadge": "Cơ sở chính",
+        "inactiveBadge": "Tạm ngưng",
+        "activeLabel": "Bật / tắt hoạt động cơ sở",
+        "primaryAlwaysActive": "Cơ sở chính luôn hoạt động (chọn cơ sở khác làm chính nếu muốn tắt cơ sở này)",
+        "setPrimary": "Đặt làm chính",
+        "remove": "Xóa cơ sở",
+        "addressEmpty": "Chưa chọn địa chỉ",
+        "nameVi": "Tên cơ sở (tiếng Việt)",
+        "nameEn": "Tên cơ sở (tiếng Anh)",
+        "namePlaceholder": "VD: Showroom Quận 1, Cơ sở Hà Nội…",
+        "branchHotline": "Hotline riêng (tùy chọn)",
+        "branchHotlinePlaceholder": "Để trống dùng hotline chung",
+        "province": "1. Tỉnh / Thành phố",
+        "provincePlaceholder": "Chọn Tỉnh / Thành phố",
+        "provinceSearch": "Tìm tỉnh / thành phố…",
+        "ward": "2. Phường / Xã",
+        "wardSelectProvinceFirst": "Chọn Tỉnh / Thành phố trước",
+        "wardLoading": "Đang tải phường / xã…",
+        "wardPlaceholder": "Chọn Phường / Xã",
+        "wardSearch": "Tìm phường / xã…",
+        "noMatch": "Không tìm thấy kết quả phù hợp",
+        "streetVi": "3. Số nhà, tên đường (tiếng Việt)",
+        "streetEn": "3. Số nhà, tên đường (tiếng Anh)",
+        "streetPlaceholder": "VD: Số 18 Đường Lụa"
+      },
       "hotline": "Số hotline",
       "supportEmail": "Email hỗ trợ",
       "workingHoursVi": "Giờ mở cửa (tiếng Việt)",
