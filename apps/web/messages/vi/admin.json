@@ -2231,6 +2231,14 @@
     "cancel": "Hủy",
     "processing": "Đang lưu…",
     "unlimited": "Không giới hạn",
+    "filter": {
+      "stateLabel": "Trạng thái",
+      "typeLabel": "Kiểu giảm",
+      "scopeLabel": "Phạm vi đơn",
+      "all": "Tất cả",
+      "scopeAllOrders": "Áp mọi đơn",
+      "scopeReadyOnly": "Chỉ hàng may sẵn"
+    },
     "tabsLabel": "Vòng đời coupon",
     "tab": {
       "RUNNING": "Đang chạy",
@@ -2251,7 +2259,9 @@
       "fixed": "Giảm {amount}",
       "cap": "tối đa {amount}",
       "min": "Đơn từ {amount}",
-      "anyOrder": "Mọi đơn hàng"
+      "anyOrder": "Mọi đơn hàng",
+      "perCustomer": "Tối đa {count} lượt/khách",
+      "excludeCustom": "Không áp may đo"
     },
     "period": {
       "left": "còn {days} ngày",
@@ -2267,6 +2277,7 @@
       "actions": "Thao tác"
     },
     "empty": "Chưa có coupon nào. Bấm “Tạo coupon” để bắt đầu.",
+    "emptyFiltered": "Không có coupon nào khớp bộ lọc hiện tại.",
     "emptyTab": {
       "RUNNING": "Không có coupon nào đang chạy.",
       "SCHEDULED": "Không có coupon nào sắp diễn ra.",
@@ -2293,7 +2304,8 @@
       "enabled": "Đã bật coupon.",
       "disabled": "Đã tắt coupon.",
       "duplicated": "Đã nhân bản thành {code} (đang tắt — soát lại rồi bật).",
-      "deleted": "Đã xóa coupon."
+      "deleted": "Đã xóa coupon.",
+      "discarded": "Đã hoàn tác các thay đổi."
     },
     "ticket": {
       "brand": "Thiên Canh",
@@ -2305,7 +2317,8 @@
       "percent": "Mức giảm từ 0 đến 100%.",
       "amount": "Số tiền giảm phải lớn hơn 0.",
       "endRequired": "Vui lòng chọn ngày kết thúc.",
-      "endBeforeStart": "Ngày kết thúc phải sau ngày bắt đầu."
+      "endBeforeStart": "Ngày kết thúc phải sau ngày bắt đầu.",
+      "perCustomerExceedsTotal": "Giới hạn mỗi khách không được lớn hơn tổng lượt dùng."
     },
     "editor": {
       "back": "Coupon",
@@ -2314,15 +2327,46 @@
       "usedSubtitle": "Đã dùng {used} lượt · {orders} đơn",
       "save": "Lưu thay đổi",
       "create": "Tạo coupon",
+      "discard": "Hoàn tác",
       "generate": "Sinh mã ngẫu nhiên",
       "sections": {
+        "general": "Thông tin chung",
         "code": "Mã & mô tả",
         "discount": "Mức giảm",
-        "limits": "Thời gian & giới hạn"
+        "limits": "Thời gian & giới hạn",
+        "options": "Tùy chọn"
+      },
+      "options": {
+        "activeTitle": "Kích hoạt coupon",
+        "excludeCustomTitle": "Không áp cho đơn may đo",
+        "discountUnset": "Chưa thiết lập mức giảm"
+      },
+      "discountDialog": {
+        "description": "Chọn kiểu giảm, giá trị giảm, mức giảm tối đa và giá trị đơn hàng tối thiểu. Thay đổi chỉ lưu khi bạn bấm Lưu.",
+        "done": "Áp dụng"
+      },
+      "discardDialog": {
+        "title": "Hoàn tác các thay đổi?",
+        "description": "Khôi phục toàn bộ thông tin về phiên bản đã lưu gần nhất.",
+        "body": "Mọi chỉnh sửa bạn vừa thực hiện nhưng chưa lưu sẽ bị hủy bỏ.",
+        "confirm": "Xác nhận hoàn tác"
+      },
+      "saveDialog": {
+        "titleEdit": "Xác nhận lưu thay đổi?",
+        "titleCreate": "Xác nhận tạo coupon mới?",
+        "descriptionEdit": "Cập nhật cấu hình cho coupon {code}.",
+        "descriptionCreate": "Khởi tạo coupon {code} vào hệ thống.",
+        "summary": "Mã {code} · {offer} · Trạng thái: {status}."
+      },
+      "autoToggle": {
+        "unlimited": "Không giới hạn",
+        "anyOrder": "Mọi đơn"
       },
       "field": {
         "code": "Mã coupon",
-        "description": "Mô tả nội bộ",
+        "dateRange": "Thời gian áp dụng",
+        "description": "Mô tả nội bộ (VI)",
+        "descriptionEn": "Mô tả nội bộ (EN)",
         "type": "Kiểu giảm",
         "percent": "Phần trăm giảm",
         "amount": "Số tiền giảm",
@@ -2331,6 +2375,8 @@
         "start": "Ngày bắt đầu",
         "end": "Ngày kết thúc",
         "usageLimit": "Tổng lượt dùng",
+        "perCustomerLimit": "Giới hạn mỗi khách",
+        "excludeCustom": "Đơn có áo may đo",
         "active": "Trạng thái"
       },
       "hint": {
@@ -2340,12 +2386,22 @@
         "maxDiscount": "Chặn số tiền giảm khi đơn lớn. Để trống = không chặn.",
         "minOrder": "Đơn chưa đạt mức này thì không áp mã. Để trống = mọi đơn.",
         "usageLimit": "Hết lượt thì mã tự ngừng. Để trống = không giới hạn.",
+        "perCustomerLimit": "Mỗi khách (theo tài khoản hoặc SĐT) chỉ dùng tối đa số lần này. Để trống = không giới hạn.",
+        "excludeCustom": "Bật để bỏ qua mã khi đơn có món may đo hoặc thiết kế riêng (giữ biên lợi nhuận vải & công may).",
         "active": "Tắt để tạm dừng mà không mất cấu hình."
       },
       "placeholder": {
-        "description": "VD: tặng khách quen dịp Tết, gửi qua Zalo",
-        "noLimit": "Không giới hạn",
-        "anyOrder": "Mọi đơn"
+        "code": "Vui lòng nhập mã coupon",
+        "description": "Vui lòng nhập mô tả tiếng Việt",
+        "descriptionEn": "Vui lòng nhập mô tả tiếng Anh",
+        "percent": "Vui lòng nhập phần trăm giảm",
+        "amount": "Vui lòng nhập số tiền giảm",
+        "maxDiscount": "Vui lòng nhập mức giảm tối đa",
+        "minOrder": "Vui lòng nhập giá trị đơn tối thiểu",
+        "usageLimit": "Vui lòng nhập tổng lượt dùng",
+        "perCustomerLimit": "Vui lòng nhập số lượt mỗi khách",
+        "noLimit": "Vui lòng nhập giới hạn",
+        "anyOrder": "Vui lòng nhập giá trị tối thiểu"
       },
       "type": {
         "PERCENTAGE": "Theo %",
@@ -2353,8 +2409,13 @@
       },
       "activeOn": "Đang bật",
       "activeOff": "Đang tắt",
+      "excludeCustomOn": "Không áp đơn may đo",
+      "excludeCustomOff": "Áp cả đơn may đo",
+      "inUseNotice": "Coupon đã gắn vào đơn hàng trước đó — mọi thay đổi điều kiện chỉ áp dụng cho đơn mới, đơn cũ vẫn giữ nguyên số tiền đã giảm.",
+      "uncappedWarning": "Mã giảm theo % từ 20% trở lên nhưng chưa đặt “Giảm tối đa” — đơn giá trị lớn có thể bị giảm sâu ngoài dự kiến.",
       "try": {
         "title": "Thử tính",
+        "openFull": "Giả lập đơn đầy đủ",
         "orderValue": "Giá trị đơn",
         "discount": "Được giảm",
         "pay": "Khách trả",
@@ -2362,7 +2423,14 @@
         "capped": "Đã chạm mức giảm tối đa."
       },
       "usage": "Lượt dùng",
+      "usageNewHint": "Chưa có lượt sử dụng nào",
+      "usageRemaining": "Còn {count} lượt",
       "ordersUsed": "{count} đơn đã gắn mã này",
+      "recentOrders": {
+        "title": "Đơn hàng gần đây dùng mã",
+        "totalSaved": "Tổng tiền đã giảm",
+        "empty": "Chưa có đơn hàng nào áp dụng mã này."
+      },
       "checkoutNote": "Lưu ý: thanh toán chưa áp coupon ở server — mã soạn ở đây sẽ có hiệu lực khi nối voucher vào bước đặt hàng."
     }
   },

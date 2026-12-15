@@ -12,6 +12,7 @@
     "./orders": "./src/orders.ts",
     "./bespoke": "./src/bespoke.ts",
     "./materials": "./src/materials.ts",
+    "./promotions": "./src/promotions.ts",
     "./shipping-payment": "./src/shippingPayment.ts"
   },
   "typesVersions": {
@@ -30,6 +31,9 @@
       ],
       "materials": [
         "./src/materials.ts"
+      ],
+      "promotions": [
+        "./src/promotions.ts"
       ],
       "shipping-payment": [
         "./src/shippingPayment.ts"

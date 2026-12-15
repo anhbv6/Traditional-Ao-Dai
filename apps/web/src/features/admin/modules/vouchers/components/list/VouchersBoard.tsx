@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { Copy, MoreHorizontal, Pencil, Power, PowerOff, Ticket, Trash2 } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { type Locale } from "@repo/shared";
 import { AppMenu, type AppMenuEntry } from "@/components/shared/AppMenu";
 import { Link, useRouter } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
@@ -12,11 +13,12 @@ import {
   ADMIN_ROW_ICON_BUTTON_CLASS,
   AdminDataTable,
   AdminDialog,
+  AdminFilterSelect,
   AdminListPanel,
   type AdminTableColumn,
 } from "@/features/admin/core/ui";
 import { useVoucherActions } from "../../hooks/useVoucherActions";
-import { type AdminVoucher, type AdminVouchersData } from "../../types/vouchers.types";
+import { type AdminVoucher, type AdminVouchersData, type DiscountType } from "../../types/vouchers.types";
 import { SHOP_TIME_ZONE, VOUCHER_STATES, voucherState, type VoucherState } from "../../utils/voucherRules";
 import { UsageMeter, VoucherStateText, useOfferText } from "../shared/VoucherParts";
 
@@ -24,30 +26,39 @@ const DAY = 24 * 60 * 60 * 1000;
 /** Còn bấy nhiêu ngày thì nhắc "sắp hết hạn" */
 const ENDING_SOON_DAYS = 3;
 
+type StateFilter = "ALL" | VoucherState;
+type TypeFilter = "ALL" | DiscountType;
+type ScopeFilter = "ALL" | "READY_ONLY" | "ALL_ORDERS";
+
 /**
- * Màn coupon: tab theo vòng đời tự suy (đang chạy · sắp diễn ra · hết hạn / hết lượt · đã tắt), mỗi dòng đọc như một câu
- * ưu đãi, thời gian kèm "còn N ngày", lượt dùng có thanh. Soạn / sửa ở /admin/vouchers/new | [id].
+ * Màn danh sách coupon: chỉ hiển thị bảng danh sách ở vùng chính; trạng thái, kiểu giảm và phạm vi đơn
+ * nằm gọn trong thanh lọc / cột phải của `AdminListPanel`. Soạn / sửa ở /admin/vouchers/new | [id].
  */
 export function VouchersBoard({ data }: { data: AdminVouchersData }) {
   const t = useTranslations("AdminPage.vouchers");
   const tPage = useTranslations("AdminPage.pages.vouchers");
+  const locale = useLocale() as Locale;
   const format = useFormatter();
   const router = useRouter();
   const offerText = useOfferText();
-  const [tab, setTab] = useState<VoucherState>("RUNNING");
+  const [stateFilter, setStateFilter] = useState<StateFilter>("ALL");
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>("ALL");
+  const [scopeFilter, setScopeFilter] = useState<ScopeFilter>("ALL");
   const [search, setSearch] = useState("");
   const [deleting, setDeleting] = useState<AdminVoucher | null>(null);
   const { toggle, duplicate, remove } = useVoucherActions(() => setDeleting(null));
 
   const keyword = search.trim().toLowerCase();
-  const searched = data.vouchers.filter(
-    (voucher) => !keyword || [voucher.code, voucher.description ?? ""].some((value) => value.toLowerCase().includes(keyword))
-  );
-  const counts = Object.fromEntries(VOUCHER_STATES.map((state) => [state, searched.filter((voucher) => voucherState(voucher, data.now) === state).length])) as Record<
-    VoucherState,
-    number
-  >;
-  const rows = searched.filter((voucher) => voucherState(voucher, data.now) === tab);
+  const rows = data.vouchers.filter((voucher) => {
+    if (stateFilter !== "ALL" && voucherState(voucher, data.now) !== stateFilter) return false;
+    if (typeFilter !== "ALL" && voucher.discountType !== typeFilter) return false;
+    if (scopeFilter === "READY_ONLY" && !voucher.excludeCustom) return false;
+    if (scopeFilter === "ALL_ORDERS" && voucher.excludeCustom) return false;
+    if (keyword && ![voucher.code, voucher.description ?? "", voucher.descriptionEn ?? ""].some((value) => value.toLowerCase().includes(keyword))) {
+      return false;
+    }
+    return true;
+  });
   const day = (iso: string) => format.dateTime(new Date(iso), { day: "numeric", month: "numeric", timeZone: SHOP_TIME_ZONE });
 
   const menuItems = (voucher: AdminVoucher): AppMenuEntry[] => [
@@ -72,14 +83,17 @@ export function VouchersBoard({ data }: { data: AdminVouchersData }) {
     },
   ];
 
-  const codeCell = (voucher: AdminVoucher) => (
-    <div className="min-w-0">
-      <Link href={`/admin/vouchers/${voucher.id}`} className="font-mono text-sm font-semibold tracking-wide text-[#09090B] hover:underline">
-        {voucher.code}
-      </Link>
-      {voucher.description && <p className="mt-0.5 truncate text-xs text-[#71717A]">{voucher.description}</p>}
-    </div>
-  );
+  const codeCell = (voucher: AdminVoucher) => {
+    const localizedDesc = locale === "en" ? voucher.descriptionEn || voucher.description : voucher.description;
+    return (
+      <div className="min-w-0">
+        <Link href={`/admin/vouchers/${voucher.id}`} className="font-mono text-sm font-semibold tracking-wide text-[#09090B] hover:underline">
+          {voucher.code}
+        </Link>
+        {localizedDesc && <p className="mt-0.5 truncate text-xs text-[#71717A]">{localizedDesc}</p>}
+      </div>
+    );
+  };
 
   const offerCell = (voucher: AdminVoucher) => {
     const offer = offerText(voucher);
@@ -130,26 +144,40 @@ export function VouchersBoard({ data }: { data: AdminVouchersData }) {
         description={tPage("description")}
         search={{ value: search, onChange: setSearch, placeholder: t("searchPlaceholder") }}
         action={{ label: t("create"), onClick: () => router.push("/admin/vouchers/new") }}
+        filters={
+          <>
+            <AdminFilterSelect
+              label={t("filter.stateLabel")}
+              value={stateFilter}
+              onChange={(value) => setStateFilter(value as StateFilter)}
+              options={[
+                { value: "ALL", label: t("filter.all") },
+                ...VOUCHER_STATES.map((state) => ({ value: state, label: t(`tab.${state}`) })),
+              ]}
+            />
+            <AdminFilterSelect
+              label={t("filter.typeLabel")}
+              value={typeFilter}
+              onChange={(value) => setTypeFilter(value as TypeFilter)}
+              options={[
+                { value: "ALL", label: t("filter.all") },
+                { value: "PERCENTAGE", label: t("editor.type.PERCENTAGE") },
+                { value: "FIXED_AMOUNT", label: t("editor.type.FIXED_AMOUNT") },
+              ]}
+            />
+            <AdminFilterSelect
+              label={t("filter.scopeLabel")}
+              value={scopeFilter}
+              onChange={(value) => setScopeFilter(value as ScopeFilter)}
+              options={[
+                { value: "ALL", label: t("filter.all") },
+                { value: "ALL_ORDERS", label: t("filter.scopeAllOrders") },
+                { value: "READY_ONLY", label: t("filter.scopeReadyOnly") },
+              ]}
+            />
+          </>
+        }
       />
-
-      <div role="tablist" aria-label={t("tabsLabel")} className="-mx-1 flex gap-1 overflow-x-auto border-b border-[#E4E4E7] px-1 [scrollbar-width:none]">
-        {VOUCHER_STATES.map((value) => (
-          <button
-            key={value}
-            type="button"
-            role="tab"
-            aria-selected={tab === value}
-            onClick={() => setTab(value)}
-            className={cn(
-              "-mb-px inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-body transition-colors sm:px-4",
-              tab === value ? "border-[#18181B] font-semibold text-[#09090B]" : "border-transparent text-[#71717A] hover:text-[#09090B]"
-            )}
-          >
-            {t(`tab.${value}`)}
-            <span className={cn("font-mono text-xs tabular-nums", counts[value] === 0 ? "text-[#D4D4D8]" : "text-[#71717A]")}>{counts[value]}</span>
-          </button>
-        ))}
-      </div>
 
       <AdminDataTable
         rows={rows}
@@ -171,7 +199,7 @@ export function VouchersBoard({ data }: { data: AdminVouchersData }) {
         )}
         actionsLabel={t("column.actions")}
         minWidth={480}
-        empty={data.vouchers.length === 0 ? t("empty") : t(`emptyTab.${tab}`)}
+        empty={data.vouchers.length === 0 ? t("empty") : stateFilter !== "ALL" ? t(`emptyTab.${stateFilter}`) : t("emptyFiltered")}
         mobileRow={(voucher) => (
           <div className="space-y-2">
             {codeCell(voucher)}

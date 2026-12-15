@@ -2231,6 +2231,14 @@
     "cancel": "Cancel",
     "processing": "Saving…",
     "unlimited": "Unlimited",
+    "filter": {
+      "stateLabel": "Status",
+      "typeLabel": "Discount type",
+      "scopeLabel": "Order scope",
+      "all": "All",
+      "scopeAllOrders": "All orders",
+      "scopeReadyOnly": "Ready-made only"
+    },
     "tabsLabel": "Coupon lifecycle",
     "tab": {
       "RUNNING": "Running",
@@ -2251,7 +2259,9 @@
       "fixed": "{amount} off",
       "cap": "up to {amount}",
       "min": "Orders from {amount}",
-      "anyOrder": "Any order"
+      "anyOrder": "Any order",
+      "perCustomer": "Max {count}/customer",
+      "excludeCustom": "Excludes tailored"
     },
     "period": {
       "left": "{days, plural, one {# day} other {# days}} left",
@@ -2267,6 +2277,7 @@
       "actions": "Actions"
     },
     "empty": "No coupons yet. Press “Create coupon” to start.",
+    "emptyFiltered": "No coupons match the current filters.",
     "emptyTab": {
       "RUNNING": "No running coupons.",
       "SCHEDULED": "No scheduled coupons.",
@@ -2293,7 +2304,8 @@
       "enabled": "Coupon enabled.",
       "disabled": "Coupon disabled.",
       "duplicated": "Duplicated as {code} (disabled — review, then enable).",
-      "deleted": "Coupon deleted."
+      "deleted": "Coupon deleted.",
+      "discarded": "Changes discarded."
     },
     "ticket": {
       "brand": "Thiên Canh",
@@ -2305,7 +2317,8 @@
       "percent": "Discount must be between 0 and 100%.",
       "amount": "The amount must be greater than 0.",
       "endRequired": "Please choose an end date.",
-      "endBeforeStart": "The end date must be after the start date."
+      "endBeforeStart": "The end date must be after the start date.",
+      "perCustomerExceedsTotal": "Per-customer limit cannot exceed the total usage limit."
     },
     "editor": {
       "back": "Coupons",
@@ -2314,15 +2327,46 @@
       "usedSubtitle": "Used {used} times · {orders} orders",
       "save": "Save changes",
       "create": "Create coupon",
+      "discard": "Discard",
       "generate": "Generate a random code",
       "sections": {
+        "general": "General information",
         "code": "Code & description",
         "discount": "Discount",
-        "limits": "Dates & limits"
+        "limits": "Dates & limits",
+        "options": "Options"
+      },
+      "options": {
+        "activeTitle": "Enable coupon",
+        "excludeCustomTitle": "Exclude tailored orders",
+        "discountUnset": "Discount not set"
+      },
+      "discountDialog": {
+        "description": "Configure discount type, value, maximum cap and minimum order. Changes are only saved when you click Save.",
+        "done": "Apply"
+      },
+      "discardDialog": {
+        "title": "Discard unsaved changes?",
+        "description": "Restore all fields to the last saved version.",
+        "body": "Any edits you made without saving will be lost.",
+        "confirm": "Confirm discard"
+      },
+      "saveDialog": {
+        "titleEdit": "Confirm saving changes?",
+        "titleCreate": "Confirm creating coupon?",
+        "descriptionEdit": "Update configuration for coupon {code}.",
+        "descriptionCreate": "Create coupon {code} in the system.",
+        "summary": "Code {code} · {offer} · Status: {status}."
+      },
+      "autoToggle": {
+        "unlimited": "Unlimited",
+        "anyOrder": "Any order"
       },
       "field": {
         "code": "Coupon code",
-        "description": "Internal description",
+        "dateRange": "Active period",
+        "description": "Internal description (VI)",
+        "descriptionEn": "Internal description (EN)",
         "type": "Discount type",
         "percent": "Percent off",
         "amount": "Amount off",
@@ -2331,6 +2375,8 @@
         "start": "Start date",
         "end": "End date",
         "usageLimit": "Total uses",
+        "perCustomerLimit": "Limit per customer",
+        "excludeCustom": "Tailored orders",
         "active": "Status"
       },
       "hint": {
@@ -2340,12 +2386,22 @@
         "maxDiscount": "Caps the discount on large orders. Empty = no cap.",
         "minOrder": "Orders below this don't qualify. Empty = any order.",
         "usageLimit": "The code stops once used up. Empty = unlimited.",
+        "perCustomerLimit": "Maximum times one customer (by account or phone) can redeem this code. Empty = unlimited.",
+        "excludeCustom": "Enable to reject this code when the order contains custom-tailored or bespoke items.",
         "active": "Disable to pause without losing the setup."
       },
       "placeholder": {
-        "description": "E.g. Tet gift for regulars, sent via Zalo",
-        "noLimit": "Unlimited",
-        "anyOrder": "Any order"
+        "code": "Please enter coupon code",
+        "description": "Please enter Vietnamese description",
+        "descriptionEn": "Please enter English description",
+        "percent": "Please enter discount percentage",
+        "amount": "Please enter discount amount",
+        "maxDiscount": "Please enter maximum discount",
+        "minOrder": "Please enter minimum order value",
+        "usageLimit": "Please enter total usage limit",
+        "perCustomerLimit": "Please enter limit per customer",
+        "noLimit": "Please enter a limit",
+        "anyOrder": "Please enter minimum order"
       },
       "type": {
         "PERCENTAGE": "Percentage",
@@ -2353,8 +2409,13 @@
       },
       "activeOn": "Enabled",
       "activeOff": "Disabled",
+      "excludeCustomOn": "Excluded from tailored",
+      "excludeCustomOff": "Applies to tailored",
+      "inUseNotice": "Orders already use this coupon — any rule changes apply only to new orders; past orders keep their saved discount.",
+      "uncappedWarning": "Percentage discount is 20% or higher with no “Maximum discount” cap — large orders may receive an unexpectedly high discount.",
       "try": {
         "title": "Try it",
+        "openFull": "Full order simulator",
         "orderValue": "Order value",
         "discount": "Discount",
         "pay": "Customer pays",
@@ -2362,7 +2423,14 @@
         "capped": "Hit the maximum discount."
       },
       "usage": "Usage",
+      "usageNewHint": "No redemptions yet",
+      "usageRemaining": "{count, plural, one {# use} other {# uses}} left",
       "ordersUsed": "{count, plural, one {# order} other {# orders}} used this code",
+      "recentOrders": {
+        "title": "Recent orders using this coupon",
+        "totalSaved": "Total discount given",
+        "empty": "No orders have redeemed this coupon yet."
+      },
       "checkoutNote": "Note: checkout doesn't apply coupons on the server yet — codes set up here take effect once vouchers are wired into ordering."
     }
   },
