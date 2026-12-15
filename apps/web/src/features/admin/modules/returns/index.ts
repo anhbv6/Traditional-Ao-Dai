@@ -1,3 +1,3 @@
 export * from "./types/returns.types";
-export * from "./data/returns.mock";
+export * from "./queries/returns.queries";
 export * from "./components/desk/ReturnsDesk";

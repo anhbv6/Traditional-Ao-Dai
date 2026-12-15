@@ -332,6 +332,8 @@
       "unsaved": "Có thay đổi chưa lưu",
       "discard": "Hoàn tác",
       "save": "Lưu thay đổi",
+      "saving": "Đang lưu…",
+      "discard": "Hoàn tác",
       "saving": "Đang lưu...",
       "resetPasswordHint": "Cấp mật khẩu mới và đăng xuất mọi phiên",
       "lockAccountHint": "Ngăn đăng nhập và thu hồi ngay mọi phiên hiện tại",
@@ -1649,13 +1651,18 @@
       "view": "Xem chi tiết",
       "recordPayment": "Ghi nhận tiền",
       "tailoring": "Mở phiếu may",
+      "requestDiscount": "Yêu cầu giảm giá tay",
+      "requestRefund": "Yêu cầu hoàn tiền",
       "requestCancel": "Yêu cầu hủy đơn",
+      "cancelNeedsRefund": "Đơn đã thu tiền — cần hoàn tiền trước khi hủy",
       "cancelPending": "Đang chờ duyệt"
     },
     "toast": {
       "advanced": "Đã chuyển đơn sang “{status}”.",
       "paid": "Đã ghi nhận tiền.",
-      "cancelRequested": "Đã gửi yêu cầu hủy — chờ Super Admin duyệt."
+      "cancelRequested": "Đã gửi yêu cầu hủy — chờ Super Admin duyệt.",
+      "refundRequested": "Đã gửi yêu cầu hoàn tiền — chờ Super Admin duyệt.",
+      "discountRequested": "Đã gửi yêu cầu giảm giá tay — chờ Super Admin duyệt."
     },
     "paymentDialog": {
       "title": "Ghi nhận tiền đã nhận",
@@ -1679,6 +1686,29 @@
       "reasonPlaceholder": "VD: khách đổi ý, không liên lạc được sau 3 lần gọi",
       "paidWarning": "Đơn đã thu tiền — sau khi hủy cần hoàn tiền cho khách.",
       "submit": "Gửi yêu cầu"
+    },
+    "refundDialog": {
+      "title": "Yêu cầu hoàn tiền đơn {code}",
+      "description": "Yêu cầu chuyển tới Super Admin; duyệt xong hệ thống tự ghi bút toán hoàn tiền và cập nhật số đã thu.",
+      "paidLabel": "Số tiền khách đã thanh toán",
+      "amount": "Số tiền hoàn",
+      "amountPlaceholder": "Vui lòng nhập số tiền hoàn",
+      "exceeds": "Vượt quá số tiền đã thu ({paid}).",
+      "reason": "Lý do hoàn tiền",
+      "reasonPlaceholder": "Vui lòng nhập lý do hoàn tiền",
+      "submit": "Gửi yêu cầu hoàn tiền"
+    },
+    "discountDialog": {
+      "title": "Yêu cầu giảm giá tay đơn {code}",
+      "description": "Yêu cầu chuyển tới Super Admin; duyệt xong hệ thống tự trừ tổng thanh toán của đơn.",
+      "remainingLabel": "Số tiền còn phải thu",
+      "amount": "Số tiền giảm thêm",
+      "amountPlaceholder": "Vui lòng nhập số tiền giảm",
+      "exceeds": "Không được vượt quá số tiền còn phải thu ({remaining}).",
+      "previewTotal": "Tổng đơn sau giảm",
+      "reason": "Lý do giảm giá",
+      "reasonPlaceholder": "Vui lòng nhập lý do giảm giá",
+      "submit": "Gửi yêu cầu giảm giá"
     },
     "detail": {
       "back": "Danh sách đơn hàng",
@@ -1797,6 +1827,8 @@
     "editor": {
       "back": "Sản phẩm",
       "save": "Lưu thay đổi",
+      "saving": "Đang lưu…",
+      "discard": "Hoàn tác",
       "unsaved": "Chưa lưu",
       "options": "Tùy chọn",
       "langLabel": "Ngôn ngữ nội dung",
@@ -2082,6 +2114,17 @@
       "unitPiece": "chiếc",
       "unitMeter": "m"
     },
+    "saleEvents": {
+      "title": "Chương trình sale",
+      "manage": "Quản lý",
+      "empty": "Sản phẩm chưa nằm trong chương trình sale nào đang chạy hoặc sắp diễn ra.",
+      "applying": "Đang áp dụng",
+      "state": {
+        "RUNNING": "Đang chạy",
+        "SCHEDULED": "Sắp diễn ra",
+        "PAUSED": "Tạm dừng"
+      }
+    },
     "materialDialog": {
       "title": "Chất liệu & Đặc tính thiết kế",
       "description": "Chọn chất liệu vải chính và các chi tiết may đo (kiểu cổ, tay, tà, lót) cho sản phẩm.",
@@ -2326,6 +2369,8 @@
       "newSubtitle": "Khách nhập mã ở bước thanh toán.",
       "usedSubtitle": "Đã dùng {used} lượt · {orders} đơn",
       "save": "Lưu thay đổi",
+      "saving": "Đang lưu…",
+      "discard": "Hoàn tác",
       "create": "Tạo coupon",
       "discard": "Hoàn tác",
       "generate": "Sinh mã ngẫu nhiên",
@@ -2441,6 +2486,7 @@
     "cancel": "Hủy",
     "productCount": "{count} sản phẩm",
     "empty": "Chưa có chương trình sale nào. Bấm \"Tạo chương trình\" để lên đợt đầu tiên.",
+    "emptyFiltered": "Không có chương trình sale nào khớp bộ lọc hiện tại.",
     "emptyTab": {
       "RUNNING": "Không có chương trình nào đang chạy — khách đang thấy giá gốc.",
       "SCHEDULED": "Chưa lên lịch đợt sale nào sắp tới.",
@@ -2472,6 +2518,7 @@
       "unlimited": "Đã bán {sold}"
     },
     "filter": {
+      "state": "Trạng thái",
       "scope": "Phạm vi",
       "ALL_SCOPES": "Tất cả",
       "ALL": "Toàn tiệm",
@@ -2483,8 +2530,20 @@
       "name": "Chương trình",
       "offer": "Ưu đãi",
       "period": "Thời gian",
+      "state": "Trạng thái",
       "result": "Kết quả",
       "actions": "Thao tác"
+    },
+    "scope": {
+      "ALL": "Toàn tiệm",
+      "COLLECTIONS": "Bộ sưu tập",
+      "CATEGORIES": "Loại sản phẩm",
+      "PRODUCTS": "Chọn sản phẩm"
+    },
+    "discountType": {
+      "PERCENTAGE": "Giảm %",
+      "FIXED_AMOUNT": "Giảm tiền",
+      "FIXED_PRICE": "Đồng giá"
     },
     "scopeSummary": {
       "ALL": "Toàn tiệm",
@@ -2560,8 +2619,9 @@
       "deleted": "Đã xóa \"{name}\"",
       "saved": "Đã lưu thay đổi",
       "savedDraft": "Đã lưu nháp",
-      "createdDraft": "Đã tạo nháp \"{name}\" (dữ liệu mẫu — chưa lưu vào cơ sở dữ liệu)",
-      "createdPublished": "Đã tạo \"{name}\" (dữ liệu mẫu — chưa lưu vào cơ sở dữ liệu)"
+      "createdDraft": "Đã tạo nháp \"{name}\"",
+      "createdPublished": "Đã công bố \"{name}\"",
+      "discarded": "Đã hoàn tác các thay đổi."
     },
     "picker": {
       "description": "Tick để chọn, bấm Áp dụng để cập nhật phạm vi.",
@@ -2697,6 +2757,8 @@
       "publish": "Lưu & lên lịch",
       "publishNow": "Công bố & chạy ngay",
       "save": "Lưu thay đổi",
+      "saving": "Đang lưu…",
+      "discard": "Hoàn tác",
       "newSubtitle": "Chưa lưu · lưu nháp để soạn tiếp sau",
       "copySubtitle": "Bản sao — chọn lại thời gian rồi lưu",
       "savedSubtitle": "Tạo bởi {actor} · cập nhật {date}",
@@ -2706,6 +2768,9 @@
       "langHint": "Đổi tên, nhãn và mô tả giữa tiếng Việt và tiếng Anh",
       "langMissing": "Chưa dịch",
       "sections": {
+        "general": "Thông tin chung",
+        "discount": "Mức giảm",
+        "options": "Tùy chọn",
         "display": "Hiển thị",
         "displayHint": "Tên để quản lý và nhãn khách thấy trên ảnh sản phẩm.",
         "offer": "Ưu đãi",
@@ -2714,21 +2779,66 @@
         "scopeHint": "Chọn theo bộ sưu tập / loại thì sản phẩm mới thêm vào cũng tự được giảm.",
         "rules": "Quy tắc mua & hiển thị"
       },
+      "options": {
+        "discountUnset": "Chưa thiết lập mức giảm"
+      },
+      "autoToggle": {
+        "unlimited": "Không giới hạn"
+      },
+      "pickScope": {
+        "COLLECTIONS": "Chọn bộ sưu tập",
+        "CATEGORIES": "Chọn loại sản phẩm",
+        "PRODUCTS": "Chọn sản phẩm"
+      },
+      "scopeSelected": "Đã chọn {count} mục · {products} sản phẩm",
+      "scopeEmpty": "Chưa chọn mục nào",
+      "removeScope": "Bỏ {name}",
+      "offerExample": "Ví dụ: sản phẩm {base} → còn {sale}",
+      "discountDialog": {
+        "description": "Chọn kiểu giảm và mức giảm chung cho toàn bộ sản phẩm trong chương trình. Thay đổi chỉ lưu khi bạn bấm Lưu.",
+        "done": "Áp dụng"
+      },
+      "discardDialog": {
+        "title": "Hoàn tác các thay đổi?",
+        "description": "Khôi phục toàn bộ thông tin về phiên bản đã lưu gần nhất.",
+        "body": "Mọi chỉnh sửa chưa lưu sẽ bị hủy bỏ.",
+        "confirm": "Xác nhận hoàn tác"
+      },
+      "saveDialog": {
+        "titleDraft": "Xác nhận lưu nháp?",
+        "titlePublish": "Xác nhận công bố chương trình?",
+        "titleSave": "Xác nhận lưu thay đổi?",
+        "description": "Áp dụng cấu hình cho chương trình \"{name}\".",
+        "summary": "Ưu đãi: {offer} · Áp dụng cho {count} sản phẩm."
+      },
       "field": {
-        "name": "Tên chương trình",
-        "badge": "Nhãn trên ảnh",
-        "description": "Mô tả ngắn",
+        "name": "Tên chương trình (VI)",
+        "nameEn": "Tên chương trình (EN)",
+        "badge": "Nhãn trên ảnh (VI)",
+        "badgeEn": "Nhãn trên ảnh (EN)",
+        "description": "Mô tả ngắn (VI)",
+        "descriptionEn": "Mô tả ngắn (EN)",
+        "dateRange": "Thời gian áp dụng",
+        "startTime": "Giờ bắt đầu",
+        "endTime": "Giờ kết thúc",
+        "scope": "Phạm vi áp dụng",
+        "discountType": "Kiểu giảm",
         "percent": "Phần trăm giảm",
+        "fixedAmount": "Số tiền giảm mỗi món",
+        "fixedPrice": "Giá đồng giá",
         "FIXED_AMOUNT": "Số tiền giảm mỗi món",
         "FIXED_PRICE": "Giá đồng giá",
         "start": "Bắt đầu",
         "end": "Kết thúc",
         "time": "Giờ",
         "countdown": "Hiện đồng hồ đếm ngược trên thẻ sản phẩm",
+        "showCountdown": "Hiện đồng hồ đếm ngược",
         "excludeCustom": "Không áp cho áo may đo",
         "perCustomer": "Giới hạn mỗi đơn",
         "stack": "Cho dùng kèm coupon",
-        "home": "Ghim lên trang chủ"
+        "stackWithCoupon": "Cho dùng kèm coupon",
+        "home": "Ghim lên trang chủ",
+        "featuredOnHome": "Ghim lên trang chủ"
       },
       "hint": {
         "name": "Khách thấy ở banner và trang danh sách sale",
@@ -2743,14 +2853,23 @@
         "perCustomer": "Số món giá sale tối đa trong một đơn — vượt thì món thêm tính giá gốc",
         "stackOn": "Khách được nhập coupon trên giá đã sale",
         "stackOff": "Đơn có món giá sale thì không nhập được coupon",
+        "stackWithCoupon": "Bật để khách được áp thêm mã coupon trên giá đã sale.",
+        "showCountdown": "Hiển thị đồng hồ đếm ngược trên thẻ sản phẩm ở storefront.",
+        "featuredOnHome": "Hiển thị dải banner đầu trang chủ trong thời gian chương trình chạy.",
         "home": "Hiện dải banner đầu trang chủ trong thời gian chạy",
         "homeTaken": "Đang ghim \"{name}\" cùng thời gian — bật sẽ thay thế"
       },
       "placeholder": {
-        "name": "Vui lòng nhập tên, VD Sale Tết Đinh Mùi",
-        "badge": "Vui lòng nhập nhãn",
-        "description": "Vui lòng nhập mô tả ngắn",
-        "noLimit": "Không giới hạn"
+        "name": "Vui lòng nhập tên chương trình tiếng Việt",
+        "nameEn": "Vui lòng nhập tên chương trình tiếng Anh",
+        "badge": "Vui lòng nhập nhãn hiển thị",
+        "badgeEn": "Vui lòng nhập nhãn tiếng Anh",
+        "description": "Vui lòng nhập mô tả ngắn tiếng Việt",
+        "descriptionEn": "Vui lòng nhập mô tả ngắn tiếng Anh",
+        "perCustomer": "Vui lòng nhập số món tối đa",
+        "percent": "Vui lòng nhập phần trăm giảm",
+        "amount": "Vui lòng nhập số tiền",
+        "noLimit": "Vui lòng nhập giới hạn"
       },
       "type": {
         "PERCENTAGE": "Giảm %",
@@ -3504,6 +3623,8 @@
       "unsaved": "Chưa lưu",
       "preview": "Xem trước",
       "save": "Lưu thay đổi",
+      "saving": "Đang lưu…",
+      "discard": "Hoàn tác",
       "saved": "Đã lưu bộ sưu tập.",
       "sections": {
         "info": "Thông tin chung",
@@ -3730,6 +3851,8 @@
       "chartInactive": "chưa áp dụng",
       "create": "Thêm loại",
       "save": "Lưu thay đổi",
+      "saving": "Đang lưu…",
+      "discard": "Hoàn tác",
       "created": "Đã thêm loại sản phẩm",
       "updated": "Đã lưu loại sản phẩm",
       "langLabel": "Ngôn ngữ nội dung",
@@ -3994,6 +4117,8 @@
       "uploadImage": "Tải ảnh lên",
       "removeImage": "Xóa ảnh",
       "save": "Lưu thay đổi",
+      "saving": "Đang lưu…",
+      "discard": "Hoàn tác",
       "saved": "Đã lưu bảng size",
       "placeholders": {
         "vi": {
@@ -4085,6 +4210,8 @@
     "editor": {
       "back": "Chất liệu vải",
       "save": "Lưu thay đổi",
+      "saving": "Đang lưu…",
+      "discard": "Hoàn tác",
       "saved": "Đã lưu chất liệu",
       "unsaved": "Chưa lưu",
       "langLabel": "Ngôn ngữ nội dung",
@@ -4378,6 +4505,8 @@
       "langLabel": "Ngôn ngữ nội dung",
       "create": "Thêm",
       "save": "Lưu thay đổi",
+      "saving": "Đang lưu…",
+      "discard": "Hoàn tác",
       "created": "Đã thêm giá trị",
       "updated": "Đã lưu giá trị",
       "familySuggested": "Gợi ý theo mã màu: {family}"
@@ -4577,6 +4706,8 @@
       "editDescription": "Số mét chỉ đổi qua nhập thêm hoặc kiểm kê để giữ lịch sử.",
       "create": "Nhập cây vải",
       "save": "Lưu thay đổi",
+      "saving": "Đang lưu…",
+      "discard": "Hoàn tác",
       "noProduct": "Không gắn mẫu áo",
       "relatedProductsTitle": "Mẫu áo sử dụng chất liệu này",
       "relatedCount": "Tự động phát hiện {count} mẫu áo",

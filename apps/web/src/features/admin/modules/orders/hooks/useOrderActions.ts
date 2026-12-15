@@ -56,5 +56,39 @@ export function useOrderActions(onPatch: (patch: OrderPatch) => void) {
     onError: () => notify.error("APPROVAL_CREATE_FAILED"),
   });
 
-  return { advance, recordPayment, requestCancel };
+  const requestRefund = useMutation({
+    mutationFn: (input: { orderId: string; orderNumber: string; amount: number; reason: string }) =>
+      requestOrderApprovalAction({
+        orderId: input.orderId,
+        actionType: "REFUND",
+        description: input.reason,
+        payload: { amount: input.amount, orderNumber: input.orderNumber },
+      }).then((res) => ({ input, res })),
+    onSuccess: ({ input, res }) => {
+      if (!res.success) return notify.error(res.error, "APPROVAL_CREATE_FAILED");
+      notify.success(t("toast.refundRequested"));
+      onPatch({ orderId: input.orderId, pendingApproval: "REFUND" });
+      router.refresh();
+    },
+    onError: () => notify.error("APPROVAL_CREATE_FAILED"),
+  });
+
+  const requestManualDiscount = useMutation({
+    mutationFn: (input: { orderId: string; orderNumber: string; amount: number; reason: string }) =>
+      requestOrderApprovalAction({
+        orderId: input.orderId,
+        actionType: "MANUAL_DISCOUNT",
+        description: input.reason,
+        payload: { amount: input.amount, orderNumber: input.orderNumber },
+      }).then((res) => ({ input, res })),
+    onSuccess: ({ input, res }) => {
+      if (!res.success) return notify.error(res.error, "APPROVAL_CREATE_FAILED");
+      notify.success(t("toast.discountRequested"));
+      onPatch({ orderId: input.orderId, pendingApproval: "MANUAL_DISCOUNT" });
+      router.refresh();
+    },
+    onError: () => notify.error("APPROVAL_CREATE_FAILED"),
+  });
+
+  return { advance, recordPayment, requestCancel, requestRefund, requestManualDiscount };
 }

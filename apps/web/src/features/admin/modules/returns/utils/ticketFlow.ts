@@ -1,5 +1,5 @@
 import { AFTER_SALES_WINDOWS } from "@/features/after-sales";
-import { type AfterSalesTicket, type TicketAction, type TicketStatus } from "../types/returns.types";
+import { type AfterSalesTicket, type TicketStatus } from "../types/returns.types";
 
 /*
  * Luật xử lý phiếu hậu mãi — dùng chung cho hàng đợi và phiếu chi tiết. Khi có API, server áp đúng các luật này.
@@ -58,37 +58,5 @@ export function primaryStep(ticket: AfterSalesTicket): PrimaryStep {
       return "DONE";
     default:
       return null;
-  }
-}
-
-/** Áp một thao tác vào phiếu (mock: đổi state ở client) */
-export function applyTicketAction(ticket: AfterSalesTicket, action: TicketAction, actorName: string, at: string): AfterSalesTicket {
-  const event = (kind: AfterSalesTicket["events"][number]["kind"], note: string | null) => ({
-    id: `${ticket.id}-${Date.parse(at)}`,
-    kind,
-    note,
-    actorName,
-    createdAt: at,
-  });
-  switch (action.kind) {
-    case "ACCEPT":
-      return { ...ticket, status: "ACCEPTED", appointmentAt: action.appointmentAt, events: [event("ACCEPTED", action.note), ...ticket.events] };
-    case "REJECT":
-      return { ...ticket, status: "REJECTED", events: [event("REJECTED", action.note), ...ticket.events] };
-    case "RECEIVE":
-      return {
-        ...ticket,
-        status: "RECEIVED",
-        trackingCode: action.trackingCode ?? ticket.trackingCode,
-        events: [event("RECEIVED", action.note), ...ticket.events],
-      };
-    case "READY":
-      return { ...ticket, status: "READY", fee: action.fee, events: [event("READY", action.note), ...ticket.events] };
-    case "REQUEST_REFUND":
-      return { ...ticket, status: "READY", events: [event("REFUND_REQUESTED", action.note), ...ticket.events] };
-    case "DONE":
-      return { ...ticket, status: "DONE", events: [event("DONE", action.note), ...ticket.events] };
-    case "NOTE":
-      return { ...ticket, events: [event("NOTE", action.note), ...ticket.events] };
   }
 }

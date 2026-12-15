@@ -332,6 +332,8 @@
       "unsaved": "Unsaved changes",
       "discard": "Discard",
       "save": "Save changes",
+      "saving": "Saving…",
+      "discard": "Discard",
       "saving": "Saving...",
       "resetPasswordHint": "Set a new password and sign out all sessions",
       "lockAccountHint": "Block sign-in and revoke all active sessions immediately",
@@ -1649,13 +1651,18 @@
       "view": "View details",
       "recordPayment": "Record payment",
       "tailoring": "Open tailoring ticket",
+      "requestDiscount": "Request manual discount",
+      "requestRefund": "Request refund",
       "requestCancel": "Request cancellation",
+      "cancelNeedsRefund": "Order has payments — refund before cancelling",
       "cancelPending": "Awaiting approval"
     },
     "toast": {
       "advanced": "Order moved to “{status}”.",
       "paid": "Payment recorded.",
-      "cancelRequested": "Cancellation requested — waiting for Super Admin approval."
+      "cancelRequested": "Cancellation requested — waiting for Super Admin approval.",
+      "refundRequested": "Refund requested — waiting for Super Admin approval.",
+      "discountRequested": "Manual discount requested — waiting for Super Admin approval."
     },
     "paymentDialog": {
       "title": "Record payment received",
@@ -1679,6 +1686,29 @@
       "reasonPlaceholder": "E.g. customer changed their mind, unreachable after 3 calls",
       "paidWarning": "This order has payments — the customer will need a refund after cancelling.",
       "submit": "Send request"
+    },
+    "refundDialog": {
+      "title": "Request refund for {code}",
+      "description": "The request goes to Super Admin; once approved, the refund entry is recorded automatically.",
+      "paidLabel": "Amount paid by customer",
+      "amount": "Refund amount",
+      "amountPlaceholder": "Please enter refund amount",
+      "exceeds": "Exceeds the paid amount ({paid}).",
+      "reason": "Reason for refund",
+      "reasonPlaceholder": "Please enter reason for refund",
+      "submit": "Submit refund request"
+    },
+    "discountDialog": {
+      "title": "Request manual discount for {code}",
+      "description": "The request goes to Super Admin; once approved, the order total is updated automatically.",
+      "remainingLabel": "Remaining balance due",
+      "amount": "Additional discount",
+      "amountPlaceholder": "Please enter discount amount",
+      "exceeds": "Cannot exceed the remaining balance ({remaining}).",
+      "previewTotal": "New order total",
+      "reason": "Reason for discount",
+      "reasonPlaceholder": "Please enter reason for discount",
+      "submit": "Submit discount request"
     },
     "detail": {
       "back": "Orders",
@@ -1797,6 +1827,8 @@
     "editor": {
       "back": "Products",
       "save": "Save changes",
+      "saving": "Saving…",
+      "discard": "Discard",
       "unsaved": "Unsaved",
       "options": "Options",
       "langLabel": "Content language",
@@ -2082,6 +2114,17 @@
       "unitPiece": "pcs",
       "unitMeter": "m"
     },
+    "saleEvents": {
+      "title": "Sale campaigns",
+      "manage": "Manage",
+      "empty": "This product is not part of any running or scheduled sale campaign.",
+      "applying": "Active price",
+      "state": {
+        "RUNNING": "Running",
+        "SCHEDULED": "Scheduled",
+        "PAUSED": "Paused"
+      }
+    },
     "materialDialog": {
       "title": "Material & Design Traits",
       "description": "Select the primary fabric and tailoring traits (collar, sleeve, hem, lining) for this product.",
@@ -2326,6 +2369,8 @@
       "newSubtitle": "Customers enter the code at checkout.",
       "usedSubtitle": "Used {used} times · {orders} orders",
       "save": "Save changes",
+      "saving": "Saving…",
+      "discard": "Discard",
       "create": "Create coupon",
       "discard": "Discard",
       "generate": "Generate a random code",
@@ -2441,6 +2486,7 @@
     "cancel": "Cancel",
     "productCount": "{count, plural, one {# product} other {# products}}",
     "empty": "No sale campaigns yet. Click \"New campaign\" to plan the first one.",
+    "emptyFiltered": "No sale campaigns match the current filters.",
     "emptyTab": {
       "RUNNING": "Nothing is running — customers see regular prices.",
       "SCHEDULED": "No upcoming campaigns scheduled.",
@@ -2472,6 +2518,7 @@
       "unlimited": "{sold} sold"
     },
     "filter": {
+      "state": "Status",
       "scope": "Scope",
       "ALL_SCOPES": "All",
       "ALL": "Whole shop",
@@ -2483,8 +2530,20 @@
       "name": "Campaign",
       "offer": "Offer",
       "period": "Period",
+      "state": "Status",
       "result": "Results",
       "actions": "Actions"
+    },
+    "scope": {
+      "ALL": "Whole shop",
+      "COLLECTIONS": "Collections",
+      "CATEGORIES": "Product types",
+      "PRODUCTS": "Pick products"
+    },
+    "discountType": {
+      "PERCENTAGE": "% off",
+      "FIXED_AMOUNT": "Amount off",
+      "FIXED_PRICE": "Fixed price"
     },
     "scopeSummary": {
       "ALL": "Whole shop",
@@ -2560,8 +2619,9 @@
       "deleted": "Deleted \"{name}\"",
       "saved": "Changes saved",
       "savedDraft": "Draft saved",
-      "createdDraft": "Created draft \"{name}\" (sample data — not saved to the database)",
-      "createdPublished": "Created \"{name}\" (sample data — not saved to the database)"
+      "createdDraft": "Created draft \"{name}\"",
+      "createdPublished": "Published \"{name}\"",
+      "discarded": "Changes discarded."
     },
     "picker": {
       "description": "Tick to select, then Apply to update the scope.",
@@ -2697,6 +2757,8 @@
       "publish": "Save & schedule",
       "publishNow": "Publish & start now",
       "save": "Save changes",
+      "saving": "Saving…",
+      "discard": "Discard",
       "newSubtitle": "Not saved · save a draft to continue later",
       "copySubtitle": "Copy — pick new dates, then save",
       "savedSubtitle": "Created by {actor} · updated {date}",
@@ -2706,6 +2768,9 @@
       "langHint": "Switch name, badge and description between Vietnamese and English",
       "langMissing": "Not translated",
       "sections": {
+        "general": "General information",
+        "discount": "Discount",
+        "options": "Options",
         "display": "Display",
         "displayHint": "Internal name plus the badge customers see on product photos.",
         "offer": "Offer",
@@ -2714,21 +2779,66 @@
         "scopeHint": "Picking collections / types also covers products added later.",
         "rules": "Purchase & display rules"
       },
+      "options": {
+        "discountUnset": "Discount not set"
+      },
+      "autoToggle": {
+        "unlimited": "Unlimited"
+      },
+      "pickScope": {
+        "COLLECTIONS": "Pick collections",
+        "CATEGORIES": "Pick product types",
+        "PRODUCTS": "Pick products"
+      },
+      "scopeSelected": "{count} selected · {products, plural, one {# product} other {# products}}",
+      "scopeEmpty": "Nothing selected yet",
+      "removeScope": "Remove {name}",
+      "offerExample": "Example: {base} item → {sale}",
+      "discountDialog": {
+        "description": "Choose the discount type and value for products in this campaign. Changes are only saved when you click Save.",
+        "done": "Apply"
+      },
+      "discardDialog": {
+        "title": "Discard unsaved changes?",
+        "description": "Restore all fields to the last saved version.",
+        "body": "Any edits you made without saving will be lost.",
+        "confirm": "Confirm discard"
+      },
+      "saveDialog": {
+        "titleDraft": "Confirm saving draft?",
+        "titlePublish": "Confirm publishing campaign?",
+        "titleSave": "Confirm saving changes?",
+        "description": "Apply configuration for campaign \"{name}\".",
+        "summary": "Offer: {offer} · Applies to {count, plural, one {# product} other {# products}}."
+      },
       "field": {
-        "name": "Campaign name",
-        "badge": "Photo badge",
-        "description": "Short description",
+        "name": "Campaign name (VI)",
+        "nameEn": "Campaign name (EN)",
+        "badge": "Photo badge (VI)",
+        "badgeEn": "Photo badge (EN)",
+        "description": "Short description (VI)",
+        "descriptionEn": "Short description (EN)",
+        "dateRange": "Active period",
+        "startTime": "Start time",
+        "endTime": "End time",
+        "scope": "Applies to",
+        "discountType": "Discount type",
         "percent": "Percentage off",
+        "fixedAmount": "Amount off per item",
+        "fixedPrice": "Fixed price",
         "FIXED_AMOUNT": "Amount off per item",
         "FIXED_PRICE": "Fixed price",
         "start": "Start",
         "end": "End",
         "time": "Time",
         "countdown": "Show a countdown on product cards",
+        "showCountdown": "Show countdown timer",
         "excludeCustom": "Exclude made-to-measure",
         "perCustomer": "Limit per order",
         "stack": "Allow coupons on top",
-        "home": "Feature on the homepage"
+        "stackWithCoupon": "Allow coupons on top",
+        "home": "Feature on the homepage",
+        "featuredOnHome": "Feature on the homepage"
       },
       "hint": {
         "name": "Shown on the banner and the sale listing page",
@@ -2743,14 +2853,23 @@
         "perCustomer": "Maximum sale-priced items per order — extra items are charged at regular price",
         "stackOn": "Customers may apply a coupon on top of sale prices",
         "stackOff": "Orders with sale items cannot use a coupon",
+        "stackWithCoupon": "Allow customers to redeem coupons on top of sale prices.",
+        "showCountdown": "Display a countdown timer on storefront product cards.",
+        "featuredOnHome": "Display a banner at the top of the homepage while this campaign runs.",
         "home": "Shows a banner at the top of the homepage while running",
         "homeTaken": "\"{name}\" is featured at the same time — turning this on replaces it"
       },
       "placeholder": {
-        "name": "Please enter a name, e.g. Lunar New Year Sale",
-        "badge": "Please enter a badge",
-        "description": "Please enter a short description",
-        "noLimit": "No limit"
+        "name": "Please enter Vietnamese campaign name",
+        "nameEn": "Please enter English campaign name",
+        "badge": "Please enter photo badge",
+        "badgeEn": "Please enter English badge",
+        "description": "Please enter Vietnamese short description",
+        "descriptionEn": "Please enter English short description",
+        "perCustomer": "Please enter max items per order",
+        "percent": "Please enter percentage off",
+        "amount": "Please enter amount",
+        "noLimit": "Please enter a limit"
       },
       "type": {
         "PERCENTAGE": "% off",
@@ -3504,6 +3623,8 @@
       "unsaved": "Unsaved",
       "preview": "Preview",
       "save": "Save changes",
+      "saving": "Saving…",
+      "discard": "Discard",
       "saved": "Collection saved.",
       "sections": {
         "info": "General information",
@@ -3730,6 +3851,8 @@
       "chartInactive": "inactive",
       "create": "Add type",
       "save": "Save changes",
+      "saving": "Saving…",
+      "discard": "Discard",
       "created": "Product type added",
       "updated": "Product type saved",
       "langLabel": "Content language",
@@ -3994,6 +4117,8 @@
       "uploadImage": "Upload image",
       "removeImage": "Remove image",
       "save": "Save changes",
+      "saving": "Saving…",
+      "discard": "Discard",
       "saved": "Size chart saved",
       "placeholders": {
         "vi": {
@@ -4085,6 +4210,8 @@
     "editor": {
       "back": "Fabric materials",
       "save": "Save changes",
+      "saving": "Saving…",
+      "discard": "Discard",
       "saved": "Material saved",
       "unsaved": "Unsaved",
       "langLabel": "Content language",
@@ -4378,6 +4505,8 @@
       "langLabel": "Content language",
       "create": "Add",
       "save": "Save changes",
+      "saving": "Saving…",
+      "discard": "Discard",
       "created": "Value added",
       "updated": "Value saved",
       "familySuggested": "Suggested from color code: {family}"
@@ -4577,6 +4706,8 @@
       "editDescription": "Meters only change through restock or stocktake to keep the history.",
       "create": "Add roll",
       "save": "Save changes",
+      "saving": "Saving…",
+      "discard": "Discard",
       "noProduct": "No linked design",
       "relatedProductsTitle": "Products using this material",
       "relatedCount": "Auto-detected {count} products",

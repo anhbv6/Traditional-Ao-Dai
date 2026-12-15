@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
-import { ArrowRight, Ban, Banknote, Check, MoreHorizontal, Phone, Scissors, Shirt } from "lucide-react";
+import { ArrowRight, Ban, Banknote, Check, MoreHorizontal, Percent, Phone, RotateCcw, Scissors, Shirt } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { buildTransferContent } from "@repo/shared/orders";
 import { AppMenu, type AppMenuEntry } from "@/components/shared/AppMenu";
@@ -23,6 +23,8 @@ import { NextStepText, OrderStatusText, SHOP_TIME_ZONE, useVnd } from "../shared
 
 const RecordPaymentDialog = dynamic(() => import("../dialog/RecordPaymentDialog").then((m) => m.RecordPaymentDialog));
 const RequestCancelDialog = dynamic(() => import("../dialog/RequestCancelDialog").then((m) => m.RequestCancelDialog));
+const RequestRefundDialog = dynamic(() => import("../dialog/RequestRefundDialog").then((m) => m.RequestRefundDialog));
+const RequestDiscountDialog = dynamic(() => import("../dialog/RequestDiscountDialog").then((m) => m.RequestDiscountDialog));
 
 function Card({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
   return (
@@ -58,8 +60,8 @@ export function OrderDetail({ data }: { data: AdminOrderDetail }) {
   const format = useFormatter();
   const vnd = useVnd();
   const [order, setOrder] = useState(data);
-  const [dialog, setDialog] = useState<"payment" | "cancel" | null>(null);
-  const { advance, recordPayment, requestCancel } = useOrderActions((patch) => {
+  const [dialog, setDialog] = useState<"payment" | "cancel" | "refund" | "discount" | null>(null);
+  const { advance, recordPayment, requestCancel, requestRefund, requestManualDiscount } = useOrderActions((patch) => {
     setOrder((prev) => applyOrderPatch(prev, patch));
     setDialog(null);
   });
@@ -74,15 +76,45 @@ export function OrderDetail({ data }: { data: AdminOrderDetail }) {
 
   const menuItems: AppMenuEntry[] = [
     ...(order.isTailored ? [{ key: "tailoring", label: t("menu.tailoring"), icon: Scissors, href: `/admin/tailoring/${order.id}` }] : []),
+    ...(!closed && remaining > 0
+      ? [
+          {
+            key: "discount",
+            label: t("menu.requestDiscount"),
+            description: order.pendingApproval === "MANUAL_DISCOUNT" ? t("menu.cancelPending") : undefined,
+            icon: Percent,
+            disabled: order.pendingApproval === "MANUAL_DISCOUNT",
+            onSelect: () => setDialog("discount"),
+          },
+        ]
+      : []),
+    ...(order.paidAmount > 0 && order.orderStatus !== "REFUNDED"
+      ? [
+          {
+            key: "refund",
+            label: t("menu.requestRefund"),
+            description: order.pendingApproval === "REFUND" ? t("menu.cancelPending") : undefined,
+            icon: RotateCcw,
+            tone: "danger" as const,
+            disabled: order.pendingApproval === "REFUND",
+            onSelect: () => setDialog("refund"),
+          },
+        ]
+      : []),
     ...(!closed && order.orderStatus !== "DELIVERED"
       ? [
           {
             key: "cancel",
             label: t("menu.requestCancel"),
-            description: order.pendingApproval ? t("menu.cancelPending") : undefined,
+            description:
+              order.pendingApproval === "CANCEL_ORDER"
+                ? t("menu.cancelPending")
+                : order.paidAmount > 0
+                  ? t("menu.cancelNeedsRefund")
+                  : undefined,
             icon: Ban,
             tone: "danger" as const,
-            disabled: Boolean(order.pendingApproval),
+            disabled: order.pendingApproval === "CANCEL_ORDER" || order.paidAmount > 0,
             onSelect: () => setDialog("cancel"),
           },
         ]
@@ -132,7 +164,7 @@ export function OrderDetail({ data }: { data: AdminOrderDetail }) {
         }
       />
 
-      <div className="space-y-5">
+      <div className="mt-5 space-y-5">
         <div className="min-w-0 space-y-5">
           <Card title={t("detail.progress")} aside={<NextStepText order={order} className="text-right" />}>
             {closed ? (
@@ -279,6 +311,26 @@ export function OrderDetail({ data }: { data: AdminOrderDetail }) {
           pending={requestCancel.isPending}
           onOpenChange={(open) => !open && setDialog(null)}
           onSubmit={(reason) => requestCancel.mutate({ orderId: order.id, reason })}
+        />
+      )}
+      {dialog === "refund" && (
+        <RequestRefundDialog
+          order={order}
+          pending={requestRefund.isPending}
+          onOpenChange={(open) => !open && setDialog(null)}
+          onSubmit={({ amount, reason }) =>
+            requestRefund.mutate({ orderId: order.id, orderNumber: order.orderNumber, amount, reason })
+          }
+        />
+      )}
+      {dialog === "discount" && (
+        <RequestDiscountDialog
+          order={order}
+          pending={requestManualDiscount.isPending}
+          onOpenChange={(open) => !open && setDialog(null)}
+          onSubmit={({ amount, reason }) =>
+            requestManualDiscount.mutate({ orderId: order.id, orderNumber: order.orderNumber, amount, reason })
+          }
         />
       )}
     </>

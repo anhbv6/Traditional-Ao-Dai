@@ -54,6 +54,21 @@ export interface ProductColorImage {
   images: string[];
 }
 
+export interface AdminProductSaleEventRef {
+  id: string;
+  name: string;
+  nameEn: string | null;
+  badge: string;
+  badgeEn: string | null;
+  state: "RUNNING" | "SCHEDULED" | "PAUSED";
+  salePrice: number;
+  discountPercent: number;
+  startAt: string;
+  endAt: string;
+  /** true nếu là mức giá thấp nhất đang áp dụng thực tế cho sản phẩm */
+  isWinning: boolean;
+}
+
 export interface AdminProductDetail {
   id: string;
   code: string;
@@ -80,6 +95,8 @@ export interface AdminProductDetail {
   /** id các giá trị đặc tính thiết kế (cổ, tay, họa tiết, tà, dịp) */
   attributeIds: string[];
   variants: AdminProductVariant[];
+  /** Các chương trình sale đang chạy / sắp diễn ra / tạm dừng có áp dụng cho sản phẩm này */
+  saleEvents: AdminProductSaleEventRef[];
   updatedAt: string;
 }
 

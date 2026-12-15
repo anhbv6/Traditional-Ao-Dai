@@ -1,66 +1,42 @@
 import {
+  DEEP_DISCOUNT_PERCENT,
+  MAX_HOME_FEATURED_SALES,
+  SALE_ENDING_SOON_DAYS,
+  SALE_QUOTA_LOW_RATIO,
+  SALE_STATES,
+  computeSalePrice,
+  discountPercent,
+  effectiveSaleEnd,
+  saleState,
+  type SaleState,
+} from "@repo/shared/promotions";
+import {
   type AdminSaleEvent,
   type SaleCatalogProduct,
-  type SaleDiscountType,
   type SaleProductRule,
 } from "../types/saleEvents.types";
 
 /*
- * Luật chương trình sale dùng chung cho danh sách, màn soạn (xem trước / kiểm tra) và — khi nối DB — Server Action
- * cùng phần tính giá ở storefront. Giá sale cuối cùng luôn do server tính lại theo đúng các hàm này.
+ * Luật chương trình sale dùng chung từ `@repo/shared/promotions` cho danh sách, màn soạn, Server Action
+ * và phần tính giá ở storefront / đặt hàng. Giá sale cuối cùng luôn do server tính lại theo đúng các hàm này.
  */
 
 export const SHOP_TIME_ZONE = "Asia/Ho_Chi_Minh";
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const HOUR_MS = 60 * 60 * 1000;
 
-/** Giảm sâu hơn mức này thì nhắc kiểm tra (dễ gõ nhầm, bán dưới giá vốn vải + công may) */
-export const DEEP_DISCOUNT_PERCENT = 50;
-/** Còn bấy nhiêu ngày thì coi là "sắp kết thúc" */
-export const ENDING_SOON_DAYS = 3;
-/** Còn ≤ bấy nhiêu % suất thì coi là "sắp hết suất" */
-export const QUOTA_LOW_RATIO = 0.2;
-/** Tối đa chương trình được ghim trang chủ cùng lúc (một dải banner) */
-export const MAX_HOME_FEATURED = 1;
-
-export const SALE_STATES = ["RUNNING", "SCHEDULED", "DRAFT", "PAUSED", "ENDED"] as const;
-export type SaleState = (typeof SALE_STATES)[number];
-
-/** Trạng thái tự suy từ trạng thái lưu + thời gian */
-export function saleState(event: Pick<AdminSaleEvent, "status" | "startAt" | "endAt" | "endedEarlyAt">, now: string): SaleState {
-  if (event.status === "DRAFT") return "DRAFT";
-  if (event.endedEarlyAt || event.endAt <= now) return "ENDED";
-  if (event.status === "PAUSED") return "PAUSED";
-  if (event.startAt > now) return "SCHEDULED";
-  return "RUNNING";
-}
-
-/** Mốc kết thúc thật (kết thúc sớm thì lấy mốc đó) */
-export const effectiveEnd = (event: Pick<AdminSaleEvent, "endAt" | "endedEarlyAt">) => event.endedEarlyAt ?? event.endAt;
-
-/**
- * Giá sale của một món. % → làm tròn LÊN tới nghìn đồng (khách thấy giá chẵn, tiệm không lỗ phần lẻ);
- * trừ tiền → không âm; đồng giá → chỉ áp khi rẻ hơn giá gốc. Giá đặt tay luôn thắng.
- */
-export function computeSalePrice(
-  basePrice: number,
-  rule: { discountType: SaleDiscountType; value: number },
-  overridePrice: number | null = null
-): number {
-  if (overridePrice !== null) return Math.max(0, Math.min(overridePrice, basePrice));
-  if (rule.value <= 0) return basePrice;
-  switch (rule.discountType) {
-    case "PERCENTAGE":
-      return Math.min(basePrice, Math.ceil((basePrice * (100 - Math.min(rule.value, 100))) / 100 / 1000) * 1000);
-    case "FIXED_AMOUNT":
-      return Math.max(0, basePrice - rule.value);
-    case "FIXED_PRICE":
-      return Math.min(basePrice, rule.value);
-  }
-}
-
-export const discountPercent = (basePrice: number, salePrice: number) =>
-  basePrice > 0 ? Math.round(((basePrice - salePrice) / basePrice) * 100) : 0;
+export {
+  DEEP_DISCOUNT_PERCENT,
+  SALE_ENDING_SOON_DAYS as ENDING_SOON_DAYS,
+  SALE_QUOTA_LOW_RATIO as QUOTA_LOW_RATIO,
+  MAX_HOME_FEATURED_SALES as MAX_HOME_FEATURED,
+  SALE_STATES,
+  computeSalePrice,
+  discountPercent,
+  effectiveSaleEnd as effectiveEnd,
+  saleState,
+  type SaleState,
+};
 
 type ScopeInput = Pick<AdminSaleEvent, "scope" | "scopeIds" | "excludeCustom" | "excludedProductIds">;
 
@@ -114,7 +90,7 @@ export function findConflicts(
     if (other.id === event.id) continue;
     const state = saleState(other, now);
     if (state === "DRAFT" || state === "ENDED") continue;
-    if (!overlaps(event.startAt, event.endAt, other.startAt, effectiveEnd(other))) continue;
+    if (!overlaps(event.startAt, event.endAt, other.startAt, effectiveSaleEnd(other))) continue;
     for (const product of appliedProducts(other, products)) {
       if (!mine.has(product.id)) continue;
       result.set(product.id, [...(result.get(product.id) ?? []), other]);
@@ -148,6 +124,3 @@ export function shopPartsToIso(day: string, time: string): string {
 }
 
 export const TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
-
-/** Gợi ý ID tạm cho bản mock */
-export const mockId = (prefix: string) => `${prefix}-${Math.random().toString(36).slice(2, 8)}`;

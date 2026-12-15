@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
-import { Copy, Flag, MoreHorizontal, Pause, Plus, X } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { Check, ChevronRight, Copy, Flag, MoreHorizontal, Pause, Percent, Plus, RotateCcw, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { formatVnd, type Locale } from "@repo/shared";
 import { AppMenu, type AppMenuEntry } from "@/components/shared/AppMenu";
@@ -17,99 +18,164 @@ import {
   ADMIN_ROW_ICON_BUTTON_CLASS,
   ADMIN_SECONDARY_BUTTON_CLASS,
   AdminDatePicker,
+  AdminDateRangePicker,
   AdminDetailHeader,
-  ADMIN_CONTENT_LANGS,
   AdminDialog,
   AdminField,
+  AdminLangSwitch,
   AdminSegmentedControl,
   AdminSwitch,
   AdminTextArea,
   AdminTextField,
   type AdminContentLang,
 } from "@/features/admin/core/ui";
+import { createSaleEventAction, updateSaleEventAction } from "../../actions/saleEvents.actions";
+import { useSaleEventActions } from "../../hooks/useSaleEventActions";
 import {
   type AdminSaleEvent,
-  type SaleActivity,
   type SaleDiscountType,
   type SaleEventEditorData,
+  type SaleEventFormValues,
   type SaleProductRule,
   type SaleScope,
-  type SaleStoredStatus,
 } from "../../types/saleEvents.types";
 import {
   DAY_MS,
   DEEP_DISCOUNT_PERCENT,
-  HOUR_MS,
   TIME_REGEX,
   computeSalePrice,
   effectiveEnd,
   findConflicts,
-  mockId,
   productsInScope,
   saleState,
   shopPartsToIso,
   toShopParts,
 } from "../../utils/saleRules";
-import { SaleBadge, SaleStateText, useSaleDateText, useSaleOfferText } from "../shared/SaleParts";
+import { SaleStateText, useSaleDateText, useSaleOfferText } from "../shared/SaleParts";
 import { PublishChecklist, SaleActivityLog, SaleResults, StorefrontPreview, type CheckItem } from "./SaleAside";
 import { SaleProductsCard, buildProductRows } from "./SaleProductsCard";
 import { ScopePickerDialog, type PickerOption } from "../dialog/ScopePickerDialog";
 
-const MOCK_ACTOR = "Bạn";
 const BADGE_MAX = 18;
 
-function Card({ title, description, aside, children, className }: { title: string; description?: string; aside?: ReactNode; children: ReactNode; className?: string }) {
+interface SaleEventDraft {
+  name: string;
+  nameEn: string;
+  badge: string;
+  badgeEn: string;
+  description: string;
+  descriptionEn: string;
+  startDay: string;
+  startTime: string;
+  endDay: string;
+  endTime: string;
+  discountType: SaleDiscountType;
+  valueRaw: string;
+  scope: SaleScope;
+  scopeIds: string[];
+  excludeCustom: boolean;
+  excludedProductIds: string[];
+  productRules: Record<string, SaleProductRule>;
+  perCustomerRaw: string;
+  perCustomerUnlimited: boolean;
+  stackWithCoupon: boolean;
+  showCountdown: boolean;
+  featuredOnHome: boolean;
+}
+
+interface DiscountDialogDraft {
+  discountType: SaleDiscountType;
+  valueRaw: string;
+}
+
+const addDays = (day: string, days: number) => new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
+const digits = (raw: string) => (raw.replace(/\D/g, "") ? Number(raw.replace(/\D/g, "")) : null);
+
+function buildInitialDraft(seed: AdminSaleEvent | null, today: string): SaleEventDraft {
+  const initialStart = seed ? toShopParts(seed.startAt) : { day: addDays(today, 1), time: "00:00" };
+  const initialEnd = seed ? toShopParts(seed.endAt) : { day: addDays(today, 7), time: "23:59" };
+  return {
+    name: seed?.name ?? "",
+    nameEn: seed?.nameEn ?? "",
+    badge: seed?.badge ?? "",
+    badgeEn: seed?.badgeEn ?? "",
+    description: seed?.description ?? "",
+    descriptionEn: seed?.descriptionEn ?? "",
+    startDay: initialStart.day,
+    startTime: initialStart.time,
+    endDay: initialEnd.day,
+    endTime: initialEnd.time,
+    discountType: seed?.discountType ?? "PERCENTAGE",
+    valueRaw: seed && seed.value > 0 ? String(seed.value) : "",
+    scope: seed?.scope ?? "COLLECTIONS",
+    scopeIds: seed?.scopeIds ?? [],
+    excludeCustom: seed?.excludeCustom ?? true,
+    excludedProductIds: seed?.excludedProductIds ?? [],
+    productRules: seed?.productRules ?? {},
+    perCustomerRaw: seed?.perCustomerLimit ? String(seed.perCustomerLimit) : "",
+    perCustomerUnlimited: seed ? seed.perCustomerLimit === null : true,
+    stackWithCoupon: seed?.stackWithCoupon ?? false,
+    showCountdown: seed?.showCountdown ?? true,
+    featuredOnHome: seed?.featuredOnHome ?? false,
+  };
+}
+
+function OptionSwitchRow({
+  title,
+  description,
+  checked,
+  disabled,
+  onChange,
+}: {
+  title: string;
+  description: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (checked: boolean) => void;
+}) {
   return (
-    <section className={cn(ADMIN_CARD_CLASS, "p-4 sm:p-5", className)}>
-      <header className="mb-4 flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-lg font-semibold text-[#09090B]">{title}</h2>
-          {description && <p className="mt-0.5 text-xs text-[#71717A]">{description}</p>}
-        </div>
-        {aside}
-      </header>
-      {children}
-    </section>
+    <div className="flex items-center justify-between gap-4 py-3.5 first:pt-1 last:pb-1">
+      <div className="min-w-0">
+        <p className="text-sm font-medium text-[#09090B]">{title}</p>
+        <p className="mt-0.5 text-xs leading-relaxed text-[#71717A]">{description}</p>
+      </div>
+      <AdminSwitch checked={checked} disabled={disabled} onChange={onChange} label={title} className="shrink-0" />
+    </div>
   );
 }
 
-/** Ngày YYYY-MM-DD cộng n ngày */
-const addDays = (day: string, days: number) => new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
-const weekday = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay();
-const digits = (raw: string) => (raw.replace(/\D/g, "") ? Number(raw.replace(/\D/g, "")) : null);
-
-const EMPTY_EVENT: Omit<AdminSaleEvent, "startAt" | "endAt"> = {
-  id: "",
-  name: "",
-  nameEn: null,
-  badge: "",
-  badgeEn: null,
-  description: null,
-  descriptionEn: null,
-  status: "DRAFT",
-  endedEarlyAt: null,
-  discountType: "PERCENTAGE",
-  value: 0,
-  scope: "COLLECTIONS",
-  scopeIds: [],
-  excludeCustom: true,
-  excludedProductIds: [],
-  productRules: {},
-  perCustomerLimit: null,
-  stackWithCoupon: false,
-  showCountdown: true,
-  featuredOnHome: false,
-  stats: null,
-  activity: [],
-  createdBy: MOCK_ACTOR,
-  updatedAt: "",
-};
+function AutoLimitToggle({
+  active,
+  disabled,
+  label,
+  onToggle,
+}: {
+  active: boolean;
+  disabled?: boolean;
+  label: string;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onToggle}
+      aria-pressed={active}
+      className={cn(
+        "pointer-events-auto inline-flex h-7 shrink-0 cursor-pointer items-center rounded-md px-2 text-2xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+        active ? "bg-[#18181B] text-white" : "bg-[#F4F4F5] text-[#52525B] hover:bg-[#E4E4E7] hover:text-[#09090B]"
+      )}
+    >
+      {label}
+    </button>
+  );
+}
 
 /**
- * Soạn / xem chương trình sale. Trái theo thứ tự người soạn nghĩ: hiển thị gì → giảm bao nhiêu & khi nào → áp cho đâu →
- * từng sản phẩm ra giá nào → quy tắc mua. Phải: kiểm tra trước khi công bố (chặn / nhắc), xem trước thẻ sản phẩm ở
- * storefront, kết quả bán (khi đã chạy), nhật ký. Đã kết thúc thì chỉ xem — nhân bản để chạy lại.
- * Dữ liệu mock: lưu chỉ đổi state ở client.
+ * Soạn / xem chương trình sale (dữ liệu thật từ DB):
+ * - Giữa: Thông tin chung (VI/EN, khoảng ngày + giờ, phạm vi, giới hạn mỗi khách) + Bảng sản phẩm áp dụng.
+ * - Phải: Xem trước thẻ sản phẩm storefront + Khối Tùy chọn (Mức giảm mở dialog + 4 công tắc) + Kiểm tra + Kết quả bán + Nhật ký.
+ * - Đồng bộ flow Hoàn tác & dialog xác nhận cho Lưu / Công bố / Hoàn tác / Kết thúc sớm.
  */
 export function SaleEventEditor({ data }: { data: SaleEventEditorData }) {
   const t = useTranslations("AdminPage.saleEvents");
@@ -120,82 +186,76 @@ export function SaleEventEditor({ data }: { data: SaleEventEditorData }) {
   const dateText = useSaleDateText();
 
   const today = toShopParts(data.now).day;
-  const seed = data.event ?? data.template;
-  const initialStart = seed ? toShopParts(seed.startAt) : { day: addDays(today, 1), time: "00:00" };
-  const initialEnd = seed ? toShopParts(seed.endAt) : { day: addDays(today, 7), time: "23:59" };
+  const existing = data.event;
+  const seed = existing ?? data.template;
 
-  // Trạng thái lưu, nhật ký: đổi khi bấm lưu / tạm dừng (mock)
-  const [saved, setSaved] = useState<AdminSaleEvent | null>(data.event);
-  const base = saved ?? { ...EMPTY_EVENT, ...(data.template ?? {}) };
-
+  const [baseline, setBaseline] = useState<SaleEventDraft>(() => buildInitialDraft(seed, today));
+  const [draft, setDraft] = useState<SaleEventDraft>(() => buildInitialDraft(seed, today));
   const [lang, setLang] = useState<AdminContentLang>("vi");
-  const [text, setText] = useState({
-    name: base.name,
-    nameEn: base.nameEn ?? "",
-    badge: base.badge,
-    badgeEn: base.badgeEn ?? "",
-    description: base.description ?? "",
-    descriptionEn: base.descriptionEn ?? "",
-  });
-  const [startDay, setStartDay] = useState(initialStart.day);
-  const [startTime, setStartTime] = useState(initialStart.time);
-  const [endDay, setEndDay] = useState(initialEnd.day);
-  const [endTime, setEndTime] = useState(initialEnd.time);
-  const [discountType, setDiscountType] = useState<SaleDiscountType>(base.discountType);
-  const [valueRaw, setValueRaw] = useState(base.value ? String(base.value) : "");
-  const [scope, setScope] = useState<SaleScope>(base.scope);
-  const [scopeIds, setScopeIds] = useState<string[]>(base.scopeIds);
-  const [excludeCustom, setExcludeCustom] = useState(base.excludeCustom);
-  const [excludedProductIds, setExcludedProductIds] = useState<string[]>(base.excludedProductIds);
-  const [productRules, setProductRules] = useState<Record<string, SaleProductRule>>(base.productRules);
-  const [perCustomerRaw, setPerCustomerRaw] = useState(base.perCustomerLimit ? String(base.perCustomerLimit) : "");
-  const [stackWithCoupon, setStackWithCoupon] = useState(base.stackWithCoupon);
-  const [showCountdown, setShowCountdown] = useState(base.showCountdown);
-  const [featuredOnHome, setFeaturedOnHome] = useState(base.featuredOnHome);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [previewId, setPreviewId] = useState<string | null>(null);
+  const [discountDraft, setDiscountDraft] = useState<DiscountDialogDraft | null>(null);
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [confirmSaveMode, setConfirmSaveMode] = useState<"draft" | "publish" | null>(null);
   const [showErrors, setShowErrors] = useState(false);
 
-  const state = saved ? saleState(saved, data.now) : "DRAFT";
+  const { setStatus, endEarly } = useSaleEventActions(() => setConfirmEnd(false));
+
+  const patchDraft = (patch: Partial<SaleEventDraft>) => setDraft((prev) => ({ ...prev, ...patch }));
+
+  const state = existing ? saleState(existing, data.now) : "DRAFT";
   const readOnly = state === "ENDED";
   const started = state === "RUNNING" || state === "PAUSED";
 
   // ─── Giá trị suy ra ──────────────────────────────────────────────────────
-  const value = discountType === "PERCENTAGE" ? Number(valueRaw.replace(",", ".")) || 0 : (digits(valueRaw) ?? 0);
-  const rule = { discountType, value };
-  const timesValid = TIME_REGEX.test(startTime) && TIME_REGEX.test(endTime) && Boolean(startDay) && Boolean(endDay);
-  const startAt = timesValid ? shopPartsToIso(startDay, startTime) : null;
-  const endAt = timesValid ? shopPartsToIso(endDay, endTime) : null;
+  const value =
+    draft.discountType === "PERCENTAGE"
+      ? Number(draft.valueRaw.replace(",", ".")) || 0
+      : (digits(draft.valueRaw) ?? 0);
+  const rule = { discountType: draft.discountType, value };
+  const timesValid =
+    TIME_REGEX.test(draft.startTime) &&
+    TIME_REGEX.test(draft.endTime) &&
+    Boolean(draft.startDay) &&
+    Boolean(draft.endDay);
+  const startAt = timesValid ? shopPartsToIso(draft.startDay, draft.startTime) : null;
+  const endAt = timesValid ? shopPartsToIso(draft.endDay, draft.endTime) : null;
 
-  const draft = {
-    id: saved?.id ?? "__new__",
-    scope,
-    scopeIds,
-    excludeCustom,
-    excludedProductIds,
-    productRules,
+  const evalDraft = {
+    id: existing?.id ?? "__new__",
+    scope: draft.scope,
+    scopeIds: draft.scopeIds,
+    excludeCustom: draft.excludeCustom,
+    excludedProductIds: draft.excludedProductIds,
+    productRules: draft.productRules,
     startAt: startAt ?? data.now,
     endAt: endAt ?? data.now,
   };
-  const inScope = productsInScope(draft, data.products);
-  const conflicts = findConflicts(draft, data.others, data.products, data.now);
-  const rows = buildProductRows(inScope, draft, rule, conflicts);
+  const inScope = productsInScope(evalDraft, data.products);
+  const conflicts = findConflicts(evalDraft, data.others, data.products, data.now);
+  const rows = buildProductRows(inScope, evalDraft, rule, conflicts);
   const appliedRows = rows.filter((row) => !row.excluded);
-  const customInScope = inScope.filter((product) => product.saleMode === "CUSTOM").length;
   const featuredElsewhere = data.others.find((other) => {
     const otherState = saleState(other, data.now);
-    return other.featuredOnHome && (otherState === "RUNNING" || otherState === "SCHEDULED") && startAt && endAt && other.startAt < endAt && startAt < effectiveEnd(other);
+    return (
+      other.featuredOnHome &&
+      (otherState === "RUNNING" || otherState === "SCHEDULED") &&
+      startAt &&
+      endAt &&
+      other.startAt < endAt &&
+      startAt < effectiveEnd(other)
+    );
   });
 
   // ─── Lỗi ─────────────────────────────────────────────────────────────────
   const errors = {
-    name: !text.name.trim() ? t("errors.name") : null,
-    badge: !text.badge.trim() ? t("errors.badge") : null,
+    name: !draft.name.trim() ? t("errors.name") : null,
+    badge: !draft.badge.trim() ? t("errors.badge") : null,
     value:
       value <= 0
-        ? t(`errors.value.${discountType}`)
-        : discountType === "PERCENTAGE" && value > 90
+        ? t(`errors.value.${draft.discountType}`)
+        : draft.discountType === "PERCENTAGE" && value > 90
           ? t("errors.percentMax")
           : null,
     time: !timesValid
@@ -209,7 +269,8 @@ export function SaleEventEditor({ data }: { data: SaleEventEditorData }) {
   const shown = (key: keyof typeof errors) => (showErrors ? (errors[key] ?? undefined) : undefined);
 
   // ─── Kiểm tra trước khi công bố ──────────────────────────────────────────
-  const count = (warning: (typeof rows)[number]["warnings"][number]) => appliedRows.filter((row) => row.warnings.includes(warning)).length;
+  const count = (warning: (typeof rows)[number]["warnings"][number]) =>
+    appliedRows.filter((row) => row.warnings.includes(warning)).length;
   const durationDays = startAt && endAt ? (Date.parse(endAt) - Date.parse(startAt)) / DAY_MS : 0;
   const checks: CheckItem[] = [
     appliedRows.length > 0
@@ -225,104 +286,152 @@ export function SaleEventEditor({ data }: { data: SaleEventEditorData }) {
         },
     errors.value ? { key: "value", status: "block", label: errors.value } : { key: "value", status: "ok", label: offerText(rule) },
     ...(errors.name || errors.badge ? [{ key: "text", status: "block" as const, label: errors.name ?? errors.badge ?? "" }] : []),
-    ...(count("DEEP") ? [{ key: "deep", status: "warn" as const, label: t("check.deep", { count: count("DEEP"), percent: DEEP_DISCOUNT_PERCENT }), detail: t("check.deepDetail") }] : []),
-    ...(count("CONFLICT") ? [{ key: "conflict", status: "warn" as const, label: t("check.conflict", { count: count("CONFLICT") }), detail: t("check.conflictDetail") }] : []),
-    ...(count("OUT_OF_STOCK") ? [{ key: "stock", status: "warn" as const, label: t("check.stock", { count: count("OUT_OF_STOCK") }), detail: t("check.stockDetail") }] : []),
+    ...(count("DEEP")
+      ? [{ key: "deep", status: "warn" as const, label: t("check.deep", { count: count("DEEP"), percent: DEEP_DISCOUNT_PERCENT }), detail: t("check.deepDetail") }]
+      : []),
+    ...(count("CONFLICT")
+      ? [{ key: "conflict", status: "warn" as const, label: t("check.conflict", { count: count("CONFLICT") }), detail: t("check.conflictDetail") }]
+      : []),
+    ...(count("OUT_OF_STOCK")
+      ? [{ key: "stock", status: "warn" as const, label: t("check.stock", { count: count("OUT_OF_STOCK") }), detail: t("check.stockDetail") }]
+      : []),
     ...(count("NO_DISCOUNT") ? [{ key: "noDiscount", status: "warn" as const, label: t("check.noDiscount", { count: count("NO_DISCOUNT") }) }] : []),
-    ...(!text.nameEn.trim() || !text.badgeEn.trim() ? [{ key: "en", status: "warn" as const, label: t("check.english"), detail: t("check.englishDetail") }] : []),
-    ...(featuredOnHome && featuredElsewhere ? [{ key: "home", status: "warn" as const, label: t("check.home", { name: featuredElsewhere.name }) }] : []),
+    ...(!draft.nameEn.trim() || !draft.badgeEn.trim()
+      ? [{ key: "en", status: "warn" as const, label: t("check.english"), detail: t("check.englishDetail") }]
+      : []),
+    ...(draft.featuredOnHome && featuredElsewhere
+      ? [{ key: "home", status: "warn" as const, label: t("check.home", { name: featuredElsewhere.name }) }]
+      : []),
   ];
   const blocking = checks.some((check) => check.status === "block");
+  const dirty = JSON.stringify(draft) !== JSON.stringify(baseline);
 
-  // ─── Thay đổi chưa lưu ───────────────────────────────────────────────────
-  const snapshot = JSON.stringify([text, startDay, startTime, endDay, endTime, discountType, value, scope, scopeIds, excludeCustom, excludedProductIds, productRules, perCustomerRaw, stackWithCoupon, showCountdown, featuredOnHome]);
-  const [savedSnapshot, setSavedSnapshot] = useState(snapshot);
-  const dirty = snapshot !== savedSnapshot;
+  // ─── Mutation lưu thật vào DB ────────────────────────────────────────────
+  const save = useMutation({
+    mutationFn: ({ values }: { values: SaleEventFormValues; mode: "draft" | "publish" }) =>
+      existing ? updateSaleEventAction({ saleEventId: existing.id, values }) : createSaleEventAction(values),
+    onSuccess: (res, { mode }) => {
+      setConfirmSaveMode(null);
+      if (!res.success) return notify.error(res.error, existing ? "SALE_EVENT_UPDATE_FAILED" : "SALE_EVENT_CREATE_FAILED");
+      setBaseline(draft);
+      setShowErrors(false);
+      if (!existing) {
+        notify.success(mode === "draft" ? t("toast.createdDraft", { name: res.data.name }) : t("toast.createdPublished", { name: res.data.name }));
+        router.replace(`/admin/sale-events/${res.data.id}`);
+        return;
+      }
+      notify.success(
+        mode === "draft"
+          ? t("toast.savedDraft")
+          : existing.status === "DRAFT"
+            ? t("toast.published", { name: res.data.name })
+            : t("toast.saved")
+      );
+      router.refresh();
+    },
+    onError: () => {
+      setConfirmSaveMode(null);
+      notify.error(existing ? "SALE_EVENT_UPDATE_FAILED" : "SALE_EVENT_CREATE_FAILED");
+    },
+  });
 
-  // ─── Lưu (mock) ──────────────────────────────────────────────────────────
-  const commit = (status: SaleStoredStatus, kind: SaleActivity["kind"], extra: Partial<AdminSaleEvent> = {}) => {
-    const next: AdminSaleEvent = {
-      ...base,
-      id: saved?.id ?? mockId("s"),
-      name: text.name.trim(),
-      nameEn: text.nameEn.trim() || null,
-      badge: text.badge.trim(),
-      badgeEn: text.badgeEn.trim() || null,
-      description: text.description.trim() || null,
-      descriptionEn: text.descriptionEn.trim() || null,
-      startAt: startAt ?? base.startAt ?? data.now,
-      endAt: endAt ?? base.endAt ?? data.now,
-      status,
-      discountType,
-      value,
-      scope,
-      scopeIds,
-      excludeCustom,
-      excludedProductIds,
-      productRules,
-      perCustomerLimit: digits(perCustomerRaw),
-      stackWithCoupon,
-      showCountdown,
-      featuredOnHome,
-      updatedAt: new Date().toISOString(),
-      activity: [{ id: mockId("a"), kind, at: new Date().toISOString(), actor: MOCK_ACTOR, note: null }, ...(saved?.activity ?? [])],
-      ...extra,
-    };
-    if (!saved) {
-      notify.success(status === "DRAFT" ? t("toast.createdDraft", { name: next.name }) : t("toast.createdPublished", { name: next.name }));
-      router.push("/admin/sale-events");
-      return;
-    }
-    setSaved(next);
-    setSavedSnapshot(snapshot);
-    setShowErrors(false);
-  };
+  const buildPayload = (publish: boolean): SaleEventFormValues => ({
+    name: draft.name.trim(),
+    nameEn: draft.nameEn.trim(),
+    badge: draft.badge.trim(),
+    badgeEn: draft.badgeEn.trim(),
+    description: draft.description.trim(),
+    descriptionEn: draft.descriptionEn.trim(),
+    startAt: startAt ?? existing?.startAt ?? data.now,
+    endAt: endAt ?? existing?.endAt ?? new Date(Date.parse(data.now) + 7 * DAY_MS).toISOString(),
+    discountType: draft.discountType,
+    value,
+    scope: draft.scope,
+    scopeIds: draft.scope === "ALL" ? [] : draft.scopeIds,
+    excludeCustom: draft.excludeCustom,
+    excludedProductIds: draft.excludedProductIds,
+    productRules: Object.entries(draft.productRules)
+      .filter(([, item]) => item.overridePrice !== null || item.quota !== null)
+      .map(([productId, item]) => ({
+        productId,
+        overridePrice: item.overridePrice,
+        quota: item.quota,
+      })),
+    perCustomerLimit: draft.perCustomerUnlimited ? null : digits(draft.perCustomerRaw),
+    stackWithCoupon: draft.stackWithCoupon,
+    showCountdown: draft.showCountdown,
+    featuredOnHome: draft.featuredOnHome,
+    publish,
+  });
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleRequestPublishOrSave = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (readOnly) return;
     setShowErrors(true);
-    if (blocking) return notify.error("SALE_EVENT_INVALID");
-    const status: SaleStoredStatus = saved && saved.status !== "DRAFT" ? saved.status : "PUBLISHED";
-    commit(status, saved?.status === "DRAFT" || !saved ? "PUBLISHED" : "UPDATED");
-    if (saved) notify.success(saved.status === "DRAFT" ? t("toast.published", { name: text.name }) : t("toast.saved"));
+    if (blocking) {
+      if (errors.value && !errors.name && !errors.badge && !errors.time) openDiscountDialog();
+      return notify.error("SALE_EVENT_INVALID");
+    }
+    setConfirmSaveMode("publish");
   };
 
-  const saveDraft = () => {
+  const handleRequestDraft = () => {
+    if (readOnly) return;
     setShowErrors(true);
     if (errors.name) return notify.error("SALE_EVENT_NAME_REQUIRED");
-    commit("DRAFT", saved ? "UPDATED" : "CREATED");
-    if (saved) notify.success(t("toast.savedDraft"));
+    if (errors.time) return notify.error("SALE_EVENT_INVALID_DATES");
+    setConfirmSaveMode("draft");
   };
 
-  const setStatus = (status: SaleStoredStatus, kind: SaleActivity["kind"], message: string) => {
-    if (!saved) return;
-    setSaved({
-      ...saved,
-      status,
-      activity: [{ id: mockId("a"), kind, at: new Date().toISOString(), actor: MOCK_ACTOR, note: null }, ...saved.activity],
-    });
-    notify.success(message);
+  const handleConfirmSave = () => {
+    if (!confirmSaveMode) return;
+    const publish = confirmSaveMode === "publish";
+    save.mutate({ values: buildPayload(publish), mode: confirmSaveMode });
   };
 
-  const endNow = () => {
-    if (!saved) return;
-    setSaved({
-      ...saved,
-      endedEarlyAt: data.now,
-      featuredOnHome: false,
-      activity: [{ id: mockId("a"), kind: "ENDED_EARLY", at: new Date().toISOString(), actor: MOCK_ACTOR, note: null }, ...saved.activity],
-    });
-    setConfirmEnd(false);
-    notify.success(t("toast.ended", { name: saved.name }));
+  const handleConfirmDiscard = () => {
+    setDraft(baseline);
+    setShowErrors(false);
+    setConfirmDiscard(false);
+    notify.success(t("toast.discarded"));
   };
+
+  // ─── Dialog Mức giảm (bản nháp cục bộ) ───────────────────────────────────
+  const openDiscountDialog = () => {
+    if (readOnly) return;
+    setDiscountDraft({ discountType: draft.discountType, valueRaw: draft.valueRaw });
+  };
+
+  const applyDiscountDialog = () => {
+    if (!discountDraft) return;
+    patchDraft({ discountType: discountDraft.discountType, valueRaw: discountDraft.valueRaw });
+    setDiscountDraft(null);
+  };
+
+  const dialogValue = discountDraft
+    ? discountDraft.discountType === "PERCENTAGE"
+      ? Number(discountDraft.valueRaw.replace(",", ".")) || 0
+      : (digits(discountDraft.valueRaw) ?? 0)
+    : 0;
+  const exampleBase = appliedRows[0]?.product.basePrice ?? 1_890_000;
+  const dialogExampleSale = discountDraft
+    ? computeSalePrice(exampleBase, { discountType: discountDraft.discountType, value: dialogValue })
+    : exampleBase;
 
   // ─── Phạm vi ─────────────────────────────────────────────────────────────
   const scopeOptions: PickerOption[] =
-    scope === "COLLECTIONS"
-      ? data.collections.map((option) => ({ id: option.id, name: option.name, meta: t("productCount", { count: data.products.filter((product) => product.isActive && product.collectionIds.includes(option.id)).length }) }))
-      : scope === "CATEGORIES"
-        ? data.categories.map((option) => ({ id: option.id, name: option.name, meta: t("productCount", { count: data.products.filter((product) => product.isActive && product.categoryId === option.id).length }) }))
+    draft.scope === "COLLECTIONS"
+      ? data.collections.map((option) => ({
+          id: option.id,
+          name: option.name,
+          meta: t("productCount", { count: data.products.filter((product) => product.isActive && product.collectionIds.includes(option.id)).length }),
+        }))
+      : draft.scope === "CATEGORIES"
+        ? data.categories.map((option) => ({
+            id: option.id,
+            name: option.name,
+            meta: t("productCount", { count: data.products.filter((product) => product.isActive && product.categoryId === option.id).length }),
+          }))
         : data.products.map((product) => ({
             id: product.id,
             name: product.name,
@@ -332,54 +441,63 @@ export function SaleEventEditor({ data }: { data: SaleEventEditorData }) {
   const scopeName = (id: string) => scopeOptions.find((option) => option.id === id)?.name ?? id;
 
   const changeRule = (productId: string, change: Partial<SaleProductRule>) =>
-    setProductRules((current) => {
-      const next = { ...(current[productId] ?? { overridePrice: null, quota: null, sold: 0 }), ...change };
-      return { ...current, [productId]: next };
+    setDraft((current) => {
+      const prev = current.productRules[productId] ?? { overridePrice: null, quota: null, sold: 0 };
+      return { ...current, productRules: { ...current.productRules, [productId]: { ...prev, ...change } } };
     });
-
-  // Ví dụ một dòng cho mức giảm: lấy món đầu tiên đang được giảm (hoặc một chiếc áo 1.890.000 ₫ mẫu)
-  const exampleBase = appliedRows[0]?.product.basePrice ?? 1_890_000;
-  const exampleSale = computeSalePrice(exampleBase, rule);
 
   // ─── Đầu trang ───────────────────────────────────────────────────────────
   const headerMenu: AppMenuEntry[] = [];
-  if (saved && !readOnly) {
+  if (existing && !readOnly) {
     if (state === "RUNNING" || state === "SCHEDULED")
-      headerMenu.push({ key: "pause", label: t("menu.pause"), description: t("menu.pauseHint"), icon: Pause, onSelect: () => setStatus("PAUSED", "PAUSED", t("toast.paused", { name: saved.name })) });
-    headerMenu.push({ key: "duplicate", label: t("menu.duplicate"), icon: Copy, href: `/admin/sale-events/new?from=${saved.id}` });
-    if (state !== "DRAFT") headerMenu.push({ type: "separator", key: "sep" }, { key: "end", label: t("menu.endNow"), icon: Flag, tone: "danger", onSelect: () => setConfirmEnd(true) });
+      headerMenu.push({
+        key: "pause",
+        label: t("menu.pause"),
+        description: t("menu.pauseHint"),
+        icon: Pause,
+        disabled: setStatus.isPending,
+        onSelect: () => setStatus.mutate({ saleEventId: existing.id, status: "PAUSED", name: existing.name }),
+      });
+    headerMenu.push({ key: "duplicate", label: t("menu.duplicate"), icon: Copy, href: `/admin/sale-events/new?from=${existing.id}` });
+    if (state !== "DRAFT")
+      headerMenu.push(
+        { type: "separator", key: "sep" },
+        { key: "end", label: t("menu.endNow"), icon: Flag, tone: "danger", onSelect: () => setConfirmEnd(true) }
+      );
   }
 
   const startsNow = startAt !== null && startAt <= data.now;
-  const titleText = saved?.name || text.name || t("editor.newTitle");
+  const titleText = existing?.name || draft.name || t("editor.newTitle");
   const subtitle = readOnly
     ? t("editor.endedSubtitle")
     : dirty
       ? t("editor.unsaved")
-      : saved
-        ? t("editor.savedSubtitle", { actor: saved.createdBy, date: dateText(saved.updatedAt, true) })
+      : existing
+        ? t("editor.savedSubtitle", { actor: existing.createdBy, date: dateText(existing.updatedAt, true) })
         : data.template
           ? t("editor.copySubtitle")
           : t("editor.newSubtitle");
+  const discountError = shown("value");
+  const discountSummary = value > 0 ? offerText(rule) : t("editor.options.discountUnset");
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="contents">
+    <form onSubmit={handleRequestPublishOrSave} noValidate className="contents">
       <AdminDetailHeader
         isDirty={dirty && !readOnly}
         backHref="/admin/sale-events"
         backLabel={t("editor.back")}
         title={titleText}
-        badge={saved ? <span className="text-sm"><SaleStateText event={saved} now={data.now} /></span> : undefined}
+        badge={existing ? <span className="text-sm"><SaleStateText event={existing} now={data.now} /></span> : undefined}
         subtitle={<span className={cn(dirty && !readOnly && "text-amber-700")}>{subtitle}</span>}
         actions={
           readOnly ? (
-            saved && (
-              <button type="button" onClick={() => router.push(`/admin/sale-events/new?from=${saved.id}`)} className={ADMIN_PRIMARY_BUTTON_CLASS}>
+            existing && (
+              <button type="button" onClick={() => router.push(`/admin/sale-events/new?from=${existing.id}`)} className={ADMIN_PRIMARY_BUTTON_CLASS}>
                 <Copy size={15} aria-hidden /> {t("editor.rerun")}
               </button>
             )
           ) : (
-            <>
+            <div className="flex flex-wrap items-center gap-2">
               {headerMenu.length > 0 && (
                 <AppMenu
                   tone="admin"
@@ -393,397 +511,537 @@ export function SaleEventEditor({ data }: { data: SaleEventEditorData }) {
                   }
                 />
               )}
-              {state === "PAUSED" && saved && (
-                <button type="button" onClick={() => setStatus("PUBLISHED", "RESUMED", t("toast.resumed", { name: saved.name }))} className={ADMIN_SECONDARY_BUTTON_CLASS}>
+              {dirty && (
+                <button
+                  type="button"
+                  disabled={save.isPending}
+                  onClick={() => setConfirmDiscard(true)}
+                  className={ADMIN_SECONDARY_BUTTON_CLASS}
+                >
+                  <RotateCcw size={15} aria-hidden />
+                  {t("editor.discard")}
+                </button>
+              )}
+              {state === "PAUSED" && existing && (
+                <button
+                  type="button"
+                  disabled={setStatus.isPending}
+                  onClick={() => setStatus.mutate({ saleEventId: existing.id, status: "PUBLISHED", name: existing.name })}
+                  className={ADMIN_SECONDARY_BUTTON_CLASS}
+                >
                   {t("menu.resume")}
                 </button>
               )}
-              {(!saved || state === "DRAFT") && (
-                <button type="button" onClick={saveDraft} className={ADMIN_SECONDARY_BUTTON_CLASS}>
+              {(!existing || state === "DRAFT") && (
+                <button type="button" disabled={save.isPending} onClick={handleRequestDraft} className={ADMIN_SECONDARY_BUTTON_CLASS}>
                   {t("editor.saveDraft")}
                 </button>
               )}
-              <button type="submit" className={ADMIN_PRIMARY_BUTTON_CLASS}>
-                {!saved || state === "DRAFT" ? (startsNow ? t("editor.publishNow") : t("editor.publish")) : t("editor.save")}
+              <button
+                type="submit"
+                disabled={save.isPending || (Boolean(existing) && state !== "DRAFT" && !dirty)}
+                className={ADMIN_PRIMARY_BUTTON_CLASS}
+              >
+                {save.isPending
+                  ? t("editor.saving")
+                  : !existing || state === "DRAFT"
+                    ? startsNow
+                      ? t("editor.publishNow")
+                      : t("editor.publish")
+                    : t("editor.save")}
               </button>
-            </>
+            </div>
           )
         }
       />
 
-      {(state === "PAUSED" || readOnly || started) && (
-        <div
-          className={cn(
-            "rounded-xl border px-4 py-3 text-sm",
-            state === "PAUSED" ? "border-rose-200 bg-rose-50 text-rose-800" : readOnly ? "border-[#E4E4E7] bg-white text-[#52525B]" : "border-amber-200 bg-amber-50 text-amber-900"
-          )}
-        >
-          {state === "PAUSED" ? t("banner.paused") : readOnly ? t("banner.ended") : t("banner.running")}
-        </div>
-      )}
-
-      {/* Điểm ngắt theo bề rộng vùng nội dung (khung admin có thêm cột phải) — không theo màn hình */}
-      <div className="@container">
-      <div className="space-y-5">
-        <fieldset disabled={readOnly} className="@container min-w-0 space-y-5">
-          {/* 1 · Hiển thị */}
-          <Card
-            title={t("editor.sections.display")}
-            description={t("editor.sections.displayHint")}
+      <div className="mt-5 space-y-5">
+        {(state === "PAUSED" || readOnly || started) && (
+          <div
+            className={cn(
+              "rounded-xl px-4 py-3 text-sm",
+              state === "PAUSED"
+                ? "bg-rose-50 text-rose-800"
+                : readOnly
+                  ? "bg-[#F4F4F5] text-[#52525B]"
+                  : "bg-amber-50 text-amber-900"
+            )}
           >
-            <div className="grid gap-4 @xl:grid-cols-[minmax(0,1fr)_220px]">
-              <AdminTextField
-                key={`name-${lang}`}
-                clearable
-                required={lang === "vi"}
-                label={t("editor.field.name")}
-                hint={t("editor.hint.name")}
-                value={lang === "vi" ? text.name : text.nameEn}
-                onValueChange={(next) => setText((current) => ({ ...current, [lang === "vi" ? "name" : "nameEn"]: next }))}
-                placeholder={lang === "vi" ? t("editor.placeholder.name") : text.name || t("editor.placeholder.name")}
-                maxLength={80}
-                error={lang === "vi" ? shown("name") : undefined}
-                languageSelector={{
-                  value: lang,
-                  languages: ADMIN_CONTENT_LANGS,
-                  label: t("editor.lang"),
-                  onChange: setLang,
-                  missing: !text.nameEn.trim() || !text.badgeEn.trim()
-                    ? { languages: ["en"], label: t("editor.langMissing") }
-                    : undefined,
-                }}
-              />
-              <AdminTextField
-                key={`badge-${lang}`}
-                required={lang === "vi"}
-                label={t("editor.field.badge")}
-                hint={t("editor.hint.badge", { max: BADGE_MAX })}
-                value={lang === "vi" ? text.badge : text.badgeEn}
-                onValueChange={(next) => setText((current) => ({ ...current, [lang === "vi" ? "badge" : "badgeEn"]: next.slice(0, BADGE_MAX) }))}
-                placeholder={lang === "vi" ? t("editor.placeholder.badge") : text.badge || t("editor.placeholder.badge")}
-                suffix={<span className="font-mono text-2xs text-[#A1A1AA]">{(lang === "vi" ? text.badge : text.badgeEn).length}/{BADGE_MAX}</span>}
-                error={lang === "vi" ? shown("badge") : undefined}
-              />
-            </div>
-            <AdminTextArea
-              key={`desc-${lang}`}
-              className="mt-4"
-              label={t("editor.field.description")}
-              hint={t("editor.hint.description")}
-              rows={2}
-              maxLength={240}
-              value={lang === "vi" ? text.description : text.descriptionEn}
-              onChange={(event) => setText((current) => ({ ...current, [lang === "vi" ? "description" : "descriptionEn"]: event.target.value }))}
-              placeholder={t("editor.placeholder.description")}
-            />
-          </Card>
-
-          {/* 2 · Ưu đãi + thời gian — cạnh nhau ở màn rộng vì luôn được đọc cùng nhau */}
-          <div className="grid items-start gap-5 @3xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-            <Card title={t("editor.sections.offer")}>
-              <div className="space-y-4">
-                <div className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none]">
-                  <AdminSegmentedControl<SaleDiscountType>
-                    value={discountType}
-                    onChange={(next) => {
-                      setDiscountType(next);
-                      setValueRaw("");
-                    }}
-                    disabled={readOnly}
-                    options={(["PERCENTAGE", "FIXED_AMOUNT", "FIXED_PRICE"] as const).map((type) => ({ value: type, label: t(`editor.type.${type}`) }))}
-                  />
-                </div>
-                {discountType === "PERCENTAGE" ? (
-                  <AdminTextField
-                    key="percent"
-                    required
-                    label={t("editor.field.percent")}
-                    hint={t("editor.hint.percent")}
-                    value={valueRaw}
-                    onValueChange={(next) => setValueRaw(next.replace(/[^0-9.,]/g, ""))}
-                    inputMode="decimal"
-                    suffix="%"
-                    placeholder="15"
-                    error={shown("value")}
-                    inputClassName="font-mono tabular-nums"
-                  />
-                ) : (
-                  <AdminTextField
-                    key={discountType}
-                    required
-                    label={t(`editor.field.${discountType}`)}
-                    hint={t(`editor.hint.${discountType}`)}
-                    mask="currency"
-                    suffix="₫"
-                    value={valueRaw}
-                    onValueChange={(next) => setValueRaw(next)}
-                    inputMode="numeric"
-                    placeholder={discountType === "FIXED_AMOUNT" ? "200.000" : "199.000"}
-                    error={shown("value")}
-                    inputClassName="font-mono tabular-nums"
-                  />
-                )}
-                <p className="rounded-lg bg-[#FAFAFA] px-3 py-2 text-xs text-[#52525B]">
-                  {value > 0 ? (
-                    <>
-                      {t("editor.example")}{" "}
-                      <span className="font-mono tabular-nums line-through decoration-[#A1A1AA]">{formatVnd(exampleBase, locale)}</span>
-                      {" → "}
-                      <span className="font-mono font-semibold tabular-nums text-[#09090B]">{formatVnd(exampleSale, locale)}</span>
-                    </>
-                  ) : (
-                    t("editor.exampleEmpty")
-                  )}
-                </p>
-              </div>
-            </Card>
-
-            <Card title={t("editor.sections.time")} description={t("editor.timezone")}>
-              <div className="space-y-4">
-                <div className="grid grid-cols-[minmax(0,1fr)_96px] gap-3">
-                  <AdminField label={t("editor.field.start")} required hint={started ? t("editor.hint.startLocked") : undefined}>
-                    <AdminDatePicker value={startDay} onChange={setStartDay} disabled={readOnly || started} />
-                  </AdminField>
-                  <AdminTextField
-                    label={t("editor.field.time")}
-                    value={startTime}
-                    onValueChange={(next) => setStartTime(next.replace(/[^0-9:]/g, "").slice(0, 5))}
-                    placeholder="00:00"
-                    disabled={readOnly || started}
-                    inputClassName="font-mono tabular-nums text-center"
-                  />
-                </div>
-                <div className="grid grid-cols-[minmax(0,1fr)_96px] gap-3">
-                  <AdminField label={t("editor.field.end")} required error={shown("time")}>
-                    <AdminDatePicker value={endDay} onChange={setEndDay} min={startDay} invalid={Boolean(shown("time"))} disabled={readOnly} />
-                  </AdminField>
-                  <AdminTextField
-                    label={t("editor.field.time")}
-                    value={endTime}
-                    onValueChange={(next) => setEndTime(next.replace(/[^0-9:]/g, "").slice(0, 5))}
-                    placeholder="23:59"
-                    disabled={readOnly}
-                    inputClassName="font-mono tabular-nums text-center"
-                  />
-                </div>
-                {!readOnly && !started && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs text-[#71717A]">{t("editor.quick.label")}</span>
-                    {(
-                      [
-                        ["weekend", () => {
-                          const wd = weekday(today);
-                          const friday = wd === 6 ? addDays(today, -1) : wd === 0 ? addDays(today, -2) : addDays(today, 5 - wd);
-                          return [friday < today ? today : friday, wd === 6 || wd === 0 ? "00:00" : "18:00", addDays(friday, 2), "23:59"];
-                        }],
-                        ["week", () => [addDays(today, 1), "00:00", addDays(today, 7), "23:59"]],
-                        ["month", () => {
-                          const [year, month] = today.split("-").map(Number);
-                          const last = new Date(Date.UTC(year!, month!, 0)).toISOString().slice(0, 10);
-                          return [addDays(today, 1), "00:00", last <= addDays(today, 1) ? new Date(Date.UTC(year!, month! + 1, 0)).toISOString().slice(0, 10) : last, "23:59"];
-                        }],
-                      ] as const
-                    ).map(([key, make]) => (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => {
-                          const [sd, st, ed, et] = make();
-                          setStartDay(sd);
-                          setStartTime(st);
-                          setEndDay(ed);
-                          setEndTime(et);
-                        }}
-                        className="h-7 cursor-pointer rounded-full border border-[#E4E4E7] px-3 text-xs font-medium text-[#3F3F46] transition-colors hover:border-[#18181B] hover:text-[#09090B]"
-                      >
-                        {t(`editor.quick.${key}`)}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                <div className="flex items-center justify-between gap-3 border-t border-dashed border-[#E4E4E7] pt-3">
-                  <span className="text-sm text-[#3F3F46]">{t("editor.field.countdown")}</span>
-                  <AdminSwitch checked={showCountdown} onChange={setShowCountdown} label={t("editor.field.countdown")} disabled={readOnly} />
-                </div>
-                {!errors.time && startAt && endAt && (
-                  <p className="text-xs text-[#71717A]">
-                    {t("editor.duration", { days: Math.floor(durationDays), hours: Math.round((durationDays % 1) * 24) })}
-                    {Date.parse(startAt) - Date.parse(data.now) > 0 && Date.parse(startAt) - Date.parse(data.now) < HOUR_MS * 2 && ` · ${t("editor.startsVerySoon")}`}
-                  </p>
-                )}
-              </div>
-            </Card>
+            {state === "PAUSED" ? t("banner.paused") : readOnly ? t("banner.ended") : t("banner.running")}
           </div>
+        )}
 
-          {/* 3 · Phạm vi */}
-          <Card title={t("editor.sections.scope")} description={t("editor.sections.scopeHint")}>
+        <fieldset disabled={readOnly} className="@container min-w-0 space-y-5">
+          {/* Khối 1: Thông tin chung (VI/EN · Thời gian · Phạm vi · Giới hạn mỗi khách) */}
+          <section className={cn(ADMIN_CARD_CLASS, "p-5 sm:p-6")}>
+            <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-lg font-semibold text-[#09090B]">{t("editor.sections.general")}</h2>
+              <AdminLangSwitch value={lang} onChange={setLang} label={t("editor.sections.general")} />
+            </header>
+
             <div className="space-y-4">
-              <div className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none]">
-                <AdminSegmentedControl<SaleScope>
-                  value={scope}
-                  disabled={readOnly}
-                  onChange={(next) => {
-                    setScope(next);
-                    setScopeIds([]);
-                  }}
-                  options={(["ALL", "COLLECTIONS", "CATEGORIES", "PRODUCTS"] as const).map((value) => ({ value, label: t(`editor.scope.${value}`) }))}
+              <div className="grid gap-4 @xl:grid-cols-[minmax(0,1fr)_220px]">
+                <AdminTextField
+                  key={`name-${lang}`}
+                  clearable
+                  required={lang === "vi"}
+                  label={lang === "vi" ? t("editor.field.name") : t("editor.field.nameEn")}
+                  hint={t("editor.hint.name")}
+                  value={lang === "vi" ? draft.name : draft.nameEn}
+                  onValueChange={(next) => patchDraft(lang === "vi" ? { name: next } : { nameEn: next })}
+                  placeholder={lang === "vi" ? t("editor.placeholder.name") : t("editor.placeholder.nameEn")}
+                  maxLength={80}
+                  error={lang === "vi" ? shown("name") : undefined}
+                />
+                <AdminTextField
+                  key={`badge-${lang}`}
+                  required={lang === "vi"}
+                  label={lang === "vi" ? t("editor.field.badge") : t("editor.field.badgeEn")}
+                  hint={t("editor.hint.badge", { max: BADGE_MAX })}
+                  value={lang === "vi" ? draft.badge : draft.badgeEn}
+                  onValueChange={(next) => patchDraft(lang === "vi" ? { badge: next } : { badgeEn: next })}
+                  placeholder={lang === "vi" ? t("editor.placeholder.badge") : t("editor.placeholder.badgeEn")}
+                  maxLength={BADGE_MAX}
+                  error={lang === "vi" ? shown("badge") : undefined}
                 />
               </div>
 
-              {scope === "ALL" ? (
-                <p className="text-sm text-[#52525B]">{t("editor.scope.allNote")}</p>
+              {started ? (
+                <div className="grid gap-4 @xl:grid-cols-2">
+                  <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_110px]">
+                    <AdminField label={t("editor.field.start")} hint={t("editor.hint.startLocked")}>
+                      <AdminDatePicker value={draft.startDay} onChange={() => {}} disabled />
+                    </AdminField>
+                    <AdminTextField
+                      label={t("editor.field.startTime")}
+                      value={draft.startTime}
+                      disabled
+                      inputClassName="font-mono tabular-nums"
+                    />
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_110px]">
+                    <AdminField label={t("editor.field.end")} required error={shown("time")}>
+                      <AdminDatePicker
+                        value={draft.endDay}
+                        min={draft.startDay}
+                        onChange={(endDay) => patchDraft({ endDay })}
+                        invalid={Boolean(shown("time"))}
+                        disabled={readOnly}
+                      />
+                    </AdminField>
+                    <AdminTextField
+                      label={t("editor.field.endTime")}
+                      value={draft.endTime}
+                      onValueChange={(next) => patchDraft({ endTime: next.replace(/[^0-9:]/g, "").slice(0, 5) })}
+                      placeholder="23:59"
+                      inputClassName="font-mono tabular-nums"
+                    />
+                  </div>
+                </div>
               ) : (
-                <div className="flex flex-wrap items-center gap-2">
-                  {scopeIds.length === 0 && <span className="text-sm text-[#A1A1AA]">{t(`editor.scope.none.${scope}`)}</span>}
-                  {(scope === "PRODUCTS" && scopeIds.length > 6 ? scopeIds.slice(0, 6) : scopeIds).map((id) => (
-                    <span key={id} className="inline-flex h-8 max-w-full items-center gap-1 rounded-full border border-[#E4E4E7] bg-white pl-3 pr-1 text-sm text-[#09090B]">
-                      <span className="truncate">{scopeName(id)}</span>
-                      {!readOnly && (
-                        <button
-                          type="button"
-                          onClick={() => setScopeIds((current) => current.filter((item) => item !== id))}
-                          aria-label={t("editor.scope.remove", { name: scopeName(id) })}
-                          className="grid size-6 cursor-pointer place-items-center rounded-full text-[#A1A1AA] hover:bg-[#F4F4F5] hover:text-[#09090B]"
-                        >
-                          <X size={13} />
-                        </button>
-                      )}
-                    </span>
-                  ))}
-                  {scope === "PRODUCTS" && scopeIds.length > 6 && <span className="text-sm text-[#71717A]">{t("editor.scope.more", { count: scopeIds.length - 6 })}</span>}
-                  {!readOnly && (
+                <div className="grid gap-4 @xl:grid-cols-[minmax(0,1fr)_120px_120px]">
+                  <AdminField label={t("editor.field.dateRange")} required error={shown("time")}>
+                    <AdminDateRangePicker
+                      start={draft.startDay}
+                      end={draft.endDay}
+                      onChange={({ start, end }) => patchDraft({ startDay: start, endDay: end })}
+                      invalid={Boolean(shown("time"))}
+                      disabled={readOnly}
+                    />
+                  </AdminField>
+                  <AdminTextField
+                    label={t("editor.field.startTime")}
+                    value={draft.startTime}
+                    onValueChange={(next) => patchDraft({ startTime: next.replace(/[^0-9:]/g, "").slice(0, 5) })}
+                    placeholder="00:00"
+                    inputClassName="font-mono tabular-nums"
+                  />
+                  <AdminTextField
+                    label={t("editor.field.endTime")}
+                    value={draft.endTime}
+                    onValueChange={(next) => patchDraft({ endTime: next.replace(/[^0-9:]/g, "").slice(0, 5) })}
+                    placeholder="23:59"
+                    inputClassName="font-mono tabular-nums"
+                  />
+                </div>
+              )}
+
+              <div className="grid gap-4 @xl:grid-cols-2">
+                <AdminField label={t("editor.field.scope")}>
+                  <AdminSegmentedControl
+                    value={draft.scope}
+                    onChange={(next) => patchDraft({ scope: next, scopeIds: [] })}
+                    options={(["ALL", "COLLECTIONS", "CATEGORIES", "PRODUCTS"] as const).map((item) => ({
+                      value: item,
+                      label: t(`scope.${item}`),
+                    }))}
+                  />
+                </AdminField>
+
+                <AdminTextField
+                  label={t("editor.field.perCustomer")}
+                  hint={t("editor.hint.perCustomer")}
+                  value={draft.perCustomerUnlimited ? "" : draft.perCustomerRaw}
+                  disabled={readOnly || draft.perCustomerUnlimited}
+                  onValueChange={(next) => patchDraft({ perCustomerRaw: next.replace(/\D/g, "") })}
+                  inputMode="numeric"
+                  placeholder={t("editor.placeholder.perCustomer")}
+                  inputClassName="font-mono tabular-nums"
+                  suffix={
+                    <AutoLimitToggle
+                      active={draft.perCustomerUnlimited}
+                      disabled={readOnly}
+                      label={t("editor.autoToggle.unlimited")}
+                      onToggle={() =>
+                        patchDraft({
+                          perCustomerUnlimited: !draft.perCustomerUnlimited,
+                          ...(!draft.perCustomerUnlimited ? { perCustomerRaw: "" } : {}),
+                        })
+                      }
+                    />
+                  }
+                />
+              </div>
+
+              {draft.scope !== "ALL" && (
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
+                      disabled={readOnly}
                       onClick={() => setPickerOpen(true)}
-                      className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border border-dashed border-[#A1A1AA] px-3 text-sm font-medium text-[#3F3F46] hover:border-[#18181B] hover:text-[#09090B]"
+                      className={ADMIN_SECONDARY_BUTTON_CLASS}
                     >
-                      <Plus size={14} aria-hidden /> {t(`editor.scope.pick.${scope}`)}
+                      <Plus size={15} aria-hidden />
+                      {t(`editor.pickScope.${draft.scope}`)}
                     </button>
+                    <span className="text-xs text-[#71717A]">
+                      {draft.scopeIds.length > 0
+                        ? t("editor.scopeSelected", { count: draft.scopeIds.length, products: inScope.length })
+                        : t("editor.scopeEmpty")}
+                    </span>
+                  </div>
+                  {draft.scopeIds.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {draft.scopeIds.map((id) => (
+                        <span
+                          key={id}
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#F4F4F5] px-2.5 py-1 text-xs text-[#09090B]"
+                        >
+                          {scopeName(id)}
+                          {!readOnly && (
+                            <button
+                              type="button"
+                              aria-label={t("editor.removeScope", { name: scopeName(id) })}
+                              onClick={() => patchDraft({ scopeIds: draft.scopeIds.filter((item) => item !== id) })}
+                              className="cursor-pointer text-[#71717A] hover:text-[#09090B]"
+                            >
+                              <X size={12} />
+                            </button>
+                          )}
+                        </span>
+                      ))}
+                    </div>
                   )}
                 </div>
               )}
 
-              <div className="flex items-start justify-between gap-4 border-t border-dashed border-[#E4E4E7] pt-3">
-                <div className="min-w-0">
-                  <p className="text-sm text-[#3F3F46]">{t("editor.field.excludeCustom")}</p>
-                  <p className="mt-0.5 text-xs text-[#71717A]">
-                    {customInScope > 0 ? t("editor.hint.excludeCustomCount", { count: customInScope }) : t("editor.hint.excludeCustom")}
-                  </p>
-                </div>
-                <AdminSwitch checked={excludeCustom} onChange={setExcludeCustom} label={t("editor.field.excludeCustom")} disabled={readOnly} />
-              </div>
-
-              <p className="text-sm text-[#52525B]">
-                {t.rich("editor.scope.summary", {
-                  inScope: inScope.length,
-                  excluded: inScope.length - appliedRows.length,
-                  applied: appliedRows.length,
-                  b: (chunks) => <span className="font-semibold text-[#09090B]">{chunks}</span>,
-                })}
-              </p>
+              <AdminTextArea
+                key={`description-${lang}`}
+                label={lang === "vi" ? t("editor.field.description") : t("editor.field.descriptionEn")}
+                hint={t("editor.hint.description")}
+                rows={2}
+                maxLength={300}
+                value={lang === "vi" ? draft.description : draft.descriptionEn}
+                onChange={(event) =>
+                  patchDraft(lang === "vi" ? { description: event.target.value } : { descriptionEn: event.target.value })
+                }
+                placeholder={lang === "vi" ? t("editor.placeholder.description") : t("editor.placeholder.descriptionEn")}
+              />
             </div>
-          </Card>
+          </section>
 
-          {/* 4 · Sản phẩm & giá */}
+          {/* Khối 2: Bảng sản phẩm áp dụng */}
           <SaleProductsCard
             rows={rows}
             readOnly={readOnly}
-            showSold={Boolean(saved?.stats)}
+            showSold={Boolean(existing && state !== "DRAFT")}
             onRuleChange={changeRule}
             onToggleExcluded={(productId, exclude) =>
-              setExcludedProductIds((current) => (exclude ? [...current, productId] : current.filter((id) => id !== productId)))
+              patchDraft({
+                excludedProductIds: exclude
+                  ? [...new Set([...draft.excludedProductIds, productId])]
+                  : draft.excludedProductIds.filter((id) => id !== productId),
+              })
             }
           />
-
-          {/* 5 · Quy tắc mua & hiển thị */}
-          <Card title={t("editor.sections.rules")}>
-            <div className="divide-y divide-dashed divide-[#E4E4E7]">
-              <div className="flex flex-col gap-3 pb-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0">
-                  <p className="text-sm text-[#3F3F46]">{t("editor.field.perCustomer")}</p>
-                  <p className="mt-0.5 text-xs text-[#71717A]">{t("editor.hint.perCustomer")}</p>
-                </div>
-                <div className="w-full shrink-0 sm:w-44">
-                  <AdminTextField
-                    aria-label={t("editor.field.perCustomer")}
-                    value={perCustomerRaw}
-                    onValueChange={(next) => setPerCustomerRaw(next.replace(/\D/g, "").slice(0, 3))}
-                    inputMode="numeric"
-                    placeholder={t("editor.placeholder.noLimit")}
-                    suffix={<span className="text-xs text-[#A1A1AA]">{t("editor.perOrder")}</span>}
-                    inputClassName="font-mono tabular-nums"
-                  />
-                </div>
-              </div>
-              <ToggleRow label={t("editor.field.stack")} hint={stackWithCoupon ? t("editor.hint.stackOn") : t("editor.hint.stackOff")} checked={stackWithCoupon} onChange={setStackWithCoupon} disabled={readOnly} />
-              <ToggleRow
-                label={t("editor.field.home")}
-                hint={featuredElsewhere ? t("editor.hint.homeTaken", { name: featuredElsewhere.name }) : t("editor.hint.home")}
-                warn={featuredOnHome && Boolean(featuredElsewhere)}
-                checked={featuredOnHome}
-                onChange={setFeaturedOnHome}
-                disabled={readOnly}
-              />
-            </div>
-          </Card>
         </fieldset>
 
+        {/* Cột phải: Xem trước · Tùy chọn (Mức giảm + 4 công tắc) · Kiểm tra · Kết quả · Nhật ký */}
         <AdminRightRailSlot>
           <aside className="w-full space-y-5">
-          {readOnly && saved?.stats && <SaleResults stats={saved.stats} products={data.products} />}
-          {!readOnly && <PublishChecklist items={checks} live={state !== "DRAFT"} />}
-          <StorefrontPreview
-            rows={rows}
-            previewId={previewId}
-            onPreviewChange={setPreviewId}
-            badge={lang === "en" ? text.badgeEn || text.badge : text.badge}
-            startAt={startAt}
-            endAt={endAt}
-            showCountdown={showCountdown}
-            now={data.now}
-          />
-          {!readOnly && saved?.stats && <SaleResults stats={saved.stats} products={data.products} />}
-          {saved && <SaleActivityLog activity={saved.activity} />}
-          {!saved && (
-            <div className={cn(ADMIN_CARD_CLASS, "p-4 text-xs leading-relaxed text-[#71717A]")}>
-              <p className="mb-1.5 flex items-center gap-2 text-sm font-medium text-[#09090B]">
-                {text.badge ? <SaleBadge>{text.badge}</SaleBadge> : null}
-                {t("editor.tipsTitle")}
-              </p>
-              {t("editor.tips")}
-            </div>
-          )}
-          <p className="px-1 text-xs leading-relaxed text-[#A1A1AA]">{t("editor.mockNote")}</p>
+            <StorefrontPreview
+              rows={rows}
+              previewId={previewId}
+              onPreviewChange={setPreviewId}
+              badge={(lang === "en" ? draft.badgeEn : draft.badge) || draft.badge}
+              startAt={startAt}
+              endAt={endAt}
+              showCountdown={draft.showCountdown}
+              now={data.now}
+            />
+
+            <section className={cn(ADMIN_CARD_CLASS, "p-4 sm:p-5")}>
+              <h2 className="mb-2 text-lg font-semibold text-[#09090B]">{t("editor.sections.options")}</h2>
+              <div className="divide-y divide-dashed divide-[#E4E4E7]">
+                <div className="py-1.5 first:pt-0">
+                  <button
+                    type="button"
+                    disabled={readOnly}
+                    onClick={openDiscountDialog}
+                    className="group -mx-2 flex w-[calc(100%+1rem)] cursor-pointer items-center gap-3 rounded-xl px-2 py-2.5 text-left transition-colors hover:bg-[#F4F4F5] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    <span
+                      className={cn(
+                        "grid size-9 shrink-0 place-items-center rounded-full border",
+                        discountError ? "border-rose-200 bg-rose-50 text-rose-600" : "border-[#E4E4E7] bg-white text-[#52525B]"
+                      )}
+                    >
+                      <Percent size={15} aria-hidden />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-medium text-[#09090B]">{t("editor.sections.discount")}</span>
+                      <span className={cn("mt-0.5 block truncate text-xs", discountError ? "text-rose-600" : "text-[#71717A]")}>
+                        {discountError ?? discountSummary}
+                      </span>
+                    </span>
+                    <ChevronRight
+                      size={16}
+                      aria-hidden
+                      className="shrink-0 text-[#A1A1AA] transition-transform group-hover:translate-x-0.5 group-hover:text-[#09090B]"
+                    />
+                  </button>
+                </div>
+
+                <OptionSwitchRow
+                  title={t("editor.field.excludeCustom")}
+                  description={t("editor.hint.excludeCustom")}
+                  checked={draft.excludeCustom}
+                  disabled={readOnly}
+                  onChange={(checked) => patchDraft({ excludeCustom: checked })}
+                />
+                <OptionSwitchRow
+                  title={t("editor.field.stackWithCoupon")}
+                  description={t("editor.hint.stackWithCoupon")}
+                  checked={draft.stackWithCoupon}
+                  disabled={readOnly}
+                  onChange={(checked) => patchDraft({ stackWithCoupon: checked })}
+                />
+                <OptionSwitchRow
+                  title={t("editor.field.showCountdown")}
+                  description={t("editor.hint.showCountdown")}
+                  checked={draft.showCountdown}
+                  disabled={readOnly}
+                  onChange={(checked) => patchDraft({ showCountdown: checked })}
+                />
+                <OptionSwitchRow
+                  title={t("editor.field.featuredOnHome")}
+                  description={t("editor.hint.featuredOnHome")}
+                  checked={draft.featuredOnHome}
+                  disabled={readOnly}
+                  onChange={(checked) => patchDraft({ featuredOnHome: checked })}
+                />
+              </div>
+            </section>
+
+            {!readOnly && <PublishChecklist items={checks} live={Boolean(existing && state !== "DRAFT")} />}
+            {existing?.stats && <SaleResults stats={existing.stats} products={data.products} />}
+            {existing && existing.activity.length > 0 && <SaleActivityLog activity={existing.activity} />}
           </aside>
         </AdminRightRailSlot>
       </div>
-      </div>
 
-      {pickerOpen && scope !== "ALL" && (
+      {/* Dialog chọn phạm vi */}
+      {pickerOpen && draft.scope !== "ALL" && (
         <ScopePickerDialog
           open
           onOpenChange={setPickerOpen}
-          title={t(`editor.scope.pick.${scope}`)}
+          title={t(`editor.pickScope.${draft.scope}`)}
           options={scopeOptions}
-          selected={scopeIds}
-          onConfirm={setScopeIds}
+          selected={draft.scopeIds}
+          onConfirm={(ids) => patchDraft({ scopeIds: ids })}
         />
       )}
 
-      {confirmEnd && saved && (
+      {/* Dialog cấu hình Mức giảm */}
+      {discountDraft && (
         <AdminDialog
           open
-          onOpenChange={setConfirmEnd}
+          onOpenChange={(open) => !open && setDiscountDraft(null)}
+          size="lg"
+          icon={Percent}
+          title={t("editor.sections.discount")}
+          description={t("editor.discountDialog.description")}
+          footer={
+            <>
+              <button type="button" onClick={() => setDiscountDraft(null)} className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}>
+                {t("cancel")}
+              </button>
+              <button type="button" onClick={applyDiscountDialog} className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}>
+                {t("editor.discountDialog.done")}
+              </button>
+            </>
+          }
+        >
+          <div className="space-y-4">
+            <AdminField label={t("editor.field.discountType")}>
+              <AdminSegmentedControl
+                value={discountDraft.discountType}
+                onChange={(next) =>
+                  setDiscountDraft((prev) => (prev ? { ...prev, discountType: next, valueRaw: "" } : prev))
+                }
+                options={(["PERCENTAGE", "FIXED_AMOUNT", "FIXED_PRICE"] as const).map((item) => ({
+                  value: item,
+                  label: t(`discountType.${item}`),
+                }))}
+              />
+            </AdminField>
+
+            {discountDraft.discountType === "PERCENTAGE" ? (
+              <AdminTextField
+                key="sale-percent"
+                required
+                label={t("editor.field.percent")}
+                value={discountDraft.valueRaw}
+                onValueChange={(next) =>
+                  setDiscountDraft((prev) => (prev ? { ...prev, valueRaw: next.replace(/[^0-9.,]/g, "") } : prev))
+                }
+                inputMode="decimal"
+                suffix="%"
+                placeholder={t("editor.placeholder.percent")}
+                inputClassName="font-mono tabular-nums"
+              />
+            ) : (
+              <AdminTextField
+                key={`sale-${discountDraft.discountType}`}
+                required
+                label={t(discountDraft.discountType === "FIXED_AMOUNT" ? "editor.field.fixedAmount" : "editor.field.fixedPrice")}
+                mask="currency"
+                suffix="₫"
+                value={discountDraft.valueRaw}
+                onValueChange={(next) => setDiscountDraft((prev) => (prev ? { ...prev, valueRaw: next } : prev))}
+                inputMode="numeric"
+                placeholder={t("editor.placeholder.amount")}
+                inputClassName="font-mono tabular-nums"
+              />
+            )}
+
+            <p className="text-xs text-[#71717A]">
+              {t("editor.offerExample", {
+                base: formatVnd(exampleBase, locale),
+                sale: formatVnd(dialogExampleSale, locale),
+              })}
+            </p>
+          </div>
+        </AdminDialog>
+      )}
+
+      {/* Dialog xác nhận Hoàn tác */}
+      <AdminDialog
+        open={confirmDiscard}
+        onOpenChange={setConfirmDiscard}
+        icon={RotateCcw}
+        title={t("editor.discardDialog.title")}
+        description={t("editor.discardDialog.description")}
+        footer={
+          <>
+            <button type="button" onClick={() => setConfirmDiscard(false)} className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}>
+              {t("cancel")}
+            </button>
+            <button type="button" onClick={handleConfirmDiscard} className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}>
+              {t("editor.discardDialog.confirm")}
+            </button>
+          </>
+        }
+      >
+        <p className="text-sm text-[#3F3F46]">{t("editor.discardDialog.body")}</p>
+      </AdminDialog>
+
+      {/* Dialog xác nhận Lưu / Công bố */}
+      {confirmSaveMode && (
+        <AdminDialog
+          open
+          onOpenChange={(open) => !save.isPending && !open && setConfirmSaveMode(null)}
+          icon={Check}
+          title={
+            confirmSaveMode === "draft"
+              ? t("editor.saveDialog.titleDraft")
+              : !existing || state === "DRAFT"
+                ? t("editor.saveDialog.titlePublish")
+                : t("editor.saveDialog.titleSave")
+          }
+          description={t("editor.saveDialog.description", { name: draft.name.trim() })}
+          footer={
+            <>
+              <button
+                type="button"
+                disabled={save.isPending}
+                onClick={() => setConfirmSaveMode(null)}
+                className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}
+              >
+                {t("cancel")}
+              </button>
+              <button
+                type="button"
+                disabled={save.isPending}
+                onClick={handleConfirmSave}
+                className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}
+              >
+                {save.isPending
+                  ? t("editor.saving")
+                  : confirmSaveMode === "draft"
+                    ? t("editor.saveDraft")
+                    : !existing || state === "DRAFT"
+                      ? t("editor.publish")
+                      : t("editor.save")}
+              </button>
+            </>
+          }
+        >
+          <p className="text-sm text-[#3F3F46]">
+            {t("editor.saveDialog.summary", {
+              offer: discountSummary,
+              count: appliedRows.length,
+            })}
+          </p>
+        </AdminDialog>
+      )}
+
+      {/* Dialog xác nhận Kết thúc sớm */}
+      {confirmEnd && existing && (
+        <AdminDialog
+          open
+          onOpenChange={(open) => !endEarly.isPending && setConfirmEnd(open)}
           icon={Flag}
           tone="danger"
-          title={t("confirm.end.title", { name: saved.name })}
+          title={t("confirm.end.title", { name: existing.name })}
           description={t("confirm.end.description")}
           footer={
             <>
-              <button type="button" onClick={() => setConfirmEnd(false)} className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}>
+              <button
+                type="button"
+                disabled={endEarly.isPending}
+                onClick={() => setConfirmEnd(false)}
+                className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}
+              >
                 {t("cancel")}
               </button>
-              <button type="button" onClick={endNow} className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}>
+              <button
+                type="button"
+                disabled={endEarly.isPending}
+                onClick={() => endEarly.mutate({ saleEventId: existing.id, name: existing.name })}
+                className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}
+              >
                 {t("confirm.end.action")}
               </button>
             </>
@@ -793,31 +1051,5 @@ export function SaleEventEditor({ data }: { data: SaleEventEditorData }) {
         </AdminDialog>
       )}
     </form>
-  );
-}
-
-function ToggleRow({
-  label,
-  hint,
-  checked,
-  onChange,
-  disabled,
-  warn,
-}: {
-  label: string;
-  hint: string;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-  disabled?: boolean;
-  warn?: boolean;
-}) {
-  return (
-    <div className="flex items-start justify-between gap-4 py-4 last:pb-0">
-      <div className="min-w-0">
-        <p className="text-sm text-[#3F3F46]">{label}</p>
-        <p className={cn("mt-0.5 text-xs", warn ? "text-amber-700" : "text-[#71717A]")}>{hint}</p>
-      </div>
-      <AdminSwitch checked={checked} onChange={onChange} label={label} disabled={disabled} />
-    </div>
   );
 }

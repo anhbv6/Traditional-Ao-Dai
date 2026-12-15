@@ -162,3 +162,75 @@ export function evaluateVoucherForOrder(voucher: VoucherRule, context: VoucherOr
     totalAmount: finalSubTotal + shippingFee,
   }
 }
+
+// ─── Chương trình sale (Sale Event) ────────────────────────────────────────────
+
+export const SALE_DISCOUNT_TYPES = ['PERCENTAGE', 'FIXED_AMOUNT', 'FIXED_PRICE'] as const
+export type SaleDiscountType = (typeof SALE_DISCOUNT_TYPES)[number]
+
+export const SALE_SCOPES = ['ALL', 'COLLECTIONS', 'CATEGORIES', 'PRODUCTS'] as const
+export type SaleScope = (typeof SALE_SCOPES)[number]
+
+export const SALE_STORED_STATUSES = ['DRAFT', 'PUBLISHED', 'PAUSED'] as const
+export type SaleStoredStatus = (typeof SALE_STORED_STATUSES)[number]
+
+export const SALE_STATES = ['RUNNING', 'SCHEDULED', 'DRAFT', 'PAUSED', 'ENDED'] as const
+export type SaleState = (typeof SALE_STATES)[number]
+
+/** Giảm sâu hơn mức này thì nhắc kiểm tra (dễ gõ nhầm, bán dưới giá vốn vải + công may) */
+export const DEEP_DISCOUNT_PERCENT = 50
+/** Còn bấy nhiêu ngày thì coi là "sắp kết thúc" */
+export const SALE_ENDING_SOON_DAYS = 3
+/** Còn ≤ bấy nhiêu % suất thì coi là "sắp hết suất" */
+export const SALE_QUOTA_LOW_RATIO = 0.2
+/** Tối đa chương trình được ghim trang chủ cùng lúc (một dải banner) */
+export const MAX_HOME_FEATURED_SALES = 1
+
+export interface SaleLifecycleInput {
+  status: SaleStoredStatus
+  startAt: string
+  endAt: string
+  endedEarlyAt: string | null
+}
+
+/** Mốc kết thúc thật (kết thúc sớm thì lấy mốc đó) */
+export function effectiveSaleEnd(event: Pick<SaleLifecycleInput, 'endAt' | 'endedEarlyAt'>): string {
+  return event.endedEarlyAt ?? event.endAt
+}
+
+/** Trạng thái vòng đời tự suy từ trạng thái lưu + thời gian */
+export function saleState(event: SaleLifecycleInput, now: string): SaleState {
+  if (event.status === 'DRAFT') return 'DRAFT'
+  if (event.endedEarlyAt || event.endAt <= now) return 'ENDED'
+  if (event.status === 'PAUSED') return 'PAUSED'
+  if (event.startAt > now) return 'SCHEDULED'
+  return 'RUNNING'
+}
+
+/**
+ * Giá sale của một món (VND).
+ * - `%`: làm tròn LÊN tới nghìn đồng (khách thấy giá chẵn, tiệm không lỗ phần lẻ)
+ * - `FIXED_AMOUNT`: trừ thẳng, không âm
+ * - `FIXED_PRICE`: đồng giá, chỉ áp khi rẻ hơn giá gốc
+ * - Giá đặt tay (`overridePrice`) luôn thắng nếu hợp lệ.
+ */
+export function computeSalePrice(
+  basePrice: number,
+  rule: { discountType: SaleDiscountType; value: number },
+  overridePrice: number | null = null
+): number {
+  if (overridePrice !== null) return Math.max(0, Math.min(overridePrice, basePrice))
+  if (rule.value <= 0) return basePrice
+  switch (rule.discountType) {
+    case 'PERCENTAGE':
+      return Math.min(basePrice, Math.ceil((basePrice * (100 - Math.min(rule.value, 100))) / 100 / 1000) * 1000)
+    case 'FIXED_AMOUNT':
+      return Math.max(0, basePrice - rule.value)
+    case 'FIXED_PRICE':
+      return Math.min(basePrice, rule.value)
+  }
+}
+
+export function discountPercent(basePrice: number, salePrice: number): number {
+  return basePrice > 0 ? Math.round(((basePrice - salePrice) / basePrice) * 100) : 0
+}

@@ -22,7 +22,6 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 import { formatVnd, type Locale } from "@repo/shared";
 import { AppMenu, type AppMenuEntry } from "@/components/shared/AppMenu";
-import { useNotify } from "@/hooks/useNotify";
 import { Link, useRouter } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
 import { AdminRightRailSlot } from "@/features/admin/core/layout";
@@ -38,66 +37,53 @@ import {
   AdminListPanel,
   type AdminTableColumn,
 } from "@/features/admin/core/ui";
+import { useSaleEventActions } from "../../hooks/useSaleEventActions";
 import { type AdminSaleEvent, type SaleEventsBoardData, type SaleScope } from "../../types/saleEvents.types";
 import { collectSaleInsights, type SaleInsight } from "../../utils/saleInsights";
-import { DAY_MS, ENDING_SOON_DAYS, SALE_STATES, appliedProducts, effectiveEnd, mockId, saleState, type SaleState } from "../../utils/saleRules";
-import { RevenueBars, SaleBadge, useSaleDateText, useSaleOfferText } from "../shared/SaleParts";
+import { DAY_MS, ENDING_SOON_DAYS, SALE_STATES, appliedProducts, effectiveEnd, saleState, type SaleState } from "../../utils/saleRules";
+import { RevenueBars, SaleBadge, SaleStateText, useSaleDateText, useSaleOfferText } from "../shared/SaleParts";
 import { SaleTimeline } from "./SaleTimeline";
 
+type StateFilter = "ALL" | SaleState;
 type ScopeFilter = "ALL_SCOPES" | SaleScope;
 type Confirming = { kind: "end" | "delete"; event: AdminSaleEvent } | null;
 
-/** Tên người thực hiện ở bản mock — khi nối DB lấy từ phiên server */
-const MOCK_ACTOR = "Bạn";
-
 /**
- * Màn chương trình sale. Bố cục theo việc chứ không chia đều:
- * - Trên: lịch sale (rộng, thấy khoảng trống / chồng lấn giữa các đợt) cạnh cột "Cần để ý" hẹp — ở màn nhỏ "Cần để ý" lên trước.
- * - Dưới: tab vòng đời + bảng; mỗi dòng đọc như một câu ưu đãi, đang chạy thì kèm kết quả bán.
- * Dữ liệu mock — thao tác chỉ đổi state ở client.
+ * Màn chương trình sale (dữ liệu thật từ DB):
+ * - Trên: lịch sale (SaleTimeline) + cột "Cần để ý" (InsightsPanel) bên phải.
+ * - Dưới: bảng danh sách chuẩn — lọc theo trạng thái & phạm vi ở thanh công cụ phía trên.
  */
 export function SaleEventsBoard({ data }: { data: SaleEventsBoardData }) {
   const t = useTranslations("AdminPage.saleEvents");
   const tPage = useTranslations("AdminPage.pages.saleEvents");
   const locale = useLocale() as Locale;
   const router = useRouter();
-  const notify = useNotify();
   const offerText = useSaleOfferText();
   const dateText = useSaleDateText();
 
-  const [events, setEvents] = useState(data.events);
-  const [tab, setTab] = useState<SaleState>("RUNNING");
+  const [stateFilter, setStateFilter] = useState<StateFilter>("ALL");
   const [scopeFilter, setScopeFilter] = useState<ScopeFilter>("ALL_SCOPES");
   const [search, setSearch] = useState("");
   const [confirming, setConfirming] = useState<Confirming>(null);
+  const { setStatus, endEarly, remove } = useSaleEventActions(() => setConfirming(null));
 
+  const events = data.events;
   const keyword = search.trim().toLowerCase();
-  const filtered = events.filter(
+  const filteredByScopeAndSearch = events.filter(
     (event) =>
       (scopeFilter === "ALL_SCOPES" || event.scope === scopeFilter) &&
-      (!keyword || [event.name, event.nameEn ?? "", event.badge].some((value) => value.toLowerCase().includes(keyword)))
+      (!keyword || [event.name, event.nameEn ?? "", event.badge, event.badgeEn ?? ""].some((value) => value.toLowerCase().includes(keyword)))
   );
-  const counts = Object.fromEntries(SALE_STATES.map((state) => [state, filtered.filter((event) => saleState(event, data.now) === state).length])) as Record<SaleState, number>;
-  const rows = filtered
-    .filter((event) => saleState(event, data.now) === tab)
-    // Đang chạy: sắp hết lên đầu · sắp chạy: gần nhất lên đầu · đã xong: mới nhất lên đầu
-    .sort((a, b) => (tab === "ENDED" ? effectiveEnd(b).localeCompare(effectiveEnd(a)) : tab === "RUNNING" ? a.endAt.localeCompare(b.endAt) : a.startAt.localeCompare(b.startAt)));
+  const rows = filteredByScopeAndSearch
+    .filter((event) => stateFilter === "ALL" || saleState(event, data.now) === stateFilter)
+    .sort((a, b) => {
+      const aState = saleState(a, data.now);
+      const bState = saleState(b, data.now);
+      const order: Record<SaleState, number> = { RUNNING: 0, PAUSED: 1, SCHEDULED: 2, DRAFT: 3, ENDED: 4 };
+      if (order[aState] !== order[bState]) return order[aState] - order[bState];
+      return aState === "ENDED" ? effectiveEnd(b).localeCompare(effectiveEnd(a)) : a.startAt.localeCompare(b.startAt);
+    });
   const insights = collectSaleInsights(events, data.products, data.now);
-
-  // ─── Thao tác (mock: chỉ đổi state) ────────────────────────────────────────
-  const patch = (id: string, change: Partial<AdminSaleEvent>, kind: AdminSaleEvent["activity"][number]["kind"]) =>
-    setEvents((list) =>
-      list.map((event) =>
-        event.id === id
-          ? {
-              ...event,
-              ...change,
-              updatedAt: data.now,
-              activity: [{ id: mockId("a"), kind, at: new Date().toISOString(), actor: MOCK_ACTOR, note: null }, ...event.activity],
-            }
-          : event
-      )
-    );
 
   // Nhân bản mở màn tạo mới với giá trị chép sẵn — người soạn chọn lại thời gian rồi mới lưu
   const duplicate = (event: AdminSaleEvent) => router.push(`/admin/sale-events/new?from=${event.id}`);
@@ -105,14 +91,8 @@ export function SaleEventsBoard({ data }: { data: SaleEventsBoardData }) {
   const confirmAction = () => {
     if (!confirming) return;
     const { kind, event } = confirming;
-    if (kind === "delete") {
-      setEvents((list) => list.filter((item) => item.id !== event.id));
-      notify.success(t("toast.deleted", { name: event.name }));
-    } else {
-      patch(event.id, { endedEarlyAt: new Date().toISOString(), featuredOnHome: false }, "ENDED_EARLY");
-      notify.success(t("toast.ended", { name: event.name }));
-    }
-    setConfirming(null);
+    if (kind === "delete") remove.mutate({ saleEventId: event.id, name: event.name });
+    else endEarly.mutate({ saleEventId: event.id, name: event.name });
   };
 
   const menuItems = (event: AdminSaleEvent): AppMenuEntry[] => {
@@ -124,10 +104,8 @@ export function SaleEventsBoard({ data }: { data: SaleEventsBoardData }) {
         key: "publish",
         label: t("menu.publish"),
         icon: Send,
-        onSelect: () => {
-          patch(event.id, { status: "PUBLISHED" }, "PUBLISHED");
-          notify.success(t("toast.published", { name: event.name }));
-        },
+        disabled: setStatus.isPending,
+        onSelect: () => setStatus.mutate({ saleEventId: event.id, status: "PUBLISHED", name: event.name, wasDraft: true }),
       });
     if (state === "RUNNING" || state === "SCHEDULED")
       items.push({
@@ -135,20 +113,16 @@ export function SaleEventsBoard({ data }: { data: SaleEventsBoardData }) {
         label: t("menu.pause"),
         description: t("menu.pauseHint"),
         icon: Pause,
-        onSelect: () => {
-          patch(event.id, { status: "PAUSED" }, "PAUSED");
-          notify.success(t("toast.paused", { name: event.name }));
-        },
+        disabled: setStatus.isPending,
+        onSelect: () => setStatus.mutate({ saleEventId: event.id, status: "PAUSED", name: event.name }),
       });
     if (state === "PAUSED")
       items.push({
         key: "resume",
         label: t("menu.resume"),
         icon: Play,
-        onSelect: () => {
-          patch(event.id, { status: "PUBLISHED" }, "RESUMED");
-          notify.success(t("toast.resumed", { name: event.name }));
-        },
+        disabled: setStatus.isPending,
+        onSelect: () => setStatus.mutate({ saleEventId: event.id, status: "PUBLISHED", name: event.name }),
       });
     items.push({ key: "duplicate", label: t("menu.duplicate"), icon: Copy, onSelect: () => duplicate(event) });
     if (state === "RUNNING" || state === "PAUSED" || state === "SCHEDULED")
@@ -179,17 +153,21 @@ export function SaleEventsBoard({ data }: { data: SaleEventsBoardData }) {
     return t(`scopeSummary.${event.scope}`, { names: names.length > 2 ? `${names.slice(0, 2).join(", ")} +${names.length - 2}` : names.join(", ") });
   };
 
-  const nameCell = (event: AdminSaleEvent) => (
-    <div className="min-w-0">
-      <Link href={`/admin/sale-events/${event.id}`} className="font-medium text-[#09090B] hover:underline">
-        {event.name}
-      </Link>
-      <div className="mt-1 flex min-w-0 items-center gap-2">
-        <SaleBadge muted={saleState(event, data.now) === "ENDED"}>{event.badge}</SaleBadge>
-        <span className="truncate text-xs text-[#71717A]">{scopeText(event)}</span>
+  const nameCell = (event: AdminSaleEvent) => {
+    const title = locale === "en" ? event.nameEn || event.name : event.name;
+    const badge = locale === "en" ? event.badgeEn || event.badge : event.badge;
+    return (
+      <div className="min-w-0">
+        <Link href={`/admin/sale-events/${event.id}`} className="font-medium text-[#09090B] hover:underline">
+          {title}
+        </Link>
+        <div className="mt-1 flex min-w-0 items-center gap-2">
+          <SaleBadge muted={saleState(event, data.now) === "ENDED"}>{badge}</SaleBadge>
+          <span className="truncate text-xs text-[#71717A]">{scopeText(event)}</span>
+        </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   const offerCell = (event: AdminSaleEvent) => {
     const count = appliedProducts(event, data.products).length;
@@ -243,8 +221,8 @@ export function SaleEventsBoard({ data }: { data: SaleEventsBoardData }) {
     { key: "name", header: t("column.name"), cell: nameCell },
     { key: "offer", header: t("column.offer"), className: "w-40 whitespace-nowrap", cell: offerCell },
     { key: "period", header: t("column.period"), className: "hidden w-48 @2xl:table-cell", cell: periodCell },
-    // Không có cột trạng thái: tab đã lọc theo trạng thái; khác biệt còn lại (kết thúc sớm) nằm ở dòng phụ của cột thời gian
-    { key: "result", header: t("column.result"), className: "hidden w-52 @3xl:table-cell", cell: resultCell },
+    { key: "state", header: t("column.state"), className: "hidden w-36 whitespace-nowrap @3xl:table-cell", cell: (event) => <SaleStateText event={event} now={data.now} /> },
+    { key: "result", header: t("column.result"), className: "hidden w-52 @4xl:table-cell", cell: resultCell },
   ];
 
   return (
@@ -255,12 +233,23 @@ export function SaleEventsBoard({ data }: { data: SaleEventsBoardData }) {
         description={tPage("description")}
         toolbarPlacement="inline"
         filters={
-          <AdminFilterSelect<ScopeFilter>
-            label={t("filter.scope")}
-            value={scopeFilter}
-            onChange={setScopeFilter}
-            options={(["ALL_SCOPES", "ALL", "COLLECTIONS", "CATEGORIES", "PRODUCTS"] as const).map((value) => ({ value, label: t(`filter.${value}`) }))}
-          />
+          <>
+            <AdminFilterSelect<StateFilter>
+              label={t("filter.state")}
+              value={stateFilter}
+              onChange={setStateFilter}
+              options={[
+                { value: "ALL", label: t("filter.ALL_SCOPES") },
+                ...SALE_STATES.map((state) => ({ value: state, label: t(`tab.${state}`) })),
+              ]}
+            />
+            <AdminFilterSelect<ScopeFilter>
+              label={t("filter.scope")}
+              value={scopeFilter}
+              onChange={setScopeFilter}
+              options={(["ALL_SCOPES", "ALL", "COLLECTIONS", "CATEGORIES", "PRODUCTS"] as const).map((value) => ({ value, label: t(`filter.${value}`) }))}
+            />
+          </>
         }
         search={{ value: search, onChange: setSearch, placeholder: t("searchPlaceholder") }}
         action={{ label: t("create"), onClick: () => router.push("/admin/sale-events/new") }}
@@ -275,33 +264,12 @@ export function SaleEventsBoard({ data }: { data: SaleEventsBoardData }) {
             </h2>
             <p className="text-xs text-[#71717A]">{t("timeline.subtitle")}</p>
           </header>
-          <SaleTimeline events={filtered} now={data.now} />
+          <SaleTimeline events={filteredByScopeAndSearch} now={data.now} />
         </section>
 
         <AdminRightRailSlot>
           <InsightsPanel insights={insights} className="w-full" />
         </AdminRightRailSlot>
-      </div>
-
-      <div role="tablist" aria-label={t("tabsLabel")} className="-mx-1 flex gap-1 overflow-x-auto border-b border-[#E4E4E7] px-1 [scrollbar-width:none]">
-        {SALE_STATES.map((value) => (
-          <button
-            key={value}
-            type="button"
-            role="tab"
-            aria-selected={tab === value}
-            onClick={() => setTab(value)}
-            className={cn(
-              "-mb-px inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-body transition-colors sm:px-4",
-              tab === value ? "border-[#18181B] font-semibold text-[#09090B]" : "border-transparent text-[#71717A] hover:text-[#09090B]"
-            )}
-          >
-            {t(`tab.${value}`)}
-            <span className={cn("font-mono text-xs tabular-nums", counts[value] === 0 ? "text-[#D4D4D8]" : value === "PAUSED" ? "text-rose-600" : "text-[#71717A]")}>
-              {counts[value]}
-            </span>
-          </button>
-        ))}
       </div>
 
       <AdminDataTable
@@ -324,7 +292,7 @@ export function SaleEventsBoard({ data }: { data: SaleEventsBoardData }) {
         )}
         actionsLabel={t("column.actions")}
         minWidth={520}
-        empty={events.length === 0 ? t("empty") : t(`emptyTab.${tab}`)}
+        empty={events.length === 0 ? t("empty") : stateFilter !== "ALL" ? t(`emptyTab.${stateFilter}`) : t("emptyFiltered")}
         mobileRow={(event) => (
           <div className="space-y-2.5">
             {nameCell(event)}
@@ -350,7 +318,12 @@ export function SaleEventsBoard({ data }: { data: SaleEventsBoardData }) {
               <button type="button" onClick={() => setConfirming(null)} className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}>
                 {t("cancel")}
               </button>
-              <button type="button" onClick={confirmAction} className={confirming.kind === "delete" ? ADMIN_DIALOG_DANGER_BUTTON_CLASS : ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}>
+              <button
+                type="button"
+                disabled={remove.isPending || endEarly.isPending}
+                onClick={confirmAction}
+                className={confirming.kind === "delete" ? ADMIN_DIALOG_DANGER_BUTTON_CLASS : ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}
+              >
                 {t(`confirm.${confirming.kind}.action`)}
               </button>
             </>

@@ -5,9 +5,9 @@ import dynamic from "next/dynamic";
 import { Inbox, LifeBuoy } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { AFTER_SALES_SERVICES } from "@/features/after-sales";
-import { useNotify } from "@/hooks/useNotify";
 import { cn } from "@/lib/utils";
 import { ADMIN_CARD_CLASS, AdminFilterSelect, AdminListPanel } from "@/features/admin/core/ui";
+import { useReturnTicketAction } from "../../hooks/useReturnTicketAction";
 import {
   type AfterSalesService,
   type AfterSalesTicket,
@@ -15,18 +15,15 @@ import {
   type TicketAction,
   type TicketStatus,
 } from "../../types/returns.types";
-import { DESK_TABS, RESPONSE_DUE_DAYS, SHOP_TIME_ZONE, applyTicketAction, checkEligibility, daysInStatus } from "../../utils/ticketFlow";
+import { DESK_TABS, RESPONSE_DUE_DAYS, SHOP_TIME_ZONE, checkEligibility, daysInStatus } from "../../utils/ticketFlow";
 import { ServiceMark } from "../shared/TicketParts";
 import { TicketDetail } from "./TicketDetail";
 import { type DialogKind } from "../dialog/TicketActionDialog";
 
 const TicketActionDialog = dynamic(() => import("../dialog/TicketActionDialog").then((m) => m.TicketActionDialog));
 
-/** Người thực hiện ở bản mock — khi nối DB lấy từ phiên server */
-const MOCK_ACTOR = "Quản trị";
-
 /**
- * Bàn tiếp nhận hậu mãi — dạng hộp việc hai khung thay vì bảng phẳng:
+ * Bàn tiếp nhận hậu mãi (dữ liệu thật từ DB) — dạng hộp việc hai khung:
  * trái là hàng đợi phiếu theo chỗ chiếc áo đang ở trong quy trình (mới gửi → chờ nhận áo → đang xử lý → chờ trả khách),
  * phải là phiếu đang mở với đối chiếu chính sách và đúng một việc kế tiếp. Khung hẹp: chọn phiếu thì phiếu thay chỗ hàng đợi.
  */
@@ -34,14 +31,15 @@ export function ReturnsDesk({ data }: { data: ReturnsDeskData }) {
   const t = useTranslations("AdminPage.returns");
   const tPage = useTranslations("AdminPage.pages.returns");
   const format = useFormatter();
-  const notify = useNotify();
-  const [tickets, setTickets] = useState(data.tickets);
-  const [now, setNow] = useState(data.now);
   const [tab, setTab] = useState<TicketStatus>("NEW");
   const [service, setService] = useState<"ALL" | AfterSalesService>("ALL");
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [dialog, setDialog] = useState<DialogKind | null>(null);
+  const mutation = useReturnTicketAction(() => setDialog(null));
+
+  const tickets = data.tickets;
+  const now = data.now;
 
   const keyword = search.trim().toLowerCase();
   const scoped = tickets.filter(
@@ -65,11 +63,8 @@ export function ReturnsDesk({ data }: { data: ReturnsDeskData }) {
   const selected = tickets.find((ticket) => ticket.id === selectedId) ?? null;
 
   const act = (ticket: AfterSalesTicket, action: TicketAction) => {
-    const at = new Date().toISOString();
-    setTickets((prev) => prev.map((item) => (item.id === ticket.id ? applyTicketAction(item, action, MOCK_ACTOR, at) : item)));
-    setNow(at);
-    setDialog(null);
-    notify.success(t(`toast.${action.kind}`, { code: ticket.code }));
+    if (mutation.isPending) return;
+    mutation.mutate({ ticket, action });
   };
 
   const queueHint = (ticket: AfterSalesTicket) => {

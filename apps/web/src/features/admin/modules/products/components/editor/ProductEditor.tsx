@@ -12,8 +12,10 @@ import {
   Scissors,
   ShoppingBag,
   SlidersHorizontal,
+  Tags,
 } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { formatVnd, type Locale } from "@repo/shared";
 import { PRODUCT_GROUP_TRAITS } from "@repo/shared/sizing";
 import { useNotify } from "@/hooks/useNotify";
 import { Link } from "@/i18n/routing";
@@ -112,7 +114,8 @@ export function ProductEditor({
 }) {
   const t = useTranslations("AdminPage.products");
   const tSizing = useTranslations("AdminPage.sizing");
-  const locale = useLocale();
+  const locale = useLocale() as Locale;
+  const format = useFormatter();
   const notify = useNotify();
 
   const [product, setProduct] = useState(initialProduct);
@@ -1009,6 +1012,68 @@ export function ProductEditor({
                   </div>
                 </div>
               </div>
+            </Section>
+
+            {/* Chương trình sale đang áp dụng / sắp diễn ra (chỉ xem — quản lý ở màn Chương trình sale) */}
+            <Section
+              title={t("saleEvents.title")}
+              aside={
+                <Link
+                  href="/admin/sale-events"
+                  className="text-xs font-medium text-[#71717A] transition-colors hover:text-[#09090B]"
+                >
+                  {t("saleEvents.manage")}
+                </Link>
+              }
+            >
+              {product.saleEvents.length === 0 ? (
+                <p className="text-xs leading-relaxed text-[#71717A]">{t("saleEvents.empty")}</p>
+              ) : (
+                <ul className="divide-y divide-dashed divide-[#E4E4E7]">
+                  {product.saleEvents.map((sale) => {
+                    const saleTitle = locale === "en" ? sale.nameEn || sale.name : sale.name;
+                    const tone = sale.state === "RUNNING" ? "success" : sale.state === "SCHEDULED" ? "warning" : "danger";
+                    const day = (iso: string) =>
+                      format.dateTime(new Date(iso), { day: "numeric", month: "numeric", timeZone: "Asia/Ho_Chi_Minh" });
+                    return (
+                      <li key={sale.id} className="py-2.5 first:pt-0 last:pb-0">
+                        <Link
+                          href={`/admin/sale-events/${sale.id}`}
+                          className="group -mx-2 block rounded-lg px-2 py-1.5 transition-colors hover:bg-[#FAFAFA]"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="inline-flex min-w-0 items-center gap-1.5 text-sm font-medium text-[#09090B] group-hover:underline">
+                              <Tags size={13} className="shrink-0 text-[#71717A]" aria-hidden />
+                              <span className="truncate">{saleTitle}</span>
+                            </span>
+                            <span className="shrink-0 text-xs">
+                              <AdminStatusText tone={tone}>
+                                {t(`saleEvents.state.${sale.state}`)}
+                              </AdminStatusText>
+                            </span>
+                          </div>
+                          <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs">
+                            <span className="font-mono tabular-nums text-[#09090B]">
+                              {formatVnd(sale.salePrice, locale)}
+                              {sale.discountPercent > 0 && (
+                                <span className="ml-1 text-[#71717A]">(−{sale.discountPercent}%)</span>
+                              )}
+                              {sale.isWinning && (
+                                <span className="ml-1.5 font-sans font-medium text-emerald-700">
+                                  · {t("saleEvents.applying")}
+                                </span>
+                              )}
+                            </span>
+                            <span className="font-mono text-2xs tabular-nums text-[#A1A1AA]">
+                              {day(sale.startAt)} → {day(sale.endAt)}
+                            </span>
+                          </div>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </Section>
           </aside>
         </AdminRightRailSlot>

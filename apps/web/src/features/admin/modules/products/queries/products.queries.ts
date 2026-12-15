@@ -1,6 +1,7 @@
 import { type Prisma } from "@repo/db";
 import { toVnd } from "@repo/shared";
 import { topsFromRolls } from "@repo/shared/materials";
+import { computeSalePrice, discountPercent, saleState } from "@repo/shared/promotions";
 import { prisma } from "../../../core/server/db.server";
 import {
   type AdminProductAttributeOption,
@@ -9,6 +10,7 @@ import {
   type AdminProductEditorOptions,
   type AdminProductItem,
   type AdminProductMaterialOption,
+  type AdminProductSaleEventRef,
   type AdminProductSizeChart,
   type ProductSetItem,
 } from "../types/products.types";
@@ -103,17 +105,110 @@ function parseColorImages(raw: unknown): { colorId: string; images: string[] }[]
 
 /** Query: chi tiết sản phẩm cho màn chi tiết */
 export async function getAdminProductDetailQuery(productId: string): Promise<AdminProductDetail | null> {
-  const product = await prisma.product.findUnique({
-    where: { id: productId },
-    include: {
-      attributes: { select: { attributeValueId: true } },
-      variants: {
-        orderBy: { createdAt: "asc" },
-        include: { _count: { select: { orderItems: true, cartItems: true } } },
+  const now = new Date();
+  const nowIso = now.toISOString();
+
+  const [product, activeCandidates] = await Promise.all([
+    prisma.product.findUnique({
+      where: { id: productId },
+      include: {
+        attributes: { select: { attributeValueId: true } },
+        collections: { select: { collectionId: true } },
+        variants: {
+          orderBy: { createdAt: "asc" },
+          include: { _count: { select: { orderItems: true, cartItems: true } } },
+        },
       },
-    },
-  });
+    }),
+    prisma.saleEvent.findMany({
+      where: {
+        status: { in: ["PUBLISHED", "PAUSED"] },
+        endedEarlyAt: null,
+        endAt: { gt: now },
+      },
+      orderBy: { startAt: "asc" },
+      select: {
+        id: true,
+        name: true,
+        nameEn: true,
+        badge: true,
+        badgeEn: true,
+        status: true,
+        startAt: true,
+        endAt: true,
+        endedEarlyAt: true,
+        discountType: true,
+        value: true,
+        scope: true,
+        scopeIds: true,
+        excludeCustom: true,
+        excludedProductIds: true,
+        productRules: {
+          where: { productId },
+          select: { overridePrice: true, quota: true, sold: true },
+        },
+      },
+    }),
+  ]);
   if (!product) return null;
+
+  const basePrice = toVnd(product.basePrice);
+  const collectionIds = new Set(product.collections.map((c) => c.collectionId));
+
+  // Lọc các chương trình sale áp dụng cho sản phẩm này và tính giá sale theo đúng luật shared
+  const matchedSales: (AdminProductSaleEventRef & { hasQuota: boolean })[] = [];
+  for (const event of activeCandidates) {
+    if (event.excludedProductIds.includes(product.id)) continue;
+    if (event.excludeCustom && product.saleMode === "CUSTOM") continue;
+
+    const inScope =
+      event.scope === "ALL" ||
+      (event.scope === "COLLECTIONS" && event.scopeIds.some((id) => collectionIds.has(id))) ||
+      (event.scope === "CATEGORIES" && event.scopeIds.includes(product.categoryId)) ||
+      (event.scope === "PRODUCTS" && event.scopeIds.includes(product.id));
+    if (!inScope) continue;
+
+    const state = saleState(
+      {
+        status: event.status,
+        startAt: event.startAt.toISOString(),
+        endAt: event.endAt.toISOString(),
+        endedEarlyAt: event.endedEarlyAt ? event.endedEarlyAt.toISOString() : null,
+      },
+      nowIso
+    );
+    if (state !== "RUNNING" && state !== "SCHEDULED" && state !== "PAUSED") continue;
+
+    const ruleRow = event.productRules[0];
+    const overridePrice = ruleRow?.overridePrice != null ? toVnd(ruleRow.overridePrice) : null;
+    const ruleValue = event.discountType === "PERCENTAGE" ? Number(event.value) : toVnd(event.value);
+    const salePrice = computeSalePrice(basePrice, { discountType: event.discountType, value: ruleValue }, overridePrice);
+    const hasQuota = ruleRow?.quota == null || ruleRow.sold < ruleRow.quota;
+
+    matchedSales.push({
+      id: event.id,
+      name: event.name,
+      nameEn: event.nameEn,
+      badge: event.badge,
+      badgeEn: event.badgeEn,
+      state,
+      salePrice,
+      discountPercent: discountPercent(basePrice, salePrice),
+      startAt: event.startAt.toISOString(),
+      endAt: event.endAt.toISOString(),
+      isWinning: false,
+      hasQuota,
+    });
+  }
+
+  // Đánh dấu chương trình đang chạy có giá thấp nhất (còn suất) là giá đang áp dụng thực tế
+  const runningEligible = matchedSales.filter((s) => s.state === "RUNNING" && s.hasQuota && s.salePrice < basePrice);
+  if (runningEligible.length > 0) {
+    const lowest = runningEligible.reduce((best, cur) => (cur.salePrice < best.salePrice ? cur : best));
+    lowest.isWinning = true;
+  }
+
+  const saleEvents: AdminProductSaleEventRef[] = matchedSales.map(({ hasQuota: _hasQuota, ...rest }) => rest);
 
   return {
     id: product.id,
@@ -129,7 +224,7 @@ export async function getAdminProductDetailQuery(productId: string): Promise<Adm
     leadTimeDays: product.leadTimeDays,
     materialId: product.materialId,
     sizeChartId: product.sizeChartId,
-    basePrice: toVnd(product.basePrice),
+    basePrice,
     images: product.images,
     primaryColorId: product.primaryColorId,
     colorImages: parseColorImages(product.colorImages),
@@ -148,6 +243,7 @@ export async function getAdminProductDetailQuery(productId: string): Promise<Adm
       stock: v.stock,
       inUse: v._count.orderItems > 0 || v._count.cartItems > 0,
     })),
+    saleEvents,
     updatedAt: product.updatedAt.toISOString(),
   };
 }

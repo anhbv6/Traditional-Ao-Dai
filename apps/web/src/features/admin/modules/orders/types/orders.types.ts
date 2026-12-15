@@ -66,4 +66,4 @@ export interface AdminOrderDetail extends AdminOrderRow {
 export type OrderPatch =
   | { orderId: string; orderStatus: OrderStatus }
   | { orderId: string; paidAmount: number; paymentStatus: PaymentStatus }
-  | { orderId: string; pendingApproval: "CANCEL_ORDER" };
+  | { orderId: string; pendingApproval: "CANCEL_ORDER" | "REFUND" | "MANUAL_DISCOUNT" };

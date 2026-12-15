@@ -54,9 +54,18 @@ const GROUP_ICONS: Record<ProductGroup, LucideIcon> = {
   MATERIAL: Ruler,
 };
 
-/** Ô ảnh 3:4 thay ảnh sản phẩm ở bản mock — icon nhóm hàng trên nền xám */
-export function ProductThumb({ product, className }: { product: Pick<SaleCatalogProduct, "group" | "name">; className?: string }) {
+/** Ô ảnh 3:4 của sản phẩm — hiển thị ảnh thật nếu có, fallback icon nhóm hàng khi sản phẩm chưa có ảnh */
+export function ProductThumb({ product, className }: { product: Pick<SaleCatalogProduct, "group" | "name" | "image">; className?: string }) {
   const Icon = GROUP_ICONS[product.group];
+  if (product.image) {
+    return (
+      <span className={cn("block aspect-[3/4] w-12 shrink-0 overflow-hidden rounded-lg bg-[#F4F4F5]", className)}>
+        {/* Dùng <img> cho URL ảnh động trong kho/Cloudinary tùy cấu hình admin */}
+        {/* eslint-disable-next-line @next/next/no-img-element -- ảnh sản phẩm có thể từ nhiều nguồn lưu trữ */}
+        <img src={product.image} alt={product.name} className="size-full object-cover" loading="lazy" />
+      </span>
+    );
+  }
   return (
     <span aria-hidden className={cn("grid aspect-[3/4] w-12 shrink-0 place-items-center rounded-lg bg-[#F4F4F5] text-[#A1A1AA]", className)}>
       <Icon size={18} strokeWidth={1.5} />

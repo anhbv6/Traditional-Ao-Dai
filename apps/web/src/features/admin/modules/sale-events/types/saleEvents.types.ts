@@ -1,13 +1,7 @@
+import { type SaleDiscountType, type SaleScope, type SaleStoredStatus } from "@repo/shared/promotions";
 import { type ProductGroup } from "@repo/shared/sizing";
 
-/** Cách giảm: theo %, trừ thẳng số tiền, hoặc đồng giá (mọi món về cùng một giá) */
-export type SaleDiscountType = "PERCENTAGE" | "FIXED_AMOUNT" | "FIXED_PRICE";
-
-/** Phạm vi áp dụng — chọn theo bộ sưu tập / loại sản phẩm thì sản phẩm mới thêm vào cũng tự vào chương trình */
-export type SaleScope = "ALL" | "COLLECTIONS" | "CATEGORIES" | "PRODUCTS";
-
-/** Trạng thái lưu: nháp chưa công bố, đã công bố (tự chạy theo giờ), tạm dừng tay */
-export type SaleStoredStatus = "DRAFT" | "PUBLISHED" | "PAUSED";
+export type { SaleDiscountType, SaleScope, SaleStoredStatus };
 
 export type SaleProductSaleMode = "SINGLE" | "SET" | "CUSTOM";
 
@@ -22,7 +16,9 @@ export interface SaleCatalogProduct {
   collectionIds: string[];
   saleMode: SaleProductSaleMode;
   basePrice: number;
-  /** Tồn may sẵn (cộng mọi SKU) — may đo thì null */
+  /** Ảnh đại diện sản phẩm (ảnh đầu tiên của Product.images, null nếu chưa có ảnh) */
+  image: string | null;
+  /** Tồn may sẵn (cộng mọi SKU không phải CUSTOM) — may đo thì null */
   stock: number | null;
   isActive: boolean;
 }
@@ -54,7 +50,7 @@ export interface SaleActivity {
   note: string | null;
 }
 
-/** Kết quả bán (chỉ có khi chương trình đã chạy) */
+/** Kết quả bán thật từ OrderItem (chỉ có khi chương trình đã phát sinh đơn hợp lệ) */
 export interface SaleStats {
   orders: number;
   units: number;
@@ -120,4 +116,29 @@ export interface SaleEventEditorData extends SaleCatalog {
   /** Các chương trình khác — để phát hiện sản phẩm trùng thời gian */
   others: AdminSaleEvent[];
   now: string;
+}
+
+/** Dữ liệu đầu vào khi tạo / cập nhật chương trình sale qua Server Action */
+export interface SaleEventFormValues {
+  name: string;
+  nameEn: string;
+  badge: string;
+  badgeEn: string;
+  description: string;
+  descriptionEn: string;
+  startAt: string;
+  endAt: string;
+  discountType: SaleDiscountType;
+  value: number;
+  scope: SaleScope;
+  scopeIds: string[];
+  excludeCustom: boolean;
+  excludedProductIds: string[];
+  productRules: { productId: string; overridePrice: number | null; quota: number | null }[];
+  perCustomerLimit: number | null;
+  stackWithCoupon: boolean;
+  showCountdown: boolean;
+  featuredOnHome: boolean;
+  /** true = công bố (PUBLISHED), false = giữ/lưu nháp (DRAFT) */
+  publish: boolean;
 }

@@ -81,6 +81,57 @@ enum DiscountType {
   FIXED_AMOUNT
 }
 
+enum SaleDiscountType {
+  PERCENTAGE
+  FIXED_AMOUNT
+  FIXED_PRICE
+}
+
+enum SaleScope {
+  ALL
+  COLLECTIONS
+  CATEGORIES
+  PRODUCTS
+}
+
+enum SaleEventStatus {
+  DRAFT
+  PUBLISHED
+  PAUSED
+}
+
+enum AfterSalesService {
+  ALTERATION
+  EXCHANGE
+  RETURN
+  WARRANTY
+}
+
+enum HandoverMethod {
+  STORE
+  POST
+}
+
+enum ReturnTicketStatus {
+  NEW
+  ACCEPTED
+  RECEIVED
+  READY
+  DONE
+  REJECTED
+}
+
+enum ReturnTicketEventKind {
+  SUBMITTED
+  ACCEPTED
+  REJECTED
+  RECEIVED
+  READY
+  REFUND_REQUESTED
+  DONE
+  NOTE
+}
+
 enum Gender {
   MALE
   FEMALE
@@ -266,6 +317,8 @@ model User {
   deletedStoreReviews  StoreReview[]     @relation("StoreReviewDeleter")
   auditLogs          AuditLog[]        @relation("AuditActor")
   fabricMovements    FabricMovement[]  @relation("FabricMovementActor")
+  createdSaleEvents  SaleEvent[]       @relation("SaleEventCreatedBy")
+  returnTicketEvents ReturnTicketEvent[] @relation("ReturnTicketEventActor")
 
   createdAt          DateTime     @default(now())
   updatedAt          DateTime     @updatedAt
@@ -458,6 +511,7 @@ model Product {
   reviews     Review[]
   orderItems  OrderItem[]
   cartItems   CartItem[]
+  saleEventProducts SaleEventProduct[]
 
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
@@ -685,6 +739,59 @@ model Voucher {
   @@index([isActive, startDate, endDate])
 }
 
+model SaleEvent {
+  id                 String           @id @default(uuid())
+  name               String
+  nameEn             String?
+  badge              String           // Nhãn ngắn gắn lên ảnh sản phẩm ở storefront, VD "Sale Tết"
+  badgeEn            String?
+  description        String?
+  descriptionEn      String?
+  status             SaleEventStatus  @default(DRAFT)
+  startAt            DateTime
+  endAt              DateTime
+  endedEarlyAt       DateTime?        // Kết thúc sớm bằng tay — có thì coi như đã kết thúc từ mốc này
+  discountType       SaleDiscountType @default(PERCENTAGE)
+  value              Decimal          @db.Decimal(12, 2) // % giảm, số tiền giảm hoặc giá đồng giá
+  scope              SaleScope        @default(COLLECTIONS)
+  scopeIds           String[]         @default([])
+  excludeCustom      Boolean          @default(true) // Mặc định không áp cho áo may đo / thiết kế riêng
+  excludedProductIds String[]         @default([])
+  perCustomerLimit   Int?             // Giới hạn số món giá sale mỗi đơn (null = không giới hạn)
+  stackWithCoupon    Boolean          @default(false)
+  showCountdown      Boolean          @default(true)
+  featuredOnHome     Boolean          @default(false)
+
+  createdById        String?
+  createdBy          User?            @relation("SaleEventCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  productRules       SaleEventProduct[]
+  orderItems         OrderItem[]
+
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  @@index([status, startAt, endAt])
+  @@index([createdById])
+}
+
+model SaleEventProduct {
+  id            String    @id @default(uuid())
+  saleEventId   String
+  saleEvent     SaleEvent @relation(fields: [saleEventId], references: [id], onDelete: Cascade)
+  productId     String
+  product       Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  overridePrice Decimal?  @db.Decimal(12, 2) // Giá đặt tay cho riêng sản phẩm này (null = theo mức giảm chung)
+  quota         Int?      // Tổng suất bán giá sale (null = không giới hạn)
+  sold          Int       @default(0)
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([saleEventId, productId])
+  @@index([productId])
+}
+
 model Order {
   id              String         @id @default(uuid())
   // Mã tra cứu công khai TC-YYMM-XXXX — phần đuôi ngẫu nhiên (không tuần tự) để không đoán được đơn khác.
@@ -735,6 +842,7 @@ model Order {
   accessTokens    OrderAccessToken[]
   reviews         Review[]
   storeReviews    StoreReview[]
+  returnTickets   ReturnTicket[]
 
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
@@ -801,15 +909,20 @@ model OrderItem {
   productName   String
   variantName   String?
   sku           String?
-  quantity      Int
-  unitPrice     Decimal         @db.Decimal(12, 2)
-  totalPrice    Decimal         @db.Decimal(12, 2)
+  quantity          Int
+  originalUnitPrice Decimal?        @db.Decimal(12, 2) // Giá gốc trước sale (snapshot lúc đặt)
+  unitPrice         Decimal         @db.Decimal(12, 2)
+  totalPrice        Decimal         @db.Decimal(12, 2)
+
+  saleEventId       String?
+  saleEvent         SaleEvent?      @relation(fields: [saleEventId], references: [id], onDelete: SetNull)
 
   // Tiến độ may đo riêng cho từng chiếc áo
   isCustomFit     Boolean         @default(false)
   tailoringStatus TailoringStatus @default(NOT_APPLICABLE)
   tailoringLogs   TailoringLog[]
   review          Review?
+  returnTickets   ReturnTicket[]
 
   // Snapshot số đo áo dài
   height        Float?
@@ -831,6 +944,61 @@ model OrderItem {
 
   @@index([orderId])
   @@index([productId])
+  @@index([saleEventId])
+}
+
+model ReturnTicket {
+  id            String              @id @default(uuid())
+  code          String              @unique // Mã phiếu hậu mãi, VD "RQ-7K2QAB"
+  service       AfterSalesService
+  reason        String              // Mã lý do theo AFTER_SALES_REASONS
+  description   String
+  status        ReturnTicketStatus  @default(NEW)
+
+  orderId       String?
+  order         Order?              @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  orderItemId   String?
+  orderItem     OrderItem?          @relation(fields: [orderItemId], references: [id], onDelete: SetNull)
+
+  // Snapshot đơn & chiếc áo tại thời điểm tạo phiếu
+  orderCode     String
+  productName   String
+  variantName   String?
+  image         String?
+  isCustomFit   Boolean             @default(false)
+  itemPrice     Decimal             @db.Decimal(12, 2)
+  customerName  String
+  customerPhone String
+  handover      HandoverMethod      @default(STORE)
+  trackingCode  String?
+  appointmentAt DateTime?
+  fee           Decimal             @default(0) @db.Decimal(12, 2) // Phí sửa ngoài chính sách (0 = miễn phí)
+  photoCount    Int                 @default(0)
+  deliveredAt   DateTime
+
+  events        ReturnTicketEvent[]
+
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  @@index([status, createdAt])
+  @@index([orderId])
+  @@index([orderCode])
+}
+
+model ReturnTicketEvent {
+  id        String                @id @default(uuid())
+  ticketId  String
+  ticket    ReturnTicket          @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  kind      ReturnTicketEventKind
+  note      String?
+  actorId   String?
+  actor     User?                 @relation("ReturnTicketEventActor", fields: [actorId], references: [id], onDelete: SetNull)
+  actorName String
+
+  createdAt DateTime              @default(now())
+
+  @@index([ticketId, createdAt])
 }
 
 // Nhật ký tiến độ may đo thủ công
