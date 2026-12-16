@@ -1,7 +1,7 @@
 "use client";
 
 import { EyeOff, PackageCheck, PackagePlus } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
@@ -15,17 +15,17 @@ interface DashboardFabricAlertsProps {
   onHideProduct: (productId: string) => void;
 }
 
-const formatMeters = (value: number) => value.toLocaleString("vi-VN", { maximumFractionDigits: 1 });
-
 /**
  * C (phải). Cây vải còn dưới ngưỡng mét — ẩn nhanh sản phẩm trên web hoặc chuyển sang nhập thêm
  */
 export function DashboardFabricAlerts({ fabrics, isLoading, hidingProductId, onHideProduct }: DashboardFabricAlertsProps) {
   const t = useTranslations("AdminPage.dashboard.fabric");
+  const format = useFormatter();
+  const formatMeters = (value: number) => format.number(value, { maximumFractionDigits: 1 });
 
   return (
     <section className={cn(ADMIN_CARD_CLASS, "flex flex-col")}>
-      <header className="flex items-center justify-between gap-3 border-b border-[#E4E4E7] px-5 py-4">
+      <header className="flex items-center justify-between gap-3 border-b border-dashed border-[#E4E4E7] px-5 py-4">
         <div>
           <h2 className="text-lg font-semibold text-[#09090B]">{t("title")}</h2>
           <p className="mt-0.5 text-xs text-[#71717A]">{t("subtitle")}</p>
@@ -51,7 +51,7 @@ export function DashboardFabricAlerts({ fabrics, isLoading, hidingProductId, onH
           {t("empty")}
         </div>
       ) : (
-        <ul className="divide-y divide-[#F4F4F5]">
+        <ul className="divide-y divide-dashed divide-[#E4E4E7]">
           {fabrics.map((fabric) => {
             const ratio = Math.min(100, (fabric.remainingMeters / fabric.threshold) * 100);
             const critical = fabric.remainingMeters < fabric.threshold / 2;

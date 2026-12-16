@@ -153,7 +153,7 @@ export function CustomerDetail({ data }: { data: AdminCustomerDetail }) {
       (key) => `${tm(key)}: ${profile.values[key]} ${key === "weight" ? "kg" : "cm"}`
     );
     if (profile.note) lines.push(profile.note);
-    copyText(`m:${profile.id}`, `${customer.name} — ${profile.profileName}\n${lines.join("\n")}`);
+    copyText(`m:${profile.id}`, `${customer.name} - ${profile.profileName}\n${lines.join("\n")}`);
   };
 
   const vnd = (amount: number) => formatVnd(amount, locale);

@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
+import { useMutation } from "@tanstack/react-query";
 import { Scissors } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useRouter } from "@/i18n/routing";
 import { useNotify } from "@/hooks/useNotify";
 import {
   AdminButton,
@@ -48,7 +49,6 @@ export function FabricsBoard({ data }: { data: AdminFabricStockData }) {
   const format = useFormatter();
   const notify = useNotify();
   const router = useRouter();
-  const [, startTransition] = useTransition();
 
   const [prevData, setPrevData] = useState(data);
   const [rolls, setRolls] = useState(data.rolls);
@@ -57,8 +57,6 @@ export function FabricsBoard({ data }: { data: AdminFabricStockData }) {
   // Mặc định hiện những vải đang còn số lượng (AVAILABLE)
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("AVAILABLE");
   const [materialFilter, setMaterialFilter] = useState("ALL");
-  const [colorFilter, _setColorFilter] = useState("ALL");
-  const [productFilter, _setProductFilter] = useState("ALL");
   const [dialog, setDialog] = useState<DialogState | null>(null);
   // Mốc "bây giờ" cho thời gian tương đối — lấy từ server để khớp hydrate, đẩy lên khi vừa ghi thao tác
   const [now, setNow] = useState(data.now);
@@ -93,19 +91,6 @@ export function FabricsBoard({ data }: { data: AdminFabricStockData }) {
     return roll.materialId === materialFilter;
   };
 
-  const matchesColor = (roll: AdminFabricRoll) => {
-    if (colorFilter === "ALL") return true;
-    return roll.colorId === colorFilter;
-  };
-
-  const matchesProduct = (roll: AdminFabricRoll) => {
-    if (productFilter === "ALL") return true;
-    const rollProducts = productsOf(roll);
-    if (productFilter === "ATTACHED") return rollProducts.length > 0;
-    if (productFilter === "UNATTACHED") return rollProducts.length === 0;
-    return rollProducts.some((p) => p.id === productFilter);
-  };
-
   const visible = rolls
     .filter((roll) => {
       const rollProducts = productsOf(roll);
@@ -119,8 +104,6 @@ export function FabricsBoard({ data }: { data: AdminFabricStockData }) {
       return (
         (!keyword || haystack.some((value) => value.toLowerCase().includes(keyword))) &&
         matchesMaterial(roll) &&
-        matchesColor(roll) &&
-        matchesProduct(roll) &&
         matchesStatus(roll)
       );
     })
@@ -131,25 +114,20 @@ export function FabricsBoard({ data }: { data: AdminFabricStockData }) {
         a.remainingMeters - b.remainingMeters
     );
 
-  // Cây cần nhập thêm, và trong đó cây đã hết mà mẫu áo gắn kèm vẫn đang bán (khách đặt được nhưng không có vải)
-  const _attention = rolls.filter((roll) => ["LOW", "OUT"].includes(resolveFabricStatus(roll)));
-  const _sellingWithoutFabric = _attention.filter(
-    (roll) => resolveFabricStatus(roll) === "OUT" && productsOf(roll).some((p) => p.isVisible)
-  );
-
-  // ─── Thao tác (gọi Server Action lưu DB) ──────────────────────────────────
+  // ─── Thao tác (gọi Server Action qua React Query) ──────────────────────────
   const updateRoll = (rollId: string, update: (roll: AdminFabricRoll) => AdminFabricRoll) =>
     setRolls((prev) => prev.map((roll) => (roll.id === rollId ? update(roll) : roll)));
 
-  const recordMovement = (roll: AdminFabricRoll, input: FabricMovementInput) => {
-    startTransition(async () => {
-      const res = await recordFabricMovementAction({
+  const movementMutation = useMutation({
+    mutationFn: ({ roll, input }: { roll: AdminFabricRoll; input: FabricMovementInput }) =>
+      recordFabricMovementAction({
         fabricId: roll.id,
         type: input.type,
         meters: input.meters,
         orderCode: input.orderCode,
         note: input.note,
-      });
+      }),
+    onSuccess: (res, { roll, input }) => {
       if (!res.success) {
         notify.error(res.error);
         return;
@@ -165,12 +143,12 @@ export function FabricsBoard({ data }: { data: AdminFabricStockData }) {
       setDialog(null);
       notify.success(t(`toast.${input.type}`, { name: roll.name, meters: fmt(fabric.remainingMeters) }));
       router.refresh();
-    });
-  };
+    },
+  });
 
-  const saveRoll = (rollId: string | null, input: FabricRollInput) => {
-    startTransition(async () => {
-      const res = await upsertFabricRollAction({
+  const saveRollMutation = useMutation({
+    mutationFn: ({ rollId, input }: { rollId: string | null; input: FabricRollInput }) =>
+      upsertFabricRollAction({
         id: rollId ?? undefined,
         materialId: input.materialId,
         colorId: input.colorId || null,
@@ -180,7 +158,8 @@ export function FabricsBoard({ data }: { data: AdminFabricStockData }) {
         receivedMeters: input.receivedMeters,
         lowStockThreshold: input.lowStockThreshold,
         productId: input.productId,
-      });
+      }),
+    onSuccess: (res, { rollId, input }) => {
       if (!res.success) {
         notify.error(res.error);
         return;
@@ -188,12 +167,12 @@ export function FabricsBoard({ data }: { data: AdminFabricStockData }) {
       setDialog(null);
       notify.success(rollId ? t("toast.updated") : t("toast.created", { name: input.name }));
       router.refresh();
-    });
-  };
+    },
+  });
 
-  const toggleActive = (roll: AdminFabricRoll) => {
-    startTransition(async () => {
-      const res = await toggleFabricActiveAction({ fabricId: roll.id });
+  const toggleActiveMutation = useMutation({
+    mutationFn: (roll: AdminFabricRoll) => toggleFabricActiveAction({ fabricId: roll.id }),
+    onSuccess: (res, roll) => {
       if (!res.success) {
         notify.error(res.error);
         return;
@@ -201,17 +180,17 @@ export function FabricsBoard({ data }: { data: AdminFabricStockData }) {
       updateRoll(roll.id, (current) => ({ ...current, isActive: res.data.isActive }));
       notify.success(res.data.isActive ? t("toast.activated") : t("toast.deactivated"));
       router.refresh();
-    });
-  };
+    },
+  });
 
-  const toggleProduct = (productId: string) => {
-    const product = products.find((item) => item.id === productId);
-    startTransition(async () => {
-      const res = await toggleFabricProductVisibilityAction({ productId });
+  const toggleProductMutation = useMutation({
+    mutationFn: (productId: string) => toggleFabricProductVisibilityAction({ productId }),
+    onSuccess: (res, productId) => {
       if (!res.success) {
         notify.error(res.error);
         return;
       }
+      const product = products.find((item) => item.id === productId);
       setProducts((prev) => prev.map((item) => (item.id === productId ? { ...item, isVisible: res.data.isActive } : item)));
       if (product) {
         notify.success(
@@ -221,8 +200,18 @@ export function FabricsBoard({ data }: { data: AdminFabricStockData }) {
         );
       }
       router.refresh();
-    });
-  };
+    },
+  });
+
+  const recordMovement = (roll: AdminFabricRoll, input: FabricMovementInput) =>
+    movementMutation.mutate({ roll, input });
+
+  const saveRoll = (rollId: string | null, input: FabricRollInput) =>
+    saveRollMutation.mutate({ rollId, input });
+
+  const toggleActive = (roll: AdminFabricRoll) => toggleActiveMutation.mutate(roll);
+
+  const toggleProduct = (productId: string) => toggleProductMutation.mutate(productId);
 
   const dialogRoll = dialog?.kind === "movement" || (dialog?.kind === "roll" && dialog.rollId)
     ? rolls.find((roll) => roll.id === dialog.rollId) ?? null

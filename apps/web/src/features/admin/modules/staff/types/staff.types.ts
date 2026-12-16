@@ -61,6 +61,7 @@ export interface StaffActivity {
 export interface StaffDetailData extends StaffRow {
   activeSessions: number;
   activities: StaffActivity[];
+  templates: RoleTemplateItem[];
   now: string;
 }
 

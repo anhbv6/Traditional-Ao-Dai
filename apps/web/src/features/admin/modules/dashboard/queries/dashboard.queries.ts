@@ -2,6 +2,7 @@ import { type OrderStatus, type TailoringStatus } from "@repo/db";
 import { toVnd } from "@repo/shared";
 import { prisma } from "../../../core/server/db.server";
 import {
+  type DashboardActionQueue,
   type DashboardKpis,
   type LowFabric,
   type MeasurementSnapshot,
@@ -78,8 +79,17 @@ export async function getDashboardKpisQuery(access: KpiAccess): Promise<Dashboar
   const [finance, tailoringGroups, dueSoon, overdue, appointmentGroups] = await Promise.all([
     access.reports
       ? Promise.all([
-          prisma.order.aggregate({ where: { createdAt: { gte: dayStart } }, _sum: { paidAmount: true } }),
-          prisma.order.aggregate({ where: { createdAt: { gte: monthStart } }, _sum: { paidAmount: true } }),
+          // Tính tiền thực thu ròng theo ngày ghi nhận bút toán (RECEIPT - REFUND), không phụ thuộc ngày tạo đơn
+          prisma.orderPaymentEntry.groupBy({
+            by: ["kind"],
+            where: { createdAt: { gte: dayStart } },
+            _sum: { amount: true },
+          }),
+          prisma.orderPaymentEntry.groupBy({
+            by: ["kind"],
+            where: { createdAt: { gte: monthStart } },
+            _sum: { amount: true },
+          }),
           prisma.order.findMany({
             where: { paymentStatus: "PARTIALLY_PAID", orderStatus: { in: OPEN_ORDER_STATUSES } },
             select: { totalAmount: true, paidAmount: true },
@@ -118,11 +128,17 @@ export async function getDashboardKpisQuery(access: KpiAccess): Promise<Dashboar
   const countAppointments = (type?: string) =>
     (appointmentGroups ?? []).filter((g) => !type || g.type === type).reduce((sum, g) => sum + g._count._all, 0);
 
+  const netPayment = (rows: { kind: "RECEIPT" | "REFUND"; _sum: { amount: { toString(): string } | null } }[]) => {
+    const receipts = rows.find((row) => row.kind === "RECEIPT")?._sum.amount;
+    const refunds = rows.find((row) => row.kind === "REFUND")?._sum.amount;
+    return Math.max(0, (receipts ? toVnd(receipts) : 0) - (refunds ? toVnd(refunds) : 0));
+  };
+
   return {
     finance: finance
       ? {
-          receivedToday: toVnd(finance[0]._sum.paidAmount),
-          receivedMonth: toVnd(finance[1]._sum.paidAmount),
+          receivedToday: netPayment(finance[0]),
+          receivedMonth: netPayment(finance[1]),
           outstanding: finance[2].reduce((sum, o) => sum + Math.max(0, toVnd(o.totalAmount) - toVnd(o.paidAmount)), 0),
           outstandingOrders: finance[2].length,
         }
@@ -291,4 +307,42 @@ export async function getLowFabricsQuery(): Promise<LowFabric[]> {
     threshold: Number(f.lowStockThreshold),
     product: f.product,
   }));
+}
+
+interface ActionQueueAccess {
+  orders: boolean;
+  approvals: boolean;
+  inventory: boolean;
+  reviews: boolean;
+}
+
+const LOW_STOCK_SKU_THRESHOLD = 3;
+
+/**
+ * Hàng đợi "Việc cần xử lý ngay" theo đúng quyền của người dùng (mục nào không có quyền trả null).
+ */
+export async function getDashboardActionQueueQuery(access: ActionQueueAccess): Promise<DashboardActionQueue> {
+  const [pendingOrders, pendingApprovals, newReturns, lowStockSkus, pendingReviews] = await Promise.all([
+    access.orders ? prisma.order.count({ where: { orderStatus: "PENDING" } }) : null,
+    access.approvals ? prisma.approvalRequest.count({ where: { status: "PENDING" } }) : null,
+    access.orders ? prisma.returnTicket.count({ where: { status: "NEW" } }) : null,
+    access.inventory
+      ? prisma.productVariant.count({
+          where: {
+            size: { not: "CUSTOM" },
+            stock: { lte: LOW_STOCK_SKU_THRESHOLD },
+            product: { isActive: true, saleMode: { not: "CUSTOM" } },
+          },
+        })
+      : null,
+    access.reviews ? prisma.review.count({ where: { status: "PENDING" } }) : null,
+  ]);
+
+  return {
+    pendingOrders,
+    pendingApprovals,
+    newReturns,
+    lowStockSkus,
+    pendingReviews,
+  };
 }

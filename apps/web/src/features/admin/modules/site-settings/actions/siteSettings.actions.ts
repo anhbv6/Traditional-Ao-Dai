@@ -88,26 +88,13 @@ export async function saveSiteSettingsAction(raw: z.input<typeof saveSiteSetting
   const actorName = auth.user.name || auth.user.email || auth.user.id;
 
   try {
-    const existing = await prisma.storefrontSettings.findUnique({ where: { id: 1 } });
-
-    if (existing && existing.version !== version) {
-      return { success: false as const, error: "SITE_SETTINGS_CONFLICT" };
-    }
-    if (!existing && version !== 0) {
-      return { success: false as const, error: "SITE_SETTINGS_CONFLICT" };
-    }
-
     const jsonSettings = settings as unknown as Prisma.InputJsonValue;
-    const updated = existing
-      ? await prisma.storefrontSettings.update({
-          where: { id: 1 },
-          data: {
-            version: existing.version + 1,
-            settings: jsonSettings,
-            updatedBy: actorName,
-          },
-        })
-      : await prisma.storefrontSettings.create({
+    const saved = await prisma.$transaction(async (tx) => {
+      const existing = await tx.storefrontSettings.findUnique({ where: { id: 1 } });
+
+      if (!existing) {
+        if (version !== 0) return null;
+        const created = await tx.storefrontSettings.create({
           data: {
             id: 1,
             version: 1,
@@ -115,11 +102,32 @@ export async function saveSiteSettingsAction(raw: z.input<typeof saveSiteSetting
             updatedBy: actorName,
           },
         });
+        return { prev: null, updated: created };
+      }
 
-    const changedSections = diffSections(
-      existing ? (existing.settings as unknown as SiteSettingsValue) : null,
-      settings
-    );
+      if (existing.version !== version) return null;
+
+      // Khóa lạc quan ngay trên WHERE id + version để tránh race condition khi 2 admin lưu đồng thời
+      const matched = await tx.storefrontSettings.updateMany({
+        where: { id: 1, version },
+        data: {
+          version: version + 1,
+          settings: jsonSettings,
+          updatedBy: actorName,
+        },
+      });
+      if (matched.count === 0) return null;
+
+      const updated = await tx.storefrontSettings.findUniqueOrThrow({ where: { id: 1 } });
+      return { prev: existing.settings as unknown as SiteSettingsValue, updated };
+    });
+
+    if (!saved) {
+      return { success: false as const, error: "SITE_SETTINGS_CONFLICT" };
+    }
+
+    const { prev, updated } = saved;
+    const changedSections = diffSections(prev, settings);
 
     await recordAudit({
       actorId: auth.user.id,

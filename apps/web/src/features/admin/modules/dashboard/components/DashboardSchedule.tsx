@@ -29,7 +29,7 @@ export function DashboardSchedule({ appointments, isLoading, onOpenMeasurement }
 
   return (
     <section className={cn(ADMIN_CARD_CLASS, "flex flex-col")}>
-      <header className="flex items-center justify-between gap-3 border-b border-[#E4E4E7] px-5 py-4">
+      <header className="flex items-center justify-between gap-3 border-b border-dashed border-[#E4E4E7] px-5 py-4">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-[#09090B]">
           <CalendarCheck size={15} />
           {t("title")}
@@ -46,7 +46,7 @@ export function DashboardSchedule({ appointments, isLoading, onOpenMeasurement }
       ) : appointments.length === 0 ? (
         <p className="flex flex-1 items-center justify-center p-10 text-xs text-[#71717A]">{t("empty")}</p>
       ) : (
-        <ol className="divide-y divide-[#F4F4F5]">
+        <ol className="divide-y divide-dashed divide-[#E4E4E7]">
           {appointments.map((appointment) => {
             return (
               <li key={appointment.id} className={cn("flex gap-4 px-5 py-3.5", appointment.isPast && "opacity-60")}>

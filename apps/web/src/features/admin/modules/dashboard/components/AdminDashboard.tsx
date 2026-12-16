@@ -10,6 +10,7 @@ import { ADMIN_CARD_CLASS, AdminPage, AdminPageHeader } from "@/features/admin/c
 import { useAdminDashboard } from "../hooks/useAdminDashboard";
 import { type PipelineStage, type TodayAppointment } from "../types/dashboard.types";
 import { PIPELINE_STAGE_PERMISSION } from "../utils/pipeline";
+import { DashboardActionQueueCard } from "./DashboardActionQueue";
 import { DashboardKpiCards } from "./DashboardKpiCards";
 import { DashboardPipelineBoard } from "./DashboardPipelineBoard";
 import { DashboardSchedule } from "./DashboardSchedule";
@@ -22,8 +23,10 @@ interface AdminDashboardProps {
 }
 
 /**
- * Dashboard vận hành tiệm may đo: A. thẻ chỉ số → B. bảng điều phối may → C. lịch hẹn hôm nay + cảnh báo kho vải.
- * Mỗi khối chỉ hiện khi người dùng có quyền tương ứng (ma trận ADMIN_ACTION_ACCESS).
+ * Dashboard vận hành tiệm may đo:
+ * - Giữa: A. 4 thẻ chỉ số vận hành (tiền thực thu từ OrderPaymentEntry, bàn may, giao gấp, lịch hẹn) → B. bảng điều phối may đo → C. lịch hẹn hôm nay.
+ * - Cột phải (`AdminRightRailSlot`): Việc cần xử lý ngay (đơn mới, phê duyệt, bảo hành, SKU sắp hết, đánh giá) + Cảnh báo kho vải.
+ * Mỗi khối chỉ hiện khi người dùng có quyền tương ứng.
  */
 export function AdminDashboard({ user }: AdminDashboardProps) {
   const t = useTranslations("AdminPage.dashboard");
@@ -33,7 +36,10 @@ export function AdminDashboard({ user }: AdminDashboardProps) {
     operations: canAccess(user, ADMIN_ACTION_ACCESS.viewDashboardOrders),
     inventory: canAccess(user, ADMIN_ACTION_ACCESS.manageInventory),
     reports: canAccess(user, ADMIN_ACTION_ACCESS.viewReports),
+    approvals: canAccess(user, ADMIN_ACTION_ACCESS.reviewApproval),
+    reviews: canAccess(user, { permission: "MANAGE_CONTENT" }),
   };
+  const hasAnyAccess = access.operations || access.inventory || access.reports || access.approvals || access.reviews;
   const dashboard = useAdminDashboard(access);
   const [measurementFor, setMeasurementFor] = useState<TodayAppointment | null>(null);
 
@@ -56,26 +62,26 @@ export function AdminDashboard({ user }: AdminDashboardProps) {
         description={t("description")}
       />
 
-      {!access.operations && !access.inventory && !access.reports ? (
+      {!hasAnyAccess ? (
         <div className={`${ADMIN_CARD_CLASS} p-10 text-center`}>
           <p className="text-sm font-semibold text-[#09090B]">{t("noAccess.title")}</p>
           <p className="mt-1 text-xs text-[#71717A]">{t("noAccess.description")}</p>
         </div>
       ) : (
-        <DashboardKpiCards kpis={dashboard.kpis} isLoading={dashboard.isLoadingKpis} />
-      )}
+        <>
+          {(access.operations || access.reports) && (
+            <DashboardKpiCards kpis={dashboard.kpis} isLoading={dashboard.isLoadingKpis} />
+          )}
 
-      {access.operations && (
-        <DashboardPipelineBoard
-          cards={dashboard.pipeline}
-          isLoading={dashboard.isLoadingPipeline}
-          canMoveTo={canMoveTo}
-          onMove={dashboard.moveStage}
-        />
-      )}
+          {access.operations && (
+            <DashboardPipelineBoard
+              cards={dashboard.pipeline}
+              isLoading={dashboard.isLoadingPipeline}
+              canMoveTo={canMoveTo}
+              onMove={dashboard.moveStage}
+            />
+          )}
 
-      {(access.operations || access.inventory) && (
-        <div className="space-y-5">
           {access.operations && (
             <DashboardSchedule
               appointments={dashboard.appointments}
@@ -83,27 +89,21 @@ export function AdminDashboard({ user }: AdminDashboardProps) {
               onOpenMeasurement={setMeasurementFor}
             />
           )}
-          {access.inventory &&
-            (access.operations ? (
-              <AdminRightRailSlot>
-                <div className="w-full">
-                  <DashboardFabricAlerts
-                    fabrics={dashboard.fabrics}
-                    isLoading={dashboard.isLoadingFabrics}
-                    hidingProductId={dashboard.hidingProductId}
-                    onHideProduct={dashboard.hideProduct}
-                  />
-                </div>
-              </AdminRightRailSlot>
-            ) : (
-              <DashboardFabricAlerts
-                fabrics={dashboard.fabrics}
-                isLoading={dashboard.isLoadingFabrics}
-                hidingProductId={dashboard.hidingProductId}
-                onHideProduct={dashboard.hideProduct}
-              />
-            ))}
-        </div>
+
+          <AdminRightRailSlot>
+            <aside className="w-full space-y-5">
+              <DashboardActionQueueCard queue={dashboard.actionQueue} isLoading={dashboard.isLoadingActionQueue} />
+              {access.inventory && (
+                <DashboardFabricAlerts
+                  fabrics={dashboard.fabrics}
+                  isLoading={dashboard.isLoadingFabrics}
+                  hidingProductId={dashboard.hidingProductId}
+                  onHideProduct={dashboard.hideProduct}
+                />
+              )}
+            </aside>
+          </AdminRightRailSlot>
+        </>
       )}
 
       <DashboardMeasurementDialog appointment={measurementFor} onClose={() => setMeasurementFor(null)} />

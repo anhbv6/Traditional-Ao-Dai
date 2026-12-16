@@ -30,15 +30,15 @@ const RULES: AssistantReplyRule[] = [
   {
     keywords: ["xưởng", "may đo", "đang may", "workshop", "tailor"],
     reply: {
-      vi: "Xưởng đang may 5 đơn: 2 đơn ở bước cắt vải, 2 đơn chờ thử áo và 1 đơn hoàn thiện. Đơn AD-2611 hẹn giao ngày mai nhưng chưa qua bước thử — nên nhắc thợ ưu tiên.",
-      en: "The workshop has 5 orders in progress: 2 at cutting, 2 awaiting fitting and 1 being finished. Order AD-2611 is due tomorrow but hasn't been fitted yet — worth asking the tailor to prioritise it.",
+      vi: "Xưởng đang may 5 đơn: 2 đơn ở bước cắt vải, 2 đơn chờ thử áo và 1 đơn hoàn thiện. Đơn AD-2611 hẹn giao ngày mai nhưng chưa qua bước thử, nên nhắc thợ ưu tiên.",
+      en: "The workshop has 5 orders in progress: 2 at cutting, 2 awaiting fitting and 1 being finished. Order AD-2611 is due tomorrow and hasn't been fitted yet, so ask the tailor to prioritise it.",
     },
   },
   {
     keywords: ["mô tả", "viết", "description", "write"],
     reply: {
-      vi: 'Gợi ý mô tả: "Tà áo lụa tơ tằm mềm rũ, khâu tay từng đường viền cổ. Sắc lụa ngả theo nắng, nhẹ như mây vùng cao — hợp cho buổi lễ trang trọng lẫn dạo phố ngày se lạnh." Bạn muốn giọng văn trang trọng hơn hay trẻ trung hơn?',
-      en: 'Suggested copy: "Soft, flowing mulberry silk with a hand-stitched collar. The colour shifts with the light, airy as highland clouds — right for formal occasions and cool-weather strolls alike." Would you like it more formal or more playful?',
+      vi: 'Gợi ý mô tả: "Tà áo lụa tơ tằm mềm rũ, khâu tay từng đường viền cổ. Sắc lụa ngả nhẹ theo nắng, hợp cho buổi lễ trang trọng lẫn dạo phố ngày se lạnh." Bạn muốn giọng văn trang trọng hơn hay trẻ trung hơn?',
+      en: 'Suggested copy: "Soft, flowing mulberry silk with a hand-stitched collar. The colour shifts lightly in the sun, suited to both formal occasions and cool-weather strolls." Would you like it more formal or more playful?',
     },
   },
   {

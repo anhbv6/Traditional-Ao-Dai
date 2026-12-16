@@ -4,7 +4,7 @@ import { prisma } from "@repo/db";
 // Thiếu biến này mọi truy vấn admin đều thất bại với thông báo khó hiểu, nên cảnh báo ngay khi nạp module.
 if (!process.env.DATABASE_URL) {
   console.error(
-    "[admin/db] Thiếu biến môi trường DATABASE_URL trong apps/web/.env — khu vực admin không thể truy cập cơ sở dữ liệu."
+    "[admin/db] Thiếu biến môi trường DATABASE_URL trong apps/web/.env, khu vực admin không thể truy cập cơ sở dữ liệu."
   );
 }
 

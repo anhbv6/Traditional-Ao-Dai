@@ -10,8 +10,13 @@ export const listApprovalsSchema = z.object({
 });
 
 /** Tham số `reviewApprovalRequestAction` — người duyệt lấy từ phiên ở server, không nhận từ client */
-export const reviewApprovalSchema = z.object({
-  requestId: z.uuid(),
-  status: z.enum(["APPROVED", "REJECTED"]),
-  rejectReason: z.string().trim().max(500).optional(),
-});
+export const reviewApprovalSchema = z
+  .object({
+    requestId: z.uuid(),
+    status: z.enum(["APPROVED", "REJECTED"]),
+    rejectReason: z.string().trim().max(500).optional(),
+  })
+  .refine((data) => data.status !== "REJECTED" || Boolean(data.rejectReason), {
+    path: ["rejectReason"],
+    message: "APPROVAL_REJECT_REASON_REQUIRED",
+  });

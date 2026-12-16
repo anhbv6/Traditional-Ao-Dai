@@ -24,6 +24,29 @@ import { buildStarterSizeChart } from "../utils/sizeChartStarter";
 
 const ACCESS = ADMIN_MODULE_ACCESS.sizeCharts;
 
+const EXCLUDED_SIZE_CODES = new Set(["CUSTOM", "FREE_SIZE"]);
+
+/** Server Action: lấy danh sách ký hiệu size đang hoạt động từ nhóm thuộc tính SIZE trong DB */
+export async function getSizeLabelSuggestionsAction() {
+  const auth = await authorizeAdminAction(ACCESS);
+  if (!auth.success) return auth;
+
+  try {
+    const values = await prisma.attributeValue.findMany({
+      where: { group: { code: "SIZE" }, isActive: true },
+      select: { code: true },
+      orderBy: [{ position: "asc" }, { name: "asc" }],
+    });
+    const labels = values
+      .map((item) => item.code.trim())
+      .filter((code) => Boolean(code) && !EXCLUDED_SIZE_CODES.has(code.toUpperCase()));
+    return { success: true as const, data: labels };
+  } catch (error) {
+    console.error("Lỗi getSizeLabelSuggestionsAction:", error);
+    return { success: false as const, error: "SIZE_CHART_QUERY_FAILED" };
+  }
+}
+
 function revalidateSizeCharts(sizeChartId?: string) {
   revalidatePath("/admin/catalog/size-charts");
   if (sizeChartId) revalidatePath(`/admin/catalog/size-charts/${sizeChartId}`);

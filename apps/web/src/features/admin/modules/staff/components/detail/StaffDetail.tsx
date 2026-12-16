@@ -14,7 +14,7 @@ import {
   Shield,
   ShieldCheck,
 } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useNotify } from "@/hooks/useNotify";
 import { Link, useRouter } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
@@ -107,6 +107,7 @@ export function StaffDetail({ data, isSelf }: { data: StaffDetailData; isSelf: b
   const tTailoring = useTranslations("AdminPage.tailoring");
   const tToast = useTranslations("AdminPage.toasts");
   const format = useFormatter();
+  const locale = useLocale();
   const notify = useNotify();
   const router = useRouter();
 
@@ -296,11 +297,21 @@ export function StaffDetail({ data, isSelf }: { data: StaffDetailData; isSelf: b
 
             <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-dashed border-[#E4E4E7] pt-3.5">
               <span className="text-xs text-[#71717A]">{t("detail.quickTemplates")}:</span>
-              {ROLE_TEMPLATES.map((template) => {
+              {(member.templates.length > 0
+                ? member.templates.map((template) => ({
+                    key: template.id,
+                    label: locale === "en" && template.nameEn ? template.nameEn : template.name,
+                    permissions: template.permissions,
+                  }))
+                : ROLE_TEMPLATES.map((template) => ({
+                    key: template.key,
+                    label: tRole.has(`template.${template.key}.name`)
+                      ? tRole(`template.${template.key}.name`)
+                      : template.key,
+                    permissions: template.permissions,
+                  }))
+              ).map((template) => {
                 const active = samePermissions(draftPermissions, template.permissions);
-                const label = tRole.has(`template.${template.key}.name`)
-                  ? tRole(`template.${template.key}.name`)
-                  : template.key;
                 return (
                   <button
                     key={template.key}
@@ -314,7 +325,7 @@ export function StaffDetail({ data, isSelf }: { data: StaffDetailData; isSelf: b
                         : "border-[#E4E4E7] bg-white text-[#3F3F46] hover:bg-[#F4F4F5] hover:text-[#09090B]"
                     )}
                   >
-                    {label}
+                    {template.label}
                   </button>
                 );
               })}

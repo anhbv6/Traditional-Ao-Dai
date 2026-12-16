@@ -217,7 +217,7 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
           checked={now}
           disabled={save.isPending}
           onChange={(checked) => toggle(member, permission, checked)}
-          label={`${tStaff(`permissions.${permission}`)} — ${nameOf(member)}`}
+          label={`${tStaff(`permissions.${permission}`)}: ${nameOf(member)}`}
         />
       </span>
     );

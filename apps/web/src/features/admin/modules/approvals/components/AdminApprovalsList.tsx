@@ -1,42 +1,81 @@
 "use client";
 
-import React, { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { CheckCircle2, XCircle, Clock, AlertTriangle, UserCheck, RefreshCw, FileText } from "lucide-react";
-import { showToast } from "@/components/ui/toast";
+import { useMemo, useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Check, ExternalLink, FileText, MoreHorizontal, RefreshCw, UserCheck, X } from "lucide-react";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { type ApprovalStatus } from "@repo/db";
+import { formatVnd, type Locale } from "@repo/shared";
+import { useNotify } from "@/hooks/useNotify";
+import { AppMenu, type AppMenuEntry } from "@/components/shared/AppMenu";
 import { ADMIN_ACTION_ACCESS, canAccess, useAdminSession } from "@/features/admin/core/session";
-import { AdminPageHeader, AdminSecondaryButton, AdminSegmentedControl } from "@/features/admin/core/ui";
 import {
-  getApprovalRequestsAction,
-  reviewApprovalRequestAction,
-} from "../actions/approval.actions";
+  ADMIN_CARD_CLASS,
+  ADMIN_DIALOG_DANGER_BUTTON_CLASS,
+  ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
+  ADMIN_ROW_ICON_BUTTON_CLASS,
+  AdminDataTable,
+  AdminDialog,
+  AdminFilterSelect,
+  AdminListPanel,
+  AdminSecondaryButton,
+  AdminStatusText,
+  AdminTextArea,
+  type AdminStatusTone,
+  type AdminTableColumn,
+} from "@/features/admin/core/ui";
+import { getApprovalRequestsAction, reviewApprovalRequestAction } from "../actions/approval.actions";
 import { type ApprovalView } from "../schemas/approval.schemas";
 import { type ApprovalRequestItem } from "../types/approval.types";
-import { type ApprovalStatus } from "@repo/db";
-import { useTranslations } from "next-intl";
-import { useNotify } from "@/hooks/useNotify";
 
 /** Bộ lọc trạng thái của từng màn; hàng đợi chỉ có yêu cầu chờ duyệt nên không cần lọc */
-const VIEW_FILTERS: Record<ApprovalView, string[]> = {
+const VIEW_FILTERS: Record<ApprovalView, readonly string[]> = {
   queue: [],
   history: ["ALL", "APPROVED", "REJECTED"],
   mine: ["ALL", "PENDING", "APPROVED", "REJECTED"],
 };
+
+const KNOWN_ACTIONS = new Set(["MANUAL_DISCOUNT", "SPECIAL_DISCOUNT", "PRICE_OVERRIDE", "REFUND", "CANCEL_ORDER"]);
+
+const STATUS_TONE: Record<ApprovalStatus, AdminStatusTone> = {
+  PENDING: "warning",
+  APPROVED: "success",
+  REJECTED: "danger",
+};
+
+const PAGE_SIZE = 20;
+
+function readPayloadNumber(payload: Record<string, unknown> | null, key: string): number | null {
+  const value = payload?.[key];
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.round(value) : null;
+}
+
+function readPayloadText(payload: Record<string, unknown> | null, key: string): string | null {
+  const value = payload?.[key];
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
 
 export function AdminApprovalsList({ view }: { view: ApprovalView }) {
   const { user } = useAdminSession({ force: true });
   // Chỉ Super Admin được duyệt/từ chối và chỉ ở màn hàng đợi; server cũng chặn theo quyền + lọc theo người gửi
   const canReview = view === "queue" && canAccess(user, ADMIN_ACTION_ACCESS.reviewApproval);
   const notify = useNotify();
+  const locale = useLocale() as Locale;
+  const format = useFormatter();
   const tToast = useTranslations("AdminPage.toasts");
   const t = useTranslations("AdminPage.approvals");
-  const [statusFilter, setStatusFilter] = useState<string>("ALL");
-  const [rejectingId, setRejectingId] = useState<string | null>(null);
-  const [rejectReason, setRejectReason] = useState("");
-  const [isProcessing, setIsProcessing] = useState(false);
 
-  // Dữ liệu server -> React Query (không tự fetch trong useEffect)
-  const { data: requests = [], isFetching: isLoading, refetch } = useQuery({
+  const [statusFilter, setStatusFilter] = useState<string>("ALL");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [rejectTarget, setRejectTarget] = useState<ApprovalRequestItem | null>(null);
+  const [rejectReason, setRejectReason] = useState("");
+
+  const {
+    data: requests = [],
+    isFetching: isLoading,
+    refetch,
+  } = useQuery({
     queryKey: ["admin", "approvals", view, statusFilter],
     queryFn: async () => {
       const status = statusFilter === "ALL" ? undefined : (statusFilter as ApprovalStatus);
@@ -48,214 +87,309 @@ export function AdminApprovalsList({ view }: { view: ApprovalView }) {
       return (res.data ?? []) as ApprovalRequestItem[];
     },
   });
-  const fetchRequests = () => void refetch();
 
-  const handleApprove = async (id: string) => {
-    if (!user) return;
-    setIsProcessing(true);
-    const res = await reviewApprovalRequestAction({
-      requestId: id,
-      status: "APPROVED",
+  const reviewMutation = useMutation({
+    mutationFn: (payload: { requestId: string; status: "APPROVED" | "REJECTED"; rejectReason?: string }) =>
+      reviewApprovalRequestAction(payload),
+    onSuccess: (res, variables) => {
+      if (!res.success) {
+        notify.error(res.error, "APPROVAL_REVIEW_FAILED");
+        return;
+      }
+      if (variables.status === "APPROVED") {
+        notify.success(tToast("approveSuccess"));
+      } else {
+        notify.success(tToast("rejectSuccess"));
+        setRejectTarget(null);
+        setRejectReason("");
+      }
+      void refetch();
+    },
+    onError: () => notify.error("APPROVAL_REVIEW_FAILED"),
+  });
+
+  const actionLabel = (action: string) => (KNOWN_ACTIONS.has(action) ? t(`action.${action}`) : action);
+
+  const filteredRequests = useMemo(() => {
+    const keyword = search.trim().toLowerCase();
+    if (!keyword) return requests;
+    return requests.filter((req) => {
+      const ticketCode = readPayloadText(req.payload, "ticketCode") ?? "";
+      const haystack = [
+        req.description,
+        actionLabel(req.actionType),
+        req.requestedBy?.name ?? "",
+        req.requestedBy?.email ?? "",
+        req.reviewedBy?.name ?? "",
+        ticketCode,
+        req.targetId ?? "",
+      ];
+      return haystack.some((item) => item.toLowerCase().includes(keyword));
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- actionLabel phụ thuộc t ổn định theo locale
+  }, [requests, search, t]);
 
-    if (res.success) {
-      notify.success(tToast("approveSuccess"));
-      fetchRequests();
-    } else {
-      notify.error(res.error, "APPROVAL_REVIEW_FAILED");
-    }
-    setIsProcessing(false);
-  };
-
-  const handleReject = async (id: string) => {
-    if (!user || !rejectReason.trim()) {
-      showToast.error(tToast("rejectReasonRequired"));
+  const handleConfirmReject = () => {
+    if (!rejectTarget) return;
+    const trimmed = rejectReason.trim();
+    if (!trimmed) {
+      notify.error("APPROVAL_REJECT_REASON_REQUIRED");
       return;
     }
-    setIsProcessing(true);
-    const res = await reviewApprovalRequestAction({
-      requestId: id,
+    reviewMutation.mutate({
+      requestId: rejectTarget.id,
       status: "REJECTED",
-      rejectReason: rejectReason.trim(),
+      rejectReason: trimmed,
     });
-
-    if (res.success) {
-      notify.success(tToast("rejectSuccess"));
-      setRejectingId(null);
-      setRejectReason("");
-      fetchRequests();
-    } else {
-      notify.error(res.error, "APPROVAL_REVIEW_FAILED");
-    }
-    setIsProcessing(false);
   };
 
-  const getActionBadge = (action: string) => {
-    switch (action) {
-      case "CANCEL_ORDER":
-        return <span className="px-2.5 py-0.5 rounded-full text-2xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">{t("action.CANCEL_ORDER")}</span>;
-      case "SPECIAL_DISCOUNT":
-        return <span className="px-2.5 py-0.5 rounded-full text-2xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">{t("action.SPECIAL_DISCOUNT")}</span>;
-      case "PRICE_OVERRIDE":
-        return <span className="px-2.5 py-0.5 rounded-full text-2xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">{t("action.PRICE_OVERRIDE")}</span>;
-      case "REFUND":
-        return <span className="px-2.5 py-0.5 rounded-full text-2xs font-semibold bg-purple-50 text-purple-700 border border-purple-200">{t("action.REFUND")}</span>;
-      default:
-        return <span className="px-2.5 py-0.5 rounded-full text-2xs font-semibold bg-zinc-100 text-zinc-700">{action}</span>;
-    }
-  };
+  const columns: AdminTableColumn<ApprovalRequestItem>[] = [
+    {
+      key: "request",
+      header: t("columns.request"),
+      cell: (req) => {
+        const amount = readPayloadNumber(req.payload, "amount");
+        const ticketCode = readPayloadText(req.payload, "ticketCode");
+        return (
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center rounded-md border border-[#E4E4E7] bg-[#F4F4F5] px-2 py-0.5 text-2xs font-medium text-[#18181B]">
+                {actionLabel(req.actionType)}
+              </span>
+              {amount !== null && (
+                <span className="font-mono text-xs font-medium tabular-nums text-[#09090B]">
+                  {formatVnd(amount, locale)}
+                </span>
+              )}
+              {ticketCode && (
+                <span className="font-mono text-2xs text-[#71717A]">
+                  {t("payload.ticket")}: {ticketCode}
+                </span>
+              )}
+            </div>
+            <p className="text-body text-[#09090B]">{req.description}</p>
+            {req.status === "REJECTED" && req.rejectReason && (
+              <p className="text-xs text-rose-700">
+                <span className="font-medium">{t("rejectReason")}</span> {req.rejectReason}
+              </p>
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      key: "people",
+      header: t("columns.people"),
+      className: "w-56",
+      cell: (req) => (
+        <div className="space-y-0.5 text-xs">
+          <p className="text-[#09090B]">
+            <span className="text-[#71717A]">{t("requestedBy")} </span>
+            <span className="font-medium">{req.requestedBy?.name || req.requestedBy?.email}</span>
+          </p>
+          {req.reviewedBy && (
+            <p className="text-[#71717A]">
+              {t("reviewedBy")}{" "}
+              <span className="font-medium text-[#3F3F46]">{req.reviewedBy.name || req.reviewedBy.email}</span>
+            </p>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: "status",
+      header: t("columns.status"),
+      className: "w-36",
+      cell: (req) => <AdminStatusText tone={STATUS_TONE[req.status]}>{t(`filter.${req.status}`)}</AdminStatusText>,
+    },
+    {
+      key: "createdAt",
+      header: t("columns.createdAt"),
+      align: "right",
+      className: "w-44 whitespace-nowrap",
+      cell: (req) => (
+        <span className="font-mono text-xs tabular-nums text-[#71717A]">
+          {format.dateTime(new Date(req.createdAt), { dateStyle: "short", timeStyle: "short" })}
+        </span>
+      ),
+    },
+  ];
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "PENDING":
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-2xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-            <Clock size={12} />
-            <span>{t("filter.PENDING")}</span>
-          </span>
-        );
-      case "APPROVED":
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-2xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-            <CheckCircle2 size={12} />
-            <span>{t("filter.APPROVED")}</span>
-          </span>
-        );
-      case "REJECTED":
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-2xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
-            <XCircle size={12} />
-            <span>{t("filter.REJECTED")}</span>
-          </span>
-        );
-      default:
-        return null;
-    }
-  };
+  const filterOptions = VIEW_FILTERS[view];
 
   return (
-    <div className="space-y-6">
-      <AdminPageHeader
+    <div className="space-y-4">
+      <AdminListPanel
         icon={UserCheck}
-        eyebrow={t("eyebrow")}
         title={t(`views.${view}.title`)}
         description={t(`views.${view}.description`)}
+        search={{
+          value: search,
+          onChange: (value) => {
+            setSearch(value);
+            setPage(1);
+          },
+          placeholder: t("searchPlaceholder"),
+        }}
+        filters={
+          filterOptions.length > 0 ? (
+            <AdminFilterSelect
+              label={t("statusLabel")}
+              value={statusFilter}
+              onChange={(value) => {
+                setStatusFilter(value);
+                setPage(1);
+              }}
+              options={filterOptions.map((value) => ({ value, label: t(`filter.${value}`) }))}
+              className="w-full sm:w-44"
+            />
+          ) : undefined
+        }
         actions={
-          <>
-            {VIEW_FILTERS[view].length > 0 && (
-              <AdminSegmentedControl
-                value={statusFilter}
-                onChange={setStatusFilter}
-                options={VIEW_FILTERS[view].map((value) => ({ value, label: t(`filter.${value}`) }))}
-              />
-            )}
-            <AdminSecondaryButton onClick={fetchRequests} disabled={isLoading}>
-              <RefreshCw size={14} className={isLoading ? "animate-spin" : ""} />
-              <span>{t("refresh")}</span>
-            </AdminSecondaryButton>
-          </>
+          <AdminSecondaryButton onClick={() => void refetch()} disabled={isLoading}>
+            <RefreshCw size={14} className={isLoading ? "animate-spin" : ""} />
+            <span>{t("refresh")}</span>
+          </AdminSecondaryButton>
         }
       />
 
-      {/* Requests List */}
-      {isLoading ? (
-        <div className="bg-white rounded-xl border border-[#E4E4E7] p-12 text-center text-sm text-[#71717A]">
-          <RefreshCw size={24} className="animate-spin mx-auto text-zinc-400 mb-3" />
+      {isLoading && requests.length === 0 ? (
+        <div className={`${ADMIN_CARD_CLASS} p-12 text-center text-sm text-[#71717A]`}>
+          <RefreshCw size={22} className="mx-auto mb-3 animate-spin text-[#A1A1AA]" />
           <p>{t("loading")}</p>
         </div>
-      ) : requests.length === 0 ? (
-        <div className="bg-white rounded-xl border border-[#E4E4E7] p-12 text-center text-[#71717A]">
-          <FileText size={32} className="mx-auto text-zinc-300 mb-3" />
-          <p className="text-sm font-medium text-zinc-700">{t("emptyTitle")}</p>
-          <p className="text-xs text-zinc-400 mt-1">{t("emptyDescription")}</p>
-        </div>
       ) : (
-        <div className="space-y-3">
-          {requests.map((req) => (
-            <div
-              key={req.id}
-              className="bg-white border border-[#E4E4E7] rounded-xl p-5 shadow-2xs hover:shadow-2xs transition-all"
-            >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-zinc-100">
-                <div className="flex items-center gap-2.5 flex-wrap">
-                  {getActionBadge(req.actionType)}
-                  {getStatusBadge(req.status)}
-                  <span className="text-xs text-zinc-400">
-                    {new Date(req.createdAt).toLocaleString("vi-VN")}
-                  </span>
-                </div>
-
-                <div className="text-xs text-zinc-600">
-                  {t("requestedBy")} <strong className="text-[#09090B] font-semibold">{req.requestedBy?.name || req.requestedBy?.email}</strong>
-                </div>
-              </div>
-
-              <div className="py-3 text-sm text-zinc-800">
-                <p className="font-medium">{req.description}</p>
-                {req.payload && (
-                  <div className="mt-2 p-3 bg-zinc-50 rounded-xl text-xs font-mono text-zinc-600 border border-zinc-100 overflow-x-auto">
-                    {JSON.stringify(req.payload, null, 2)}
-                  </div>
-                )}
-              </div>
-
-              {req.status === "REJECTED" && req.rejectReason && (
-                <div className="p-3 bg-rose-50/60 border border-rose-100 rounded-xl text-xs text-rose-700 flex items-start gap-2 mb-3">
-                  <AlertTriangle size={14} className="shrink-0 mt-0.5" />
-                  <span><strong>{t("rejectReason")}</strong> {req.rejectReason}</span>
-                </div>
-              )}
-
-              {/* Action Buttons for PENDING */}
-              {canReview && req.status === "PENDING" && (
-                <div className="pt-2 flex items-center justify-end gap-2">
-                  {rejectingId === req.id ? (
-                    <div className="flex items-center gap-2 w-full sm:w-auto">
-                      <input
-                        type="text"
-                        placeholder={t("rejectReasonPlaceholder")}
-                        value={rejectReason}
-                        onChange={(e) => setRejectReason(e.target.value)}
-                        className="text-xs border border-zinc-300 rounded-lg px-3 py-1.5 w-full sm:w-64 focus:border-rose-500 outline-none"
-                      />
-                      <button
-                        onClick={() => handleReject(req.id)}
-                        disabled={isProcessing}
-                        className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-semibold cursor-pointer disabled:opacity-50"
-                      >
-                        {t("confirm")}
-                      </button>
-                      <button
-                        onClick={() => { setRejectingId(null); setRejectReason(""); }}
-                        className="px-3 py-1.5 border border-[#E4E4E7] text-zinc-600 hover:bg-zinc-100 rounded-lg text-xs cursor-pointer"
-                      >
-                        {t("cancel")}
-                      </button>
-                    </div>
-                  ) : (
-                    <>
-                      <button
-                        onClick={() => setRejectingId(req.id)}
-                        disabled={isProcessing}
-                        className="px-4 py-2 border border-rose-200 text-rose-600 hover:bg-rose-50 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
-                      >
-                        {t("reject")}
-                      </button>
-                      <button
-                        onClick={() => handleApprove(req.id)}
-                        disabled={isProcessing}
-                        className="px-4 py-2 bg-[#18181B] hover:bg-black text-white rounded-xl text-xs font-semibold shadow-2xs transition-all cursor-pointer"
-                      >
-                        {t("approve")}
-                      </button>
-                    </>
-                  )}
-                </div>
-              )}
+        <AdminDataTable
+          rows={filteredRequests}
+          getRowId={(row) => row.id}
+          columns={columns}
+          actionsLabel={t("actionsLabel")}
+          pagination={{
+            page,
+            pageSize: PAGE_SIZE,
+            onPageChange: setPage,
+          }}
+          empty={
+            <div className="py-10 text-center text-[#71717A]">
+              <FileText size={28} className="mx-auto mb-2.5 text-[#D4D4D8]" />
+              <p className="text-sm font-medium text-[#3F3F46]">{t("emptyTitle")}</p>
+              <p className="mt-1 text-xs text-[#71717A]">{t("emptyDescription")}</p>
             </div>
-          ))}
-        </div>
+          }
+          rowActions={(req) => {
+            const showReview = canReview && req.status === "PENDING";
+            const hasOrder = Boolean(req.targetId);
+            if (!showReview && !hasOrder) return null;
+
+            const items: AppMenuEntry[] = [];
+            if (showReview) {
+              items.push(
+                {
+                  key: "approve",
+                  label: t("approve"),
+                  icon: Check,
+                  disabled: reviewMutation.isPending,
+                  onSelect: () => reviewMutation.mutate({ requestId: req.id, status: "APPROVED" }),
+                },
+                {
+                  key: "reject",
+                  label: t("reject"),
+                  icon: X,
+                  tone: "danger",
+                  disabled: reviewMutation.isPending,
+                  onSelect: () => {
+                    setRejectTarget(req);
+                    setRejectReason("");
+                  },
+                }
+              );
+            }
+            if (showReview && hasOrder) {
+              items.push({ type: "separator", key: "sep-order" });
+            }
+            if (hasOrder) {
+              items.push({
+                key: "open-order",
+                label: t("openOrder"),
+                icon: ExternalLink,
+                href: `/admin/orders/${req.targetId}`,
+              });
+            }
+
+            return (
+              <AppMenu
+                align="end"
+                items={items}
+                trigger={
+                  <button
+                    type="button"
+                    aria-label={t("actionsLabel")}
+                    disabled={reviewMutation.isPending}
+                    className={ADMIN_ROW_ICON_BUTTON_CLASS}
+                  >
+                    <MoreHorizontal size={16} />
+                  </button>
+                }
+              />
+            );
+          }}
+        />
       )}
+
+      <AdminDialog
+        open={Boolean(rejectTarget)}
+        onOpenChange={(open) => {
+          if (!open && !reviewMutation.isPending) {
+            setRejectTarget(null);
+            setRejectReason("");
+          }
+        }}
+        tone="danger"
+        icon={X}
+        title={t("rejectDialogTitle")}
+        description={t("rejectDialogDescription")}
+        footer={
+          <>
+            <button
+              type="button"
+              disabled={reviewMutation.isPending}
+              onClick={() => {
+                setRejectTarget(null);
+                setRejectReason("");
+              }}
+              className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}
+            >
+              {t("cancel")}
+            </button>
+            <button
+              type="button"
+              disabled={reviewMutation.isPending || !rejectReason.trim()}
+              onClick={handleConfirmReject}
+              className={ADMIN_DIALOG_DANGER_BUTTON_CLASS}
+            >
+              {t("confirm")}
+            </button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          {rejectTarget && (
+            <p className="rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-3.5 py-2.5 text-xs text-[#3F3F46]">
+              <span className="font-medium text-[#09090B]">{actionLabel(rejectTarget.actionType)}:</span>{" "}
+              {rejectTarget.description}
+            </p>
+          )}
+          <AdminTextArea
+            label={t("rejectReasonLabel")}
+            required
+            rows={3}
+            maxLength={500}
+            value={rejectReason}
+            onChange={(event) => setRejectReason(event.target.value)}
+            placeholder={t("rejectReasonPlaceholder")}
+          />
+        </div>
+      </AdminDialog>
     </div>
   );
 }

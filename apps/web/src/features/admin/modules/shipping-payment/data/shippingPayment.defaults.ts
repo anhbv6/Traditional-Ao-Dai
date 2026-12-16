@@ -187,7 +187,7 @@ export function initialShippingPayment(): ShippingPaymentData {
       freeShipping: { enabled: true, threshold: 2_000_000, tailoredAlwaysFree: true },
       deliveryPause: null,
       methods: [
-        { method: "BANK_TRANSFER", enabled: true, customerNote: "Quét mã VietQR — tiệm xác nhận đơn trong giờ làm việc." },
+        { method: "BANK_TRANSFER", enabled: true, customerNote: "Quét mã VietQR. Tiệm xác nhận đơn trong giờ làm việc." },
         { method: "DEPOSIT", enabled: true, customerNote: "Cọc trước, phần còn lại trả khi nhận áo." },
         { method: "COD", enabled: true, customerNote: "Kiểm tra áo trước khi trả tiền cho người giao." },
       ],

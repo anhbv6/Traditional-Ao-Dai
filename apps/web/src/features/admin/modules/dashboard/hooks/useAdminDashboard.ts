@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNotify } from "@/hooks/useNotify";
 import {
+  getDashboardActionQueueAction,
   getDashboardKpisAction,
   getLowFabricsAction,
   getPipelineAction,
@@ -17,6 +18,7 @@ const REFRESH_MS = 5 * 60 * 1000;
 
 const KEYS = {
   kpis: ["admin", "dashboard", "kpis"],
+  actionQueue: ["admin", "dashboard", "actionQueue"],
   pipeline: ["admin", "dashboard", "pipeline"],
   appointments: ["admin", "dashboard", "appointments"],
   fabrics: ["admin", "dashboard", "fabrics"],
@@ -42,6 +44,12 @@ export function useAdminDashboard(access: DashboardAccess) {
   const kpisQuery = useQuery({
     queryKey: KEYS.kpis,
     queryFn: async () => unwrap(await getDashboardKpisAction()),
+  });
+
+  const actionQueueQuery = useQuery({
+    queryKey: KEYS.actionQueue,
+    refetchInterval: REFRESH_MS,
+    queryFn: async () => unwrap(await getDashboardActionQueueAction()),
   });
 
   const pipelineQuery = useQuery({
@@ -86,6 +94,7 @@ export function useAdminDashboard(access: DashboardAccess) {
       // Công đoạn áo + số liệu thẻ đổi theo → tải lại từ server
       void queryClient.invalidateQueries({ queryKey: KEYS.pipeline });
       void queryClient.invalidateQueries({ queryKey: KEYS.kpis });
+      void queryClient.invalidateQueries({ queryKey: KEYS.actionQueue });
     },
   });
 
@@ -105,6 +114,8 @@ export function useAdminDashboard(access: DashboardAccess) {
   return {
     kpis: kpisQuery.data,
     isLoadingKpis: kpisQuery.isPending,
+    actionQueue: actionQueueQuery.data,
+    isLoadingActionQueue: actionQueueQuery.isPending,
     pipeline: pipelineQuery.data ?? [],
     isLoadingPipeline: pipelineQuery.isPending && access.operations,
     appointments: appointmentsQuery.data ?? [],

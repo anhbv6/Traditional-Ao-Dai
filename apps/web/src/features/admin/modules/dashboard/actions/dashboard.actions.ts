@@ -8,6 +8,7 @@ import { ADMIN_ACTION_ACCESS, canAccess } from "../../../core/session/permission
 import { type PipelineStage } from "../types/dashboard.types";
 import { PIPELINE_STAGE_PERMISSION } from "../utils/pipeline";
 import {
+  getDashboardActionQueueQuery,
   getDashboardKpisQuery,
   getLowFabricsQuery,
   getPipelineQuery,
@@ -70,6 +71,12 @@ export async function moveOrderStageAction(orderId: string, stage: PipelineStage
   if (!auth.success) return auth;
 
   try {
+    const order = await prisma.order.findUnique({ where: { id: orderId }, select: { orderStatus: true } });
+    if (!order) return { success: false as const, error: "ORDER_NOT_FOUND" };
+    if (order.orderStatus === "CANCELLED" || order.orderStatus === "REFUNDED") {
+      return { success: false as const, error: "ORDER_CLOSED" };
+    }
+
     const target = STAGE_TRANSITIONS[stage];
     const items = await prisma.orderItem.findMany({
       where: { orderId, isCustomFit: true },
@@ -153,5 +160,26 @@ export async function hideFabricProductAction(productId: string) {
   } catch (error) {
     console.error("Lỗi Action hideFabricProductAction:", error);
     return { success: false as const, error: "PRODUCT_UPDATE_FAILED" };
+  }
+}
+
+/**
+ * Server Action: Số lượng các đầu việc cần xử lý ngay theo quyền của người dùng
+ */
+export async function getDashboardActionQueueAction() {
+  const auth = await authorizeAdminAction();
+  if (!auth.success) return auth;
+
+  try {
+    const data = await getDashboardActionQueueQuery({
+      orders: canAccess(auth.user, { permission: "MANAGE_ORDERS" }),
+      approvals: canAccess(auth.user, ADMIN_ACTION_ACCESS.reviewApproval),
+      inventory: canAccess(auth.user, ADMIN_ACTION_ACCESS.manageInventory),
+      reviews: canAccess(auth.user, { permission: "MANAGE_CONTENT" }),
+    });
+    return { success: true as const, data };
+  } catch (error) {
+    console.error("Lỗi Action getDashboardActionQueueAction:", error);
+    return { success: false as const, error: "DASHBOARD_STATS_FAILED" };
   }
 }

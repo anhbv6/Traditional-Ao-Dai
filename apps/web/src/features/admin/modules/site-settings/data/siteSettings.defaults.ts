@@ -31,8 +31,8 @@ export const DEFAULT_TET_EVENT: SeasonalEventConfig = {
   endDate: "",
   badgeVi: "Chào Xuân · Tết",
   badgeEn: "Lunar New Year",
-  bannerVi: "Chúc Mừng Năm Mới — Ưu đãi áo dài du xuân & nhận đơn may đo sớm.",
-  bannerEn: "Happy Lunar New Year — Spring áo dài offers & early bespoke orders.",
+  bannerVi: "Chúc mừng năm mới: ưu đãi áo dài du xuân & nhận đơn may đo sớm.",
+  bannerEn: "Happy Lunar New Year: spring áo dài offers & early bespoke orders.",
   bannerLink: "/collections",
 };
 
@@ -42,8 +42,8 @@ export const DEFAULT_CHRISTMAS_EVENT: SeasonalEventConfig = {
   endDate: "",
   badgeVi: "Mùa Giáng sinh",
   badgeEn: "Christmas Season",
-  bannerVi: "Giáng sinh an lành — Tặng hộp quà thủ công cho mọi đơn áo dài.",
-  bannerEn: "Season's Greetings — Complimentary artisan gift box on all áo dài orders.",
+  bannerVi: "Giáng sinh an lành: tặng hộp quà thủ công cho mọi đơn áo dài.",
+  bannerEn: "Season's Greetings: complimentary artisan gift box on all áo dài orders.",
   bannerLink: "/collections",
 };
 
@@ -95,8 +95,8 @@ export function defaultSiteSettings(): SiteSettingsValue {
       floatingChatEnabled: true,
     },
     seo: {
-      metaTitleVi: "Thiên Canh — Áo Dài Truyền Thống & May Đo Theo Số Đo",
-      metaTitleEn: "Thiên Canh — Traditional & Bespoke Áo Dài",
+      metaTitleVi: "Thiên Canh | Áo dài truyền thống & may đo theo số đo",
+      metaTitleEn: "Thiên Canh | Traditional & Bespoke Áo Dài",
       metaDescriptionVi: "Tiệm áo dài thủ công Thiên Canh chuyên may đo theo số đo, lụa tơ tằm và thổ cẩm vùng cao Tây Bắc.",
       metaDescriptionEn: "Thiên Canh artisanal áo dài atelier crafting bespoke garments from Northwest highland silk.",
       ogImageUrl: null,

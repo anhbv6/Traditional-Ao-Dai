@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type ClipboardEvent, type InputHTMLAttributes } from "react";
+import { useMemo, useState, type ClipboardEvent, type InputHTMLAttributes } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, ClipboardPaste, Plus, Trash2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
@@ -22,6 +23,7 @@ import {
   nextSizeLabel,
 } from "../../utils/sizeChartPresets";
 import { AdminTooltip } from "@/features/admin/core/ui";
+import { getSizeLabelSuggestionsAction } from "../../actions/sizeCharts.actions";
 
 const NUMBER_CLASS =
   "h-8 w-full min-w-0 rounded-md border bg-white px-1.5 text-center text-sm tabular-nums text-[#09090B] outline-none placeholder:text-[#D4D4D8] focus:border-[#18181B] focus:ring-2 focus:ring-[#18181B]/10";
@@ -45,6 +47,24 @@ export function SizeChartGrid({ group, columns, rows, issues, onColumnsChange, o
   const suggested = new Set<MeasurementKey>(PRODUCT_GROUP_TRAITS[group].suggestedKeys);
   const selected = new Set(columns.map((column) => column.key));
   const listId = `size-labels-${group}`;
+  const shouldUseDbSizes = group === "AO_DAI" || group === "PANTS";
+
+  const { data: dbSizeLabels } = useQuery({
+    queryKey: ["admin", "size-labels"],
+    queryFn: async () => {
+      const res = await getSizeLabelSuggestionsAction();
+      return res.success ? res.data : [];
+    },
+    enabled: shouldUseDbSizes,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const sizeSuggestions = useMemo(() => {
+    const fallback = SIZE_LABEL_PRESETS[group];
+    if (!shouldUseDbSizes || !dbSizeLabels || dbSizeLabels.length === 0) return fallback;
+    const seen = new Set(dbSizeLabels.map((label) => label.toUpperCase()));
+    return [...dbSizeLabels, ...fallback.filter((label) => !seen.has(label.toUpperCase()))];
+  }, [dbSizeLabels, group, shouldUseDbSizes]);
 
   const toggleColumn = (key: MeasurementKey) => {
     if (selected.has(key)) {
@@ -87,7 +107,8 @@ export function SizeChartGrid({ group, columns, rows, issues, onColumnsChange, o
         rows,
         nextSizeLabel(
           group,
-          rows.map((row) => row.sizeLabel)
+          rows.map((row) => row.sizeLabel),
+          sizeSuggestions
         )
       ),
     ]);
@@ -139,7 +160,7 @@ export function SizeChartGrid({ group, columns, rows, issues, onColumnsChange, o
       ) : (
         <div className="overflow-x-auto rounded-lg border border-[#E4E4E7]">
           <datalist id={listId}>
-            {SIZE_LABEL_PRESETS[group].map((label) => (
+            {sizeSuggestions.map((label) => (
               <option key={label} value={label} />
             ))}
           </datalist>

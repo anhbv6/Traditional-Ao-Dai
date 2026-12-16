@@ -53,6 +53,8 @@ const shippingSchema = z.object({
   district: z.string().trim().min(1, 'DISTRICT_NAME_REQUIRED').max(100),
   ward: z.string().trim().min(1, 'WARD_NAME_REQUIRED').max(100),
   addressLine: z.string().trim().min(1, 'ADDRESS_LINE_REQUIRED').max(255),
+  provinceCode: z.string().trim().max(20).optional(),
+  wardCode: z.number().int().positive().optional(),
 })
 
 const bespokeSchema = z.object({
@@ -90,6 +92,8 @@ export const placeOrderSchema = z.object({
       email: emailSchema,
     }),
     shipping: shippingSchema,
+    pickup: z.boolean().optional(),
+    voucherCode: z.string().trim().max(40).optional(),
     note: z.string().trim().max(500).optional(),
     items: z.array(orderLineSchema).min(1, 'ORDER_EMPTY').max(MAX_ORDER_LINES, 'ORDER_TOO_MANY_ITEMS'),
     paymentMethod: z.enum(PAYMENT_METHODS, 'ORDER_PAYMENT_METHOD_INVALID'),

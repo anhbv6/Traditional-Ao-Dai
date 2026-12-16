@@ -1,3 +1,4 @@
+import { toVnd } from "@repo/shared";
 import { prisma } from "../../../core/server/db.server";
 import { type AdminFabricRollDetailData, type AdminFabricStockData } from "../types/fabrics.types";
 
@@ -124,7 +125,7 @@ export async function getFabricStockDataQuery(): Promise<AdminFabricStockData> {
       colorIds: p.variants.map((v) => v.colorId).filter((id): id is string => Boolean(id)),
       isVisible: p.isActive,
       image: p.images[0] ?? null,
-      basePrice: Number(p.basePrice),
+      basePrice: toVnd(p.basePrice),
     })),
     now: new Date().toISOString(),
   };
@@ -250,7 +251,7 @@ export async function getAdminFabricRollDetailQuery(id: string): Promise<AdminFa
       colorIds: p.variants.map((v) => v.colorId).filter((id): id is string => Boolean(id)),
       isVisible: p.isActive,
       image: p.images[0] ?? null,
-      basePrice: Number(p.basePrice),
+      basePrice: toVnd(p.basePrice),
     })),
     now: new Date().toISOString(),
   };

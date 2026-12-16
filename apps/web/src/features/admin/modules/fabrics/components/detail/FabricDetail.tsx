@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
+import { useMutation } from "@tanstack/react-query";
 import {
   ArrowRightLeft,
   ChevronRight,
@@ -84,8 +85,6 @@ export function FabricDetail({ data }: FabricDetailProps) {
   const notify = useNotify();
   const router = useRouter();
 
-  const [isPending, startTransition] = useTransition();
-
   const [roll, setRoll] = useState(data.roll);
   const [products, setProducts] = useState(data.products);
   const now = data.now;
@@ -140,7 +139,78 @@ export function FabricDetail({ data }: FabricDetailProps) {
   const displayName = locale === "en" && roll.nameEn ? roll.nameEn : roll.name;
   const currentTops = topsLeft(roll.remainingMeters, effectiveMetersPerTop);
 
-  // ─── Actions ───────────────────────────────────────────────────────────────
+  // ─── Actions (React Query mutations) ───────────────────────────────────────
+  const saveRollMutation = useMutation({
+    mutationFn: (payload: Parameters<typeof upsertFabricRollAction>[0]) => upsertFabricRollAction(payload),
+  });
+
+  const movementMutation = useMutation({
+    mutationFn: (input: FabricMovementInput) =>
+      recordFabricMovementAction({
+        fabricId: roll.id,
+        type: input.type,
+        meters: input.meters,
+        orderCode: input.orderCode,
+        note: input.note,
+      }),
+    onSuccess: (res, input) => {
+      if (!res.success) {
+        notify.error(res.error);
+        return;
+      }
+      const { fabric, movement } = res.data;
+      setRoll((prev) => ({
+        ...prev,
+        remainingMeters: fabric.remainingMeters,
+        receivedMeters: fabric.receivedMeters,
+        updatedAt: fabric.updatedAt,
+        movements: [movement, ...prev.movements],
+      }));
+      setIsMovementOpen(false);
+      notify.success(t(`toast.${input.type}`, { name: roll.name, meters: fmt(fabric.remainingMeters) }));
+      router.refresh();
+    },
+  });
+
+  const toggleActiveMutation = useMutation({
+    mutationFn: () => toggleFabricActiveAction({ fabricId: roll.id }),
+    onSuccess: (res) => {
+      if (!res.success) {
+        notify.error(res.error);
+        return;
+      }
+      setRoll((prev) => ({ ...prev, isActive: res.data.isActive }));
+      notify.success(res.data.isActive ? t("toast.activated") : t("toast.deactivated"));
+      router.refresh();
+    },
+  });
+
+  const toggleProductMutation = useMutation({
+    mutationFn: (targetProductId: string) => toggleFabricProductVisibilityAction({ productId: targetProductId }),
+    onSuccess: (res, targetProductId) => {
+      if (!res.success) {
+        notify.error(res.error);
+        return;
+      }
+      setProducts((prev) =>
+        prev.map((item) => (item.id === targetProductId ? { ...item, isVisible: res.data.isActive } : item))
+      );
+      const targetProd = products.find((p) => p.id === targetProductId);
+      notify.success(
+        res.data.isActive
+          ? t("toast.productShown", { name: targetProd?.name ?? "" })
+          : t("toast.productHidden", { name: targetProd?.name ?? "" })
+      );
+      router.refresh();
+    },
+  });
+
+  const isPending =
+    saveRollMutation.isPending ||
+    movementMutation.isPending ||
+    toggleActiveMutation.isPending ||
+    toggleProductMutation.isPending;
+
   const handleSaveInfo = (event?: FormEvent) => {
     if (event) event.preventDefault();
     if (!name.trim()) {
@@ -177,8 +247,8 @@ export function FabricDetail({ data }: FabricDetailProps) {
     const finalWidthCm = isCustomSpecs ? parsedCustomWidth : null;
     const finalMetersPerTop = isCustomSpecs ? parsedCustomMetersPerTop : null;
 
-    startTransition(async () => {
-      const res = await upsertFabricRollAction({
+    saveRollMutation.mutate(
+      {
         id: roll.id,
         materialId,
         colorId: colorId || null,
@@ -191,29 +261,30 @@ export function FabricDetail({ data }: FabricDetailProps) {
         widthCm: finalWidthCm,
         metersPerTop: finalMetersPerTop,
         image: swatchImg,
-      });
-
-      if (!res.success) {
-        notify.error(res.error);
-        return;
+      },
+      {
+        onSuccess: (res) => {
+          if (!res.success) {
+            notify.error(res.error);
+            return;
+          }
+          setRoll((prev) => ({
+            ...prev,
+            materialId,
+            colorId: colorId || null,
+            name: name.trim(),
+            nameEn: nameEn.trim() || null,
+            lowStockThreshold: threshold,
+            productId: autoProductId,
+            widthCm: finalWidthCm,
+            metersPerTop: finalMetersPerTop,
+            image: swatchImg,
+          }));
+          notify.success(t("toast.updated"));
+          router.refresh();
+        },
       }
-
-      setRoll((prev) => ({
-        ...prev,
-        materialId,
-        colorId: colorId || null,
-        name: name.trim(),
-        nameEn: nameEn.trim() || null,
-        lowStockThreshold: threshold,
-        productId: autoProductId,
-        widthCm: finalWidthCm,
-        metersPerTop: finalMetersPerTop,
-        image: swatchImg,
-      }));
-
-      notify.success(t("toast.updated"));
-      router.refresh();
-    });
+    );
   };
 
   const handleSpecsSave = (specs: {
@@ -234,8 +305,8 @@ export function FabricDetail({ data }: FabricDetailProps) {
     const threshold = thresholdRaw.trim() ? parseMeters(thresholdRaw) : thresholdSuggestion;
     const autoProductId = roll.productId ?? sortedRelatedProducts[0]?.id ?? null;
 
-    startTransition(async () => {
-      const res = await upsertFabricRollAction({
+    saveRollMutation.mutate(
+      {
         id: roll.id,
         materialId,
         colorId: colorId || null,
@@ -248,87 +319,31 @@ export function FabricDetail({ data }: FabricDetailProps) {
         widthCm: specs.widthCm,
         metersPerTop: specs.metersPerTop,
         image: swatchImg,
-      });
-
-      if (!res.success) {
-        notify.error(res.error);
-        return;
+      },
+      {
+        onSuccess: (res) => {
+          if (!res.success) {
+            notify.error(res.error);
+            return;
+          }
+          setRoll((prev) => ({
+            ...prev,
+            widthCm: specs.widthCm,
+            metersPerTop: specs.metersPerTop,
+          }));
+          setIsSpecsDialogOpen(false);
+          notify.success(t("toast.updated"));
+          router.refresh();
+        },
       }
-
-      setRoll((prev) => ({
-        ...prev,
-        widthCm: specs.widthCm,
-        metersPerTop: specs.metersPerTop,
-      }));
-
-      setIsSpecsDialogOpen(false);
-      notify.success(t("toast.updated"));
-      router.refresh();
-    });
+    );
   };
 
-  const handleRecordMovementSubmit = (input: FabricMovementInput) => {
-    startTransition(async () => {
-      const res = await recordFabricMovementAction({
-        fabricId: roll.id,
-        type: input.type,
-        meters: input.meters,
-        orderCode: input.orderCode,
-        note: input.note,
-      });
+  const handleRecordMovementSubmit = (input: FabricMovementInput) => movementMutation.mutate(input);
 
-      if (!res.success) {
-        notify.error(res.error);
-        return;
-      }
+  const handleToggleActive = () => toggleActiveMutation.mutate();
 
-      const { fabric, movement } = res.data;
-      setRoll((prev) => ({
-        ...prev,
-        remainingMeters: fabric.remainingMeters,
-        receivedMeters: fabric.receivedMeters,
-        updatedAt: fabric.updatedAt,
-        movements: [movement, ...prev.movements],
-      }));
-
-      setIsMovementOpen(false);
-      notify.success(t(`toast.${input.type}`, { name: roll.name, meters: fmt(fabric.remainingMeters) }));
-      router.refresh();
-    });
-  };
-
-  const handleToggleActive = () => {
-    startTransition(async () => {
-      const res = await toggleFabricActiveAction({ fabricId: roll.id });
-      if (!res.success) {
-        notify.error(res.error);
-        return;
-      }
-      setRoll((prev) => ({ ...prev, isActive: res.data.isActive }));
-      notify.success(res.data.isActive ? t("toast.activated") : t("toast.deactivated"));
-      router.refresh();
-    });
-  };
-
-  const handleToggleProduct = (targetProductId: string) => {
-    startTransition(async () => {
-      const res = await toggleFabricProductVisibilityAction({ productId: targetProductId });
-      if (!res.success) {
-        notify.error(res.error);
-        return;
-      }
-      setProducts((prev) =>
-        prev.map((item) => (item.id === targetProductId ? { ...item, isVisible: res.data.isActive } : item))
-      );
-      const targetProd = products.find((p) => p.id === targetProductId);
-      notify.success(
-        res.data.isActive
-          ? t("toast.productShown", { name: targetProd?.name ?? "" })
-          : t("toast.productHidden", { name: targetProd?.name ?? "" })
-      );
-      router.refresh();
-    });
-  };
+  const handleToggleProduct = (targetProductId: string) => toggleProductMutation.mutate(targetProductId);
 
   return (
     <div className="space-y-6">

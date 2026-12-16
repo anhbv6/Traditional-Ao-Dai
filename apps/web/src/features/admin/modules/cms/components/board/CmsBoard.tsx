@@ -264,7 +264,6 @@ export function CmsBoard({ data, initialTab }: { data: CmsBoardData; initialTab:
         />
       )}
 
-      <p className="px-1 text-xs text-[#A1A1AA]">{t("storefrontNote")}</p>
 
       <CreateArticleDialog
         open={createArticleOpen}

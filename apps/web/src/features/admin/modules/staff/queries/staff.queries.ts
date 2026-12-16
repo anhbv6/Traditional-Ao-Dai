@@ -3,6 +3,7 @@ import { STAFF_PERMISSIONS, type Permission } from "../../../core/session/permis
 import {
   type PermissionChangeLog,
   type RolePermissionsData,
+  type RoleTemplateItem,
   type StaffActivity,
   type StaffBoardData,
   type StaffDetailData,
@@ -96,6 +97,25 @@ export async function getStaffBoardQuery(currentUserId: string): Promise<StaffBo
   };
 }
 
+async function getRoleTemplatesList(): Promise<RoleTemplateItem[]> {
+  const templates = await prisma.roleTemplate.findMany({
+    select: {
+      id: true,
+      code: true,
+      name: true,
+      nameEn: true,
+      description: true,
+      descriptionEn: true,
+      permissions: true,
+      order: true,
+      isSystem: true,
+      updatedAt: true,
+    },
+    orderBy: [{ order: "asc" }, { createdAt: "asc" }],
+  });
+  return templates.map((template) => ({ ...template, updatedAt: template.updatedAt.toISOString() }));
+}
+
 /** Hồ sơ một nhân viên: quyền, phiên đang mở, 30 hoạt động gần nhất */
 export async function getStaffDetailQuery(userId: string): Promise<StaffDetailData | null> {
   const member = await prisma.user.findFirst({
@@ -105,7 +125,7 @@ export async function getStaffDetailQuery(userId: string): Promise<StaffDetailDa
   if (!member) return null;
 
   const now = new Date();
-  const [stats, activeSessions, audits, tailoring] = await Promise.all([
+  const [stats, activeSessions, audits, tailoring, templates] = await Promise.all([
     activityStats([userId], new Date(now.getTime() - 30 * DAY)),
     prisma.userSession.count({ where: { userId, kind: "ADMIN", revokedAt: null, expiresAt: { gt: now } } }),
     prisma.auditLog.findMany({
@@ -120,6 +140,7 @@ export async function getStaffDetailQuery(userId: string): Promise<StaffDetailDa
       orderBy: { createdAt: "desc" },
       take: 30,
     }),
+    getRoleTemplatesList(),
   ]);
 
   // Thao tác trên đơn: đổi id đơn thành mã đơn để dễ nhận ra
@@ -152,6 +173,7 @@ export async function getStaffDetailQuery(userId: string): Promise<StaffDetailDa
     ...toStaffRow(member, stats.get(userId)),
     activeSessions,
     activities,
+    templates,
     now: now.toISOString(),
   };
 }
@@ -170,21 +192,7 @@ function permissionsIn(metadata: unknown, key: string): Permission[] {
 export async function getRolePermissionsQuery(currentUserId: string): Promise<RolePermissionsData> {
   const [board, templates, logs] = await Promise.all([
     getStaffBoardQuery(currentUserId),
-    prisma.roleTemplate.findMany({
-      select: {
-        id: true,
-        code: true,
-        name: true,
-        nameEn: true,
-        description: true,
-        descriptionEn: true,
-        permissions: true,
-        order: true,
-        isSystem: true,
-        updatedAt: true,
-      },
-      orderBy: [{ order: "asc" }, { createdAt: "asc" }],
-    }),
+    getRoleTemplatesList(),
     prisma.auditLog.findMany({
       where: { OR: [
         { action: { in: ["STAFF_PERMISSIONS_UPDATED", "STAFF_CREATED"] }, targetType: "USER" },
@@ -221,5 +229,5 @@ export async function getRolePermissionsQuery(currentUserId: string): Promise<Ro
     };
   });
 
-  return { ...board, templates: templates.map((template) => ({ ...template, updatedAt: template.updatedAt.toISOString() })), history };
+  return { ...board, templates, history };
 }

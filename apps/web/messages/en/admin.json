@@ -84,7 +84,7 @@
     "close": "Close",
     "reset": "New conversation",
     "typing": "Assistant is typing",
-    "disclaimer": "Using sample data — answers don't reflect real figures yet."
+    "disclaimer": "Using sample data; answers don't reflect real figures yet."
   },
   "datePicker": {
     "open": "Open calendar",
@@ -256,7 +256,7 @@
       "lockDescription": "They are signed out right away and can't access the admin area.",
       "unlockDescription": "They can sign in again with their current permissions.",
       "lockBody": "Their data and action log are kept.",
-      "unlockBody": "Permissions stay as they are — review them on the profile if needed.",
+      "unlockBody": "Permissions stay as they are. Review them on the profile if needed.",
       "lock": "Lock account",
       "unlock": "Unlock"
     },
@@ -315,8 +315,8 @@
       "allPermissions": "View permission table",
       "opens": "Opens:",
       "opensReports": "the revenue block on the Dashboard",
-      "noPermissionsHint": "No permissions yet — they only see the Dashboard and My requests.",
-      "lockedHint": "This account is locked — they can't sign in until unlocked.",
+      "noPermissionsHint": "No permissions yet. They only see the Dashboard and My requests.",
+      "lockedHint": "This account is locked and cannot sign in until unlocked.",
       "activity": "Recent activity",
       "noActivity": "No recorded actions yet.",
       "account": "Account",
@@ -332,8 +332,6 @@
       "unsaved": "Unsaved changes",
       "discard": "Discard",
       "save": "Save changes",
-      "saving": "Saving…",
-      "discard": "Discard",
       "saving": "Saving...",
       "resetPasswordHint": "Set a new password and sign out all sessions",
       "lockAccountHint": "Block sign-in and revoke all active sessions immediately",
@@ -467,14 +465,14 @@
       "legendGrant": "Will grant",
       "legendRevoke": "Will revoke"
     },
-    "orphaned": "No active staff member holds {names} — all of that work falls back to the Super Admin.",
+    "orphaned": "No active staff member holds {names}. All of that work falls back to the Super Admin.",
     "bulk": {
       "selectAll": "Select all staff",
       "summary": "{count} selected",
       "template": "Apply template",
       "revoke": "Revoke all"
     },
-    "note": "Green cells will be granted, red cells revoked — only after you save. Click a name to see the menu that person will get.",
+    "note": "Green cells will be granted and red cells revoked once you save. Click a name to see the menu that person will get.",
     "bar": {
       "summary": "{count, plural, one {# person} other {# people}} changed · unsaved",
       "discard": "Discard",
@@ -487,14 +485,14 @@
       "saving": "Saving…",
       "confirm": "Save permissions",
       "becomesEmpty": "After saving, this person only sees Dashboard and My requests.",
-      "effect": "The admin area checks the session and permissions on every page load — revoked access ends on the next action, no re-login needed. Each person gets one before → after audit entry."
+      "effect": "The admin area checks the session and permissions on every page load. Revoked access ends on the next action, no re-login needed. Each person gets one before → after audit entry."
     },
     "preview": {
       "openButton": "Preview menu",
       "title": "View as staff",
       "description": "Preview the screens and Dashboard blocks this person can access with the current draft permissions.",
       "as": "Staff member",
-      "locked": "This account is locked — they cannot sign in regardless of permissions.",
+      "locked": "This account is locked and cannot sign in regardless of permissions.",
       "menu": "Accessible screens ({count})",
       "menuLabel": "Menu of {name}",
       "new": "new",
@@ -551,6 +549,17 @@
     "noAccess": {
       "title": "No dashboard access yet",
       "description": "Ask a Super Admin for order, tailoring or inventory permissions."
+    },
+    "actionQueue": {
+      "title": "Needs attention",
+      "empty": "All operational queues are clear.",
+      "items": {
+        "pendingApprovals": "Requests awaiting approval",
+        "pendingOrders": "Orders awaiting confirmation",
+        "newReturns": "New after-sales tickets",
+        "lowStockSkus": "Low / out-of-stock SKUs",
+        "pendingReviews": "Product reviews pending"
+      }
     },
     "kpi": {
       "finance": "Revenue & deposits",
@@ -609,6 +618,7 @@
       "debt": "{amount} outstanding",
       "paidInFull": "Paid in full",
       "movePrev": "Move back: {stage}",
+      "openTailoring": "Open tailoring ticket",
       "tailoringStatus": {
         "FABRIC_CUTTING": "Cutting",
         "SEWING": "Sewing",
@@ -654,7 +664,7 @@
   "pages": {
     "orders": {
       "title": "Orders",
-      "description": "What each order is waiting on — transfer, confirmation, workshop, packing or delivery — and how much is paid."
+      "description": "What each order is waiting on (transfer, confirmation, workshop, packing or delivery) and how much is paid."
     },
     "tailoring": {
       "title": "Workshop",
@@ -670,7 +680,7 @@
     },
     "customers": {
       "title": "Customers",
-      "description": "Who's a regular, who owes payment, who has measurements on file — including guest buyers."
+      "description": "Who's a regular, who owes payment, and who has measurements on file, including guest buyers."
     },
     "vouchers": {
       "title": "Coupons",
@@ -704,11 +714,11 @@
     },
     "collections": {
       "title": "Collections",
-      "description": "Group products by season and occasion — from launch and sale to the lookbook archive."
+      "description": "Group products by season and occasion, from launch and sale to the lookbook archive."
     },
     "categories": {
       "title": "Product types",
-      "description": "A two-level taxonomy — the product group decides tailoring, sell unit and size chart."
+      "description": "A two-level taxonomy where the product group decides tailoring, sell unit and size chart."
     },
     "materials": {
       "title": "Fabric materials",
@@ -728,19 +738,19 @@
     },
     "inventoryHistory": {
       "title": "Stock history",
-      "description": "Log of stock in, out, loss and stocktakes for ready-made goods and fabric — who, when, before → after."
+      "description": "Log of stock in, out, loss and stocktakes for ready-made goods and fabric: who, when, before → after."
     },
     "returns": {
       "title": "Warranty & returns",
-      "description": "Alteration, exchange, return and warranty tickets — where each garment is and what's next."
+      "description": "Alteration, exchange, return and warranty tickets: where each garment is and what's next."
     },
     "saleEvents": {
       "title": "Sale campaigns",
-      "description": "Time-boxed discounts: how much, on which items, until when — and how they sell."
+      "description": "Time-boxed discounts: how much, on which items, until when, and how they sell."
     },
     "shippingPayment": {
       "title": "Shipping & payment",
-      "description": "Where we deliver, how long it takes, what it costs — and how customers pay."
+      "description": "Where we deliver, how long it takes, what it costs, and how customers pay."
     },
     "rolePermissions": {
       "title": "Permissions",
@@ -800,10 +810,28 @@
   },
   "approvals": {
     "requestedBy": "Requested by:",
+    "reviewedBy": "Reviewed by:",
     "rejectReason": "Rejection reason:",
     "eyebrow": "Internal control",
     "refresh": "Refresh",
-    "rejectReasonPlaceholder": "Enter the rejection reason...",
+    "searchPlaceholder": "Search by description, requester or order...",
+    "statusLabel": "Status",
+    "rejectReasonPlaceholder": "Please enter the rejection reason...",
+    "rejectDialogTitle": "Reject approval request",
+    "rejectDialogDescription": "Provide a clear reason so the requester knows what to adjust next.",
+    "rejectReasonLabel": "Rejection reason",
+    "openOrder": "View order",
+    "actionsLabel": "Actions",
+    "columns": {
+      "request": "Request",
+      "people": "Requester / reviewer",
+      "status": "Status",
+      "createdAt": "Created at"
+    },
+    "payload": {
+      "amount": "Amount",
+      "ticket": "Ticket"
+    },
     "filter": {
       "ALL": "All",
       "PENDING": "Pending",
@@ -814,13 +842,14 @@
     "loading": "Loading the approval queue...",
     "emptyTitle": "No approval requests",
     "action": {
+      "MANUAL_DISCOUNT": "Manual discount",
       "SPECIAL_DISCOUNT": "Special discount",
       "PRICE_OVERRIDE": "Price override",
       "REFUND": "Customer refund",
       "CANCEL_ORDER": "Cancel order"
     },
-    "approve": "Approve request",
-    "confirm": "Confirm",
+    "approve": "Approve",
+    "confirm": "Confirm rejection",
     "reject": "Reject",
     "cancel": "Cancel",
     "views": {
@@ -853,7 +882,7 @@
       "comments": "Comments",
       "faqs": "FAQs"
     },
-    "storefrontNote": "The storefront News and FAQs pages still show sample content — what you write here goes live once the storefront is connected to the content API.",
+    "storefrontNote": "The storefront News and FAQs pages still show sample content. What you write here goes live once the storefront is connected to the content API.",
     "filter": {
       "label": "Show",
       "ALL": "All",
@@ -971,7 +1000,7 @@
       "edit": "Rename",
       "delete": "Delete",
       "deleteSystemHint": "Built-in items cannot be deleted",
-      "deleteInUseHint": "Still assigned to existing items — move them first",
+      "deleteInUseHint": "Still assigned to existing items; move them first",
       "saveConfirm": "Save name",
       "deleteDialog": {
         "title": "Delete \"{name}\"?",
@@ -1010,10 +1039,10 @@
         "view": "View on store",
         "publish": "Publish",
         "unpublish": "Take down",
-        "unpublishHint": "Back to draft — shared links will show not found",
+        "unpublishHint": "Back to draft; shared links will show not found",
         "duplicate": "Duplicate as draft",
         "delete": "Delete",
-        "deleteBlocked": "Published — take it down before deleting"
+        "deleteBlocked": "Published; take it down before deleting"
       },
       "deleteDialog": {
         "title": "Delete this article?",
@@ -1051,7 +1080,7 @@
         "activeHint": "Hide to draft gradually or retire an old answer without losing it.",
         "question": "Question",
         "answer": "Answer",
-        "answerHint": "Line breaks are kept. Write as if answering at the counter — short and specific."
+        "answerHint": "Line breaks are kept. Write as if answering at the counter: short and specific."
       },
       "placeholder": {
         "question": "Please enter the question",
@@ -1149,7 +1178,7 @@
       },
       "hint": {
         "slug": "Lowercase without accents, joined by hyphens. Follows the title until you edit it.",
-        "slugPublished": "Published — changing the slug breaks links customers already shared.",
+        "slugPublished": "Published. Changing the slug breaks links customers already shared.",
         "featured": "Prioritize this article in the featured News slot.",
         "publish": "Show publicly on the storefront News page.",
         "excerpt": "Shown under the title in the article list and on Google. About {min}–{max} characters is ideal."
@@ -1199,9 +1228,9 @@
       "EXCERPT": "No summary yet",
       "THUMBNAIL": "No cover image yet",
       "CONTENT_SHORT": "Body is under {min} words",
-      "NO_HEADING": "No section headings (##) — long articles will have no table of contents",
+      "NO_HEADING": "No section headings (##); long articles will have no table of contents",
       "EXCERPT_LENGTH": "Keep the summary at 80–160 characters to show fully on Google",
-      "NO_ENGLISH": "No English version — English visitors will see Vietnamese"
+      "NO_ENGLISH": "No English version; English visitors will see Vietnamese"
     },
     "comments": {
       "noArticles": "No articles yet.",
@@ -1213,9 +1242,8 @@
       "needsReplyCount": "{count} awaiting reply",
       "closeDialog": "Close",
       "viewArticle": "View article",
-      "articleSearch": "Search articles, authors, or comments…",
-      "search": "Search comment, author, article…",
       "articleSearch": "Search by text or author…",
+      "search": "Search comment, author, article…",
       "empty": "No comments on any articles yet.",
       "noMatch": "No matching comments.",
       "emptyArticle": "This article has no comments yet.",
@@ -1390,7 +1418,7 @@
       "orders": "Orders ({count})",
       "ordersTab": "Orders",
       "measurements": "Measurement profiles",
-      "noMeasurements": "No saved measurements — the next tailored order needs a fitting.",
+      "noMeasurements": "No saved measurements. The next tailored order needs a fitting.",
       "noMeasurementsShort": "No profiles yet",
       "emptyProfile": "This profile has no values yet.",
       "defaultProfile": "Default",
@@ -1635,7 +1663,7 @@
       "HAND_OVER": "Hand over to the carrier",
       "COLLECT_ON_DELIVERY": "Collect {amount} on delivery",
       "AWAIT_DELIVERY": "Waiting for the customer to receive",
-      "COLLECT_REMAINING": "{amount} still due — check COD remittance",
+      "COLLECT_REMAINING": "{amount} still due; check COD remittance",
       "APPROVAL_PENDING": "Cancellation awaiting approval",
       "DONE": "Completed",
       "CLOSED": "Closed"
@@ -1654,19 +1682,19 @@
       "requestDiscount": "Request manual discount",
       "requestRefund": "Request refund",
       "requestCancel": "Request cancellation",
-      "cancelNeedsRefund": "Order has payments — refund before cancelling",
+      "cancelNeedsRefund": "Order has payments; refund before cancelling",
       "cancelPending": "Awaiting approval"
     },
     "toast": {
-      "advanced": "Order moved to “{status}”.",
+      "advanced": "Order moved to \"{status}\".",
       "paid": "Payment recorded.",
-      "cancelRequested": "Cancellation requested — waiting for Super Admin approval.",
-      "refundRequested": "Refund requested — waiting for Super Admin approval.",
-      "discountRequested": "Manual discount requested — waiting for Super Admin approval."
+      "cancelRequested": "Cancellation requested, waiting for Super Admin approval.",
+      "refundRequested": "Refund requested, waiting for Super Admin approval.",
+      "discountRequested": "Manual discount requested, waiting for Super Admin approval."
     },
     "paymentDialog": {
       "title": "Record payment received",
-      "description": "Reconcile bank transfers by the reference “{code}”, or cash / COD collected.",
+      "description": "Reconcile bank transfers by the reference \"{code}\", or cash / COD collected.",
       "total": "Order total",
       "paid": "Paid",
       "remaining": "Remaining",
@@ -1684,7 +1712,7 @@
       "description": "The request goes to Super Admin; once approved the order is cancelled automatically.",
       "reason": "Reason",
       "reasonPlaceholder": "E.g. customer changed their mind, unreachable after 3 calls",
-      "paidWarning": "This order has payments — the customer will need a refund after cancelling.",
+      "paidWarning": "This order has payments. The customer will need a refund after cancelling.",
       "submit": "Send request"
     },
     "refundDialog": {
@@ -1802,7 +1830,7 @@
     "saveGroup": "Save Group",
     "create": {
       "title": "Add product",
-      "description": "Pick a category and sale mode — the product code is generated; price, images and SKUs go on the detail screen.",
+      "description": "Pick a category and sale mode. The product code is generated; price, images and SKUs go on the detail screen.",
       "submit": "Create and add details",
       "success": "Product added.",
       "inheritHint": "Sale modes, sizes and tailoring follow this product group."
@@ -1863,7 +1891,7 @@
       "sizeChartFromCategory": "Inherited from: {name}",
       "sizeChartDetailLink": "View details",
       "sizeChartCreateNew": "Create new size chart",
-      "sizeChartSelectPlaceholder": "— Select a template size chart —",
+      "sizeChartSelectPlaceholder": "Select a template size chart",
       "sizeChartUnassignedWarning": "Category «{name}» does not have a size chart assigned.",
       "sizeChartUnassignedHint": "To configure sizes and generate SKUs, choose one of the two setup methods below:",
       "sizeChartOptionPreset": "1. Pick a template size chart",
@@ -1977,7 +2005,7 @@
     },
     "material": {
       "label": "Main material",
-      "none": "— Not set —",
+      "none": "Not set",
       "open": "Profile",
       "care": "Care",
       "yield": "Yield: {top} m/top · {pants} m/pants"
@@ -2012,7 +2040,7 @@
       "rule": "Generated code: {example}",
       "generate": "Generate {count, plural, one {# SKU} other {# SKUs}}",
       "allGenerated": "All combinations exist",
-      "empty": "No SKUs yet — pick colors and sizes, then generate.",
+      "empty": "No SKUs yet. Pick colors and sizes, then generate.",
       "color": "Color",
       "size": "Size",
       "code": "SKU code",
@@ -2026,7 +2054,7 @@
       "auto": "Use generated code",
       "basePrice": "Base price",
       "remove": "Delete SKU",
-      "inUse": "This SKU has orders or is in a cart — cannot delete",
+      "inUse": "This SKU has orders or is in a cart and cannot be deleted",
       "customSize": "Made to measure",
       "freeSize": "One size",
       "tableTitle": "SKU Variants List",
@@ -2057,7 +2085,7 @@
     },
     "inherit": {
       "title": "Inherited from catalog",
-      "hint": "Change it under Categories / Size charts — the product follows automatically.",
+      "hint": "Change it under Categories / Size charts; the product follows automatically.",
       "group": "Product group",
       "sellUnit": "Sold by",
       "custom": "Tailoring",
@@ -2105,7 +2133,7 @@
       "colorsHint": "Select colors applied to this product to generate SKUs and show in store.",
       "designTraits": "Design traits",
       "traitsCount": "{count} traits",
-      "traitNone": "— None —",
+      "traitNone": "None",
       "warehouseTitle": "Warehouse Links",
       "skuStock": "View & adjust SKU stock",
       "fabricStock": "View fabric rolls in warehouse",
@@ -2203,14 +2231,14 @@
       "todayAtRisk": "Due today · at risk"
     },
     "signal": {
-      "CANCELLED": "Order cancelled — stop work",
+      "CANCELLED": "Order cancelled, stop work",
       "UNCONFIRMED": "Measurements / deposit not confirmed",
       "DEPOSIT_MISSING": "Deposit short {amount}",
       "STALLED": "Stuck {days, plural, one {# day} other {# days}} at {stage}",
       "WAITING_PACK": "Waiting to pack"
     },
     "signalCompact": {
-      "CANCELLED": "Cancelled — stop",
+      "CANCELLED": "Cancelled, stop",
       "UNCONFIRMED": "Unconfirmed",
       "DEPOSIT_MISSING": "Short {amount}",
       "WAITING_PACK": "Wait pack"
@@ -2221,7 +2249,7 @@
     "moved": "Moved to {stage}.",
     "unknownStaff": "Unknown tailor",
     "readyMade": "with {count, plural, one {# ready-made item} other {# ready-made items}}",
-    "empty": "The workshop is empty — no tailoring orders yet.",
+    "empty": "The workshop is empty, no tailoring orders yet.",
     "noResults": "No orders match the filters.",
     "detail": {
       "back": "Workshop",
@@ -2237,7 +2265,7 @@
       "notePlaceholder": "Please enter a note for the tailor or customer...",
       "photosLabel": "Workshop photos (max 4)",
       "photosHint": "Progress photos for this stage; visible in the workshop log.",
-      "unconfirmedNotice": "This order is awaiting confirmation — confirm measurements / deposit before tailoring starts.",
+      "unconfirmedNotice": "This order is awaiting confirmation. Confirm measurements / deposit before tailoring starts.",
       "otherStage": "Other stage",
       "measurements": "Customer measurements",
       "noMeasurements": "No measurements provided.",
@@ -2319,7 +2347,7 @@
       "state": "Status",
       "actions": "Actions"
     },
-    "empty": "No coupons yet. Press “Create coupon” to start.",
+    "empty": "No coupons yet. Press \"Create coupon\" to start.",
     "emptyFiltered": "No coupons match the current filters.",
     "emptyTab": {
       "RUNNING": "No running coupons.",
@@ -2334,7 +2362,7 @@
       "enable": "Enable",
       "disable": "Disable",
       "delete": "Delete",
-      "deleteBlocked": "Used by orders — can only be disabled"
+      "deleteBlocked": "Used by orders; can only be disabled"
     },
     "deleteDialog": {
       "title": "Delete coupon {code}?",
@@ -2346,7 +2374,7 @@
       "saved": "Coupon saved.",
       "enabled": "Coupon enabled.",
       "disabled": "Coupon disabled.",
-      "duplicated": "Duplicated as {code} (disabled — review, then enable).",
+      "duplicated": "Duplicated as {code} (disabled; review, then enable).",
       "deleted": "Coupon deleted.",
       "discarded": "Changes discarded."
     },
@@ -2372,7 +2400,6 @@
       "saving": "Saving…",
       "discard": "Discard",
       "create": "Create coupon",
-      "discard": "Discard",
       "generate": "Generate a random code",
       "sections": {
         "general": "General information",
@@ -2425,9 +2452,9 @@
         "active": "Status"
       },
       "hint": {
-        "code": "Customers type this — keep it short and easy to say over the phone. Converted to uppercase.",
+        "code": "Customers type this, so keep it short and easy to say over the phone. Converted to uppercase.",
         "codeLocked": "Orders already use this code, so it can't be changed.",
-        "description": "Staff-only — note the occasion and where the code was shared.",
+        "description": "Staff-only. Note the occasion and where the code was shared.",
         "maxDiscount": "Caps the discount on large orders. Empty = no cap.",
         "minOrder": "Orders below this don't qualify. Empty = any order.",
         "usageLimit": "The code stops once used up. Empty = unlimited.",
@@ -2456,8 +2483,8 @@
       "activeOff": "Disabled",
       "excludeCustomOn": "Excluded from tailored",
       "excludeCustomOff": "Applies to tailored",
-      "inUseNotice": "Orders already use this coupon — any rule changes apply only to new orders; past orders keep their saved discount.",
-      "uncappedWarning": "Percentage discount is 20% or higher with no “Maximum discount” cap — large orders may receive an unexpectedly high discount.",
+      "inUseNotice": "Orders already use this coupon. Any rule changes apply only to new orders; past orders keep their saved discount.",
+      "uncappedWarning": "Percentage discount is 20% or higher with no \"Maximum discount\" cap. Large orders may receive an unexpectedly high discount.",
       "try": {
         "title": "Try it",
         "openFull": "Full order simulator",
@@ -2476,7 +2503,7 @@
         "totalSaved": "Total discount given",
         "empty": "No orders have redeemed this coupon yet."
       },
-      "checkoutNote": "Note: checkout doesn't apply coupons on the server yet — codes set up here take effect once vouchers are wired into ordering."
+      "checkoutNote": "Note: checkout doesn't apply coupons on the server yet. Codes set up here take effect once vouchers are wired into ordering."
     }
   },
   "saleEvents": {
@@ -2488,7 +2515,7 @@
     "empty": "No sale campaigns yet. Click \"New campaign\" to plan the first one.",
     "emptyFiltered": "No sale campaigns match the current filters.",
     "emptyTab": {
-      "RUNNING": "Nothing is running — customers see regular prices.",
+      "RUNNING": "Nothing is running; customers see regular prices.",
       "SCHEDULED": "No upcoming campaigns scheduled.",
       "DRAFT": "No drafts.",
       "PAUSED": "No paused campaigns.",
@@ -2575,14 +2602,14 @@
       "none": "All campaigns look fine.",
       "more": "Show {count} more",
       "less": "Show less",
-      "PAUSED": "Paused — customers see regular prices while the campaign is still valid.",
-      "NO_PRODUCTS": "No product is discounted — check the scope or exclusions.",
+      "PAUSED": "Paused. Customers see regular prices while the campaign is still valid.",
+      "NO_PRODUCTS": "No product is discounted. Check the scope or exclusions.",
       "OUT_OF_STOCK": "{count, plural, one {# ready-made item is} other {# ready-made items are}} out of stock: {names}.",
-      "ENDING_TODAY": "Ends today — extend it or get ready to take the banner down.",
+      "ENDING_TODAY": "Ends today. Extend it or get ready to take the banner down.",
       "ENDING_SOON": "{days, plural, one {Ends in # day.} other {Ends in # days.}}",
       "QUOTA_LOW": "{product} has only {left} sale slots left.",
-      "CONFLICT": "{count, plural, one {# product overlaps} other {# products overlap}} with \"{other}\" — customers get the lower price.",
-      "MISSING_EN": "Missing English name / badge — English visitors will see Vietnamese."
+      "CONFLICT": "{count, plural, one {# product overlaps} other {# products overlap}} with \"{other}\"; customers get the lower price.",
+      "MISSING_EN": "Missing English name / badge; English visitors will see Vietnamese."
     },
     "menu": {
       "label": "Actions for {name}",
@@ -2595,13 +2622,13 @@
       "duplicate": "Duplicate",
       "endNow": "End now",
       "delete": "Delete",
-      "deleteBlocked": "Has orders — can only be ended, not deleted"
+      "deleteBlocked": "Has orders; can only be ended, not deleted"
     },
     "confirm": {
       "end": {
         "title": "End \"{name}\"?",
         "description": "Sale prices are removed from the storefront immediately.",
-        "body": "Placed orders keep their sale price. This cannot be reopened — duplicate it to run again.",
+        "body": "Placed orders keep their sale price. This cannot be reopened; duplicate it to run again.",
         "action": "End now"
       },
       "delete": {
@@ -2630,11 +2657,11 @@
       "selected": "{count} selected",
       "apply": "Apply",
       "empty": "Nothing found.",
-      "inactive": "Discontinued — cannot be put on sale"
+      "inactive": "Discontinued; cannot be put on sale"
     },
     "products": {
       "title": "Products & sale prices",
-      "subtitle": "Prices follow the campaign discount — type in the price box to set one item, or the slots box to cap how many sell at sale price.",
+      "subtitle": "Prices follow the campaign discount. Type in the price box to set one item, or the slots box to cap how many sell at sale price.",
       "search": "Search products…",
       "filter": {
         "ALL": "All {count}",
@@ -2656,7 +2683,7 @@
       "madeToOrder": "Made to order",
       "excluded": {
         "MANUAL": "Excluded from the campaign",
-        "CUSTOM": "Made to measure — not on sale"
+        "CUSTOM": "Made to measure; not on sale"
       },
       "warning": {
         "CONFLICT": "Overlaps: {names}",
@@ -2672,7 +2699,7 @@
         "customLocked": "Made to measure",
         "customLockedHint": "Turn off \"Exclude made-to-measure\" under Applies to"
       },
-      "emptyScope": "No products in scope yet — choose collections, product types or products above.",
+      "emptyScope": "No products in scope yet. Choose collections, product types or products above.",
       "emptyFilter": "No products match this filter.",
       "rounding": "Percentage prices are rounded up to the nearest thousand dong.",
       "roundingHint": "E.g. 15% off 1,890,000 ₫ = 1,606,500 ₫ → shown as 1,607,000 ₫. Customers always see round prices."
@@ -2695,15 +2722,15 @@
       "noProductsDetail": "Choose a scope under \"Applies to\" or put excluded products back.",
       "time": "{days, plural, one {Runs # day} other {Runs # days}}",
       "deep": "{count, plural, one {# product is} other {# products are}} discounted more than {percent}%",
-      "deepDetail": "Double-check for typos — the sale price should still cover fabric and tailoring costs.",
+      "deepDetail": "Double-check for typos. The sale price should still cover fabric and tailoring costs.",
       "conflict": "{count, plural, one {# product overlaps} other {# products overlap}} with another campaign",
-      "conflictDetail": "Only one sale price applies at a time — customers get the lowest one.",
+      "conflictDetail": "Only one sale price applies at a time; customers get the lowest one.",
       "stock": "{count, plural, one {# ready-made product is} other {# ready-made products are}} out of stock",
-      "stockDetail": "Customers will see \"out of stock\" — restock or exclude it.",
-      "noDiscount": "{count, plural, one {# product is} other {# products are}} already below the fixed price — no discount",
+      "stockDetail": "Customers will see \"out of stock\". Restock or exclude it.",
+      "noDiscount": "{count, plural, one {# product is} other {# products are}} already below the fixed price (no discount)",
       "english": "No English name / badge yet",
       "englishDetail": "English visitors will see Vietnamese text.",
-      "home": "The homepage already features \"{name}\" — turning this on replaces it",
+      "home": "The homepage already features \"{name}\"; turning this on replaces it",
       "titleLive": "Campaign health"
     },
     "results": {
@@ -2744,8 +2771,8 @@
       "endPast": "The end time has already passed"
     },
     "banner": {
-      "paused": "This campaign is paused — customers see regular prices. Click \"Resume\" when ready.",
-      "ended": "This campaign has ended — view only. Click \"Run again\" to duplicate it.",
+      "paused": "This campaign is paused and customers see regular prices. Click \"Resume\" when ready.",
+      "ended": "This campaign has ended (view only). Click \"Run again\" to duplicate it.",
       "running": "Running: the start time is locked. Discount / scope changes apply as soon as you save; placed orders keep their price."
     },
     "editor": {
@@ -2760,7 +2787,7 @@
       "saving": "Saving…",
       "discard": "Discard",
       "newSubtitle": "Not saved · save a draft to continue later",
-      "copySubtitle": "Copy — pick new dates, then save",
+      "copySubtitle": "Copy: pick new dates, then save",
       "savedSubtitle": "Created by {actor} · updated {date}",
       "endedSubtitle": "View only",
       "unsaved": "Unsaved changes",
@@ -2842,22 +2869,22 @@
       },
       "hint": {
         "name": "Shown on the banner and the sale listing page",
-        "badge": "Short, max {max} characters — e.g. \"Tết Sale\", \"−20%\"",
+        "badge": "Short, max {max} characters (e.g. \"Tết Sale\", \"−20%\")",
         "description": "One line under the banner / sale page title",
         "percent": "Applied to each item's regular price, rounded up to the nearest thousand",
-        "FIXED_AMOUNT": "Subtracted from each item; cheaper items drop to 0 ₫ — consider slots",
+        "FIXED_AMOUNT": "Subtracted from each item; cheaper items drop to 0 ₫, so consider setting slots",
         "FIXED_PRICE": "Every item sells at one price; cheaper items keep their price",
-        "startLocked": "Already started — only the end time can change",
-        "excludeCustom": "Made-to-measure is quoted by measurements and fabric — usually not discounted",
+        "startLocked": "Already started; only the end time can change",
+        "excludeCustom": "Made-to-measure is quoted by measurements and fabric, usually not discounted",
         "excludeCustomCount": "{count, plural, one {The scope has # made-to-measure item} other {The scope has # made-to-measure items}}",
-        "perCustomer": "Maximum sale-priced items per order — extra items are charged at regular price",
+        "perCustomer": "Maximum sale-priced items per order. Extra items are charged at regular price",
         "stackOn": "Customers may apply a coupon on top of sale prices",
         "stackOff": "Orders with sale items cannot use a coupon",
         "stackWithCoupon": "Allow customers to redeem coupons on top of sale prices.",
         "showCountdown": "Display a countdown timer on storefront product cards.",
         "featuredOnHome": "Display a banner at the top of the homepage while this campaign runs.",
         "home": "Shows a banner at the top of the homepage while running",
-        "homeTaken": "\"{name}\" is featured at the same time — turning this on replaces it"
+        "homeTaken": "\"{name}\" is featured at the same time; turning this on replaces it"
       },
       "placeholder": {
         "name": "Please enter Vietnamese campaign name",
@@ -2909,8 +2936,7 @@
       },
       "perOrder": "per order",
       "tipsTitle": "Tips",
-      "tips": "Save a draft to work on it gradually. Published campaigns start and end on time by themselves. If a product is in several campaigns at once, customers get the lowest price.",
-      "mockNote": "This screen uses sample data — changes live in your browser only and reset on reload."
+      "tips": "Save a draft to work on it gradually. Published campaigns start and end on time by themselves. If a product is in several campaigns at once, customers get the lowest price."
     }
   },
   "shippingPayment": {
@@ -2936,7 +2962,10 @@
       "pauseOff": "Delivering normally",
       "pauseActive": "Paused · {from} → {to}",
       "advanced": "Advanced",
-      "method": { "COD": "COD", "BANK_TRANSFER": "Bank transfer" },
+      "method": {
+        "COD": "COD",
+        "BANK_TRANSFER": "Bank transfer"
+      },
       "depositSummary": "{percent}% deposit",
       "methodsEmpty": "No payment methods enabled",
       "bankSummary": "{bank} •••• {suffix}",
@@ -3099,7 +3128,7 @@
         "token": "API Token",
         "tokenHint": "Tokens are encrypted on the server and never sent back in plain text.",
         "tokenPlaceholder": "Paste API Token from carrier portal",
-        "tokenSavedPlaceholder": "Saved ({masked}) — leave blank to keep",
+        "tokenSavedPlaceholder": "Saved ({masked}), leave blank to keep",
         "sandbox": "Use Sandbox environment",
         "note": "Internal note",
         "notePlaceholder": "e.g. Courier picks up daily at 16:00"
@@ -3114,7 +3143,7 @@
       "titleBlock": "{count, plural, one {# error} other {# errors}} to fix before saving",
       "titleWarn": "{count, plural, one {# thing} other {# things}} worth reviewing",
       "go": "Show",
-      "UNASSIGNED": "{count, plural, one {# province is} other {# provinces are}} not in any delivery zone — customers there cannot order: {names}.",
+      "UNASSIGNED": "{count, plural, one {# province is} other {# provinces are}} not in any delivery zone; customers there cannot order: {names}.",
       "DUPLICATE": "{province} is in several zones: {zones}.",
       "ZONE_EMPTY": "Zone \"{zone}\" has no provinces.",
       "ETA_INVALID": "Zone \"{zone}\": minimum delivery days exceed the maximum.",
@@ -3126,7 +3155,7 @@
       "PAUSE_INVALID": "Delivery pause: select a valid start and end date.",
       "PARTNER_INCOMPLETE": "Partner {partner} is enabled but missing required credentials (Token / Shop ID).",
       "NO_METHOD": "No payment method is enabled.",
-      "NO_TAILORED_METHOD": "Made-to-measure orders cannot use COD — enable Bank transfer or Deposit.",
+      "NO_TAILORED_METHOD": "Made-to-measure orders cannot use COD. Enable Bank transfer or Deposit.",
       "BANK_INCOMPLETE": "The receiving bank account is incomplete (bank, account number, holder).",
       "SWIFT_INCOMPLETE": "SWIFT/BIC code must be 8 or 11 uppercase letters and digits.",
       "PAYPAL_INCOMPLETE": "Please enter a PayPal email or PayPal.me link before enabling PayPal.",
@@ -3142,7 +3171,7 @@
     },
     "zones": {
       "title": "Delivery zones & fees",
-      "description": "Every province belongs to exactly one zone. The number on a province is its zone — hover to see the whole zone, click to edit.",
+      "description": "Every province belongs to exactly one zone. The number on a province is its zone; hover to see the whole zone, click to edit.",
       "internationalTitle": "International shipping",
       "internationalDescription": "Hybrid model: Vietnam uses 34 provinces/wards, while overseas orders use country zones and global locations.",
       "add": "Add zone",
@@ -3162,7 +3191,7 @@
       "etaRange": "{min}–{max} days",
       "freeShipYes": "Free-shipping threshold applies",
       "freeShipNo": "No free shipping",
-      "unassigned": "Not in any zone — click to create one",
+      "unassigned": "Not in any zone; click to create one",
       "empty": "No delivery zones yet.",
       "menu": {
         "label": "Actions for {name}",
@@ -3203,9 +3232,9 @@
       },
       "hint": {
         "baseFee": "Fee for a one-item order. Enter 0 if this zone is always free.",
-        "extraFee": "Added from the second item — boxed áo dài make multi-item parcels heavier.",
+        "extraFee": "Added from the second item, as boxed áo dài make multi-item parcels heavier.",
         "eta": "Counted from packing. Made-to-measure orders add tailoring time.",
-        "freeShip": "Turn off for remote, costly zones — customers pay even above the threshold."
+        "freeShip": "Turn off for remote, costly zones so customers pay even above the threshold."
       },
       "placeholder": {
         "name": "Please enter a zone name, e.g. Mekong Delta"
@@ -3220,7 +3249,7 @@
         "SHOP_DELIVERY": "Shop delivery",
         "PICKUP": "In-store pickup"
       },
-      "pickupUse": "Chosen by customers at checkout — no delivery fee",
+      "pickupUse": "Chosen by customers at checkout, no delivery fee",
       "usedBy": "Delivering: {names}",
       "unused": "Not used by any zone",
       "edit": "Edit",
@@ -3267,10 +3296,10 @@
       "clockMinute": "Minute",
       "cutoffHint": "Orders before this time are prepared from today, after it from tomorrow.",
       "giftWrap": "Gift wrap",
-      "giftWrapHint": "Dó-paper box and a handwritten card — chosen at checkout.",
+      "giftWrapHint": "Dó-paper box and a handwritten card, chosen at checkout.",
       "giftWrapFee": "Fee",
       "pause": "Pause deliveries",
-      "pauseHint": "Tết or holidays — customers can still order, checkout shows a notice.",
+      "pauseHint": "Tết or holidays: customers can still order, and checkout shows a notice.",
       "pauseFrom": "From",
       "pauseTo": "To",
       "pauseMessage": "Customer notice",
@@ -3297,14 +3326,14 @@
       "customerNoteHint": "One line under the method name at checkout.",
       "customerNotePlaceholder": "Please enter a note",
       "gateway": "Payment gateway (cards, e-wallets)",
-      "gatewayHint": "Not integrated — needs a gateway contract and a Backend module.",
+      "gatewayHint": "Not integrated. Needs a gateway contract and a Backend module.",
       "notConnected": "Not connected",
       "cod": {
         "max": "Maximum COD order",
-        "maxHint": "Larger orders must transfer or pay a deposit — fewer refused parcels.",
+        "maxHint": "Larger orders must transfer or pay a deposit to reduce refused parcels.",
         "verified": "Verified phone numbers only",
         "verifiedHint": "Guests and unverified numbers will not see COD.",
-        "tailoredLocked": "Made-to-measure orders can never be 100% COD — fixed rule."
+        "tailoredLocked": "Made-to-measure orders can never be 100% COD (fixed rule)."
       },
       "deposit": {
         "percent": "Deposit rate",
@@ -3325,7 +3354,7 @@
     "bank": {
       "title": "Receiving bank account",
       "description": "Used for the VietQR code of Bank transfer and Deposit.",
-      "unused": "Not in use — Bank transfer and Deposit are both off.",
+      "unused": "Not in use because Bank transfer and Deposit are both off.",
       "bank": "Bank",
       "bankShort": "Bank",
       "bankPlaceholder": "Please select a bank",
@@ -3342,7 +3371,7 @@
       "branch": "Branch",
       "branchPlaceholder": "Select branch province / city",
       "accountName": "Account holder",
-      "accountNameHint": "Uppercased without accents — exactly as customers' banking apps show it.",
+      "accountNameHint": "Uppercased without accents, matching how customers' banking apps show it.",
       "accountNamePlaceholder": "e.g. TIEM AO DAI THIEN CANH",
       "accountNameError": "Please enter the account holder",
       "preview": "Customers will see",
@@ -3356,7 +3385,7 @@
       "content": "Reference",
       "copy": "Copy",
       "copied": "Copied",
-      "previewNote": "The transfer reference is always THIENCANH + order code for reconciliation — not editable."
+      "previewNote": "The transfer reference is always THIENCANH + order code for reconciliation (not editable)."
     },
     "international": {
       "title": "International payments",
@@ -3387,14 +3416,14 @@
       },
       "cardGateway": {
         "title": "International cards (Visa / Mastercard / Apple Pay)",
-        "description": "Requires registering an international payment gateway (OnePay, VNPay, Stripe…) — turned off for now."
+        "description": "Requires registering an international payment gateway (OnePay, VNPay, Stripe...), turned off for now."
       }
     },
     "reconcile": {
       "title": "Automatic reconciliation",
       "description": "Currently done by hand in Orders → \"Record payment\".",
       "webhook": "Receive bank credit notices",
-      "webhookHint": "Record payments automatically from the THIENCANH [order code] reference via a balance-notification service — not connected."
+      "webhookHint": "Record payments automatically from the THIENCANH [order code] reference via a balance-notification service (not connected)."
     },
     "sim": {
       "verifiedPhone": "Verified phone",
@@ -3422,7 +3451,7 @@
       "postalPlaceholder": "Postal / ZIP code",
       "noMatch": "No matching results",
       "noIntlZone": "No international shipping zone configured for {country}.",
-      "intlDisabled": "International shipping is turned off — enable it under Configuration › Delivery zones.",
+      "intlDisabled": "International shipping is turned off. Enable it under Configuration › Delivery zones.",
       "noIntlPayment": "No international payment option enabled (SWIFT/Wise or PayPal).",
       "subtotal": "Subtotal",
       "items": "Items",
@@ -3431,7 +3460,7 @@
       "tailored": "Includes made-to-measure",
       "pickup": "Pick up at the showroom",
       "giftWrap": "Gift wrap",
-      "noZone": "{province} is not in any delivery zone — customers cannot order.",
+      "noZone": "{province} is not in any delivery zone, so customers cannot order.",
       "zoneLine": "{zone} · {carrier}",
       "modeShopDelivery": "Store self-delivery (near store)",
       "modePartner": "{partner} · estimated for {weight}g (live API rate applies at checkout)",
@@ -3439,8 +3468,8 @@
       "shipping": "Shipping",
       "free": "Free",
       "freeReason": {
-        "THRESHOLD": "{amount} waived — order above threshold",
-        "TAILORED": "{amount} waived — made-to-measure order",
+        "THRESHOLD": "{amount} waived (order above threshold)",
+        "TAILORED": "{amount} waived (made-to-measure order)",
         "PICKUP": "In-store pickup"
       },
       "missing": "Add {amount} for free shipping",
@@ -3448,7 +3477,7 @@
       "etaLabel": "Estimated delivery",
       "etaTailoredLabel": "Delivered after tailoring",
       "etaTailored": "{min}–{max} days after the piece is finished",
-      "pauseHit": "Falls within the delivery pause — customers will see the notice.",
+      "pauseHit": "Falls within the delivery pause; customers will see the notice.",
       "methods": "Customer can choose",
       "prepay": "{amount} upfront",
       "onDelivery": "{amount} on delivery",
@@ -3493,7 +3522,7 @@
     "noResults": "No collections match.",
     "empty": {
       "title": "No collections yet",
-      "description": "Create your first collection for Tết, autumn-winter or the wedding season — gather designs, run ads, then go on sale."
+      "description": "Create your first collection for Tết, autumn-winter or the wedding season to gather designs, run ads, then go on sale."
     },
     "create": {
       "open": "New collection",
@@ -3592,7 +3621,7 @@
       "name": "Collection name",
       "code": "Collection code",
       "codeHint": "Used in SKUs, e.g. AD-TET26-DO-S.",
-      "codeLocked": "Published, so it cannot change — the code is already in SKUs.",
+      "codeLocked": "Published, so it cannot change because the code is already in SKUs.",
       "season": "Season label",
       "seasonHint": "Shown above the name on the banner.",
       "tagline": "Short tagline",
@@ -3650,15 +3679,15 @@
       "noCover": "No desktop cover image yet.",
       "noCoverMobile": "No mobile cover image yet.",
       "noLaunchAt": "No launch date set.",
-      "none": "Everything is in place — nothing needs attention.",
+      "none": "Everything is in place; nothing needs attention.",
       "hiddenInActive": "{count, plural, one {# product is hidden, so customers do not see it} other {# products are hidden, so customers do not see them}} in this collection.",
       "notReady": "{count, plural, one {# product is} other {# products are}} not ready to sell (images, price, SKU) and will stay hidden at launch.",
       "sellingBeforeLaunch": "{count, plural, one {# product is} other {# products are}} on sale before launch (not in any other collection on sale).",
       "oosPushed": "{count, plural, one {# out-of-stock product moves} other {# out-of-stock products move}} to the end automatically.",
       "oosKept": "{count, plural, one {# out-of-stock product keeps its} other {# out-of-stock products keep their}} current position.",
       "shared": "{count, plural, one {# product also belongs} other {# products also belong}} to other collections.",
-      "launchReached": "Launch date reached — consider putting it on sale.",
-      "endPassed": "Season end date passed — consider archiving.",
+      "launchReached": "Launch date reached; consider putting it on sale.",
+      "endPassed": "Season end date passed; consider archiving.",
       "homepageDraft": "Not published yet, so it is not on the homepage."
     },
     "lifecycle": {
@@ -3687,7 +3716,7 @@
     "products": {
       "summary": "{count, plural, one {# product} other {# products}} · {selling} on sale · {highlighted} highlighted",
       "add": "Add products",
-      "empty": "No products yet — click to choose",
+      "empty": "No products yet; click to choose",
       "highlighted": "Highlighted",
       "selling": "On sale",
       "hidden": "Hidden",
@@ -3716,7 +3745,7 @@
       "customized": "Custom title / description",
       "hasError": "Has errors to fix",
       "done": "Done",
-      "saveNote": "Click “Save changes” to apply."
+      "saveNote": "Click \"Save changes\" to apply."
     },
     "seo": {
       "slug": "URL",
@@ -3733,10 +3762,10 @@
     "preview": {
       "title": "Collection page preview",
       "statusNote": {
-        "DRAFT": "Draft — customers cannot see this page",
+        "DRAFT": "Draft: customers cannot see this page",
         "COMING_SOON": "Announced as \"coming soon\"",
-        "ACTIVE": "On sale — this is what customers see",
-        "ARCHIVED": "Archived — shown as a past-season lookbook page"
+        "ACTIVE": "On sale: this is what customers see",
+        "ARCHIVED": "Archived: shown as a past-season lookbook page"
       },
       "device": {
         "desktop": "Desktop",
@@ -3773,7 +3802,7 @@
       "AO_DAI": "Áo dài can be tailored from full measurements, or quickly matched by bust – waist – hips.",
       "PANTS": "Pants only take lower-body measurements: waist, hips, thigh, length, leg opening.",
       "ACCESSORY": "Accessories are sold per piece, with no measurements and no size chart.",
-      "FOOTWEAR": "Footwear is sized by foot — the size chart converts foot length into a shoe size.",
+      "FOOTWEAR": "Footwear is sized by foot. The size chart converts foot length into a shoe size.",
       "MATERIAL": "Fabric is sold by the meter and has no sizes."
     },
     "trait": {
@@ -3842,7 +3871,7 @@
       "show": "Show in store"
     },
     "deleteBlocked": {
-      "products": "Has products — move them or hide this type"
+      "products": "Has products; move them or hide this type"
     },
     "editor": {
       "createChildTitle": "Add a product type to {name}",
@@ -3875,16 +3904,16 @@
       "createTitle": "Add product type",
       "parentPlaceholder": "Please choose a group",
       "parentRequired": "Please choose a group for this product type",
-      "parentHint": "Root groups are the product groups (Ao dai, Pants, Accessories, Footwear, Materials) — they decide tailoring, sell unit and sizing. Product types inside inherit them.",
+      "parentHint": "Root groups are the product groups (Ao dai, Pants, Accessories, Footwear, Materials) that decide tailoring, sell unit and sizing. Product types inside inherit them.",
       "groupInherited": "Product group: {name}",
       "editRootTitle": "Edit root group: {name}",
-      "rootDescription": "Fixed root group — the name is fixed; edit only the description and visibility. Size charts are set on each product type.",
+      "rootDescription": "Fixed root group. The name is fixed; edit only the description and visibility. Size charts are set on each product type.",
       "createdWithChart": "Product type added with its own size chart",
       "sizeMode": {
         "recommended": "Recommended",
         "custom": {
           "title": "Enter a dedicated size chart",
-          "description": "Enter the measurements for each size right here — the chart is saved together with the product type.",
+          "description": "Enter the measurements for each size right here. The chart is saved together with the product type.",
           "empty": "No size chart entered yet",
           "required": "Please enter the size chart measurements",
           "summary": "{sizes} · {columns, plural, one {# measurement} other {# measurements}}",
@@ -3922,7 +3951,7 @@
     },
     "deleteDialog": {
       "title": "Delete product type?",
-      "description": "“{name}” will be permanently deleted. It has no products or subtypes.",
+      "description": "\"{name}\" will be permanently deleted. It has no products or subtypes.",
       "confirm": "Delete",
       "success": "Product type deleted"
     },
@@ -3983,7 +4012,7 @@
       "hidden": "Hidden",
       "storeMeta": "{count, plural, one {# category} other {# categories}}",
       "collapsed": "{count, plural, one {# subcategory collapsed} other {# subcategories collapsed}}",
-      "dragHint": "Drag the ⋮⋮ handle on the map to reorder within the same level — shoppers see categories in this order.",
+      "dragHint": "Drag the ⋮⋮ handle on the map to reorder within the same level. Shoppers see categories in this order.",
       "dragHandle": "Drag to reorder {name}"
     },
     "createType": "Add product type"
@@ -4069,7 +4098,7 @@
       "group": "Product group",
       "description": "Note",
       "isActive": "Active in store",
-      "isActiveHint": "Customers see the size chart and can use “Find my size” on product pages.",
+      "isActiveHint": "Customers see the size chart and can use \"Find my size\" on product pages.",
       "isActiveEmpty": "Add at least one size row before activating.",
       "surchargeType": "Surcharge type",
       "surchargeValue": "Surcharge",
@@ -4100,7 +4129,7 @@
       "pasteHint": "Paste a block of cells from Excel / Google Sheets (e.g. 82-86)",
       "issue": {
         "OUT_OF_RANGE": "Outside the valid range {min} – {max}",
-        "MIN_GT_MAX": "“From” is larger than “to”"
+        "MIN_GT_MAX": "\"From\" is larger than \"to\""
       }
     },
     "dialog": {
@@ -4111,8 +4140,8 @@
       "untranslated": "No English version yet",
       "nameRequired": "Please enter the size chart name",
       "groupLocked": "This chart is attached to product types, so its product group can't change.",
-      "guideHint": "Shown in “How to measure” when shoppers pick a size.",
-      "bigsizeHint": "Tailoring orders with any measurement above a column's “Bigsize from” threshold get a surcharge and the workshop is told to prepare extra fabric. Thresholds are set in the size chart.",
+      "guideHint": "Shown in \"How to measure\" when shoppers pick a size.",
+      "bigsizeHint": "Tailoring orders with any measurement above a column's \"Bigsize from\" threshold get a surcharge and the workshop is told to prepare extra fabric. Thresholds are set in the size chart.",
       "surchargeInvalid": "Enter a surcharge above 0 (percentage up to 100).",
       "uploadImage": "Upload image",
       "removeImage": "Remove image",
@@ -4124,7 +4153,7 @@
         "vi": {
           "name": "Enter the size chart name",
           "description": "Enter a note",
-          "guide": "E.g. Waist — measure around the narrowest part of the torso, 2–3 cm above the navel, snug but not tight."
+          "guide": "E.g. Waist: measure around the narrowest part of the torso, 2–3 cm above the navel, snug but not tight."
         },
         "en": {
           "name": "Enter the size chart name (English)",
@@ -4286,7 +4315,7 @@
       "process": "Steps that make the fabric, told to customers on the product page.",
       "care": "Pick the symbols printed on the sewn-in label and product page.",
       "yield": "The workshop uses this to prepare fabric; stock uses it to estimate how many tops can still be made. Big sizes add fabric per the size chart.",
-      "isActive": "Turn off when this fabric is no longer sourced — existing products keep their data."
+      "isActive": "Turn off when this fabric is no longer sourced. Existing products keep their data."
     },
     "placeholders": {
       "code": "Please enter a code, e.g. LUA-TO-TAM",
@@ -4453,7 +4482,7 @@
       "moveUp": "Move earlier",
       "moveDown": "Move later",
       "delete": "Delete",
-      "deleteBlocked": "Used by {count, plural, one {# SKU} other {# SKUs}} — hide it instead"
+      "deleteBlocked": "Used by {count, plural, one {# SKU} other {# SKUs}}; hide it instead"
     },
     "detailDialog": {
       "title": "Trait details",
@@ -4538,16 +4567,16 @@
       "label": "Actions for group {name}",
       "edit": "Edit group",
       "delete": "Delete group",
-      "deleteBlocked": "Still has values — delete them first"
+      "deleteBlocked": "Still has values; delete them first"
     },
     "groupDialog": {
       "createTitle": "Add attribute group",
       "editTitle": "Edit group: {name}",
-      "description": "A new design attribute group (e.g. Style, Trim) — products can pick several values to filter and describe them.",
+      "description": "A new design attribute group (e.g. Style, Trim). Products can pick several values to filter and describe them.",
       "name": "Group name",
       "nameRequired": "Please enter the group name",
       "codeHint": "Stable group code, generated from the name. Letters without accents, digits and hyphens only.",
-      "codeLocked": "Built-in system group — the code is fixed; only the name and description can change.",
+      "codeLocked": "Built-in system group: the code is fixed; only the name and description can change.",
       "placeholders": {
         "vi": {
           "name": "Enter the group name",
@@ -4671,7 +4700,7 @@
         "CUT": "Meters cut for a tailoring order, including seam allowance.",
         "RESTOCK": "Meters added to this same roll (same batch, same color).",
         "WASTE": "Unusable fabric: weaving faults, dye bleeding, mis-cuts, stains.",
-        "ADJUST": "Measure the whole roll and enter the actual figure — the difference is logged.",
+        "ADJUST": "Measure the whole roll and enter the actual figure. The difference is logged.",
         "orderCode": "Optional. Link the order code to trace where the fabric went."
       },
       "placeholder": {
@@ -4684,7 +4713,7 @@
       "presetTop": "1 top",
       "presetSet": "1 top + pants",
       "preview": "After recording",
-      "warnLow": "This roll will drop below the {threshold} m threshold — restock or stop taking orders for this design.",
+      "warnLow": "This roll will drop below the {threshold} m threshold. Restock or stop taking orders for this design.",
       "warnOut": "This roll will run out. If the linked design is still on sale, hide it on the web.",
       "recent": "Recent",
       "submit": {
@@ -4733,7 +4762,7 @@
         "customMetersPerTop": "Yield per top (m/top)"
       },
       "hint": {
-        "color": "From the Color attribute — add new colors under Catalog › Attributes.",
+        "color": "From the Color attribute. Add new colors under Catalog › Attributes.",
         "code": "Generated from material + color + sequence; fixed once saved.",
         "meters": "Fabric width {width} cm. Measure the whole roll on delivery.",
         "remaining": "To change meters, use Restock or Stocktake in the ⋯ menu.",
@@ -4787,10 +4816,10 @@
       "addRoll": "Add roll"
     },
     "toast": {
-      "CUT": "Cutting recorded — {name} has {meters} m left.",
-      "RESTOCK": "Restocked — {name} has {meters} m left.",
-      "WASTE": "Waste recorded — {name} has {meters} m left.",
-      "ADJUST": "Stocktake saved — {name} has {meters} m left.",
+      "CUT": "Cutting recorded. {name} has {meters} m left.",
+      "RESTOCK": "Restocked. {name} has {meters} m left.",
+      "WASTE": "Waste recorded. {name} has {meters} m left.",
+      "ADJUST": "Stocktake saved. {name} has {meters} m left.",
       "created": "Added roll {name}.",
       "updated": "Roll details saved.",
       "deactivated": "Roll retired.",
@@ -4876,7 +4905,7 @@
       "customer": "Customer {name}",
       "unknown": "Unknown user"
     },
-    "orderCancelled": "Order cancelled — stock not restored",
+    "orderCancelled": "Order cancelled, stock not restored",
     "loadMore": "Load more ({count} left)",
     "empty": "No stock movements yet.",
     "noResults": "No movements match the filters."
@@ -4946,7 +4975,7 @@
       "REJECTED": "Rejected"
     },
     "hint": {
-      "customFit": "Tailored piece — not eligible for exchange / return",
+      "customFit": "Tailored piece, not eligible for exchange / return",
       "outWindow": "Outside policy window",
       "waiting": "Customer waiting {days, plural, one {# day} other {# days}} for a reply",
       "appointment": "Appointment {date}",
@@ -4963,8 +4992,8 @@
     },
     "pick": {
       "title": "Pick a ticket to work on",
-      "NEW": "Oldest first — the customer who has waited longest gets answered first.",
-      "ACCEPTED": "Press “Garment received” once it is brought in or the parcel arrives.",
+      "NEW": "Oldest first, so the customer who has waited longest gets answered first.",
+      "ACCEPTED": "Press \"Garment received\" once it is brought in or the parcel arrives.",
       "RECEIVED": "When the fix is done, tell the customer; for returns, send the refund for approval.",
       "READY": "Close the ticket once the customer collects the garment or is refunded.",
       "DONE": "History of completed tickets.",
@@ -4998,12 +5027,12 @@
       "inWindow": "Within window ({days} days)",
       "outWindow": "{days, plural, one {# day} other {# days}} past the window",
       "outWindowHint": {
-        "ALTERATION": "Past the free alteration window — still accept, quote the fee first.",
-        "EXCHANGE": "Past the exchange window — suggest an alteration instead.",
-        "RETURN": "Past the return window — usually reject with a clear reason.",
-        "WARRANTY": "Past the warranty — repair for a fee."
+        "ALTERATION": "Past the free alteration window. Still accept, quote the fee first.",
+        "EXCHANGE": "Past the exchange window. Suggest an alteration instead.",
+        "RETURN": "Past the return window. Usually reject with a clear reason.",
+        "WARRANTY": "Past the warranty. Repair for a fee."
       },
-      "customFitBlocked": "Made-to-measure pieces can't be exchanged or returned — only altered or repaired. Call the customer to offer an alteration.",
+      "customFitBlocked": "Made-to-measure pieces can't be exchanged or returned, only altered or repaired. Call the customer to offer an alteration.",
       "refundAmount": "Refund amount",
       "fee": "Fee",
       "customerSays": "Customer's description",
@@ -5022,7 +5051,7 @@
         "description": "Ticket {code} moves to awaiting garment. Tell the customer how to send it in.",
         "dateStore": "Appointment to bring it in",
         "datePost": "Expected parcel arrival",
-        "dateHint": "Optional — shown as a reminder in the queue.",
+        "dateHint": "Optional, shown as a reminder in the queue.",
         "notePlaceholder": "E.g. shop covers return shipping",
         "submit": "Accept"
       },
@@ -5053,7 +5082,7 @@
         "title": "Send refund for approval",
         "description": "Refunding return ticket {code} needs Super Admin approval.",
         "amount": "Proposed refund",
-        "approvalNote": "The transfer happens after approval; the ticket waits under “Ready to return”.",
+        "approvalNote": "The transfer happens after approval; the ticket waits under \"Ready to return\".",
         "notePlaceholder": "E.g. tags still on, wrong item shipped by the shop",
         "submit": "Send for approval"
       },
@@ -5305,7 +5334,7 @@
         "photo": "Vertical 3:4 photo, max 5MB. Used for the main portrait and circular selector.",
         "approveNow": "Counts toward the public average store rating right away.",
         "featureNow": "Currently pinning {count}/{max} reviews in the Meaningful Moments section.",
-        "featuredLimit": "Maximum of {max} homepage reviews reached — unpin one first."
+        "featuredLimit": "Maximum of {max} homepage reviews reached; unpin one first."
       },
       "placeholder": {
         "authorName": "Please enter the customer name",
@@ -5413,7 +5442,7 @@
         "rangeHintDefault": "Leave blank to run from activation through the end of Spring.",
         "outOfSeasonRange": "Tết event dates must fall within the Spring schedule.",
         "placeholderBadge": "E.g. Lunar New Year",
-        "placeholderBanner": "E.g. Happy Lunar New Year — Spring áo dài offers…"
+        "placeholderBanner": "E.g. Happy Lunar New Year, spring áo dài offers..."
       },
       "christmas": {
         "title": "Christmas Event",
@@ -5423,7 +5452,7 @@
         "rangeHintDefault": "Leave blank to run from activation through the end of Winter.",
         "outOfSeasonRange": "Christmas event dates must fall within the Winter schedule.",
         "placeholderBadge": "E.g. Christmas Season",
-        "placeholderBanner": "E.g. Season's Greetings — Complimentary gift box…"
+        "placeholderBanner": "E.g. Season's Greetings, complimentary gift box..."
       }
     },
     "theme": {
@@ -5538,7 +5567,7 @@
       "workingHoursVi": "Opening hours (Vietnamese)",
       "workingHoursEn": "Opening hours (English)",
       "taxCode": "Tax ID / Business license",
-      "taxCodeHint": "Optional — displayed in the storefront footer if required.",
+      "taxCodeHint": "Optional, displayed in the storefront footer if required.",
       "addressVi": "Showroom address (Vietnamese)",
       "addressEn": "Showroom address (English)",
       "googleMapsUrl": "Google Maps link",
@@ -5583,7 +5612,7 @@
       "maintenanceMessageVi": "Maintenance notice (Vietnamese)",
       "maintenanceMessageEn": "Maintenance notice (English)",
       "placeholder": {
-        "metaTitle": "Thiên Canh — Traditional & Bespoke Áo Dài",
+        "metaTitle": "Thiên Canh | Traditional & Bespoke Áo Dài",
         "metaDescription": "Concise summary around 120–160 characters…",
         "maintenanceMessage": "Thiên Canh is briefly undergoing maintenance…"
       }

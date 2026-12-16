@@ -5,8 +5,7 @@ import { revalidatePath } from "next/cache";
 import { type Prisma } from "@repo/db";
 import { formatVnd, toVnd, type Locale } from "@repo/shared";
 import { PRODUCT_GROUP_TRAITS, type ProductGroup } from "@repo/shared/sizing";
-import { type DisplayProduct, productCatalog } from "@/features/products";
-import { type SizeChartColumnValue, type SizeChartRowValue } from "@/features/admin/modules/size-charts";
+import { type DisplayProduct } from "@/features/products";
 import { prisma } from "../../../core/server/db.server";
 import { authorizeAdminAction } from "../../../core/server/adminAuth.server";
 import { recordAudit } from "../../../core/server/audit.server";
@@ -16,6 +15,8 @@ import { getAdminProductDetailQuery, getAdminProductItemQuery } from "../queries
 import {
   bulkSetProductsActiveSchema,
   createProductSchema,
+  createProductSizeChartSchema,
+  productPreviewSchema,
   toggleProductActiveSchema,
   toggleProductCustomFitSchema,
   updateProductSchema,
@@ -453,25 +454,13 @@ export async function toggleProductCustomFitAction(productId: string, isCustomFi
 }
 
 /** Server Action: tạo bảng size mới trực tiếp từ màn soạn sản phẩm (tự tạo bảng size mẫu / bảng riêng) */
-export async function createProductSizeChartAction(raw: {
-  name: string;
-  nameEn?: string;
-  group: ProductGroup;
-  grid: {
-    columns: SizeChartColumnValue[];
-    rows: SizeChartRowValue[];
-  };
-}) {
+export async function createProductSizeChartAction(raw: z.input<typeof createProductSizeChartSchema>) {
   const auth = await authorizeAdminAction(ACCESS);
   if (!auth.success) return auth;
+  const input = parseActionInput(createProductSizeChartSchema, raw);
+  if (!input.success) return input;
 
-  const { name, nameEn, group, grid } = raw;
-  if (!name.trim()) {
-    return { success: false as const, error: "VALIDATION_ERROR" };
-  }
-  if (!grid.columns.length || !grid.rows.length) {
-    return { success: false as const, error: "VALIDATION_ERROR" };
-  }
+  const { name, nameEn, group, grid } = input.data;
 
   try {
     const columnKeys = new Set<string>(grid.columns.map((column) => column.key));
@@ -569,24 +558,10 @@ function formatProductForPreview(product: ProductWithPreviewPayload, locale: Loc
   const basePriceVnd = toVnd(product.basePrice);
   const priceFormatted = formatVnd(basePriceVnd, locale);
 
-  const matchedCatalog = productCatalog.find(
-    (item) => item.id === product.code || item.id === product.slug || item.id === product.id
-  );
-
-  const images =
-    product.images.length > 0
-      ? product.images
-      : matchedCatalog?.imageSrc
-        ? ([matchedCatalog.imageSrc, matchedCatalog.hoverImageSrc].filter(Boolean) as string[])
-        : ["/images/placeholder.jpg"];
+  const images = product.images.length > 0 ? product.images : ["/images/placeholder.jpg"];
 
   const sizes = Array.from(new Set(product.variants.map((v) => v.size).filter(Boolean)));
-  const finalSizes =
-    sizes.length > 0
-      ? sizes
-      : matchedCatalog?.sizes && matchedCatalog.sizes.length > 0
-        ? matchedCatalog.sizes
-        : ["S", "M", "L", "Free-size"];
+  const finalSizes = sizes.length > 0 ? sizes : ["Free-size"];
 
   // Gom các màu sắc thực tế từ biến thể sản phẩm trong DB (ưu tiên hex và name chuẩn của colorValue)
   const colorImagesList = Array.isArray(product.colorImages)
@@ -630,11 +605,7 @@ function formatProductForPreview(product: ProductWithPreviewPayload, locale: Loc
 
   let colors = Array.from(colorMap.values());
   if (colors.length === 0) {
-    if (matchedCatalog && matchedCatalog.colors && matchedCatalog.colors.length > 0) {
-      colors = matchedCatalog.colors.map((c) => ({ name: c.name, hex: c.hex, imageSrc: c.imageSrc }));
-    } else {
-      colors = [{ name: locale === "vi" ? "Tiêu chuẩn" : "Standard", hex: "#E8B4B8", imageSrc: images[0] }];
-    }
+    colors = [{ name: locale === "vi" ? "Tiêu chuẩn" : "Standard", hex: "#E8B4B8", imageSrc: images[0] }];
   }
 
   const sizePrices: Record<string, { price: number; originalPrice?: number }> = {};
@@ -664,12 +635,10 @@ function formatProductForPreview(product: ProductWithPreviewPayload, locale: Loc
   const avgRating =
     product.reviews.length > 0
       ? (product.reviews.reduce((sum, r) => sum + r.rating, 0) / product.reviews.length).toFixed(1)
-      : '5.0';
+      : '0.0';
 
   const reviewCountText =
-    product.reviews.length > 0
-      ? (locale === 'vi' ? `${product.reviews.length} đánh giá` : `${product.reviews.length} Reviews`)
-      : (locale === 'vi' ? '121 đánh giá' : '121 Reviews');
+    locale === 'vi' ? `${product.reviews.length} đánh giá` : `${product.reviews.length} Reviews`;
 
   const desc = locale === 'vi' ? product.description || '' : product.descriptionEn || product.description || '';
 
@@ -713,56 +682,22 @@ function formatProductForPreview(product: ProductWithPreviewPayload, locale: Loc
 export async function getProductPreviewAction(productId: string, locale: Locale = 'vi') {
   const auth = await authorizeAdminAction(ACCESS);
   if (!auth.success) return auth;
+  const input = parseActionInput(productPreviewSchema, { productId, locale });
+  if (!input.success) return input;
 
   try {
     const product = await prisma.product.findUnique({
-      where: { id: productId },
+      where: { id: input.data.productId },
       include: PREVIEW_PRODUCT_INCLUDE,
     });
 
     if (!product) {
-      const matchedCatalog = productCatalog.find(
-        (item) => item.id === productId || item.id === decodeURIComponent(productId)
-      );
-      if (matchedCatalog) {
-        const display: DisplayProduct = {
-          id: matchedCatalog.id,
-          slug: matchedCatalog.id,
-          name: matchedCatalog.name[locale],
-          description: matchedCatalog.description[locale],
-          price: matchedCatalog.price[locale],
-          priceValue: matchedCatalog.numericPrice,
-          originalPrice: matchedCatalog.originalPrice?.[locale],
-          galleryImages: Array.from(
-            new Set([matchedCatalog.imageSrc, matchedCatalog.hoverImageSrc, ...matchedCatalog.colors.map((c) => c.imageSrc).filter(Boolean)])
-          ).filter(Boolean) as string[],
-          imageSrc: matchedCatalog.imageSrc,
-          hoverImageSrc: matchedCatalog.hoverImageSrc,
-          imageAlt: matchedCatalog.imageAlt,
-          category: matchedCatalog.category,
-          purchaseType: matchedCatalog.purchaseType,
-          material: matchedCatalog.material,
-          sizes: matchedCatalog.sizes,
-          colors: matchedCatalog.colors.map((c) => ({ name: c.name, hex: c.hex, imageSrc: c.imageSrc })),
-          longDescription:
-            locale === 'vi'
-              ? 'Thiết kế được hoàn thiện với phom dáng mềm mại, chất liệu chọn lọc và các chi tiết tinh tế để phù hợp cho những dịp trang trọng. Sản phẩm giữ nét thanh lịch truyền thống nhưng vẫn dễ phối trong nhịp sống hiện đại.'
-              : 'This design is finished with a graceful silhouette, selected fabric, and refined details for formal occasions.',
-          secondaryDescription: '',
-          rating: '5.0',
-          reviewCount: locale === 'vi' ? '121 đánh giá' : '121 Reviews',
-          stock: locale === 'vi' ? 'Còn hàng' : 'In Stock',
-          sku: matchedCatalog.id,
-          related: locale === 'vi' ? 'Sản phẩm liên quan' : 'Related Products',
-        };
-        return { success: true as const, data: display };
-      }
       return { success: false as const, error: 'PRODUCT_NOT_FOUND' };
     }
 
     return {
       success: true as const,
-      data: formatProductForPreview(product, locale),
+      data: formatProductForPreview(product, input.data.locale),
     };
   } catch (error) {
     console.error('Lỗi getProductPreviewAction:', error);

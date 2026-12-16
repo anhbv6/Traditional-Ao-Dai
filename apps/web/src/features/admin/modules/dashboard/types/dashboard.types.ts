@@ -91,6 +91,19 @@ export interface TodayAppointment {
   measurement: MeasurementSnapshot | null;
 }
 
+export interface DashboardActionQueue {
+  /** Đơn hàng mới đang chờ gọi xác nhận (PENDING) */
+  pendingOrders: number | null;
+  /** Yêu cầu hủy / hoàn tiền / giảm giá đang chờ Super Admin duyệt */
+  pendingApprovals: number | null;
+  /** Phiếu bảo hành & hoàn trả mới gửi (NEW) */
+  newReturns: number | null;
+  /** Số SKU may sẵn đang hết hoặc sắp hết tồn (<= 3, bỏ CUSTOM) */
+  lowStockSkus: number | null;
+  /** Số đánh giá sản phẩm đang chờ duyệt (PENDING) */
+  pendingReviews: number | null;
+}
+
 export interface LowFabric {
   id: string;
   code: string;

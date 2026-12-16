@@ -84,7 +84,7 @@
     "close": "Đóng",
     "reset": "Cuộc trò chuyện mới",
     "typing": "Trợ lý đang trả lời",
-    "disclaimer": "Đang dùng dữ liệu mẫu — câu trả lời chưa phản ánh số liệu thật."
+    "disclaimer": "Đang dùng dữ liệu mẫu, câu trả lời chưa phản ánh số liệu thật."
   },
   "datePicker": {
     "open": "Mở lịch",
@@ -143,9 +143,9 @@
     }
   },
   "accessDenied": {
-    "title": "Truy Cập Bị Giới Hạn",
+    "title": "Truy cập bị giới hạn",
     "description": "Trang này yêu cầu quyền Quản trị viên tối cao (Super Admin). Tài khoản của bạn hiện có vai trò Nhân viên (Staff).",
-    "backToDashboard": "Về Bảng Điều Khiển"
+    "backToDashboard": "Về bảng điều khiển"
   },
   "loading": {
     "text": "Đang tải dữ liệu quản trị..."
@@ -256,7 +256,7 @@
       "lockDescription": "Nhân viên bị đăng xuất ngay và không vào được khu quản trị.",
       "unlockDescription": "Nhân viên đăng nhập lại được với quyền đang có.",
       "lockBody": "Dữ liệu và nhật ký thao tác của nhân viên vẫn được giữ nguyên.",
-      "unlockBody": "Quyền chi tiết không đổi — kiểm tra lại ở hồ sơ nếu cần.",
+      "unlockBody": "Quyền chi tiết không đổi. Kiểm tra lại ở hồ sơ nếu cần.",
       "lock": "Khóa tài khoản",
       "unlock": "Mở khóa"
     },
@@ -315,8 +315,8 @@
       "allPermissions": "Xem bảng phân quyền",
       "opens": "Mở:",
       "opensReports": "khối doanh thu ở Tổng quan",
-      "noPermissionsHint": "Nhân viên chưa có quyền nào — chỉ thấy màn Tổng quan và Yêu cầu của tôi.",
-      "lockedHint": "Tài khoản đang bị khóa — nhân viên không thể đăng nhập cho tới khi được mở khóa.",
+      "noPermissionsHint": "Nhân viên chưa có quyền nào, chỉ thấy màn Tổng quan và Yêu cầu của tôi.",
+      "lockedHint": "Tài khoản đang bị khóa, nhân viên không thể đăng nhập cho tới khi được mở khóa.",
       "activity": "Hoạt động gần đây",
       "noActivity": "Chưa có thao tác nào được ghi lại.",
       "account": "Tài khoản",
@@ -332,8 +332,6 @@
       "unsaved": "Có thay đổi chưa lưu",
       "discard": "Hoàn tác",
       "save": "Lưu thay đổi",
-      "saving": "Đang lưu…",
-      "discard": "Hoàn tác",
       "saving": "Đang lưu...",
       "resetPasswordHint": "Cấp mật khẩu mới và đăng xuất mọi phiên",
       "lockAccountHint": "Ngăn đăng nhập và thu hồi ngay mọi phiên hiện tại",
@@ -467,14 +465,14 @@
       "legendGrant": "Sắp cấp",
       "legendRevoke": "Sắp thu hồi"
     },
-    "orphaned": "Không nhân viên đang hoạt động nào giữ quyền {names} — mọi việc của quyền này sẽ dồn về Super Admin.",
+    "orphaned": "Không nhân viên đang hoạt động nào giữ quyền {names}. Mọi việc của quyền này sẽ dồn về Super Admin.",
     "bulk": {
       "selectAll": "Chọn tất cả nhân viên",
       "summary": "Đã chọn {count} người",
       "template": "Áp vai trò mẫu",
       "revoke": "Thu hồi hết"
     },
-    "note": "Ô nền xanh là quyền sắp cấp, nền đỏ là sắp thu hồi — chỉ có hiệu lực khi bấm Lưu. Bấm tên để xem menu người đó sẽ thấy.",
+    "note": "Ô nền xanh là quyền sắp cấp, nền đỏ là sắp thu hồi, chỉ có hiệu lực khi bấm Lưu. Bấm tên để xem menu người đó sẽ thấy.",
     "bar": {
       "summary": "Đổi quyền {count} người · chưa lưu",
       "discard": "Hoàn tác",
@@ -487,14 +485,14 @@
       "saving": "Đang lưu…",
       "confirm": "Lưu quyền",
       "becomesEmpty": "Sau khi lưu người này chỉ còn thấy Tổng quan và Yêu cầu của tôi.",
-      "effect": "Khu quản trị kiểm tra phiên và quyền ở mỗi lần tải trang — người bị thu hồi mất quyền ngay ở thao tác kế tiếp, không cần đăng nhập lại. Mỗi người được ghi một dòng nhật ký trước → sau."
+      "effect": "Khu quản trị kiểm tra phiên và quyền ở mỗi lần tải trang. Người bị thu hồi mất quyền ngay ở thao tác kế tiếp, không cần đăng nhập lại. Mỗi người được ghi một dòng nhật ký trước → sau."
     },
     "preview": {
       "openButton": "Xem thử menu",
       "title": "Xem như nhân viên",
       "description": "Xem trước các màn hình và khối Tổng quan mà nhân viên này thấy theo bộ quyền đang chọn.",
       "as": "Nhân viên",
-      "locked": "Tài khoản đang khóa — không đăng nhập được dù có quyền.",
+      "locked": "Tài khoản đang khóa, không đăng nhập được dù có quyền.",
       "menu": "Màn hình truy cập ({count})",
       "menuLabel": "Menu của {name}",
       "new": "mới",
@@ -551,6 +549,17 @@
     "noAccess": {
       "title": "Chưa có quyền xem dashboard",
       "description": "Liên hệ Super Admin để được cấp quyền xử lý đơn, may đo hoặc kho."
+    },
+    "actionQueue": {
+      "title": "Cần xử lý ngay",
+      "empty": "Mọi đầu việc vận hành đều đang gọn gàng.",
+      "items": {
+        "pendingApprovals": "Yêu cầu chờ phê duyệt",
+        "pendingOrders": "Đơn hàng chờ xác nhận",
+        "newReturns": "Phiếu bảo hành / hoàn trả mới",
+        "lowStockSkus": "SKU may sẵn sắp hết / hết hàng",
+        "pendingReviews": "Đánh giá sản phẩm chờ duyệt"
+      }
     },
     "kpi": {
       "finance": "Doanh thu & cọc",
@@ -609,6 +618,7 @@
       "debt": "Còn nợ {amount}",
       "paidInFull": "Đã thu đủ",
       "movePrev": "Trả về: {stage}",
+      "openTailoring": "Mở phiếu may",
       "tailoringStatus": {
         "FABRIC_CUTTING": "Đang cắt vải",
         "SEWING": "Đang may",
@@ -654,7 +664,7 @@
   "pages": {
     "orders": {
       "title": "Đơn hàng",
-      "description": "Đơn nào đang chờ gì: chuyển khoản, xác nhận, xưởng, đóng gói hay giao — và đã thu bao nhiêu."
+      "description": "Đơn nào đang chờ gì (chuyển khoản, xác nhận, xưởng, đóng gói hay giao) và đã thu bao nhiêu."
     },
     "tailoring": {
       "title": "Xưởng đang may",
@@ -670,7 +680,7 @@
     },
     "customers": {
       "title": "Khách hàng",
-      "description": "Ai là khách quen, ai còn nợ, ai đã có số đo để may lại — gồm cả khách đặt không cần tài khoản."
+      "description": "Ai là khách quen, ai còn nợ, ai đã có số đo để may lại, gồm cả khách đặt không cần tài khoản."
     },
     "vouchers": {
       "title": "Coupon",
@@ -704,11 +714,11 @@
     },
     "collections": {
       "title": "Bộ sưu tập",
-      "description": "Gom sản phẩm theo mùa, theo dịp — từ lúc ra mắt, mở bán tới khi vào thư viện lookbook."
+      "description": "Gom sản phẩm theo mùa, theo dịp, từ lúc ra mắt, mở bán tới khi vào thư viện lookbook."
     },
     "categories": {
       "title": "Loại sản phẩm",
-      "description": "Cây phân loại hai cấp — nhóm hàng quyết định may đo, đơn vị bán và bảng size."
+      "description": "Cây phân loại hai cấp, trong đó nhóm hàng quyết định may đo, đơn vị bán và bảng size."
     },
     "materials": {
       "title": "Chất liệu vải",
@@ -728,11 +738,11 @@
     },
     "inventoryHistory": {
       "title": "Lịch sử biến động kho",
-      "description": "Nhật ký nhập, xuất, hao hụt và kiểm kê của hàng may sẵn và vải — ai làm, lúc nào, trước → sau."
+      "description": "Nhật ký nhập, xuất, hao hụt và kiểm kê của hàng may sẵn và vải: ai làm, lúc nào, trước → sau."
     },
     "returns": {
       "title": "Bảo hành & hoàn trả",
-      "description": "Phiếu sửa đồ, đổi, trả, bảo hành — chiếc áo đang ở đâu và việc kế tiếp là gì."
+      "description": "Phiếu sửa đồ, đổi, trả, bảo hành: chiếc áo đang ở đâu và việc kế tiếp là gì."
     },
     "saleEvents": {
       "title": "Chương trình sale",
@@ -740,7 +750,7 @@
     },
     "shippingPayment": {
       "title": "Vận chuyển & thanh toán",
-      "description": "Giao tới đâu, mất bao lâu, phí bao nhiêu — và khách trả tiền bằng cách nào."
+      "description": "Giao tới đâu, mất bao lâu, phí bao nhiêu và khách trả tiền bằng cách nào."
     },
     "rolePermissions": {
       "title": "Phân quyền",
@@ -800,10 +810,28 @@
   },
   "approvals": {
     "requestedBy": "Người yêu cầu:",
+    "reviewedBy": "Người duyệt:",
     "rejectReason": "Lý do từ chối:",
     "eyebrow": "Kiểm soát nội bộ",
     "refresh": "Làm mới",
-    "rejectReasonPlaceholder": "Nhập lý do từ chối...",
+    "searchPlaceholder": "Tìm theo mô tả, người gửi hoặc mã đơn...",
+    "statusLabel": "Trạng thái",
+    "rejectReasonPlaceholder": "Vui lòng nhập lý do từ chối...",
+    "rejectDialogTitle": "Từ chối yêu cầu phê duyệt",
+    "rejectDialogDescription": "Ghi rõ lý do để nhân viên biết cần điều chỉnh hoặc xử lý tiếp.",
+    "rejectReasonLabel": "Lý do từ chối",
+    "openOrder": "Xem đơn hàng",
+    "actionsLabel": "Thao tác",
+    "columns": {
+      "request": "Yêu cầu",
+      "people": "Người gửi / duyệt",
+      "status": "Trạng thái",
+      "createdAt": "Thời gian"
+    },
+    "payload": {
+      "amount": "Số tiền",
+      "ticket": "Phiếu"
+    },
     "filter": {
       "ALL": "Tất cả",
       "PENDING": "Chờ duyệt",
@@ -814,13 +842,14 @@
     "loading": "Đang tải dữ liệu hàng đợi phê duyệt...",
     "emptyTitle": "Không có yêu cầu phê duyệt nào",
     "action": {
+      "MANUAL_DISCOUNT": "Giảm giá tay",
       "SPECIAL_DISCOUNT": "Giảm giá vượt trần",
       "PRICE_OVERRIDE": "Chỉnh sửa đơn giá",
       "REFUND": "Hoàn tiền khách",
       "CANCEL_ORDER": "Hủy đơn hàng"
     },
-    "approve": "Phê duyệt yêu cầu",
-    "confirm": "Xác nhận",
+    "approve": "Phê duyệt",
+    "confirm": "Xác nhận từ chối",
     "reject": "Từ chối",
     "cancel": "Hủy",
     "views": {
@@ -853,7 +882,7 @@
       "comments": "Bình luận",
       "faqs": "Câu hỏi thường gặp"
     },
-    "storefrontNote": "Trang Tin tức và FAQs ở cửa hàng vẫn đang hiển thị nội dung mẫu — bài và câu hỏi soạn ở đây sẽ lên trang khi storefront nối API nội dung.",
+    "storefrontNote": "Trang Tin tức và FAQs ở cửa hàng vẫn đang hiển thị nội dung mẫu. Bài và câu hỏi soạn ở đây sẽ lên trang khi storefront nối API nội dung.",
     "filter": {
       "label": "Hiện",
       "ALL": "Tất cả",
@@ -971,7 +1000,7 @@
       "edit": "Sửa tên",
       "delete": "Xóa",
       "deleteSystemHint": "Mục mặc định của hệ thống không thể xóa",
-      "deleteInUseHint": "Đang có nội dung sử dụng — hãy chuyển trước khi xóa",
+      "deleteInUseHint": "Đang có nội dung sử dụng, hãy chuyển trước khi xóa",
       "saveConfirm": "Lưu tên mới",
       "deleteDialog": {
         "title": "Xóa \"{name}\"?",
@@ -1013,7 +1042,7 @@
         "unpublishHint": "Bài về nháp, liên kết đã chia sẻ sẽ báo không tìm thấy",
         "duplicate": "Nhân bản thành nháp",
         "delete": "Xóa bài",
-        "deleteBlocked": "Bài đang đăng — gỡ xuống trước khi xóa"
+        "deleteBlocked": "Bài đang đăng, cần gỡ xuống trước khi xóa"
       },
       "deleteDialog": {
         "title": "Xóa bài viết này?",
@@ -1051,7 +1080,7 @@
         "activeHint": "Ẩn để soạn dần hoặc tạm gỡ câu đã cũ mà không mất nội dung.",
         "question": "Câu hỏi",
         "answer": "Câu trả lời",
-        "answerHint": "Xuống dòng được giữ nguyên. Viết như đang trả lời khách ở quầy — ngắn, cụ thể."
+        "answerHint": "Xuống dòng được giữ nguyên. Viết như đang trả lời khách ở quầy: ngắn, cụ thể."
       },
       "placeholder": {
         "question": "Vui lòng nhập câu hỏi",
@@ -1149,7 +1178,7 @@
       },
       "hint": {
         "slug": "Chữ thường không dấu, nối bằng gạch ngang. Tự đi theo tiêu đề cho tới khi bạn sửa tay.",
-        "slugPublished": "Bài đã đăng — đổi đường dẫn sẽ làm hỏng liên kết khách đã chia sẻ.",
+        "slugPublished": "Bài đã đăng. Đổi đường dẫn sẽ làm hỏng liên kết khách đã chia sẻ.",
         "featured": "Ưu tiên hiển thị ở vị trí nổi bật đầu trang Tin tức.",
         "publish": "Hiển thị công khai trên trang Tin tức của cửa hàng.",
         "excerpt": "Hiện dưới tiêu đề ở danh sách bài và trên Google. Khoảng {min}–{max} ký tự là vừa."
@@ -1199,9 +1228,9 @@
       "EXCERPT": "Chưa có mô tả ngắn",
       "THUMBNAIL": "Chưa có ảnh bìa",
       "CONTENT_SHORT": "Thân bài dưới {min} từ",
-      "NO_HEADING": "Chưa có tiêu đề mục (##) — bài dài sẽ không có mục lục",
+      "NO_HEADING": "Chưa có tiêu đề mục (##), bài dài sẽ không có mục lục",
       "EXCERPT_LENGTH": "Mô tả nên dài 80–160 ký tự để hiện trọn trên Google",
-      "NO_ENGLISH": "Chưa có bản tiếng Anh — khách xem bản EN sẽ thấy tiếng Việt"
+      "NO_ENGLISH": "Chưa có bản tiếng Anh, khách xem bản EN sẽ thấy tiếng Việt"
     },
     "comments": {
       "noArticles": "Chưa có bài viết nào.",
@@ -1213,9 +1242,8 @@
       "needsReplyCount": "{count} cần phản hồi",
       "closeDialog": "Đóng",
       "viewArticle": "Xem bài viết",
-      "articleSearch": "Tìm bài viết, tác giả hoặc nội dung bình luận…",
-      "search": "Tìm theo nội dung, người gửi, tên bài…",
       "articleSearch": "Tìm theo nội dung hoặc người gửi…",
+      "search": "Tìm theo nội dung, người gửi, tên bài…",
       "empty": "Chưa có bình luận nào trên các bài viết.",
       "noMatch": "Không tìm thấy bình luận phù hợp.",
       "emptyArticle": "Bài viết này chưa có bình luận nào.",
@@ -1390,7 +1418,7 @@
       "orders": "Đơn hàng ({count})",
       "ordersTab": "Đơn hàng",
       "measurements": "Hồ sơ số đo",
-      "noMeasurements": "Khách chưa lưu số đo — lần may đo sau cần đo lại.",
+      "noMeasurements": "Khách chưa lưu số đo. Lần may đo sau cần đo lại.",
       "noMeasurementsShort": "Chưa có số đo",
       "emptyProfile": "Hồ sơ chưa có thông số.",
       "defaultProfile": "Mặc định",
@@ -1635,7 +1663,7 @@
       "HAND_OVER": "Giao cho đơn vị vận chuyển",
       "COLLECT_ON_DELIVERY": "Thu {amount} khi giao",
       "AWAIT_DELIVERY": "Chờ khách nhận hàng",
-      "COLLECT_REMAINING": "Còn thiếu {amount} — kiểm tra tiền thu hộ",
+      "COLLECT_REMAINING": "Còn thiếu {amount}, kiểm tra tiền thu hộ",
       "APPROVAL_PENDING": "Đang chờ duyệt yêu cầu hủy",
       "DONE": "Hoàn tất",
       "CLOSED": "Đã đóng"
@@ -1654,19 +1682,19 @@
       "requestDiscount": "Yêu cầu giảm giá tay",
       "requestRefund": "Yêu cầu hoàn tiền",
       "requestCancel": "Yêu cầu hủy đơn",
-      "cancelNeedsRefund": "Đơn đã thu tiền — cần hoàn tiền trước khi hủy",
+      "cancelNeedsRefund": "Đơn đã thu tiền, cần hoàn tiền trước khi hủy",
       "cancelPending": "Đang chờ duyệt"
     },
     "toast": {
-      "advanced": "Đã chuyển đơn sang “{status}”.",
+      "advanced": "Đã chuyển đơn sang \"{status}\".",
       "paid": "Đã ghi nhận tiền.",
-      "cancelRequested": "Đã gửi yêu cầu hủy — chờ Super Admin duyệt.",
-      "refundRequested": "Đã gửi yêu cầu hoàn tiền — chờ Super Admin duyệt.",
-      "discountRequested": "Đã gửi yêu cầu giảm giá tay — chờ Super Admin duyệt."
+      "cancelRequested": "Đã gửi yêu cầu hủy, chờ Super Admin duyệt.",
+      "refundRequested": "Đã gửi yêu cầu hoàn tiền, chờ Super Admin duyệt.",
+      "discountRequested": "Đã gửi yêu cầu giảm giá tay, chờ Super Admin duyệt."
     },
     "paymentDialog": {
       "title": "Ghi nhận tiền đã nhận",
-      "description": "Đối soát chuyển khoản theo nội dung “{code}” hoặc tiền mặt / COD đã thu.",
+      "description": "Đối soát chuyển khoản theo nội dung \"{code}\" hoặc tiền mặt / COD đã thu.",
       "total": "Tổng đơn",
       "paid": "Đã thu",
       "remaining": "Còn lại",
@@ -1684,7 +1712,7 @@
       "description": "Yêu cầu chuyển tới Super Admin; duyệt xong hệ thống tự hủy đơn.",
       "reason": "Lý do hủy",
       "reasonPlaceholder": "VD: khách đổi ý, không liên lạc được sau 3 lần gọi",
-      "paidWarning": "Đơn đã thu tiền — sau khi hủy cần hoàn tiền cho khách.",
+      "paidWarning": "Đơn đã thu tiền. Sau khi hủy cần hoàn tiền cho khách.",
       "submit": "Gửi yêu cầu"
     },
     "refundDialog": {
@@ -1802,7 +1830,7 @@
     "saveGroup": "Lưu nhóm mới",
     "create": {
       "title": "Thêm sản phẩm",
-      "description": "Chọn loại và hình thức bán — mã sản phẩm tự sinh, giá, ảnh, SKU nhập ở màn chi tiết.",
+      "description": "Chọn loại và hình thức bán. Mã sản phẩm tự sinh; giá, ảnh và SKU nhập ở màn chi tiết.",
       "submit": "Tạo và nhập chi tiết",
       "success": "Đã thêm sản phẩm.",
       "inheritHint": "Hình thức bán, size và may đo theo nhóm hàng này."
@@ -1863,7 +1891,7 @@
       "sizeChartFromCategory": "Theo loại: {name}",
       "sizeChartDetailLink": "Xem chi tiết",
       "sizeChartCreateNew": "Tự tạo bảng size mới",
-      "sizeChartSelectPlaceholder": "— Chọn bảng size mẫu —",
+      "sizeChartSelectPlaceholder": "Chọn bảng size mẫu",
       "sizeChartUnassignedWarning": "Loại sản phẩm «{name}» chưa được gắn bảng size mẫu.",
       "sizeChartUnassignedHint": "Để sản phẩm có dải size và sinh được SKU, vui lòng chọn 1 trong 2 cách thiết lập dưới đây:",
       "sizeChartOptionPreset": "1. Chọn bảng size mẫu sẵn có",
@@ -1911,7 +1939,7 @@
       "design": "Thông số vải kế thừa từ hồ sơ chất liệu; đặc tính thiết kế dùng để lọc trên cửa hàng.",
       "traits": "Hồ sơ chất liệu, đặc tính thiết kế may đo, dải màu sắc, kích cỡ biến thể SKU và bộ sưu tập hình ảnh.",
       "pricing": "Giá riêng của SKU để trống thì dùng giá bán chung.",
-      "pricingTitle": "Quản lý Giá & Biến thể SKU",
+      "pricingTitle": "Quản lý giá & biến thể SKU",
       "pricingDesc": "Giá bán chung là giá niêm yết mặc định áp dụng cho tất cả các biến thể khi không đặt giá riêng. Biến thể SKU đại diện cho các phiên bản màu sắc và size thực tế để quản lý tồn kho và bán hàng.",
       "pricingNotesTitle": "Chú ý quan trọng",
       "pricingNote1": "Giá riêng của SKU để trống sẽ tự động áp dụng theo Giá bán chung.",
@@ -1977,7 +2005,7 @@
     },
     "material": {
       "label": "Chất liệu chính",
-      "none": "— Chưa chọn —",
+      "none": "Chưa chọn",
       "open": "Hồ sơ",
       "care": "Bảo quản",
       "yield": "Định mức: {top} m/áo · {pants} m/quần"
@@ -2012,7 +2040,7 @@
       "rule": "Mã tự sinh: {example}",
       "generate": "Sinh {count} SKU",
       "allGenerated": "Đã đủ tổ hợp",
-      "empty": "Chưa có SKU — chọn màu, size rồi bấm sinh SKU.",
+      "empty": "Chưa có SKU. Chọn màu, size rồi bấm sinh SKU.",
       "color": "Màu",
       "size": "Size",
       "code": "Mã SKU",
@@ -2026,7 +2054,7 @@
       "auto": "Dùng mã tự sinh",
       "basePrice": "Giá chung",
       "remove": "Xóa SKU",
-      "inUse": "SKU đã có đơn hàng hoặc trong giỏ — không xóa được",
+      "inUse": "SKU đã có đơn hàng hoặc trong giỏ, không xóa được",
       "customSize": "May đo",
       "freeSize": "Một cỡ",
       "tableTitle": "Danh sách biến thể SKU",
@@ -2057,7 +2085,7 @@
     },
     "inherit": {
       "title": "Kế thừa từ danh mục",
-      "hint": "Đổi ở màn Loại sản phẩm / Bảng size — sản phẩm tự áp dụng theo.",
+      "hint": "Đổi ở màn Loại sản phẩm / Bảng size, sản phẩm tự áp dụng theo.",
       "group": "Nhóm hàng",
       "sellUnit": "Đơn vị bán",
       "custom": "May đo",
@@ -2105,8 +2133,8 @@
       "colorsHint": "Chọn các màu áp dụng cho sản phẩm này để sinh SKU và hiển thị trên cửa hàng.",
       "designTraits": "Đặc tính thiết kế",
       "traitsCount": "{count} đặc tính",
-      "traitNone": "— Chưa chọn —",
-      "warehouseTitle": "Liên kết Danh mục Kho",
+      "traitNone": "Chưa chọn",
+      "warehouseTitle": "Liên kết danh mục kho",
       "skuStock": "Xem & điều chỉnh tồn kho SKU",
       "fabricStock": "Xem cây vải trong kho vải",
       "productReviews": "Xem đánh giá & bình luận sản phẩm",
@@ -2203,14 +2231,14 @@
       "todayAtRisk": "Hẹn hôm nay · gấp"
     },
     "signal": {
-      "CANCELLED": "Đơn đã hủy — dừng may",
+      "CANCELLED": "Đơn đã hủy, dừng may",
       "UNCONFIRMED": "Chưa xác nhận số đo / cọc",
       "DEPOSIT_MISSING": "Thiếu cọc {amount}",
       "STALLED": "Đứng {days} ngày ở {stage}",
       "WAITING_PACK": "Chờ đóng gói"
     },
     "signalCompact": {
-      "CANCELLED": "Đơn hủy — dừng may",
+      "CANCELLED": "Đơn hủy, dừng may",
       "UNCONFIRMED": "Chưa xác nhận",
       "DEPOSIT_MISSING": "Thiếu cọc {amount}",
       "WAITING_PACK": "Chờ đóng gói"
@@ -2221,7 +2249,7 @@
     "moved": "Đã chuyển sang {stage}.",
     "unknownStaff": "Không rõ thợ",
     "readyMade": "kèm {count} món may sẵn",
-    "empty": "Xưởng đang trống — chưa có đơn may đo nào.",
+    "empty": "Xưởng đang trống, chưa có đơn may đo nào.",
     "noResults": "Không có đơn khớp bộ lọc.",
     "detail": {
       "back": "Xưởng đang may",
@@ -2237,7 +2265,7 @@
       "notePlaceholder": "Vui lòng nhập ghi chú cho thợ hoặc khách...",
       "photosLabel": "Ảnh xưởng (tối đa 4)",
       "photosHint": "Ảnh thực tế tại xưởng cho công đoạn này; hiển thị trong nhật ký.",
-      "unconfirmedNotice": "Đơn đang chờ xác nhận số đo / tiền cọc — xác nhận đơn trước khi bắt đầu cắt may.",
+      "unconfirmedNotice": "Đơn đang chờ xác nhận số đo / tiền cọc. Xác nhận đơn trước khi bắt đầu cắt may.",
       "otherStage": "Công đoạn khác",
       "measurements": "Số đo của khách",
       "noMeasurements": "Khách chưa nhập số đo.",
@@ -2319,7 +2347,7 @@
       "state": "Trạng thái",
       "actions": "Thao tác"
     },
-    "empty": "Chưa có coupon nào. Bấm “Tạo coupon” để bắt đầu.",
+    "empty": "Chưa có coupon nào. Bấm \"Tạo coupon\" để bắt đầu.",
     "emptyFiltered": "Không có coupon nào khớp bộ lọc hiện tại.",
     "emptyTab": {
       "RUNNING": "Không có coupon nào đang chạy.",
@@ -2334,7 +2362,7 @@
       "enable": "Bật lại",
       "disable": "Tắt",
       "delete": "Xóa",
-      "deleteBlocked": "Đã có đơn dùng — chỉ tắt được"
+      "deleteBlocked": "Đã có đơn dùng, chỉ tắt được"
     },
     "deleteDialog": {
       "title": "Xóa coupon {code}?",
@@ -2346,7 +2374,7 @@
       "saved": "Đã lưu coupon.",
       "enabled": "Đã bật coupon.",
       "disabled": "Đã tắt coupon.",
-      "duplicated": "Đã nhân bản thành {code} (đang tắt — soát lại rồi bật).",
+      "duplicated": "Đã nhân bản thành {code} (đang tắt, soát lại rồi bật).",
       "deleted": "Đã xóa coupon.",
       "discarded": "Đã hoàn tác các thay đổi."
     },
@@ -2372,7 +2400,6 @@
       "saving": "Đang lưu…",
       "discard": "Hoàn tác",
       "create": "Tạo coupon",
-      "discard": "Hoàn tác",
       "generate": "Sinh mã ngẫu nhiên",
       "sections": {
         "general": "Thông tin chung",
@@ -2425,9 +2452,9 @@
         "active": "Trạng thái"
       },
       "hint": {
-        "code": "Khách gõ mã này — nên ngắn, dễ đọc qua điện thoại. Tự đổi thành chữ in hoa.",
+        "code": "Khách gõ mã này, nên ngắn và dễ đọc qua điện thoại. Tự đổi thành chữ in hoa.",
         "codeLocked": "Đã có đơn dùng mã này nên không đổi mã được.",
-        "description": "Chỉ nhân viên thấy — ghi dịp phát mã, nơi gửi cho khách.",
+        "description": "Chỉ nhân viên thấy. Ghi dịp phát mã và nơi gửi cho khách.",
         "maxDiscount": "Chặn số tiền giảm khi đơn lớn. Để trống = không chặn.",
         "minOrder": "Đơn chưa đạt mức này thì không áp mã. Để trống = mọi đơn.",
         "usageLimit": "Hết lượt thì mã tự ngừng. Để trống = không giới hạn.",
@@ -2456,8 +2483,8 @@
       "activeOff": "Đang tắt",
       "excludeCustomOn": "Không áp đơn may đo",
       "excludeCustomOff": "Áp cả đơn may đo",
-      "inUseNotice": "Coupon đã gắn vào đơn hàng trước đó — mọi thay đổi điều kiện chỉ áp dụng cho đơn mới, đơn cũ vẫn giữ nguyên số tiền đã giảm.",
-      "uncappedWarning": "Mã giảm theo % từ 20% trở lên nhưng chưa đặt “Giảm tối đa” — đơn giá trị lớn có thể bị giảm sâu ngoài dự kiến.",
+      "inUseNotice": "Coupon đã gắn vào đơn hàng trước đó. Mọi thay đổi điều kiện chỉ áp dụng cho đơn mới, đơn cũ vẫn giữ nguyên số tiền đã giảm.",
+      "uncappedWarning": "Mã giảm theo % từ 20% trở lên nhưng chưa đặt \"Giảm tối đa\". Đơn giá trị lớn có thể bị giảm sâu ngoài dự kiến.",
       "try": {
         "title": "Thử tính",
         "openFull": "Giả lập đơn đầy đủ",
@@ -2476,7 +2503,7 @@
         "totalSaved": "Tổng tiền đã giảm",
         "empty": "Chưa có đơn hàng nào áp dụng mã này."
       },
-      "checkoutNote": "Lưu ý: thanh toán chưa áp coupon ở server — mã soạn ở đây sẽ có hiệu lực khi nối voucher vào bước đặt hàng."
+      "checkoutNote": "Lưu ý: thanh toán chưa áp coupon ở server. Mã soạn ở đây sẽ có hiệu lực khi nối voucher vào bước đặt hàng."
     }
   },
   "saleEvents": {
@@ -2488,7 +2515,7 @@
     "empty": "Chưa có chương trình sale nào. Bấm \"Tạo chương trình\" để lên đợt đầu tiên.",
     "emptyFiltered": "Không có chương trình sale nào khớp bộ lọc hiện tại.",
     "emptyTab": {
-      "RUNNING": "Không có chương trình nào đang chạy — khách đang thấy giá gốc.",
+      "RUNNING": "Không có chương trình nào đang chạy, khách đang thấy giá gốc.",
       "SCHEDULED": "Chưa lên lịch đợt sale nào sắp tới.",
       "DRAFT": "Không có bản nháp.",
       "PAUSED": "Không có chương trình nào đang tạm dừng.",
@@ -2575,14 +2602,14 @@
       "none": "Mọi chương trình đang ổn.",
       "more": "Xem thêm {count}",
       "less": "Thu gọn",
-      "PAUSED": "Đang tạm dừng — khách thấy giá gốc trong lúc chương trình vẫn còn hạn.",
-      "NO_PRODUCTS": "Không có sản phẩm nào được giảm — kiểm tra phạm vi hoặc danh sách loại trừ.",
+      "PAUSED": "Đang tạm dừng. Khách thấy giá gốc trong lúc chương trình vẫn còn hạn.",
+      "NO_PRODUCTS": "Không có sản phẩm nào được giảm. Kiểm tra phạm vi hoặc danh sách loại trừ.",
       "OUT_OF_STOCK": "{count} món may sẵn đã hết hàng: {names}.",
-      "ENDING_TODAY": "Kết thúc trong hôm nay — gia hạn hoặc chuẩn bị gỡ banner.",
+      "ENDING_TODAY": "Kết thúc trong hôm nay. Gia hạn hoặc chuẩn bị gỡ banner.",
       "ENDING_SOON": "Kết thúc sau {days} ngày.",
       "QUOTA_LOW": "{product} chỉ còn {left} suất giá sale.",
-      "CONFLICT": "{count} sản phẩm trùng thời gian với \"{other}\" — khách nhận giá thấp hơn.",
-      "MISSING_EN": "Thiếu tên / nhãn tiếng Anh — khách xem bản EN sẽ thấy tiếng Việt."
+      "CONFLICT": "{count} sản phẩm trùng thời gian với \"{other}\", khách nhận giá thấp hơn.",
+      "MISSING_EN": "Thiếu tên / nhãn tiếng Anh, khách xem bản EN sẽ thấy tiếng Việt."
     },
     "menu": {
       "label": "Thao tác cho {name}",
@@ -2595,13 +2622,13 @@
       "duplicate": "Nhân bản",
       "endNow": "Kết thúc ngay",
       "delete": "Xóa",
-      "deleteBlocked": "Đã có đơn — chỉ kết thúc được, không xóa"
+      "deleteBlocked": "Đã có đơn, chỉ kết thúc được, không xóa"
     },
     "confirm": {
       "end": {
         "title": "Kết thúc \"{name}\"?",
         "description": "Giá sale gỡ khỏi storefront ngay lập tức.",
-        "body": "Đơn đã đặt giữ nguyên giá sale. Không mở lại được — muốn chạy tiếp thì nhân bản thành chương trình mới.",
+        "body": "Đơn đã đặt giữ nguyên giá sale. Không mở lại được; muốn chạy tiếp thì nhân bản thành chương trình mới.",
         "action": "Kết thúc ngay"
       },
       "delete": {
@@ -2630,11 +2657,11 @@
       "selected": "Đã chọn {count}",
       "apply": "Áp dụng",
       "empty": "Không tìm thấy mục nào.",
-      "inactive": "Ngừng bán — không đưa vào sale"
+      "inactive": "Ngừng bán, không đưa vào sale"
     },
     "products": {
       "title": "Sản phẩm & giá sale",
-      "subtitle": "Giá tự tính theo mức giảm chung — gõ vào ô giá để đặt riêng từng món, ô suất để giới hạn số chiếc bán giá sale.",
+      "subtitle": "Giá tự tính theo mức giảm chung. Gõ vào ô giá để đặt riêng từng món, ô suất để giới hạn số chiếc bán giá sale.",
       "search": "Tìm sản phẩm…",
       "filter": {
         "ALL": "Tất cả {count}",
@@ -2656,7 +2683,7 @@
       "madeToOrder": "May đo",
       "excluded": {
         "MANUAL": "Đã loại khỏi chương trình",
-        "CUSTOM": "Áo may đo — đang không áp sale"
+        "CUSTOM": "Áo may đo, đang không áp sale"
       },
       "warning": {
         "CONFLICT": "Trùng: {names}",
@@ -2672,7 +2699,7 @@
         "customLocked": "Áo may đo",
         "customLockedHint": "Tắt \"Không áp cho áo may đo\" ở phần Áp dụng cho để đưa vào"
       },
-      "emptyScope": "Chưa có sản phẩm nào trong phạm vi — chọn bộ sưu tập, loại sản phẩm hoặc sản phẩm ở trên.",
+      "emptyScope": "Chưa có sản phẩm nào trong phạm vi. Chọn bộ sưu tập, loại sản phẩm hoặc sản phẩm ở trên.",
       "emptyFilter": "Không có sản phẩm khớp bộ lọc.",
       "rounding": "Giá theo % được làm tròn lên tới nghìn đồng.",
       "roundingHint": "VD giảm 15% áo 1.890.000 ₫ = 1.606.500 ₫ → hiển thị 1.607.000 ₫. Khách luôn thấy giá chẵn, tiệm không lỗ phần lẻ."
@@ -2695,15 +2722,15 @@
       "noProductsDetail": "Chọn phạm vi ở mục \"Áp dụng cho\" hoặc đưa lại sản phẩm đã loại.",
       "time": "Chạy {days} ngày",
       "deep": "{count} sản phẩm giảm sâu hơn {percent}%",
-      "deepDetail": "Kiểm tra lại có gõ nhầm không — giá sale nên còn trên chi phí vải + công may.",
+      "deepDetail": "Kiểm tra lại có gõ nhầm không. Giá sale nên còn trên chi phí vải + công may.",
       "conflict": "{count} sản phẩm trùng với chương trình khác",
-      "conflictDetail": "Cùng lúc chỉ áp một giá sale — khách nhận giá thấp hơn trong các chương trình.",
+      "conflictDetail": "Cùng lúc chỉ áp một giá sale, khách nhận giá thấp hơn trong các chương trình.",
       "stock": "{count} sản phẩm may sẵn đang hết hàng",
-      "stockDetail": "Khách bấm vào sẽ thấy hết hàng — nhập thêm hoặc loại khỏi chương trình.",
-      "noDiscount": "{count} sản phẩm giá gốc đã thấp hơn mức đồng giá — không được giảm",
+      "stockDetail": "Khách bấm vào sẽ thấy hết hàng. Nhập thêm hoặc loại khỏi chương trình.",
+      "noDiscount": "{count} sản phẩm giá gốc đã thấp hơn mức đồng giá, không được giảm",
       "english": "Chưa có tên / nhãn tiếng Anh",
       "englishDetail": "Khách xem bản tiếng Anh sẽ thấy chữ tiếng Việt.",
-      "home": "Trang chủ đang ghim \"{name}\" — bật sẽ thay thế",
+      "home": "Trang chủ đang ghim \"{name}\", bật sẽ thay thế",
       "titleLive": "Tình trạng chương trình"
     },
     "results": {
@@ -2744,8 +2771,8 @@
       "endPast": "Thời điểm kết thúc đã qua"
     },
     "banner": {
-      "paused": "Chương trình đang tạm dừng — khách thấy giá gốc. Bấm \"Tiếp tục bán\" khi sẵn sàng.",
-      "ended": "Chương trình đã kết thúc — màn này chỉ để xem. Muốn chạy lại, bấm \"Chạy lại\" để nhân bản.",
+      "paused": "Chương trình đang tạm dừng, khách thấy giá gốc. Bấm \"Tiếp tục bán\" khi sẵn sàng.",
+      "ended": "Chương trình đã kết thúc, màn này chỉ để xem. Muốn chạy lại, bấm \"Chạy lại\" để nhân bản.",
       "running": "Đang chạy: không đổi được thời điểm bắt đầu. Đổi mức giảm / phạm vi có hiệu lực ngay khi lưu; đơn đã đặt giữ giá cũ."
     },
     "editor": {
@@ -2760,7 +2787,7 @@
       "saving": "Đang lưu…",
       "discard": "Hoàn tác",
       "newSubtitle": "Chưa lưu · lưu nháp để soạn tiếp sau",
-      "copySubtitle": "Bản sao — chọn lại thời gian rồi lưu",
+      "copySubtitle": "Bản sao: chọn lại thời gian rồi lưu",
       "savedSubtitle": "Tạo bởi {actor} · cập nhật {date}",
       "endedSubtitle": "Chỉ xem",
       "unsaved": "Có thay đổi chưa lưu",
@@ -2842,22 +2869,22 @@
       },
       "hint": {
         "name": "Khách thấy ở banner và trang danh sách sale",
-        "badge": "Ngắn gọn, tối đa {max} ký tự — VD \"Sale Tết\", \"−20%\"",
+        "badge": "Ngắn gọn, tối đa {max} ký tự (VD: \"Sale Tết\", \"−20%\")",
         "description": "Một câu hiện dưới tiêu đề banner / trang sale",
         "percent": "Áp lên giá gốc từng món, làm tròn lên tới nghìn đồng",
-        "FIXED_AMOUNT": "Trừ thẳng vào giá mỗi món; món rẻ hơn mức giảm thì về 0 ₫ — nên đặt suất",
+        "FIXED_AMOUNT": "Trừ thẳng vào giá mỗi món; món rẻ hơn mức giảm thì về 0 ₫, nên đặt suất",
         "FIXED_PRICE": "Mọi món về cùng giá; món có giá gốc thấp hơn thì giữ nguyên",
-        "startLocked": "Đã bắt đầu — chỉ đổi được thời điểm kết thúc",
-        "excludeCustom": "Áo may đo báo giá theo số đo và vải — thường không giảm chung",
+        "startLocked": "Đã bắt đầu, chỉ đổi được thời điểm kết thúc",
+        "excludeCustom": "Áo may đo báo giá theo số đo và vải, thường không giảm chung",
         "excludeCustomCount": "Phạm vi đang có {count} áo may đo",
-        "perCustomer": "Số món giá sale tối đa trong một đơn — vượt thì món thêm tính giá gốc",
+        "perCustomer": "Số món giá sale tối đa trong một đơn. Vượt mức này, món thêm tính giá gốc",
         "stackOn": "Khách được nhập coupon trên giá đã sale",
         "stackOff": "Đơn có món giá sale thì không nhập được coupon",
         "stackWithCoupon": "Bật để khách được áp thêm mã coupon trên giá đã sale.",
         "showCountdown": "Hiển thị đồng hồ đếm ngược trên thẻ sản phẩm ở storefront.",
         "featuredOnHome": "Hiển thị dải banner đầu trang chủ trong thời gian chương trình chạy.",
         "home": "Hiện dải banner đầu trang chủ trong thời gian chạy",
-        "homeTaken": "Đang ghim \"{name}\" cùng thời gian — bật sẽ thay thế"
+        "homeTaken": "Đang ghim \"{name}\" cùng thời gian, bật sẽ thay thế"
       },
       "placeholder": {
         "name": "Vui lòng nhập tên chương trình tiếng Việt",
@@ -2909,8 +2936,7 @@
       },
       "perOrder": "món / đơn",
       "tipsTitle": "Gợi ý",
-      "tips": "Lưu nháp để soạn dần. Chương trình đã công bố tự chạy và tự kết thúc đúng giờ — không cần bật tay. Một sản phẩm nằm trong nhiều đợt cùng lúc thì khách nhận giá thấp nhất.",
-      "mockNote": "Màn đang dùng dữ liệu mẫu — thao tác chỉ đổi trên trình duyệt, tải lại trang sẽ về như cũ."
+      "tips": "Lưu nháp để soạn dần. Chương trình đã công bố tự chạy và tự kết thúc đúng giờ, không cần bật tay. Một sản phẩm nằm trong nhiều đợt cùng lúc thì khách nhận giá thấp nhất."
     }
   },
   "shippingPayment": {
@@ -2936,7 +2962,10 @@
       "pauseOff": "Đang giao bình thường",
       "pauseActive": "Tạm ngưng · {from} → {to}",
       "advanced": "Nâng cao",
-      "method": { "COD": "COD", "BANK_TRANSFER": "Chuyển khoản" },
+      "method": {
+        "COD": "COD",
+        "BANK_TRANSFER": "Chuyển khoản"
+      },
       "depositSummary": "Cọc {percent}%",
       "methodsEmpty": "Chưa bật phương thức nào",
       "bankSummary": "{bank} •••• {suffix}",
@@ -3099,7 +3128,7 @@
         "token": "Token API",
         "tokenHint": "Token được mã hóa tại máy chủ và không bao giờ hiển thị lại nguyên bản.",
         "tokenPlaceholder": "Dán Token lấy từ cổng đối tác",
-        "tokenSavedPlaceholder": "Đã lưu ({masked}) — để trống để giữ nguyên",
+        "tokenSavedPlaceholder": "Đã lưu ({masked}), để trống để giữ nguyên",
         "sandbox": "Dùng môi trường thử nghiệm (Sandbox)",
         "note": "Ghi chú nội bộ",
         "notePlaceholder": "VD: Bưu tá lấy hàng lúc 16:00 hằng ngày"
@@ -3114,11 +3143,11 @@
       "titleBlock": "{count} lỗi cần sửa trước khi lưu",
       "titleWarn": "{count} điều nên xem lại",
       "go": "Xem",
-      "UNASSIGNED": "{count} tỉnh chưa thuộc vùng giao nào — khách ở đây không đặt được hàng: {names}.",
+      "UNASSIGNED": "{count} tỉnh chưa thuộc vùng giao nào, khách ở đây không đặt được hàng: {names}.",
       "DUPLICATE": "{province} đang nằm trong nhiều vùng: {zones}.",
       "ZONE_EMPTY": "Vùng \"{zone}\" chưa có tỉnh nào.",
       "ETA_INVALID": "Vùng \"{zone}\": số ngày giao tối thiểu lớn hơn tối đa.",
-      "ZONE_CARRIER_OFF": "Vùng \"{zone}\" đang giao bằng {carrier} — đơn vị này đã tắt.",
+      "ZONE_CARRIER_OFF": "Vùng \"{zone}\" đang giao bằng {carrier}, nhưng đơn vị này đã tắt.",
       "SHOP_DELIVERY_NO_PROVINCE": "Cần chọn Tỉnh/Thành của cửa hàng cho mục Tiệm tự giao.",
       "SHOP_DELIVERY_ETA_INVALID": "Tiệm tự giao: số ngày giao tối thiểu lớn hơn tối đa.",
       "FALLBACK_ETA_INVALID": "Phí giao dự phòng: số ngày giao tối thiểu lớn hơn tối đa.",
@@ -3126,7 +3155,7 @@
       "PAUSE_INVALID": "Tạm ngưng giao hàng: cần chọn ngày bắt đầu và ngày kết thúc hợp lệ.",
       "PARTNER_INCOMPLETE": "Đối tác {partner} đang bật nhưng chưa nhập đủ thông tin kết nối (Token / Shop ID).",
       "NO_METHOD": "Chưa bật phương thức thanh toán nào.",
-      "NO_TAILORED_METHOD": "Đơn may đo không COD được — cần bật Chuyển khoản hoặc Đặt cọc.",
+      "NO_TAILORED_METHOD": "Đơn may đo không COD được, cần bật Chuyển khoản hoặc Đặt cọc.",
       "BANK_INCOMPLETE": "Tài khoản nhận chuyển khoản chưa đủ thông tin (ngân hàng, số tài khoản, chủ tài khoản).",
       "SWIFT_INCOMPLETE": "Mã SWIFT/BIC không hợp lệ (gồm 8 hoặc 11 ký tự chữ và số).",
       "PAYPAL_INCOMPLETE": "Vui lòng nhập email hoặc đường dẫn PayPal.me trước khi bật PayPal.",
@@ -3142,7 +3171,7 @@
     },
     "zones": {
       "title": "Vùng giao & phí",
-      "description": "Mỗi tỉnh thuộc đúng một vùng. Số trên ô tỉnh là vùng đang phụ trách — rê chuột để thấy cả vùng, bấm để sửa.",
+      "description": "Mỗi tỉnh thuộc đúng một vùng. Số trên ô tỉnh là vùng đang phụ trách; rê chuột để thấy cả vùng, bấm để sửa.",
       "internationalTitle": "Giao hàng quốc tế",
       "internationalDescription": "Mô hình lai: Việt Nam dùng 34 tỉnh/xã, đơn quốc tế tính phí theo nhóm quốc gia và địa danh toàn cầu.",
       "add": "Thêm vùng",
@@ -3162,7 +3191,7 @@
       "etaRange": "{min}–{max} ngày",
       "freeShipYes": "Có áp miễn phí giao",
       "freeShipNo": "Không áp miễn phí giao",
-      "unassigned": "Chưa thuộc vùng nào — bấm để tạo vùng mới",
+      "unassigned": "Chưa thuộc vùng nào, bấm để tạo vùng mới",
       "empty": "Chưa có vùng giao nào.",
       "menu": {
         "label": "Thao tác cho {name}",
@@ -3203,9 +3232,9 @@
       },
       "hint": {
         "baseFee": "Phí cho đơn một món. Nhập 0 nếu vùng luôn miễn phí.",
-        "extraFee": "Cộng thêm từ món thứ hai — áo dài gấp trong hộp cứng nên đơn nhiều món nặng và to hơn.",
+        "extraFee": "Cộng thêm từ món thứ hai, vì áo dài gấp trong hộp cứng nên đơn nhiều món nặng và to hơn.",
         "eta": "Tính từ lúc đóng gói xong. Đơn may đo cộng thêm thời gian may.",
-        "freeShip": "Tắt cho vùng xa, phí giao cao — khách ở đây vẫn trả phí dù đơn đạt ngưỡng."
+        "freeShip": "Tắt cho vùng xa, phí giao cao; khách ở đây vẫn trả phí dù đơn đạt ngưỡng."
       },
       "placeholder": {
         "name": "Vui lòng nhập tên vùng, VD Miền Tây"
@@ -3220,7 +3249,7 @@
         "SHOP_DELIVERY": "Tiệm tự giao",
         "PICKUP": "Nhận tại tiệm"
       },
-      "pickupUse": "Khách chọn ở trang thanh toán — không mất phí giao",
+      "pickupUse": "Khách chọn ở trang thanh toán, không mất phí giao",
       "usedBy": "Đang giao: {names}",
       "unused": "Chưa vùng nào dùng",
       "edit": "Sửa",
@@ -3267,10 +3296,10 @@
       "clockMinute": "Phút",
       "cutoffHint": "Đặt trước giờ này thì tính chuẩn bị từ hôm nay, sau giờ này tính từ ngày mai.",
       "giftWrap": "Gói quà",
-      "giftWrapHint": "Hộp giấy dó, thiệp viết tay — khách chọn ở trang thanh toán.",
+      "giftWrapHint": "Hộp giấy dó, thiệp viết tay; khách chọn ở trang thanh toán.",
       "giftWrapFee": "Phí",
       "pause": "Tạm ngưng giao hàng",
-      "pauseHint": "Nghỉ Tết, nghỉ lễ — khách vẫn đặt được, trang thanh toán hiện thông báo.",
+      "pauseHint": "Nghỉ Tết, nghỉ lễ: khách vẫn đặt được, trang thanh toán hiện thông báo.",
       "pauseFrom": "Từ ngày",
       "pauseTo": "Đến ngày",
       "pauseMessage": "Thông báo cho khách",
@@ -3297,14 +3326,14 @@
       "customerNoteHint": "Một dòng dưới tên phương thức ở trang thanh toán.",
       "customerNotePlaceholder": "Vui lòng nhập ghi chú",
       "gateway": "Cổng thanh toán (thẻ, ví điện tử)",
-      "gatewayHint": "Chưa tích hợp — cần hợp đồng với cổng thanh toán và module ở Backend.",
+      "gatewayHint": "Chưa tích hợp, cần hợp đồng với cổng thanh toán và module ở Backend.",
       "notConnected": "Chưa kết nối",
       "cod": {
         "max": "Đơn COD tối đa",
-        "maxHint": "Đơn lớn hơn phải chuyển khoản hoặc cọc — giảm rủi ro khách không nhận hàng.",
+        "maxHint": "Đơn lớn hơn phải chuyển khoản hoặc cọc để giảm rủi ro khách không nhận hàng.",
         "verified": "Chỉ khách đã xác minh SĐT",
         "verifiedHint": "Khách vãng lai hoặc SĐT chưa xác minh không thấy lựa chọn COD.",
-        "tailoredLocked": "Đơn may đo không bao giờ được COD 100% — quy tắc cố định."
+        "tailoredLocked": "Đơn may đo không bao giờ được COD 100% (quy tắc cố định)."
       },
       "deposit": {
         "percent": "Tỉ lệ cọc",
@@ -3325,7 +3354,7 @@
     "bank": {
       "title": "Tài khoản nhận chuyển khoản",
       "description": "Dùng cho mã VietQR của Chuyển khoản và Đặt cọc.",
-      "unused": "Đang không dùng — Chuyển khoản và Đặt cọc đều tắt.",
+      "unused": "Đang không dùng vì Chuyển khoản và Đặt cọc đều tắt.",
       "bank": "Ngân hàng",
       "bankShort": "Ngân hàng",
       "bankPlaceholder": "Vui lòng chọn ngân hàng",
@@ -3342,7 +3371,7 @@
       "branch": "Chi nhánh",
       "branchPlaceholder": "Chọn tỉnh / thành phố chi nhánh",
       "accountName": "Chủ tài khoản",
-      "accountNameHint": "Tự in hoa, bỏ dấu — đúng như tên hiện trên app ngân hàng của khách để họ yên tâm.",
+      "accountNameHint": "Tự in hoa, bỏ dấu để khớp tên hiện trên app ngân hàng của khách.",
       "accountNamePlaceholder": "VD: TIEM AO DAI THIEN CANH",
       "accountNameError": "Vui lòng nhập tên chủ tài khoản",
       "preview": "Khách sẽ thấy",
@@ -3356,7 +3385,7 @@
       "content": "Nội dung",
       "copy": "Sao chép",
       "copied": "Đã sao chép",
-      "previewNote": "Nội dung chuyển khoản luôn là THIENCANH + mã đơn để đối soát — không đổi được."
+      "previewNote": "Nội dung chuyển khoản luôn là THIENCANH + mã đơn để đối soát, không đổi được."
     },
     "international": {
       "title": "Thanh toán quốc tế",
@@ -3387,14 +3416,14 @@
       },
       "cardGateway": {
         "title": "Thẻ quốc tế (Visa / Mastercard / Apple Pay)",
-        "description": "Cần đăng ký cổng thanh toán quốc tế (OnePay, VNPay, Stripe…) — hiện tạm tắt."
+        "description": "Cần đăng ký cổng thanh toán quốc tế (OnePay, VNPay, Stripe...), hiện tạm tắt."
       }
     },
     "reconcile": {
       "title": "Đối soát tự động",
       "description": "Hiện đối soát tay ở màn Đơn hàng → \"Ghi nhận tiền\".",
       "webhook": "Nhận báo có từ ngân hàng",
-      "webhookHint": "Tự ghi nhận tiền theo nội dung THIENCANH [mã đơn] qua dịch vụ đọc biến động số dư — chưa kết nối."
+      "webhookHint": "Tự ghi nhận tiền theo nội dung THIENCANH [mã đơn] qua dịch vụ đọc biến động số dư (chưa kết nối)."
     },
     "sim": {
       "verifiedPhone": "Số điện thoại đã xác minh",
@@ -3422,7 +3451,7 @@
       "postalPlaceholder": "Postal / ZIP code",
       "noMatch": "Không tìm thấy kết quả phù hợp",
       "noIntlZone": "Chưa cấu hình vùng giao quốc tế cho {country}.",
-      "intlDisabled": "Giao hàng quốc tế đang tắt — bật trong Cấu hình › Vùng vận chuyển.",
+      "intlDisabled": "Giao hàng quốc tế đang tắt. Bật trong Cấu hình › Vùng vận chuyển.",
       "noIntlPayment": "Chưa bật kênh thanh toán quốc tế (SWIFT/Wise hoặc PayPal).",
       "subtotal": "Tạm tính",
       "items": "Số món",
@@ -3431,7 +3460,7 @@
       "tailored": "Có áo may đo",
       "pickup": "Nhận tại showroom",
       "giftWrap": "Gói quà",
-      "noZone": "{province} chưa thuộc vùng giao nào — khách không đặt được.",
+      "noZone": "{province} chưa thuộc vùng giao nào, khách không đặt được.",
       "zoneLine": "{zone} · {carrier}",
       "modeShopDelivery": "Tiệm tự giao (khu vực gần cửa hàng)",
       "modePartner": "Đối tác {partner} · tạm tính theo {weight}g (API sẽ tính cước thật khi đặt hàng)",
@@ -3439,8 +3468,8 @@
       "shipping": "Phí giao",
       "free": "Miễn phí",
       "freeReason": {
-        "THRESHOLD": "Miễn {amount} — đơn đạt ngưỡng",
-        "TAILORED": "Miễn {amount} — đơn có áo may đo",
+        "THRESHOLD": "Miễn {amount} (đơn đạt ngưỡng)",
+        "TAILORED": "Miễn {amount} (đơn có áo may đo)",
         "PICKUP": "Nhận tại tiệm"
       },
       "missing": "Mua thêm {amount} để miễn phí giao",
@@ -3448,7 +3477,7 @@
       "etaLabel": "Giao dự kiến",
       "etaTailoredLabel": "Giao sau khi may xong",
       "etaTailored": "{min}–{max} ngày sau khi áo hoàn thiện",
-      "pauseHit": "Rơi vào thời gian tạm ngưng giao — khách sẽ thấy thông báo nghỉ.",
+      "pauseHit": "Rơi vào thời gian tạm ngưng giao, khách sẽ thấy thông báo nghỉ.",
       "methods": "Khách được chọn",
       "prepay": "Chuyển trước {amount}",
       "onDelivery": "Thu khi nhận {amount}",
@@ -3493,7 +3522,7 @@
     "noResults": "Không có bộ sưu tập phù hợp.",
     "empty": {
       "title": "Chưa có bộ sưu tập nào",
-      "description": "Tạo bộ sưu tập đầu tiên cho mùa Tết, Thu Đông hay mùa cưới — gom mẫu, chạy quảng cáo rồi mở bán."
+      "description": "Tạo bộ sưu tập đầu tiên cho mùa Tết, Thu Đông hay mùa cưới để gom mẫu, chạy quảng cáo rồi mở bán."
     },
     "create": {
       "open": "Tạo bộ sưu tập",
@@ -3592,7 +3621,7 @@
       "name": "Tên bộ sưu tập",
       "code": "Mã bộ sưu tập",
       "codeHint": "Dùng sinh SKU, VD AD-TET26-DO-S.",
-      "codeLocked": "Đã công bố nên không đổi được — mã đã nằm trong SKU.",
+      "codeLocked": "Đã công bố nên không đổi được vì mã đã nằm trong SKU.",
       "season": "Nhãn mùa",
       "seasonHint": "Hiện phía trên tên ở banner.",
       "tagline": "Câu giới thiệu ngắn",
@@ -3652,13 +3681,13 @@
       "noLaunchAt": "Chưa đặt ngày mở bán.",
       "none": "Đã đủ thông tin, chưa có gì cần chú ý.",
       "hiddenInActive": "{count} sản phẩm đang ẩn nên khách không thấy trong bộ sưu tập.",
-      "notReady": "{count} sản phẩm chưa đủ điều kiện mở bán (ảnh, giá, SKU) — khi mở bán sẽ vẫn ẩn.",
+      "notReady": "{count} sản phẩm chưa đủ điều kiện mở bán (ảnh, giá, SKU), khi mở bán sẽ vẫn ẩn.",
       "sellingBeforeLaunch": "{count} sản phẩm đang bán trước ngày ra mắt (không thuộc bộ sưu tập đang mở bán nào khác).",
       "oosPushed": "{count} sản phẩm hết hàng sẽ tự xuống cuối danh sách.",
       "oosKept": "{count} sản phẩm hết hàng vẫn giữ vị trí hiện tại.",
       "shared": "{count} sản phẩm cũng thuộc bộ sưu tập khác.",
-      "launchReached": "Đã tới ngày mở bán — cân nhắc chuyển sang \"Đang mở bán\".",
-      "endPassed": "Đã qua ngày hết mùa — cân nhắc lưu trữ.",
+      "launchReached": "Đã tới ngày mở bán, cân nhắc chuyển sang \"Đang mở bán\".",
+      "endPassed": "Đã qua ngày hết mùa, cân nhắc lưu trữ.",
       "homepageDraft": "Bộ sưu tập chưa công bố nên chưa hiện ở trang chủ."
     },
     "lifecycle": {
@@ -3687,7 +3716,7 @@
     "products": {
       "summary": "{count} sản phẩm · {selling} đang bán · {highlighted} nổi bật",
       "add": "Thêm sản phẩm",
-      "empty": "Chưa có sản phẩm — bấm để chọn",
+      "empty": "Chưa có sản phẩm, bấm để chọn",
       "highlighted": "Nổi bật",
       "selling": "Đang bán",
       "hidden": "Đang ẩn",
@@ -3716,7 +3745,7 @@
       "customized": "Đã tùy chỉnh tiêu đề / mô tả",
       "hasError": "Có lỗi cần sửa",
       "done": "Xong",
-      "saveNote": "Bấm “Lưu thay đổi” để áp dụng."
+      "saveNote": "Bấm \"Lưu thay đổi\" để áp dụng."
     },
     "seo": {
       "slug": "Đường dẫn",
@@ -3733,10 +3762,10 @@
     "preview": {
       "title": "Xem trước trang bộ sưu tập",
       "statusNote": {
-        "DRAFT": "Bản nháp — khách chưa thấy trang này",
+        "DRAFT": "Bản nháp: khách chưa thấy trang này",
         "COMING_SOON": "Đang công bố \"sắp ra mắt\"",
-        "ACTIVE": "Đang mở bán — đây là trang khách thấy",
-        "ARCHIVED": "Đã lưu trữ — hiển thị như trang lookbook mùa cũ"
+        "ACTIVE": "Đang mở bán: đây là trang khách thấy",
+        "ARCHIVED": "Đã lưu trữ: hiển thị như trang lookbook mùa cũ"
       },
       "device": {
         "desktop": "Máy tính",
@@ -3773,7 +3802,7 @@
       "AO_DAI": "Áo dài nhận may đo theo số đo đầy đủ, khách cũng có thể ghép bộ nhanh bằng 3 vòng ngực – eo – mông.",
       "PANTS": "Quần lẻ chỉ lấy số đo phần quần: eo, mông, đùi, dài quần, ống.",
       "ACCESSORY": "Phụ kiện (mấn, kiềng, túi, quạt) bán theo cái, không nhập số đo và không cần bảng size.",
-      "FOOTWEAR": "Giày, guốc bán theo cỡ chân — bảng size quy đổi chiều dài bàn chân sang số size.",
+      "FOOTWEAR": "Giày, guốc bán theo cỡ chân. Bảng size quy đổi chiều dài bàn chân sang số size.",
       "MATERIAL": "Vải bán theo mét, không có size."
     },
     "trait": {
@@ -3842,7 +3871,7 @@
       "show": "Hiện trên cửa hàng"
     },
     "deleteBlocked": {
-      "products": "Còn sản phẩm — chuyển sản phẩm hoặc ẩn loại này"
+      "products": "Còn sản phẩm, cần chuyển sản phẩm hoặc ẩn loại này"
     },
     "editor": {
       "createChildTitle": "Thêm loại sản phẩm vào {name}",
@@ -3875,16 +3904,16 @@
       "createTitle": "Thêm loại sản phẩm",
       "parentPlaceholder": "Vui lòng chọn nhóm",
       "parentRequired": "Vui lòng chọn nhóm cho loại sản phẩm",
-      "parentHint": "Nhóm gốc là nhóm hàng (Áo dài, Quần, Phụ kiện, Giày guốc, Nguyên liệu) — quyết định may đo, đơn vị bán và có size hay không. Loại sản phẩm bên trong thừa hưởng.",
+      "parentHint": "Nhóm gốc là nhóm hàng (Áo dài, Quần, Phụ kiện, Giày guốc, Nguyên liệu), quyết định may đo, đơn vị bán và có size hay không. Loại sản phẩm bên trong thừa hưởng.",
       "groupInherited": "Nhóm hàng: {name}",
       "editRootTitle": "Sửa nhóm gốc: {name}",
-      "rootDescription": "Nhóm gốc cố định theo nhóm hàng — tên giữ cố định, chỉ sửa mô tả và hiển thị. Bảng size gắn ở từng loại sản phẩm.",
+      "rootDescription": "Nhóm gốc cố định theo nhóm hàng. Tên giữ cố định, chỉ sửa mô tả và hiển thị; bảng size gắn ở từng loại sản phẩm.",
       "createdWithChart": "Đã thêm loại sản phẩm kèm bảng size riêng",
       "sizeMode": {
         "recommended": "Nên dùng",
         "custom": {
           "title": "Nhập bảng size riêng",
-          "description": "Nhập số đo theo từng size cho loại này ngay tại đây — bảng size được lưu cùng loại sản phẩm.",
+          "description": "Nhập số đo theo từng size cho loại này ngay tại đây. Bảng size được lưu cùng loại sản phẩm.",
           "empty": "Chưa nhập bảng size",
           "required": "Vui lòng nhập số đo cho bảng size",
           "summary": "{sizes} · {columns} thông số",
@@ -3922,7 +3951,7 @@
     },
     "deleteDialog": {
       "title": "Xóa loại sản phẩm?",
-      "description": "“{name}” sẽ bị xóa vĩnh viễn. Loại này không còn sản phẩm hay loại con nào.",
+      "description": "\"{name}\" sẽ bị xóa vĩnh viễn. Loại này không còn sản phẩm hay loại con nào.",
       "confirm": "Xóa",
       "success": "Đã xóa loại sản phẩm"
     },
@@ -3983,7 +4012,7 @@
       "hidden": "Đang ẩn",
       "storeMeta": "{count} danh mục",
       "collapsed": "Đang thu gọn {count} loại con",
-      "dragHint": "Kéo biểu tượng ⋮⋮ trên sơ đồ để đổi thứ tự trong cùng cấp — khách thấy danh mục theo đúng thứ tự này.",
+      "dragHint": "Kéo biểu tượng ⋮⋮ trên sơ đồ để đổi thứ tự trong cùng cấp. Khách thấy danh mục theo đúng thứ tự này.",
       "dragHandle": "Kéo để đổi thứ tự {name}"
     },
     "createType": "Thêm loại sản phẩm"
@@ -4069,7 +4098,7 @@
       "group": "Nhóm hàng",
       "description": "Ghi chú",
       "isActive": "Áp dụng cho cửa hàng",
-      "isActiveHint": "Khách thấy bảng size và dùng được “Tìm size vừa với tôi” trên trang sản phẩm.",
+      "isActiveHint": "Khách thấy bảng size và dùng được \"Tìm size vừa với tôi\" trên trang sản phẩm.",
       "isActiveEmpty": "Cần nhập ít nhất một hàng size trước khi áp dụng.",
       "surchargeType": "Kiểu phụ phí",
       "surchargeValue": "Mức phụ phí",
@@ -4100,7 +4129,7 @@
       "pasteHint": "Dán được vùng ô từ Excel / Google Sheets (VD 82-86)",
       "issue": {
         "OUT_OF_RANGE": "Ngoài ngưỡng hợp lệ {min} – {max}",
-        "MIN_GT_MAX": "Số “từ” lớn hơn số “đến”"
+        "MIN_GT_MAX": "Số \"từ\" lớn hơn số \"đến\""
       }
     },
     "dialog": {
@@ -4111,8 +4140,8 @@
       "untranslated": "Chưa có bản tiếng Anh",
       "nameRequired": "Vui lòng nhập tên bảng size",
       "groupLocked": "Bảng đang gắn cho loại sản phẩm nên không đổi được nhóm hàng.",
-      "guideHint": "Hiển thị trong phần “Cách đo” khi khách chọn size.",
-      "bigsizeHint": "Đơn may đo có số đo vượt ngưỡng “Bigsize từ” ở bất kỳ cột nào sẽ cộng phụ phí và báo xưởng chuẩn bị thêm vải. Ngưỡng nhập ở bảng size.",
+      "guideHint": "Hiển thị trong phần \"Cách đo\" khi khách chọn size.",
+      "bigsizeHint": "Đơn may đo có số đo vượt ngưỡng \"Bigsize từ\" ở bất kỳ cột nào sẽ cộng phụ phí và báo xưởng chuẩn bị thêm vải. Ngưỡng nhập ở bảng size.",
       "surchargeInvalid": "Nhập mức phụ phí lớn hơn 0 (phần trăm tối đa 100).",
       "uploadImage": "Tải ảnh lên",
       "removeImage": "Xóa ảnh",
@@ -4124,7 +4153,7 @@
         "vi": {
           "name": "Vui lòng nhập tên bảng size",
           "description": "Vui lòng nhập ghi chú",
-          "guide": "VD: Vòng eo — đo quanh chỗ nhỏ nhất của bụng, cao hơn rốn khoảng 2–3 cm, thước vừa sát không siết."
+          "guide": "VD: Vòng eo: đo quanh chỗ nhỏ nhất của bụng, cao hơn rốn khoảng 2–3 cm, thước vừa sát không siết."
         },
         "en": {
           "name": "Vui lòng nhập tên bảng size (tiếng Anh)",
@@ -4243,7 +4272,7 @@
       "creating": "Đang tạo...",
       "submitCreate": "Lưu và thêm màu",
       "primaryBadge": "Màu chủ đạo",
-      "primaryCoverHint": "• Ảnh đại diện vải lấy từ ảnh đầu mục “Ảnh cận sợi và bề mặt dệt” bên dưới",
+      "primaryCoverHint": "• Ảnh đại diện vải lấy từ ảnh đầu mục \"Ảnh cận sợi và bề mặt dệt\" bên dưới",
       "secondaryTitle": "Ảnh mẫu màu bổ sung ({count})",
       "secondaryHint": "Tải 1 hoặc 2 ảnh mẫu vải (tỉ lệ 1:1)",
       "setPrimary": "Đặt chủ đạo",
@@ -4286,7 +4315,7 @@
       "process": "Các bước làm ra tấm vải, kể cho khách ở trang sản phẩm.",
       "care": "Chọn các ký hiệu in trên nhãn may và trang sản phẩm.",
       "yield": "Xưởng dùng để chuẩn bị vải; kho dùng để tính số áo còn may được. Size lớn tốn thêm vải theo bảng size.",
-      "isActive": "Tắt khi không nhập vải này nữa — sản phẩm cũ vẫn giữ thông tin."
+      "isActive": "Tắt khi không nhập vải này nữa. Sản phẩm cũ vẫn giữ thông tin."
     },
     "placeholders": {
       "code": "Vui lòng nhập mã, VD LUA-TO-TAM",
@@ -4453,7 +4482,7 @@
       "moveUp": "Lên trước",
       "moveDown": "Ra sau",
       "delete": "Xóa",
-      "deleteBlocked": "Đang dùng ở {count} SKU — chỉ ẩn được"
+      "deleteBlocked": "Đang dùng ở {count} SKU, chỉ ẩn được"
     },
     "detailDialog": {
       "title": "Chi tiết đặc tính",
@@ -4538,16 +4567,16 @@
       "label": "Thao tác với nhóm {name}",
       "edit": "Sửa nhóm",
       "delete": "Xóa nhóm",
-      "deleteBlocked": "Còn giá trị — xóa hết giá trị trước"
+      "deleteBlocked": "Còn giá trị, cần xóa hết giá trị trước"
     },
     "groupDialog": {
       "createTitle": "Thêm nhóm thuộc tính",
       "editTitle": "Sửa nhóm: {name}",
-      "description": "Nhóm đặc tính thiết kế mới (VD Phong cách, Kiểu viền) — chọn được nhiều giá trị cho sản phẩm để lọc và mô tả.",
+      "description": "Nhóm đặc tính thiết kế mới (VD: Phong cách, Kiểu viền). Chọn được nhiều giá trị cho sản phẩm để lọc và mô tả.",
       "name": "Tên nhóm",
       "nameRequired": "Vui lòng nhập tên nhóm",
       "codeHint": "Mã ổn định của nhóm, tự tạo từ tên. Chỉ gồm chữ không dấu, số, gạch nối.",
-      "codeLocked": "Nhóm có sẵn của hệ thống — mã cố định, chỉ sửa tên và mô tả.",
+      "codeLocked": "Nhóm có sẵn của hệ thống: mã cố định, chỉ sửa tên và mô tả.",
       "placeholders": {
         "vi": {
           "name": "Vui lòng nhập tên nhóm",
@@ -4671,7 +4700,7 @@
         "CUT": "Số mét cắt ra cho đơn may, tính cả phần chừa đường may.",
         "RESTOCK": "Số mét nhập thêm vào chính cây vải này (cùng lô, cùng màu).",
         "WASTE": "Phần vải hỏng không dùng được: lỗi dệt, loang màu, cắt hỏng, ố mốc.",
-        "ADJUST": "Đo lại cả cây rồi nhập số thực tế — chênh lệch được ghi vào lịch sử.",
+        "ADJUST": "Đo lại cả cây rồi nhập số thực tế. Chênh lệch được ghi vào lịch sử.",
         "orderCode": "Không bắt buộc. Gắn mã đơn để biết vải đã đi vào đơn nào."
       },
       "placeholder": {
@@ -4684,7 +4713,7 @@
       "presetTop": "1 thân áo",
       "presetSet": "1 bộ áo + quần",
       "preview": "Sau khi ghi",
-      "warnLow": "Cây vải sẽ xuống dưới ngưỡng {threshold} m — nên nhập thêm hoặc ngừng nhận đơn mẫu này.",
+      "warnLow": "Cây vải sẽ xuống dưới ngưỡng {threshold} m. Nên nhập thêm hoặc ngừng nhận đơn mẫu này.",
       "warnOut": "Cây vải sẽ hết. Nếu mẫu áo gắn kèm còn bán, nhớ ẩn trên web.",
       "recent": "Gần đây",
       "submit": {
@@ -4733,7 +4762,7 @@
         "customMetersPerTop": "Định mức thân áo (m/áo)"
       },
       "hint": {
-        "color": "Lấy từ thuộc tính Màu — thêm màu mới ở Danh mục › Thuộc tính.",
+        "color": "Lấy từ thuộc tính Màu. Thêm màu mới ở Danh mục › Thuộc tính.",
         "code": "Tự sinh theo chất liệu + màu + số thứ tự, không đổi sau khi lưu.",
         "meters": "Khổ vải {width} cm. Đo cả cây khi nhận hàng.",
         "remaining": "Muốn đổi số mét, dùng Nhập thêm hoặc Kiểm kê trong menu ⋯.",
@@ -4787,10 +4816,10 @@
       "addRoll": "Thêm cây vải"
     },
     "toast": {
-      "CUT": "Đã ghi cắt may — {name} còn {meters} m.",
-      "RESTOCK": "Đã nhập thêm — {name} còn {meters} m.",
-      "WASTE": "Đã ghi hao hụt — {name} còn {meters} m.",
-      "ADJUST": "Đã lưu kiểm kê — {name} còn {meters} m.",
+      "CUT": "Đã ghi cắt may. {name} còn {meters} m.",
+      "RESTOCK": "Đã nhập thêm. {name} còn {meters} m.",
+      "WASTE": "Đã ghi hao hụt. {name} còn {meters} m.",
+      "ADJUST": "Đã lưu kiểm kê. {name} còn {meters} m.",
       "created": "Đã nhập cây vải {name}.",
       "updated": "Đã lưu thông tin cây vải.",
       "deactivated": "Đã ngưng dùng cây vải.",
@@ -4876,7 +4905,7 @@
       "customer": "Khách {name}",
       "unknown": "Không rõ người thực hiện"
     },
-    "orderCancelled": "Đơn đã hủy — tồn chưa hoàn",
+    "orderCancelled": "Đơn đã hủy, tồn chưa hoàn",
     "loadMore": "Xem thêm ({count} còn lại)",
     "empty": "Chưa có biến động kho nào.",
     "noResults": "Không có biến động khớp bộ lọc."
@@ -4946,7 +4975,7 @@
       "REJECTED": "Đã từ chối"
     },
     "hint": {
-      "customFit": "Áo may đo — không thuộc phạm vi đổi / trả",
+      "customFit": "Áo may đo không thuộc phạm vi đổi / trả",
       "outWindow": "Quá hạn chính sách",
       "waiting": "Khách chờ phản hồi {days} ngày",
       "appointment": "Hẹn {date}",
@@ -4963,8 +4992,8 @@
     },
     "pick": {
       "title": "Chọn một phiếu để xử lý",
-      "NEW": "Phiếu cũ nhất ở trên cùng — khách chờ lâu nhất được trả lời trước.",
-      "ACCEPTED": "Bấm “Đã nhận áo” khi khách mang tới hoặc bưu phẩm về tới tiệm.",
+      "NEW": "Phiếu cũ nhất ở trên cùng để khách chờ lâu nhất được trả lời trước.",
+      "ACCEPTED": "Bấm \"Đã nhận áo\" khi khách mang tới hoặc bưu phẩm về tới tiệm.",
       "RECEIVED": "Sửa xong thì báo khách tới lấy; phiếu trả hàng thì gửi duyệt hoàn tiền.",
       "READY": "Khách nhận lại áo hoặc đã hoàn tiền thì đóng phiếu.",
       "DONE": "Lịch sử các phiếu đã xử lý xong.",
@@ -4998,12 +5027,12 @@
       "inWindow": "Trong hạn ({days} ngày)",
       "outWindow": "Quá hạn {days} ngày",
       "outWindowHint": {
-        "ALTERATION": "Quá hạn sửa miễn phí — vẫn nhận sửa, báo phí trước cho khách.",
-        "EXCHANGE": "Quá hạn đổi — có thể gợi ý khách chuyển sang sửa đồ.",
-        "RETURN": "Quá hạn trả hàng — thường từ chối, ghi rõ lý do.",
-        "WARRANTY": "Quá hạn bảo hành — nhận sửa có tính phí."
+        "ALTERATION": "Quá hạn sửa miễn phí. Vẫn nhận sửa, báo phí trước cho khách.",
+        "EXCHANGE": "Quá hạn đổi. Có thể gợi ý khách chuyển sang sửa đồ.",
+        "RETURN": "Quá hạn trả hàng. Thường từ chối và ghi rõ lý do.",
+        "WARRANTY": "Quá hạn bảo hành. Nhận sửa có tính phí."
       },
-      "customFitBlocked": "Áo may đo theo số đo riêng không áp dụng đổi / trả — chỉ sửa đồ và bảo hành. Gọi khách đề xuất sửa lại cho vừa.",
+      "customFitBlocked": "Áo may đo theo số đo riêng không áp dụng đổi / trả, chỉ sửa đồ và bảo hành. Gọi khách đề xuất sửa lại cho vừa.",
       "refundAmount": "Số tiền hoàn",
       "fee": "Phí sửa",
       "customerSays": "Khách mô tả",
@@ -5022,7 +5051,7 @@
         "description": "Phiếu {code} chuyển sang chờ nhận áo. Nhắn khách cách gửi áo cho tiệm.",
         "dateStore": "Hẹn khách mang áo tới",
         "datePost": "Dự kiến nhận bưu phẩm",
-        "dateHint": "Không bắt buộc — để nhắc trên hàng đợi.",
+        "dateHint": "Không bắt buộc, dùng để nhắc trên hàng đợi.",
         "notePlaceholder": "VD: tiệm chịu phí gửi chiều về",
         "submit": "Tiếp nhận"
       },
@@ -5053,7 +5082,7 @@
         "title": "Gửi duyệt hoàn tiền",
         "description": "Hoàn tiền cho phiếu trả hàng {code} cần Super Admin duyệt.",
         "amount": "Số tiền đề nghị hoàn",
-        "approvalNote": "Duyệt xong mới chuyển khoản cho khách; phiếu chờ ở “Chờ trả khách”.",
+        "approvalNote": "Duyệt xong mới chuyển khoản cho khách; phiếu chờ ở \"Chờ trả khách\".",
         "notePlaceholder": "VD: áo còn nguyên tem, lỗi do tiệm giao nhầm",
         "submit": "Gửi duyệt"
       },
@@ -5305,7 +5334,7 @@
         "photo": "Ảnh dọc 3:4, tối đa 5MB. Dùng làm ảnh lớn bên trái và thumbnail tròn trên carousel.",
         "approveNow": "Tính ngay vào điểm đánh giá trung bình trên cửa hàng.",
         "featureNow": "Đang ghim {count}/{max} đánh giá nổi bật ở khối Khoảnh khắc ý nghĩa.",
-        "featuredLimit": "Đã đủ tối đa {max} đánh giá ghim trang chủ — hãy bỏ ghim bớt trước."
+        "featuredLimit": "Đã đủ tối đa {max} đánh giá ghim trang chủ, hãy bỏ ghim bớt trước."
       },
       "placeholder": {
         "authorName": "Vui lòng nhập tên khách hàng",
@@ -5413,7 +5442,7 @@
         "rangeHintDefault": "Để trống sẽ mặc định chạy từ ngày bật đến hết Mùa Xuân.",
         "outOfSeasonRange": "Khoảng ngày sự kiện Tết phải nằm trong lịch áp dụng của Mùa Xuân.",
         "placeholderBadge": "VD: Chào Xuân · Tết",
-        "placeholderBanner": "VD: Chúc Mừng Năm Mới — Ưu đãi áo dài du xuân…"
+        "placeholderBanner": "VD: Chúc mừng năm mới, ưu đãi áo dài du xuân..."
       },
       "christmas": {
         "title": "Sự kiện Giáng sinh",
@@ -5423,7 +5452,7 @@
         "rangeHintDefault": "Để trống sẽ mặc định chạy từ ngày bật đến hết Mùa Đông.",
         "outOfSeasonRange": "Khoảng ngày sự kiện Giáng sinh phải nằm trong lịch áp dụng của Mùa Đông.",
         "placeholderBadge": "VD: Mùa Giáng sinh",
-        "placeholderBanner": "VD: Giáng sinh an lành — Tặng hộp quà thủ công…"
+        "placeholderBanner": "VD: Giáng sinh an lành, tặng hộp quà thủ công..."
       }
     },
     "theme": {
@@ -5538,7 +5567,7 @@
       "workingHoursVi": "Giờ mở cửa (tiếng Việt)",
       "workingHoursEn": "Giờ mở cửa (tiếng Anh)",
       "taxCode": "Mã số thuế / GPKD",
-      "taxCodeHint": "Tùy chọn — hiển thị ở cuối chân trang khi cần.",
+      "taxCodeHint": "Tùy chọn, hiển thị ở cuối chân trang khi cần.",
       "addressVi": "Địa chỉ showroom (tiếng Việt)",
       "addressEn": "Địa chỉ showroom (tiếng Anh)",
       "googleMapsUrl": "Liên kết Google Maps",
@@ -5583,7 +5612,7 @@
       "maintenanceMessageVi": "Thông báo bảo trì (tiếng Việt)",
       "maintenanceMessageEn": "Thông báo bảo trì (tiếng Anh)",
       "placeholder": {
-        "metaTitle": "Thiên Canh — Áo Dài Truyền Thống & May Đo",
+        "metaTitle": "Thiên Canh | Áo dài truyền thống & may đo",
         "metaDescription": "Mô tả ngắn khoảng 120–160 ký tự…",
         "maintenanceMessage": "Thiên Canh đang bảo trì ngắn…"
       }

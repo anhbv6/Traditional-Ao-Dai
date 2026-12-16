@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { type Prisma } from "@repo/db";
 import { prisma } from "../../../core/server/db.server";
@@ -118,7 +119,7 @@ export async function testShippingPartnerAction(raw: z.input<typeof testPartnerS
 export async function saveShippingPaymentSettings(raw: unknown) {
   const auth = await authorizeAdminAction(ADMIN_MODULE_ACCESS.shippingPayment);
   if (!auth.success) return auth;
-  const parsed = saveSchema.safeParse(raw);
+  const parsed = parseActionInput(saveSchema, raw);
   if (!parsed.success) return { success: false as const, error: "SHIPPING_PAYMENT_INVALID" };
   const { version, settings, tokenUpdates } = parsed.data;
   const updatedAt = new Date();
@@ -149,12 +150,15 @@ export async function saveShippingPaymentSettings(raw: unknown) {
         },
       });
     });
+    revalidatePath("/admin/settings/shipping-payment");
     return {
       success: true as const,
-      version: data.version,
-      at: updatedAt.toISOString(),
-      by: updatedBy,
-      partners: sanitizedSettings.partners,
+      data: {
+        version: data.version,
+        at: updatedAt.toISOString(),
+        by: updatedBy,
+        partners: sanitizedSettings.partners,
+      },
     };
   } catch (error) {
     if (error instanceof VersionConflict) return { success: false as const, error: "SHIPPING_PAYMENT_CONFLICT" };

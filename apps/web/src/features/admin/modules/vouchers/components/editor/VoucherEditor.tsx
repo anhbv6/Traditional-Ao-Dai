@@ -590,8 +590,6 @@ export function VoucherEditor({ data }: { data: VoucherEditorData }) {
                 />
               </div>
             </section>
-
-            <p className="text-xs leading-relaxed text-[#A1A1AA]">{t("editor.checkoutNote")}</p>
           </aside>
         </AdminRightRailSlot>
       </div>

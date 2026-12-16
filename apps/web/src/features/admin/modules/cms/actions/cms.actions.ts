@@ -621,6 +621,7 @@ export async function deleteFaqTopicAction(raw: z.input<typeof faqTopicIdSchema>
   try {
     const existing = await prisma.faqTopic.findUnique({ where: { id: input.data.topicId } });
     if (!existing) return { success: false as const, error: "FAQ_TOPIC_NOT_FOUND" };
+    if (existing.isSystem) return { success: false as const, error: "FAQ_TOPIC_SYSTEM_LOCKED" };
 
     const inUse = await prisma.faq.count({ where: { category: existing.code } });
     if (inUse > 0) return { success: false as const, error: "FAQ_TOPIC_IN_USE" };

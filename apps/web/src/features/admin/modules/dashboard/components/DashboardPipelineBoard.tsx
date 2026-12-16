@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, type DragEvent } from "react";
-import { ChevronLeft, ChevronRight, GripVertical } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { formatVnd } from "@repo/shared";
+import { ChevronLeft, ChevronRight, GripVertical, Scissors } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { formatVnd, type Locale } from "@repo/shared";
+import { Link } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
 import { ADMIN_CARD_CLASS, AdminTooltip } from "@/features/admin/core/ui";
 import { PIPELINE_STAGES, type PipelineCard, type PipelineStage } from "../types/dashboard.types";
@@ -50,6 +51,7 @@ function OrderCard({
   onMove: DashboardPipelineBoardProps["onMove"];
 }) {
   const t = useTranslations("AdminPage.dashboard.pipeline");
+  const locale = useLocale() as Locale;
   const index = PIPELINE_STAGES.indexOf(card.stage);
   const prev = PIPELINE_STAGES[index - 1];
   const next = PIPELINE_STAGES[index + 1];
@@ -71,8 +73,29 @@ function OrderCard({
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="truncate text-body font-semibold text-[#09090B]">{card.customerName}</p>
-          <p className="font-mono text-2xs text-[#71717A]">{card.orderNumber}</p>
+          <Link
+            href={`/admin/orders/${card.orderId}`}
+            className="block truncate text-body font-semibold text-[#09090B] hover:underline"
+          >
+            {card.customerName}
+          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              href={`/admin/orders/${card.orderId}`}
+              className="font-mono text-2xs text-[#71717A] hover:text-[#09090B] hover:underline"
+            >
+              {card.orderNumber}
+            </Link>
+            <AdminTooltip content={t("openTailoring")}>
+              <Link
+                href={`/admin/tailoring/${card.orderId}`}
+                aria-label={t("openTailoring")}
+                className="text-[#A1A1AA] transition-colors hover:text-[#09090B]"
+              >
+                <Scissors size={11} aria-hidden />
+              </Link>
+            </AdminTooltip>
+          </div>
         </div>
         {draggable ? (
           <GripVertical size={14} className="mt-0.5 shrink-0 text-[#D4D4D8] group-hover:text-[#A1A1AA]" />
@@ -100,7 +123,7 @@ function OrderCard({
           />
         </div>
         <p className="mt-1 text-2xs text-[#71717A]">
-          {debt > 0 ? t("debt", { amount: formatVnd(debt) }) : t("paidInFull")}
+          {debt > 0 ? t("debt", { amount: formatVnd(debt, locale) }) : t("paidInFull")}
         </p>
       </div>
 

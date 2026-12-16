@@ -34,9 +34,13 @@ export const DEFAULT_VALID_RANGE: Record<MeasurementKey, [number, number]> = {
 
 export const MAX_SIZE_CHART_ROWS = 30;
 
-/** Gợi ý ký hiệu cho hàng mới: ký hiệu đứng sau hàng cuối trong bộ gợi ý (XXL → 3XL), không có thì lấy ký hiệu đầu tiên chưa dùng */
-export function nextSizeLabel(group: ProductGroup, used: string[]): string {
-  const presets = SIZE_LABEL_PRESETS[group];
+/** Gợi ý ký hiệu cho hàng mới: ưu tiên danh sách ký hiệu từ thuộc tính SIZE trong DB nếu có */
+export function nextSizeLabel(
+  group: ProductGroup,
+  used: string[],
+  customPresets?: readonly string[]
+): string {
+  const presets = customPresets && customPresets.length > 0 ? customPresets : SIZE_LABEL_PRESETS[group];
   const taken = new Set(used.map((label) => label.toUpperCase()));
   const lastIndex = presets.findIndex((label) => label.toUpperCase() === used.at(-1)?.toUpperCase());
   const isFree = (label: string) => !taken.has(label.toUpperCase());

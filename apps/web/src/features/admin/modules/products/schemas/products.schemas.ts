@@ -1,4 +1,7 @@
 import { z } from "zod";
+import { LOCALES } from "@repo/shared";
+import { PRODUCT_GROUPS } from "@repo/shared/sizing";
+import { sizeChartGridSchema } from "@/features/admin/modules/size-charts";
 import { SALE_MODES, comboKey } from "../utils/saleModes";
 
 export const toggleProductActiveSchema = z.object({ productId: z.uuid(), isActive: z.boolean() });
@@ -8,6 +11,16 @@ export const bulkSetProductsActiveSchema = z.object({
   isActive: z.boolean(),
 });
 export const productIdSchema = z.object({ productId: z.uuid() });
+export const productPreviewSchema = z.object({
+  productId: z.uuid(),
+  locale: z.enum(LOCALES).default("vi"),
+});
+export const createProductSizeChartSchema = z.object({
+  name: z.string().trim().min(1, "SIZE_CHART_NAME_REQUIRED").max(120),
+  nameEn: z.string().trim().max(120).optional(),
+  group: z.enum(PRODUCT_GROUPS),
+  grid: sizeChartGridSchema,
+});
 
 /** Tạo nhanh: tên + loại sản phẩm + hình thức bán; mọi thứ khác nhập ở màn chi tiết */
 export const createProductSchema = z.object({

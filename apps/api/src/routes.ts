@@ -5,6 +5,7 @@ import userRouter from './modules/user/user.routes'
 import uploadRouter from './modules/upload/upload.routes'
 import ordersRouter from './modules/orders/orders.routes'
 import materialsRouter from './modules/materials/materials.routes'
+import cmsRouter from './modules/cms/cms.routes'
 
 const router = Router()
 
@@ -15,6 +16,7 @@ router.use('/user', userRouter)
 router.use('/upload', uploadRouter)
 router.use('/orders', ordersRouter)
 router.use('/materials', materialsRouter)
+router.use('/cms', cmsRouter)
 
 // Placeholder folders for other modules in the Monolith
 // router.use('/products', productRouter)

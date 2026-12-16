@@ -102,7 +102,7 @@ export function ShippingPaymentBoard({ data }: { data: ShippingPaymentData }) {
     }) => saveShippingPaymentSettings({ settings: snapshot, version, tokenUpdates }),
     onSuccess: (result, { snapshot, target }) => {
       if (!result.success) return notify.error(result.error, "SHIPPING_PAYMENT_SAVE_FAILED");
-      const syncedSnapshot: ShippingPaymentSettings = { ...snapshot, partners: result.partners };
+      const syncedSnapshot: ShippingPaymentSettings = { ...snapshot, partners: result.data.partners };
       setSaved(syncedSnapshot);
       if (target === "domestic") {
         setBankDraft((current) => ({ ...syncedSnapshot.bank, international: current.international }));
@@ -111,7 +111,7 @@ export function ShippingPaymentBoard({ data }: { data: ShippingPaymentData }) {
       }
       setDialogDraft(null);
       setTokenDraft({});
-      setVersion(result.version);
+      setVersion(result.data.version);
       setSection(null);
       notify.success(t("toast.saved"));
     },

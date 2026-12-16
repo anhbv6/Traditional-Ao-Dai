@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { CalendarClock, Hourglass, Scissors, Wallet, type LucideIcon } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { formatVnd } from "@repo/shared";
+import { ArrowUpRight, CalendarClock, Hourglass, Scissors, Wallet, type LucideIcon } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { formatVnd, type Locale } from "@repo/shared";
+import { Link } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
 import { ADMIN_CARD_CLASS, AdminSegmentedControl } from "@/features/admin/core/ui";
 import { type DashboardKpis, URGENT_DAYS } from "../types/dashboard.types";
@@ -18,6 +19,7 @@ const KPI_GRID_CLASS = "grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4";
 function KpiCard({
   icon: Icon,
   label,
+  href,
   value,
   action,
   children,
@@ -26,6 +28,7 @@ function KpiCard({
 }: {
   icon: LucideIcon;
   label: string;
+  href?: string;
   value: ReactNode;
   action?: ReactNode;
   children: ReactNode;
@@ -35,16 +38,27 @@ function KpiCard({
   return (
     <section className={cn(ADMIN_CARD_CLASS, "flex min-w-0 flex-col gap-3 p-4 sm:gap-4 sm:p-5", className)}>
       <div className="flex min-h-7 flex-wrap items-center justify-between gap-2">
-        <span className="flex min-w-0 items-center gap-1.5 text-sm font-medium leading-tight text-[#71717A] sm:gap-2">
-          <Icon size={14} className="shrink-0" />
-          {label}
-        </span>
+        {href ? (
+          <Link
+            href={href}
+            className="group flex min-w-0 items-center gap-1.5 text-sm font-medium leading-tight text-[#71717A] transition-colors hover:text-[#09090B] sm:gap-2"
+          >
+            <Icon size={14} className="shrink-0" />
+            <span className="truncate">{label}</span>
+            <ArrowUpRight size={13} className="shrink-0 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />
+          </Link>
+        ) : (
+          <span className="flex min-w-0 items-center gap-1.5 text-sm font-medium leading-tight text-[#71717A] sm:gap-2">
+            <Icon size={14} className="shrink-0" />
+            {label}
+          </span>
+        )}
         {action}
       </div>
-      <div className={cn("font-mono text-3xl font-bold tracking-tight", tone === "warning" ? "text-amber-700" : "text-[#09090B]")}>
+      <div className={cn("font-mono text-3xl font-bold tracking-tight tabular-nums", tone === "warning" ? "text-amber-700" : "text-[#09090B]")}>
         {value}
       </div>
-      <div className="mt-auto border-t border-[#F4F4F5] pt-3 text-xs text-[#71717A]">{children}</div>
+      <div className="mt-auto border-t border-dashed border-[#E4E4E7] pt-3 text-xs text-[#71717A]">{children}</div>
     </section>
   );
 }
@@ -68,6 +82,7 @@ function Breakdown({ items, wide }: { items: { label: string; value: number }[];
  */
 export function DashboardKpiCards({ kpis, isLoading }: DashboardKpiCardsProps) {
   const t = useTranslations("AdminPage.dashboard.kpi");
+  const locale = useLocale() as Locale;
   const [range, setRange] = useState<"today" | "month">("today");
 
   if (isLoading || !kpis) {
@@ -87,9 +102,10 @@ export function DashboardKpiCards({ kpis, isLoading }: DashboardKpiCardsProps) {
       {finance && (
         <KpiCard
           icon={Wallet}
+          href="/admin/orders"
           className="col-span-2 sm:col-span-1"
           label={t("finance")}
-          value={formatVnd(range === "today" ? finance.receivedToday : finance.receivedMonth)}
+          value={formatVnd(range === "today" ? finance.receivedToday : finance.receivedMonth, locale)}
           action={
             <AdminSegmentedControl
               value={range}
@@ -103,14 +119,14 @@ export function DashboardKpiCards({ kpis, isLoading }: DashboardKpiCardsProps) {
         >
           <div className="flex items-center justify-between gap-2">
             <span>{t("outstanding")}</span>
-            <span className="font-mono text-sm font-semibold text-amber-700">{formatVnd(finance.outstanding)}</span>
+            <span className="font-mono text-sm font-semibold tabular-nums text-amber-700">{formatVnd(finance.outstanding, locale)}</span>
           </div>
           <p className="mt-0.5 text-2xs">{t("outstandingOrders", { count: finance.outstandingOrders })}</p>
         </KpiCard>
       )}
 
       {tailoring && (
-        <KpiCard icon={Scissors} label={t("tailoring")} value={tailoring.waitingCut + tailoring.sewing + tailoring.embroidery}>
+        <KpiCard icon={Scissors} href="/admin/tailoring" label={t("tailoring")} value={tailoring.waitingCut + tailoring.sewing + tailoring.embroidery}>
           <Breakdown
             items={[
               { label: t("waitingCut"), value: tailoring.waitingCut },
@@ -124,6 +140,7 @@ export function DashboardKpiCards({ kpis, isLoading }: DashboardKpiCardsProps) {
       {urgent && (
         <KpiCard
           icon={Hourglass}
+          href="/admin/orders"
           label={t("urgent")}
           value={urgent.dueSoon}
           tone={urgent.dueSoon > 0 ? "warning" : "default"}
