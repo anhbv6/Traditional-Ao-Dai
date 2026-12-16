@@ -72,8 +72,6 @@ export function SiteSettingsBoard({ data }: { data: SiteSettingsPageData }) {
   const [saved, setSaved] = useState<SiteSettingsValue>(data.settings);
   const [draft, setDraft] = useState<SiteSettingsValue>(data.settings);
   const [version, setVersion] = useState(data.version);
-  const [updatedAt, setUpdatedAt] = useState(data.updatedAt);
-  const [updatedBy, setUpdatedBy] = useState(data.updatedBy);
   const [savingDialog, setSavingDialog] = useState(false);
   const [confirmDiscardMain, setConfirmDiscardMain] = useState(false);
 
@@ -89,8 +87,6 @@ export function SiteSettingsBoard({ data }: { data: SiteSettingsPageData }) {
       setSaved(next);
       setDraft(next);
       setVersion(res.data.version);
-      setUpdatedAt(res.data.updatedAt);
-      setUpdatedBy(res.data.updatedBy);
       notify.success(t("toast.saved"));
       router.refresh();
     },
@@ -110,8 +106,6 @@ export function SiteSettingsBoard({ data }: { data: SiteSettingsPageData }) {
       setSaved(nextSaved);
       setDraft((prev) => updater(prev));
       setVersion(res.data.version);
-      setUpdatedAt(res.data.updatedAt);
-      setUpdatedBy(res.data.updatedBy);
       notify.success(t("toast.saved"));
       router.refresh();
       return true;
@@ -192,8 +186,6 @@ export function SiteSettingsBoard({ data }: { data: SiteSettingsPageData }) {
               settings={draft}
               savedSettings={saved}
               provinces={data.provinces}
-              updatedAt={updatedAt}
-              updatedBy={updatedBy}
               savingDialog={savingDialog}
               onSaveDialog={handleSaveDialog}
             />

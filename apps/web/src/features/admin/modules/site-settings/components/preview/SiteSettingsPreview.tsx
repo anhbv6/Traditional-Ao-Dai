@@ -20,8 +20,7 @@ import {
   Sun,
   type LucideIcon,
 } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
-import { AdminStatusText } from "@/features/admin/core/ui";
+import { useTranslations } from "next-intl";
 import { ChristmasSnow } from "@/components/effects/ChristmasSnow";
 import { DriftingSeeds } from "@/components/effects/DriftingSeeds";
 import { SummerSunlight } from "@/components/effects/SummerSunlight";
@@ -42,8 +41,6 @@ import { AnnouncementBarDialog } from "../dialog/AnnouncementBarDialog";
 import { ContactShowroomDialog } from "../dialog/ContactShowroomDialog";
 import { SeasonalEventDialog } from "../dialog/SeasonalEventDialog";
 import { SeoDefaultDialog } from "../dialog/SeoDefaultDialog";
-
-const SHOP_TIME_ZONE = "Asia/Ho_Chi_Minh";
 
 const INTENSITY_DENSITY: Record<EffectIntensity, number> = {
   LOW: 0.5,
@@ -329,21 +326,16 @@ export function SiteSettingsPreview({
   settings,
   savedSettings,
   provinces,
-  updatedAt,
-  updatedBy,
   savingDialog,
   onSaveDialog,
 }: {
   settings: SiteSettingsValue;
   savedSettings: SiteSettingsValue;
   provinces: SiteProvinceOption[];
-  updatedAt: string | null;
-  updatedBy: string | null;
   savingDialog: boolean;
   onSaveDialog: (updater: (base: SiteSettingsValue) => SiteSettingsValue) => Promise<boolean>;
 }) {
   const t = useTranslations("AdminPage.siteSettings");
-  const format = useFormatter();
   const [activeDialog, setActiveDialog] = useState<ActiveDialog>(null);
   const [darkPreview, setDarkPreview] = useState(false);
   const isDarkStage = settings.theme.allowDarkMode && darkPreview;
@@ -365,18 +357,6 @@ export function SiteSettingsPreview({
   const SeasonIcon = palette.icon;
   const effectDensity = INTENSITY_DENSITY[settings.theme.effectIntensity];
   const showSeasonalEffect = settings.theme.seasonalEffectEnabled;
-
-  const formattedUpdatedAt = updatedAt
-    ? format.dateTime(new Date(updatedAt), {
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        hourCycle: "h23",
-        timeZone: SHOP_TIME_ZONE,
-      })
-    : null;
 
   const activeAdvancedCount = [
     settings.theme.clickSparkEnabled,
@@ -578,14 +558,38 @@ export function SiteSettingsPreview({
             ))}
 
           <div className="relative z-20 space-y-4">
-            {/* Đầu thẻ: Tên thương hiệu + Tag chủ đề / sự kiện */}
+            {/* Đầu thẻ: Tên thương hiệu + Trạng thái hoạt động + Tag chủ đề / sự kiện */}
             <div className="flex items-center justify-between gap-2">
-              <span
-                className="font-[family-name:var(--font-playfair)] text-lg font-semibold transition-colors duration-300"
-                style={{ color: settings.brand.nameVi.trim() ? stagePalette.accent : stagePalette.muted }}
-              >
-                {settings.brand.nameVi.trim() || t("preview.brandEmpty")}
-              </span>
+              <div className="flex min-w-0 items-center gap-2">
+                <span
+                  className="truncate font-[family-name:var(--font-playfair)] text-lg font-semibold transition-colors duration-300"
+                  style={{ color: settings.brand.nameVi.trim() ? stagePalette.accent : stagePalette.muted }}
+                >
+                  {settings.brand.nameVi.trim() || t("preview.brandEmpty")}
+                </span>
+                <span
+                  className={
+                    settings.seo.maintenanceMode
+                      ? "inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-medium text-amber-700"
+                      : "inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-700"
+                  }
+                  style={
+                    isDarkStage
+                      ? { color: settings.seo.maintenanceMode ? "#FCD34D" : "#6EE7B7" }
+                      : undefined
+                  }
+                >
+                  <span
+                    aria-hidden
+                    className={
+                      settings.seo.maintenanceMode
+                        ? "size-1.5 rounded-full bg-amber-500"
+                        : "size-1.5 rounded-full bg-emerald-500"
+                    }
+                  />
+                  {t(settings.seo.maintenanceMode ? "preview.stateMaintenance" : "preview.stateOnline")}
+                </span>
+              </div>
               <span
                 className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-0.5 text-2xs font-medium transition-colors duration-300"
                 style={{ backgroundColor: stagePalette.badgeBg, color: stagePalette.accent }}
@@ -758,34 +762,6 @@ export function SiteSettingsPreview({
               />
             </div>
           </div>
-        </div>
-
-        {/* Thông tin chung */}
-        <div
-          className="border-t border-dashed p-5"
-          style={{ backgroundColor: palette.surface, borderColor: palette.border }}
-        >
-          <h3 className="mb-2 text-xs font-semibold" style={{ color: palette.accent }}>
-            {t("preview.statusTitle")}
-          </h3>
-          <dl className="space-y-2 text-xs">
-            <div className="flex items-center justify-between gap-2">
-              <dt style={{ color: palette.muted }}>{t("preview.storeState")}</dt>
-              <dd>
-                <AdminStatusText tone={settings.seo.maintenanceMode ? "warning" : "success"}>
-                  {t(settings.seo.maintenanceMode ? "preview.stateMaintenance" : "preview.stateOnline")}
-                </AdminStatusText>
-              </dd>
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <dt style={{ color: palette.muted }}>{t("preview.updatedBy")}</dt>
-              <dd className="truncate font-medium">{updatedBy ?? "—"}</dd>
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <dt style={{ color: palette.muted }}>{t("preview.updatedAt")}</dt>
-              <dd className="tabular-nums">{formattedUpdatedAt ?? "—"}</dd>
-            </div>
-          </dl>
         </div>
       </section>
 
