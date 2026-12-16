@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Ban, EyeOff, Trash2 } from "lucide-react";
+import { Ban, EyeOff } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useNotify } from "@/hooks/useNotify";
 import {
@@ -13,8 +13,6 @@ import {
   AdminTextArea,
 } from "@/features/admin/core/ui";
 import {
-  deleteProductReviewAction,
-  deleteProductReviewReplyAction,
   moderateProductReviewAction,
   moderateProductReviewReplyAction,
 } from "../../actions/productReviews.actions";
@@ -25,13 +23,6 @@ export interface ModerateProductReviewTarget {
   id: string;
   authorName: string;
   status: "HIDDEN" | "REJECTED";
-}
-
-export interface DeleteProductReviewTarget {
-  kind: "review" | "reply";
-  id: string;
-  authorName: string;
-  replyCount?: number;
 }
 
 /** Dialog ẩn hoặc từ chối đánh giá sản phẩm / phản hồi 1 cấp kèm lý do kiểm duyệt nội bộ */
@@ -126,79 +117,9 @@ export function ModerateProductReviewDialog({
           showCount
           countPosition="inside"
           value={note}
-          onChange={(event) => setNote(event.target.value.slice(0, PRODUCT_REVIEW_LIMITS.moderationNote))}
+          onValueChange={(next) => setNote(next.slice(0, PRODUCT_REVIEW_LIMITS.moderationNote))}
         />
       </div>
-    </AdminDialog>
-  );
-}
-
-/** Dialog xác nhận xóa mềm đánh giá sản phẩm hoặc phản hồi 1 cấp */
-export function DeleteProductReviewDialog({
-  target,
-  onOpenChange,
-  onSuccess,
-}: {
-  target: DeleteProductReviewTarget | null;
-  onOpenChange: (open: boolean) => void;
-  onSuccess: () => void;
-}) {
-  const t = useTranslations("AdminPage.productReviews");
-  const notify = useNotify();
-
-  const mutation = useMutation({
-    mutationFn: () =>
-      target!.kind === "reply"
-        ? deleteProductReviewReplyAction({ replyId: target!.id })
-        : deleteProductReviewAction({ reviewId: target!.id }),
-    onSuccess: (res) => {
-      if (!res.success) return notify.error(res.error, "PRODUCT_REVIEW_DELETE_FAILED");
-      notify.success(t("toast.deleted"));
-      onOpenChange(false);
-      onSuccess();
-    },
-    onError: () => notify.error("PRODUCT_REVIEW_DELETE_FAILED"),
-  });
-
-  const hasReplies = target?.kind === "review" && (target.replyCount ?? 0) > 0;
-
-  return (
-    <AdminDialog
-      open={Boolean(target)}
-      onOpenChange={(next) => {
-        if (!next && mutation.isPending) return;
-        onOpenChange(next);
-      }}
-      tone="danger"
-      icon={Trash2}
-      title={t(target?.kind === "reply" ? "deleteDialog.replyTitle" : "deleteDialog.title")}
-      description={target?.authorName}
-      footer={
-        <>
-          <button
-            type="button"
-            disabled={mutation.isPending}
-            onClick={() => onOpenChange(false)}
-            className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}
-          >
-            {t("cancel")}
-          </button>
-          <button
-            type="button"
-            disabled={mutation.isPending}
-            onClick={() => mutation.mutate()}
-            className={ADMIN_DIALOG_DANGER_BUTTON_CLASS}
-          >
-            {mutation.isPending ? t("deleting") : t("deleteDialog.confirm")}
-          </button>
-        </>
-      }
-    >
-      <p className="text-sm text-[#3F3F46]">
-        {hasReplies
-          ? t("deleteDialog.bodyWithReplies", { count: target?.replyCount ?? 0 })
-          : t("deleteDialog.body")}
-      </p>
     </AdminDialog>
   );
 }

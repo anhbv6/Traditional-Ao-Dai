@@ -1,16 +1,32 @@
 "use client";
 
-import { useWatch, type UseFormReturn } from "react-hook-form";
 import { Lock } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { AdminTextArea, AdminTextField, type AdminContentLang } from "@/features/admin/core/ui";
-import { useNotify } from "@/hooks/useNotify";
-import { COLLECTION_TEXT_LIMITS, type SaveCollectionValues } from "../../schemas/collections.schemas";
+import { useSiteBrandName } from "@/components/providers/SiteBrandContext";
+import { COLLECTION_TEXT_LIMITS } from "../../schemas/collections.schemas";
 
 // Độ dài Google thường hiển thị trọn — vượt vẫn lưu được nhưng sẽ bị cắt trên kết quả tìm kiếm
 const TITLE_SOFT_LIMIT = 60;
 const DESCRIPTION_SOFT_LIMIT = 160;
+
+export interface CollectionSeoDraft {
+  slug: string;
+  seoTitle: string;
+  seoTitleEn: string;
+  seoDescription: string;
+  seoDescriptionEn: string;
+}
+
+export interface CollectionSeoPreviewMeta {
+  name: string;
+  nameEn: string;
+  tagline: string;
+  taglineEn: string;
+  description: string;
+  descriptionEn: string;
+}
 
 function Counter({ length, limit }: { length: number; limit: number }) {
   return (
@@ -25,32 +41,38 @@ function Counter({ length, limit }: { length: number; limit: number }) {
  * Ngôn ngữ do nơi chứa quyết định (AdminLangSwitch cạnh tiêu đề dialog SEO).
  */
 export function CollectionSeoField({
-  form,
+  values,
+  previewMeta,
   slugLocked,
   lang,
+  onChange,
 }: {
-  form: UseFormReturn<SaveCollectionValues>;
+  values: CollectionSeoDraft;
+  previewMeta: CollectionSeoPreviewMeta;
   slugLocked: boolean;
   lang: AdminContentLang;
+  onChange: (patch: Partial<CollectionSeoDraft>) => void;
 }) {
   const t = useTranslations("AdminPage.collections.seo");
-  const notify = useNotify();
+  const tLang = useTranslations("AdminPage.langSuffix");
+  const brandName = useSiteBrandName();
   const titleKey = lang === "vi" ? "seoTitle" : "seoTitleEn";
   const descriptionKey = lang === "vi" ? "seoDescription" : "seoDescriptionEn";
-  const { errors } = form.formState;
-  const err = (key?: string) => (key ? notify.translateError(key) : undefined);
 
-  const values = useWatch({ control: form.control });
-  const title = values[titleKey] || (lang === "vi" ? values.name : values.nameEn || values.name) || "";
+  const title =
+    values[titleKey] || (lang === "vi" ? previewMeta.name : previewMeta.nameEn || previewMeta.name) || "";
   const description =
     values[descriptionKey] ||
-    (lang === "vi" ? values.tagline || values.description : values.taglineEn || values.descriptionEn) ||
+    (lang === "vi"
+      ? previewMeta.tagline || previewMeta.description
+      : previewMeta.taglineEn || previewMeta.descriptionEn) ||
     "";
 
   return (
     <div className="space-y-4">
       <AdminTextField
-        {...form.register("slug")}
+        value={values.slug}
+        onValueChange={(slug) => onChange({ slug })}
         disabled={slugLocked}
         label={t("slug")}
         hint={slugLocked ? t("lockedHint") : undefined}
@@ -61,29 +83,28 @@ export function CollectionSeoField({
       />
 
       <AdminTextField
-        key={titleKey}
-        {...form.register(titleKey)}
+        value={values[titleKey]}
+        onValueChange={(next) => onChange({ [titleKey]: next })}
         label={
           <>
-            {t("title")} <Counter length={values[titleKey]?.length ?? 0} limit={TITLE_SOFT_LIMIT} />
+            {`${t("title")} ${tLang(lang)}`} <Counter length={values[titleKey].length} limit={TITLE_SOFT_LIMIT} />
           </>
         }
         placeholder={t("titlePlaceholder")}
         maxLength={COLLECTION_TEXT_LIMITS.seoTitle}
-        error={err(errors[titleKey]?.message)}
       />
       <AdminTextArea
-        key={descriptionKey}
-        {...form.register(descriptionKey)}
+        value={values[descriptionKey]}
+        onValueChange={(next) => onChange({ [descriptionKey]: next.slice(0, COLLECTION_TEXT_LIMITS.seoDescription) })}
         label={
           <>
-            {t("description")} <Counter length={values[descriptionKey]?.length ?? 0} limit={DESCRIPTION_SOFT_LIMIT} />
+            {`${t("description")} ${tLang(lang)}`}{" "}
+            <Counter length={values[descriptionKey].length} limit={DESCRIPTION_SOFT_LIMIT} />
           </>
         }
         rows={3}
         placeholder={t("descriptionPlaceholder")}
         maxLength={COLLECTION_TEXT_LIMITS.seoDescription}
-        error={err(errors[descriptionKey]?.message)}
       />
 
       <div className="rounded-lg border border-[#E4E4E7] bg-white p-4">
@@ -91,7 +112,10 @@ export function CollectionSeoField({
         <p className="truncate text-xs text-[#3F3F46]">
           tiemthiencanh.vn › {lang} › bo-suu-tap › {values.slug}
         </p>
-        <p className="mt-0.5 line-clamp-1 text-lg leading-snug text-[#1a0dab]">{title || t("untitled")} | Thiên Canh</p>
+        <p className="mt-0.5 line-clamp-1 text-lg leading-snug text-[#1a0dab]">
+          {title || t("untitled")}
+          {brandName ? ` | ${brandName}` : ""}
+        </p>
         <p className="mt-0.5 line-clamp-2 text-sm text-[#4d5156]">{description || t("noDescription")}</p>
       </div>
     </div>

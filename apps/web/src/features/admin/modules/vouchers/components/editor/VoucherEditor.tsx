@@ -20,7 +20,6 @@ import {
   AdminDialog,
   AdminField,
   AdminLangSwitch,
-  AdminSegmentedControl,
   AdminSwitch,
   AdminTextArea,
   AdminTextField,
@@ -29,6 +28,7 @@ import {
 import { createVoucherAction, updateVoucherAction } from "../../actions/vouchers.actions";
 import { type AdminVoucher, type DiscountType, type VoucherEditorData, type VoucherFormValues } from "../../types/vouchers.types";
 import { SHOP_TIME_ZONE, VOUCHER_CODE_REGEX, dayToIso, toShopDay } from "../../utils/voucherRules";
+import { VoucherDiscountDialog, type VoucherDiscountDraft } from "../dialog/VoucherDiscountDialog";
 import { VoucherStateText, VoucherTicket, useOfferText } from "../shared/VoucherParts";
 
 interface VoucherDraft {
@@ -49,15 +49,6 @@ interface VoucherDraft {
   startDay: string;
   endDay: string;
   isActive: boolean;
-}
-
-interface DiscountDialogDraft {
-  discountType: DiscountType;
-  valueRaw: string;
-  maxRaw: string;
-  maxUnlimited: boolean;
-  minRaw: string;
-  minAnyOrder: boolean;
 }
 
 /** Ô tiền đọc giá trị số nguyên từ phần "sạch" của mask tiền tệ */
@@ -167,8 +158,9 @@ export function VoucherEditor({ data }: { data: VoucherEditorData }) {
   const [lang, setLang] = useState<AdminContentLang>("vi");
   const [showErrors, setShowErrors] = useState(false);
 
-  // Dialog cục bộ cho Mức giảm (chỉ đẩy vào draft khi bấm Áp dụng)
-  const [discountDraft, setDiscountDraft] = useState<DiscountDialogDraft | null>(null);
+  // Dialog cấu hình Mức giảm (lưu riêng trực tiếp lên DB khi đang sửa mã đã tồn tại)
+  const [discountOpen, setDiscountOpen] = useState(false);
+  const [savingDiscount, setSavingDiscount] = useState(false);
   const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
   const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
 
@@ -266,28 +258,69 @@ export function VoucherEditor({ data }: { data: VoucherEditorData }) {
     notify.success(t("toast.discarded"));
   };
 
-  const openDiscountDialog = () => {
-    setDiscountDraft({
-      discountType: draft.discountType,
-      valueRaw: draft.valueRaw,
-      maxRaw: draft.maxRaw,
-      maxUnlimited: draft.maxUnlimited,
-      minRaw: draft.minRaw,
-      minAnyOrder: draft.minAnyOrder,
-    });
-  };
+  const openDiscountDialog = () => setDiscountOpen(true);
 
-  const applyDiscountDialog = () => {
-    if (!discountDraft) return;
-    patchDraft({
-      discountType: discountDraft.discountType,
-      valueRaw: discountDraft.valueRaw,
-      maxRaw: discountDraft.maxUnlimited ? "" : discountDraft.maxRaw,
-      maxUnlimited: discountDraft.maxUnlimited,
-      minRaw: discountDraft.minAnyOrder ? "" : discountDraft.minRaw,
-      minAnyOrder: discountDraft.minAnyOrder,
-    });
-    setDiscountDraft(null);
+  const handleSaveDiscount = async (next: VoucherDiscountDraft): Promise<boolean> => {
+    const discountPatch: Partial<VoucherDraft> = {
+      discountType: next.discountType,
+      valueRaw: next.valueRaw,
+      maxRaw: next.maxUnlimited ? "" : next.maxRaw,
+      maxUnlimited: next.maxUnlimited,
+      minRaw: next.minAnyOrder ? "" : next.minRaw,
+      minAnyOrder: next.minAnyOrder,
+    };
+
+    if (!existing) {
+      patchDraft(discountPatch);
+      return true;
+    }
+
+    setSavingDiscount(true);
+    try {
+      const merged = { ...baseline, ...discountPatch };
+      const nextValue =
+        merged.discountType === "PERCENTAGE"
+          ? Number(merged.valueRaw.replace(",", ".")) || 0
+          : (digitsToNumber(merged.valueRaw) ?? 0);
+      const nextMinOrder = merged.minAnyOrder ? null : digitsToNumber(merged.minRaw);
+      const nextMaxDiscount =
+        merged.discountType === "PERCENTAGE" && !merged.maxUnlimited ? digitsToNumber(merged.maxRaw) : null;
+      const nextUsageLimit = merged.limitUnlimited ? null : digitsToNumber(merged.limitRaw);
+      const nextPerCustomer = merged.perCustomerUnlimited ? null : digitsToNumber(merged.perCustomerRaw);
+
+      const res = await updateVoucherAction({
+        voucherId: existing.id,
+        values: {
+          code: merged.code.trim().toUpperCase(),
+          description: merged.description.trim(),
+          descriptionEn: merged.descriptionEn.trim(),
+          discountType: merged.discountType,
+          value: nextValue,
+          minOrderValue: nextMinOrder,
+          maxDiscount: nextMaxDiscount,
+          usageLimit: nextUsageLimit,
+          perCustomerLimit: nextPerCustomer,
+          excludeCustom: merged.excludeCustom,
+          startDay: merged.startDay,
+          endDay: merged.endDay,
+          isActive: merged.isActive,
+        },
+      });
+      if (!res.success) {
+        notify.error(res.error, "VOUCHER_UPDATE_FAILED");
+        return false;
+      }
+      setBaseline(merged);
+      patchDraft(discountPatch);
+      notify.success(t("toast.saved"));
+      router.refresh();
+      return true;
+    } catch {
+      notify.error("VOUCHER_UPDATE_FAILED");
+      return false;
+    } finally {
+      setSavingDiscount(false);
+    }
   };
 
   const uncappedPercentWarning = draft.discountType === "PERCENTAGE" && value >= 20 && maxDiscount === null;
@@ -300,16 +333,6 @@ export function VoucherEditor({ data }: { data: VoucherEditorData }) {
       ? [offer.headline, offer.cap, minOrderValue ? offer.condition.split(" · ")[0] : null].filter(Boolean).join(" · ")
       : t("editor.options.discountUnset");
   const discountError = shown("value");
-
-  // Giá trị tạm trong dialog Mức giảm
-  const dialogValue = discountDraft
-    ? discountDraft.discountType === "PERCENTAGE"
-      ? Number(discountDraft.valueRaw.replace(",", ".")) || 0
-      : (digitsToNumber(discountDraft.valueRaw) ?? 0)
-    : 0;
-  const dialogUncapped = Boolean(
-    discountDraft && discountDraft.discountType === "PERCENTAGE" && dialogValue >= 20 && (discountDraft.maxUnlimited || !digitsToNumber(discountDraft.maxRaw))
-  );
 
   return (
     <form onSubmit={handleRequestSave} className="contents">
@@ -594,139 +617,34 @@ export function VoucherEditor({ data }: { data: VoucherEditorData }) {
         </AdminRightRailSlot>
       </div>
 
-      {/* Dialog cấu hình Mức giảm (bản nháp riêng — chỉ cập nhật vào form khi bấm Áp dụng) */}
-      {discountDraft && (
-        <AdminDialog
+      {/* Dialog cấu hình Mức giảm (tách file riêng, có flow lưu & hoàn tác độc lập) */}
+      {discountOpen && (
+        <VoucherDiscountDialog
           open
-          onOpenChange={(open) => !open && setDiscountDraft(null)}
-          size="lg"
-          icon={Percent}
-          title={t("editor.sections.discount")}
-          description={t("editor.discountDialog.description")}
-          footer={
-            <>
-              <button type="button" onClick={() => setDiscountDraft(null)} className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}>
-                {t("cancel")}
-              </button>
-              <button type="button" onClick={applyDiscountDialog} className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}>
-                {t("editor.discountDialog.done")}
-              </button>
-            </>
+          onOpenChange={setDiscountOpen}
+          initialValue={
+            existing
+              ? {
+                  discountType: baseline.discountType,
+                  valueRaw: baseline.valueRaw,
+                  maxRaw: baseline.maxRaw,
+                  maxUnlimited: baseline.maxUnlimited,
+                  minRaw: baseline.minRaw,
+                  minAnyOrder: baseline.minAnyOrder,
+                }
+              : {
+                  discountType: draft.discountType,
+                  valueRaw: draft.valueRaw,
+                  maxRaw: draft.maxRaw,
+                  maxUnlimited: draft.maxUnlimited,
+                  minRaw: draft.minRaw,
+                  minAnyOrder: draft.minAnyOrder,
+                }
           }
-        >
-          <div className="space-y-4">
-            <AdminField label={t("editor.field.type")}>
-              <AdminSegmentedControl
-                value={discountDraft.discountType}
-                onChange={(next) =>
-                  setDiscountDraft((prev) => (prev ? { ...prev, discountType: next, valueRaw: "" } : prev))
-                }
-                options={[
-                  { value: "PERCENTAGE", label: t("editor.type.PERCENTAGE") },
-                  { value: "FIXED_AMOUNT", label: t("editor.type.FIXED_AMOUNT") },
-                ]}
-              />
-            </AdminField>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              {discountDraft.discountType === "PERCENTAGE" ? (
-                <AdminTextField
-                  key="percent"
-                  required
-                  label={t("editor.field.percent")}
-                  value={discountDraft.valueRaw}
-                  onValueChange={(next) =>
-                    setDiscountDraft((prev) => (prev ? { ...prev, valueRaw: next.replace(/[^0-9.,]/g, "") } : prev))
-                  }
-                  inputMode="decimal"
-                  suffix="%"
-                  placeholder={t("editor.placeholder.percent")}
-                  inputClassName="font-mono tabular-nums"
-                />
-              ) : (
-                <AdminTextField
-                  key="amount"
-                  required
-                  label={t("editor.field.amount")}
-                  mask="currency"
-                  suffix="₫"
-                  value={discountDraft.valueRaw}
-                  onValueChange={(next) => setDiscountDraft((prev) => (prev ? { ...prev, valueRaw: next } : prev))}
-                  inputMode="numeric"
-                  placeholder={t("editor.placeholder.amount")}
-                  inputClassName="font-mono tabular-nums"
-                />
-              )}
-
-              {discountDraft.discountType === "PERCENTAGE" && (
-                <AdminTextField
-                  label={t("editor.field.maxDiscount")}
-                  hint={t("editor.hint.maxDiscount")}
-                  mask="currency"
-                  value={discountDraft.maxUnlimited ? "" : discountDraft.maxRaw}
-                  disabled={discountDraft.maxUnlimited}
-                  onValueChange={(next) => setDiscountDraft((prev) => (prev ? { ...prev, maxRaw: next } : prev))}
-                  inputMode="numeric"
-                  placeholder={t("editor.placeholder.maxDiscount")}
-                  inputClassName="font-mono tabular-nums"
-                  suffix={
-                    <AutoLimitToggle
-                      active={discountDraft.maxUnlimited}
-                      label={t("editor.autoToggle.unlimited")}
-                      onToggle={() =>
-                        setDiscountDraft((prev) =>
-                          prev
-                            ? {
-                                ...prev,
-                                maxUnlimited: !prev.maxUnlimited,
-                                ...(!prev.maxUnlimited ? { maxRaw: "" } : {}),
-                              }
-                            : prev
-                        )
-                      }
-                    />
-                  }
-                />
-              )}
-
-              <AdminTextField
-                label={t("editor.field.minOrder")}
-                hint={t("editor.hint.minOrder")}
-                mask="currency"
-                value={discountDraft.minAnyOrder ? "" : discountDraft.minRaw}
-                disabled={discountDraft.minAnyOrder}
-                onValueChange={(next) => setDiscountDraft((prev) => (prev ? { ...prev, minRaw: next } : prev))}
-                inputMode="numeric"
-                placeholder={t("editor.placeholder.minOrder")}
-                inputClassName="font-mono tabular-nums"
-                suffix={
-                  <AutoLimitToggle
-                    active={discountDraft.minAnyOrder}
-                    label={t("editor.autoToggle.anyOrder")}
-                    onToggle={() =>
-                      setDiscountDraft((prev) =>
-                        prev
-                          ? {
-                              ...prev,
-                              minAnyOrder: !prev.minAnyOrder,
-                              ...(!prev.minAnyOrder ? { minRaw: "" } : {}),
-                            }
-                          : prev
-                      )
-                    }
-                  />
-                }
-              />
-            </div>
-
-            {dialogUncapped && (
-              <div className="flex items-start gap-2 rounded-xl bg-amber-50/80 px-3.5 py-2.5 text-xs text-amber-800">
-                <AlertTriangle size={14} className="mt-0.5 shrink-0 text-amber-600" aria-hidden />
-                <p>{t("editor.uncappedWarning")}</p>
-              </div>
-            )}
-          </div>
-        </AdminDialog>
+          canSaveDirect={Boolean(existing)}
+          saving={savingDiscount}
+          onSave={handleSaveDiscount}
+        />
       )}
 
       {/* Dialog xác nhận Hoàn tác */}

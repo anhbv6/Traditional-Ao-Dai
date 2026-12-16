@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Trash2, X } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import {
   ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
@@ -23,6 +22,7 @@ import {
   type FabricRollInput,
 } from "../../types/fabrics.types";
 import { buildFabricCode, parseMeters, suggestThreshold } from "../../utils/fabricStock";
+import { FabricSwatchPreviewDialog } from "./FabricSwatchPreviewDialog";
 
 interface FabricRollDialogProps {
   /** null = nhập cây vải mới */
@@ -56,6 +56,7 @@ export function FabricRollDialog({
   onSubmit,
 }: FabricRollDialogProps) {
   const t = useTranslations("AdminPage.fabrics");
+  const tLang = useTranslations("AdminPage.langSuffix");
   const locale = useLocale();
   const format = useFormatter();
   const [contentLang, setContentLang] = useState<AdminContentLang>("vi");
@@ -280,7 +281,7 @@ export function FabricRollDialog({
         <AdminTextField
           clearable
           required={contentLang === "vi"}
-          label={t("rollDialog.field.name")}
+          label={`${t("rollDialog.field.name")} ${tLang(contentLang)}`}
           value={contentLang === "vi" ? effectiveName : effectiveNameEn}
           onValueChange={(value) => {
             if (contentLang === "vi") {
@@ -291,7 +292,7 @@ export function FabricRollDialog({
               setNameEn(value);
             }
           }}
-          placeholder={t("rollDialog.placeholder.name")}
+          placeholder={t(contentLang === "vi" ? "rollDialog.placeholder.nameVi" : "rollDialog.placeholder.nameEn")}
           error={contentLang === "vi" ? shown("name") : undefined}
           className="sm:col-span-2"
           languageSelector={{
@@ -422,62 +423,14 @@ export function FabricRollDialog({
         </div>
       </div>
 
-      {/* Dialog xem ảnh chi tiết khi click vào ảnh swatch nhỏ */}
-      {previewImageUrl && (
-        <AdminDialog
-          open={Boolean(previewImageUrl)}
-          onOpenChange={(open) => {
-            if (!open) setPreviewImageUrl(null);
-          }}
-          title={<span className="sr-only">{t("rollDialog.swatchPreviewTitle")}</span>}
-          bare
-          disableDivider
-          size="sm"
-          className="max-w-[340px] overflow-hidden rounded-2xl sm:max-w-[400px] [&>header]:hidden"
-        >
-          <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-[#F4F4F5]">
-            {/* eslint-disable-next-line @next/next/no-img-element -- Preview ảnh mẫu vải phóng to */}
-            <img
-              src={previewImageUrl}
-              alt=""
-              className="size-full select-none object-cover"
-            />
-
-            {/* Góc trên bên trái: Tag trạng thái Nháp */}
-            {previewImageUrl.startsWith("blob:") && (
-              <span className="pointer-events-none absolute left-3 top-3 z-10 rounded-md bg-amber-500/95 px-2 py-0.5 text-xs font-semibold text-white shadow-md backdrop-blur-xs">
-                {t("rollDialog.draftBadge")}
-              </span>
-            )}
-
-            {/* Góc trên bên phải: Icon thùng rác xóa ảnh và nút Đóng */}
-            <div className="absolute right-3 top-3 z-10 flex items-center gap-1.5">
-              <button
-                type="button"
-                title={t("rollDialog.removePhoto")}
-                aria-label={t("rollDialog.removePhoto")}
-                onClick={() => {
-                  setIsImageDeleted(true);
-                  setPreviewImageUrl(null);
-                }}
-                className="grid size-8 cursor-pointer place-items-center rounded-full bg-black/60 text-white shadow-md backdrop-blur-xs transition-colors hover:bg-rose-600 focus-visible:outline-none"
-              >
-                <Trash2 size={15} />
-              </button>
-
-              <button
-                type="button"
-                title={t("rollDialog.close")}
-                aria-label={t("rollDialog.close")}
-                onClick={() => setPreviewImageUrl(null)}
-                className="grid size-8 cursor-pointer place-items-center rounded-full bg-black/60 text-white shadow-md backdrop-blur-xs transition-colors hover:bg-black/80 focus-visible:outline-none"
-              >
-                <X size={15} />
-              </button>
-            </div>
-          </div>
-        </AdminDialog>
-      )}
+      <FabricSwatchPreviewDialog
+        imageUrl={previewImageUrl}
+        onClose={() => setPreviewImageUrl(null)}
+        onRemove={() => {
+          setIsImageDeleted(true);
+          setPreviewImageUrl(null);
+        }}
+      />
     </AdminDialog>
   );
 }

@@ -309,7 +309,7 @@ function ShopDeliveryBranchItem({
                     value={wardSearch}
                     onChange={(event) => setWardSearch(event.target.value)}
                     placeholder={t("sim.wardSearch")}
-                    className="w-full min-w-0 bg-transparent text-xs text-[#09090B] outline-none placeholder:text-[#A1A1AA]"
+                    className="w-full min-w-0 bg-transparent text-sm text-[#09090B] outline-none placeholder:text-xs placeholder:text-[#A1A1AA]"
                   />
                   {wardSearch && (
                     <button
@@ -504,7 +504,7 @@ function InternationalZoneItem({
             <AdminTextField
               required
               label={t("zones.field.carrier")}
-              placeholder="DHL Express, VNPost EMS, FedEx…"
+              placeholder={t("shipping.intl.carrierPlaceholder")}
               value={zone.carrierName}
               onValueChange={(carrierName) => onChange({ carrierName })}
               maxLength={60}
@@ -602,7 +602,7 @@ function InternationalZoneItem({
                 value={countrySearch}
                 onChange={(event) => setCountrySearch(event.target.value)}
                 placeholder={t("sim.countrySearch")}
-                className="w-full min-w-0 bg-transparent text-xs text-[#09090B] outline-none placeholder:text-[#A1A1AA]"
+                className="w-full min-w-0 bg-transparent text-sm text-[#09090B] outline-none placeholder:text-xs placeholder:text-[#A1A1AA]"
               />
               {countrySearch && (
                 <button

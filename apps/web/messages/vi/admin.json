@@ -3,14 +3,17 @@
     "title": "Chưa lưu thay đổi",
     "description": "Thông tin đang chỉnh sửa sẽ bị mất nếu bạn rời khỏi trang này. Bạn có chắc chắn muốn chuyển trang không?",
     "stay": "Ở lại chỉnh sửa",
-    "leave": "Bỏ thay đổi & Rời đi"
+    "leave": "Bỏ thay đổi & Rời đi",
+    "discardTitle": "Hoàn tác thay đổi?",
+    "discardDescription": "Mọi chỉnh sửa chưa lưu sẽ được khôi phục về trạng thái đã lưu gần nhất.",
+    "discardConfirm": "Hoàn tác"
   },
   "login": {
     "title": "Đăng nhập quản trị",
     "emailLabel": "Email quản trị viên",
-    "emailPlaceholder": "Vui lòng nhập địa chỉ email",
+    "emailPlaceholder": "Vui lòng điền địa chỉ email",
     "passwordLabel": "Mật khẩu",
-    "passwordPlaceholder": "Vui lòng nhập mật khẩu",
+    "passwordPlaceholder": "Vui lòng điền mật khẩu",
     "forgotPassword": "Quên mật khẩu?",
     "forgotPasswordNotice": "Vui lòng liên hệ Quản trị viên cấp cao để cấp lại mật khẩu.",
     "rememberMe": "Ghi nhớ đăng nhập",
@@ -63,7 +66,7 @@
     "open": "Mở lịch & việc hôm nay",
     "close": "Đóng",
     "title": "Việc hôm nay",
-    "placeholder": "Thêm việc cần làm...",
+    "placeholder": "Vui lòng điền việc cần làm",
     "add": "Thêm",
     "empty": "Chưa có việc nào. Ghi lại việc cần làm hôm nay.",
     "remove": "Xóa việc này",
@@ -79,7 +82,7 @@
     "title": "Trợ lý Thiên Canh",
     "subtitle": "AI hỗ trợ quản trị · dữ liệu mẫu",
     "greeting": "Chào bạn, mình là trợ lý AI của Thiên Canh. Mình có thể tóm tắt doanh thu, kiểm tra tồn kho, theo dõi xưởng may hoặc viết mô tả sản phẩm. Bạn cần gì nào?",
-    "placeholder": "Hỏi trợ lý...",
+    "placeholder": "Vui lòng điền câu hỏi cho trợ lý",
     "send": "Gửi",
     "close": "Đóng",
     "reset": "Cuộc trò chuyện mới",
@@ -198,13 +201,13 @@
     "createSuccess": "Đã tạo tài khoản nhân viên!",
     "form": {
       "name": "Họ và tên",
-      "namePlaceholder": "Vui lòng nhập họ và tên nhân viên",
+      "namePlaceholder": "Vui lòng điền họ và tên nhân viên",
       "phone": "Số điện thoại",
-      "phonePlaceholder": "Vui lòng nhập số điện thoại",
+      "phonePlaceholder": "Vui lòng điền số điện thoại",
       "email": "Email đăng nhập",
-      "emailPlaceholder": "Vui lòng nhập email đăng nhập",
+      "emailPlaceholder": "Vui lòng điền email đăng nhập",
       "password": "Mật khẩu (tối thiểu 6 ký tự)",
-      "passwordPlaceholder": "Vui lòng nhập mật khẩu (tối thiểu 6 ký tự)",
+      "passwordPlaceholder": "Vui lòng điền mật khẩu (tối thiểu 6 ký tự)",
       "permissions": "Quyền được cấp",
       "permissionsPlaceholder": "Vui lòng chọn quyền được cấp",
       "selectAll": "Chọn tất cả",
@@ -386,10 +389,10 @@
       "deleteTitle": "Xóa vai trò mẫu",
       "deleteDescription": "Bạn có chắc muốn xóa vai trò mẫu {name}?",
       "languageLabel": "Ngôn ngữ nội dung",
-      "nameViPlaceholder": "Vui lòng nhập tên vai trò mẫu",
-      "nameEnPlaceholder": "Vui lòng nhập tên vai trò mẫu (tiếng Anh)",
-      "descriptionViPlaceholder": "Vui lòng nhập mô tả vai trò mẫu",
-      "descriptionEnPlaceholder": "Vui lòng nhập mô tả vai trò mẫu (tiếng Anh)",
+      "nameViPlaceholder": "Vui lòng điền tên vai trò mẫu (tiếng Việt)",
+      "nameEnPlaceholder": "Vui lòng điền tên vai trò mẫu (tiếng Anh)",
+      "descriptionViPlaceholder": "Vui lòng điền mô tả vai trò mẫu (tiếng Việt)",
+      "descriptionEnPlaceholder": "Vui lòng điền mô tả vai trò mẫu (tiếng Anh)",
       "permissionsPlaceholder": "Vui lòng chọn quyền",
       "selectAll": "Chọn tất cả",
       "deselectAll": "Bỏ chọn",
@@ -782,11 +785,11 @@
     "newPassword": "Mật khẩu mới",
     "confirmPassword": "Xác nhận mật khẩu mới",
     "changeAvatar": "Thay đổi ảnh đại diện",
-    "fullNamePlaceholder": "Nhập họ và tên...",
-    "phonePlaceholder": "Ví dụ: 0987654321",
-    "currentPasswordPlaceholder": "Nhập mật khẩu hiện tại...",
-    "newPasswordPlaceholder": "Tối thiểu 6 ký tự...",
-    "confirmPasswordPlaceholder": "Nhập lại mật khẩu mới...",
+    "fullNamePlaceholder": "Vui lòng điền họ và tên",
+    "phonePlaceholder": "Vui lòng điền số điện thoại",
+    "currentPasswordPlaceholder": "Vui lòng điền mật khẩu hiện tại",
+    "newPasswordPlaceholder": "Vui lòng điền mật khẩu mới (tối thiểu 6 ký tự)",
+    "confirmPasswordPlaceholder": "Vui lòng điền lại mật khẩu mới",
     "roleAdmin": "Quản trị viên tối cao (Super Admin)",
     "roleStaff": "Nhân viên vận hành (Staff)",
     "emailReadonly": "Email là định danh hệ thống, không thể thay đổi trực tiếp.",
@@ -816,7 +819,7 @@
     "refresh": "Làm mới",
     "searchPlaceholder": "Tìm theo mô tả, người gửi hoặc mã đơn...",
     "statusLabel": "Trạng thái",
-    "rejectReasonPlaceholder": "Vui lòng nhập lý do từ chối...",
+    "rejectReasonPlaceholder": "Vui lòng điền lý do từ chối...",
     "rejectDialogTitle": "Từ chối yêu cầu phê duyệt",
     "rejectDialogDescription": "Ghi rõ lý do để nhân viên biết cần điều chỉnh hoặc xử lý tiếp.",
     "rejectReasonLabel": "Lý do từ chối",
@@ -949,15 +952,15 @@
       "title": "Thêm chủ đề FAQ mới",
       "description": "Chủ đề dùng để gom nhóm câu hỏi trên trang FAQs của cửa hàng.",
       "submit": "Thêm chủ đề",
-      "nameVi": "Tên chủ đề tiếng Việt",
-      "namePlaceholder": "Vui lòng nhập tên chủ đề",
+      "nameVi": "Tên chủ đề (tiếng Việt)",
+      "namePlaceholder": "Vui lòng điền tên chủ đề (tiếng Việt)",
       "nameRequired": "Vui lòng nhập tên chủ đề",
-      "nameEn": "Tên tiếng Anh",
-      "nameEnPlaceholder": "Vui lòng nhập tên chủ đề (tiếng Anh)",
+      "nameEn": "Tên chủ đề (tiếng Anh)",
+      "nameEnPlaceholder": "Vui lòng điền tên chủ đề (tiếng Anh)",
       "code": "Mã chủ đề",
       "codeHint": "Chữ thường không dấu, nối bằng gạch ngang. Tự đi theo tên cho tới khi bạn sửa tay.",
       "codePlaceholder": "Mã tự sinh",
-      "codeManualPlaceholder": "Vui lòng nhập mã chủ đề",
+      "codeManualPlaceholder": "Vui lòng điền mã chủ đề",
       "codeInvalid": "Mã chỉ gồm chữ thường không dấu, số và gạch ngang",
       "codeTaken": "Mã chủ đề này đã tồn tại",
       "editCode": "Sửa mã chủ đề",
@@ -969,14 +972,14 @@
       "description": "Chuyên mục dùng để phân loại bài viết ở màn quản trị và trang Tin tức.",
       "submit": "Thêm chuyên mục",
       "nameVi": "Tên chuyên mục (tiếng Việt)",
-      "namePlaceholder": "Vui lòng nhập tên chuyên mục",
+      "namePlaceholder": "Vui lòng điền tên chuyên mục (tiếng Việt)",
       "nameRequired": "Vui lòng nhập tên chuyên mục",
-      "nameEn": "Tên chuyên mục (tiếng anh)",
-      "nameEnPlaceholder": "Vui lòng nhập tên chuyên mục (tiếng Anh)",
+      "nameEn": "Tên chuyên mục (tiếng Anh)",
+      "nameEnPlaceholder": "Vui lòng điền tên chuyên mục (tiếng Anh)",
       "code": "Mã chuyên mục",
       "codeHint": "Mã tự sinh từ tên tiếng Việt. Bấm bút chì để sửa, rồi bấm mũi tên quay lại để dùng mã tự sinh.",
       "codePlaceholder": "Mã tự sinh",
-      "codeManualPlaceholder": "Vui lòng nhập mã chuyên mục",
+      "codeManualPlaceholder": "Vui lòng điền mã chuyên mục",
       "codeInvalid": "Mã chỉ gồm chữ thường không dấu, số và gạch ngang",
       "codeTaken": "Mã chuyên mục này đã tồn tại",
       "editCode": "Sửa mã chuyên mục",
@@ -1083,10 +1086,10 @@
         "answerHint": "Xuống dòng được giữ nguyên. Viết như đang trả lời khách ở quầy: ngắn, cụ thể."
       },
       "placeholder": {
-        "question": "Vui lòng nhập câu hỏi",
-        "questionEn": "Vui lòng nhập câu hỏi (tiếng Anh)",
-        "answer": "Vui lòng nhập câu trả lời",
-        "answerEn": "Vui lòng nhập câu trả lời (tiếng Anh)"
+        "question": "Vui lòng điền câu hỏi (tiếng Việt)",
+        "questionEn": "Vui lòng điền câu hỏi (tiếng Anh)",
+        "answer": "Vui lòng điền câu trả lời (tiếng Việt)",
+        "answerEn": "Vui lòng điền câu trả lời (tiếng Anh)"
       },
       "errors": {
         "question": "Vui lòng nhập câu hỏi",
@@ -1184,14 +1187,14 @@
         "excerpt": "Hiện dưới tiêu đề ở danh sách bài và trên Google. Khoảng {min}–{max} ký tự là vừa."
       },
       "placeholder": {
-        "title": "Vui lòng nhập tiêu đề bài viết",
-        "titleEn": "Vui lòng nhập tiêu đề bài viết (tiếng Anh)",
+        "title": "Vui lòng điền tiêu đề bài viết (tiếng Việt)",
+        "titleEn": "Vui lòng điền tiêu đề bài viết (tiếng Anh)",
         "slugAuto": "Mã tự sinh",
-        "slug": "Vui lòng nhập đường dẫn",
-        "excerpt": "Vui lòng nhập một hai câu tóm tắt",
-        "excerptEn": "Vui lòng nhập một hai câu tóm tắt (tiếng Anh)",
-        "content": "Vui lòng nhập thân bài. Cách một dòng trống giữa các đoạn; \"## \" ở đầu dòng là tiêu đề mục; \"> \" là lời trích.",
-        "contentEn": "Vui lòng nhập thân bài (tiếng Anh). Cách một dòng trống giữa các đoạn; \"## \" ở đầu dòng là tiêu đề mục; \"> \" là lời trích."
+        "slug": "Vui lòng điền đường dẫn",
+        "excerpt": "Vui lòng điền mô tả ngắn (tiếng Việt)",
+        "excerptEn": "Vui lòng điền mô tả ngắn (tiếng Anh)",
+        "content": "Vui lòng điền thân bài (tiếng Việt). Cách một dòng trống giữa các đoạn; \"## \" ở đầu dòng là tiêu đề mục; \"> \" là lời trích.",
+        "contentEn": "Vui lòng điền thân bài (tiếng Anh). Cách một dòng trống giữa các đoạn; \"## \" ở đầu dòng là tiêu đề mục; \"> \" là lời trích."
       },
       "slugFromTitle": "Tạo lại từ tiêu đề",
       "editSlug": "Sửa đường dẫn",
@@ -1308,13 +1311,13 @@
         "title": "Trả lời bình luận",
         "mentioning": "Đang nhắc tới {name}",
         "label": "Phản hồi từ Thiên Canh",
-        "placeholder": "Vui lòng nhập nội dung phản hồi…",
+        "placeholder": "Vui lòng điền nội dung phản hồi…",
         "required": "Vui lòng nhập nội dung phản hồi",
         "submit": "Gửi phản hồi"
       },
       "moderateDialog": {
         "noteLabel": "Lý do kiểm duyệt (nội bộ)",
-        "notePlaceholder": "Vui lòng nhập lý do ẩn hoặc từ chối (tùy chọn)…"
+        "notePlaceholder": "Vui lòng điền lý do ẩn hoặc từ chối (tùy chọn)…"
       },
       "hideDialog": {
         "title": "Ẩn bình luận này?",
@@ -1396,7 +1399,7 @@
       "lockDescription": "Khách bị đăng xuất khỏi mọi thiết bị và không đăng nhập được nữa. Đơn cũ vẫn giữ nguyên.",
       "unlockDescription": "Khách đăng nhập và đặt hàng lại được như bình thường.",
       "reason": "Lý do khóa",
-      "reasonPlaceholder": "VD: đặt nhiều đơn ảo, không nhận hàng 3 lần",
+      "reasonPlaceholder": "Vui lòng điền lý do khóa tài khoản",
       "unlockBody": "Lý do khóa trước đó sẽ được xóa.",
       "lock": "Khóa tài khoản",
       "unlock": "Mở khóa"
@@ -1579,11 +1582,11 @@
       "note": "Ghi chú",
       "noteHint": "Lưu cùng lý do vào nhật ký để sau này đối chiếu.",
       "notePlaceholder": {
-        "RECEIVED": "Vui lòng nhập ghi chú nhập hàng...",
-        "STOCKTAKE": "Vui lòng nhập ghi chú kiểm kê...",
-        "SOLD_IN_STORE": "Vui lòng nhập ghi chú bán tại tiệm...",
-        "RETURNED": "Vui lòng nhập mã đơn hoặc ghi chú khách trả...",
-        "DAMAGED": "Vui lòng nhập lý do hàng hỏng / lỗi..."
+        "RECEIVED": "Vui lòng điền ghi chú nhập hàng...",
+        "STOCKTAKE": "Vui lòng điền ghi chú kiểm kê...",
+        "SOLD_IN_STORE": "Vui lòng điền ghi chú bán tại tiệm...",
+        "RETURNED": "Vui lòng điền mã đơn hoặc ghi chú khách trả...",
+        "DAMAGED": "Vui lòng điền lý do hàng hỏng / lỗi..."
       },
       "meterUnit": "Nhóm Nguyên liệu tính theo mét.",
       "noChanges": "Chưa có thay đổi",
@@ -1699,11 +1702,11 @@
       "paid": "Đã thu",
       "remaining": "Còn lại",
       "amount": "Số tiền nhận",
-      "amountPlaceholder": "Vui lòng nhập số tiền",
+      "amountPlaceholder": "Vui lòng điền số tiền",
       "presetDeposit": "Đủ cọc",
       "presetRest": "Toàn bộ còn lại",
       "note": "Ghi chú",
-      "notePlaceholder": "VD: Vietcombank 10/11, mã GD…",
+      "notePlaceholder": "Vui lòng điền ghi chú thanh toán (ngân hàng, mã giao dịch…)",
       "exceeds": "Vượt số còn lại {remaining}.",
       "submit": "Ghi nhận"
     },
@@ -1711,7 +1714,7 @@
       "title": "Yêu cầu hủy đơn {code}",
       "description": "Yêu cầu chuyển tới Super Admin; duyệt xong hệ thống tự hủy đơn.",
       "reason": "Lý do hủy",
-      "reasonPlaceholder": "VD: khách đổi ý, không liên lạc được sau 3 lần gọi",
+      "reasonPlaceholder": "Vui lòng điền lý do hủy đơn hàng",
       "paidWarning": "Đơn đã thu tiền. Sau khi hủy cần hoàn tiền cho khách.",
       "submit": "Gửi yêu cầu"
     },
@@ -1720,10 +1723,10 @@
       "description": "Yêu cầu chuyển tới Super Admin; duyệt xong hệ thống tự ghi bút toán hoàn tiền và cập nhật số đã thu.",
       "paidLabel": "Số tiền khách đã thanh toán",
       "amount": "Số tiền hoàn",
-      "amountPlaceholder": "Vui lòng nhập số tiền hoàn",
+      "amountPlaceholder": "Vui lòng điền số tiền hoàn",
       "exceeds": "Vượt quá số tiền đã thu ({paid}).",
       "reason": "Lý do hoàn tiền",
-      "reasonPlaceholder": "Vui lòng nhập lý do hoàn tiền",
+      "reasonPlaceholder": "Vui lòng điền lý do hoàn tiền",
       "submit": "Gửi yêu cầu hoàn tiền"
     },
     "discountDialog": {
@@ -1731,11 +1734,11 @@
       "description": "Yêu cầu chuyển tới Super Admin; duyệt xong hệ thống tự trừ tổng thanh toán của đơn.",
       "remainingLabel": "Số tiền còn phải thu",
       "amount": "Số tiền giảm thêm",
-      "amountPlaceholder": "Vui lòng nhập số tiền giảm",
+      "amountPlaceholder": "Vui lòng điền số tiền giảm",
       "exceeds": "Không được vượt quá số tiền còn phải thu ({remaining}).",
       "previewTotal": "Tổng đơn sau giảm",
       "reason": "Lý do giảm giá",
-      "reasonPlaceholder": "Vui lòng nhập lý do giảm giá",
+      "reasonPlaceholder": "Vui lòng điền lý do giảm giá",
       "submit": "Gửi yêu cầu giảm giá"
     },
     "detail": {
@@ -1885,7 +1888,7 @@
       "sizeChart": "Bảng size",
       "sizeChartShort": "Bảng size",
       "sizeChartName": "Tên bảng size",
-      "sizeChartNamePlaceholder": "VD: Bảng size Áo dài chuẩn...",
+      "sizeChartNamePlaceholder": "Vui lòng điền tên bảng size",
       "sizeChartCustomSwitch": "Tùy chỉnh bảng size khác cho sản phẩm này",
       "sizeChartCustomHint": "Mặc định sản phẩm áp dụng bảng size theo loại sản phẩm. Bật nếu mẫu này có form dáng riêng.",
       "sizeChartFromCategory": "Theo loại: {name}",
@@ -1902,26 +1905,27 @@
       "sizeChartEditCustom": "Soạn lại bảng size",
       "attributeGroup": "Thuộc nhóm đặc tính",
       "attributeName": "Tên đặc tính (tiếng Việt)",
-      "attributeNamePlaceholder": "VD: Cổ vuông hở, Tay bồng lửng...",
+      "attributeNamePlaceholder": "Vui lòng điền tên thuộc tính",
       "attributeNameRequired": "Vui lòng nhập tên đặc tính",
       "attributeCode": "Mã định danh",
-      "attributeCodePlaceholder": "VD: CO_VUONG_HO",
+      "attributeCodePlaceholder": "Vui lòng điền mã thuộc tính",
       "attributeCodeRequired": "Mã định danh không hợp lệ",
       "attributeNameEn": "Tên tiếng Anh (tùy chọn)",
-      "attributeNameEnPlaceholder": "VD: Open Square Neck...",
+      "attributeNameEnPlaceholder": "Vui lòng điền tên thuộc tính (tiếng Anh)",
       "attributeDescription": "Mô tả (tùy chọn)",
-      "attributeDescriptionPlaceholder": "Mô tả ngắn về kiểu dáng hoặc vị trí...",
-      "attributeDescriptionEnPlaceholder": "Mô tả ngắn bằng tiếng Anh...",
+      "attributeDescriptionPlaceholder": "Vui lòng điền mô tả thuộc tính (tiếng Việt)",
+      "attributeDescriptionEnPlaceholder": "Vui lòng điền mô tả thuộc tính (tiếng Anh)",
       "groupName": "Tên nhóm thuộc tính",
-      "groupNamePlaceholder": "VD: Độ dài tà, Kiểu cúc, Họa tiết...",
+      "groupNamePlaceholder": "Vui lòng điền tên nhóm thuộc tính (tiếng Việt)",
       "groupNameRequired": "Vui lòng nhập tên nhóm thuộc tính",
       "groupCode": "Mã định danh nhóm",
-      "groupCodePlaceholder": "VD: DO_DAI_TA, KIEU_CUC...",
+      "groupCodePlaceholder": "Vui lòng điền mã nhóm thuộc tính",
       "groupCodeRequired": "Mã nhóm không hợp lệ",
       "groupDescription": "Mô tả nhóm (tùy chọn)",
-      "groupDescriptionPlaceholder": "Mô tả ngắn về nhóm thuộc tính này...",
+      "groupDescriptionPlaceholder": "Vui lòng điền mô tả nhóm thuộc tính (tiếng Việt)",
       "isActive": "Mở bán",
-      "isFeatured": "Sản phẩm nổi bật"
+      "isFeatured": "Sản phẩm nổi bật",
+      "groupNameEnPlaceholder": "Vui lòng điền tên nhóm thuộc tính (tiếng Anh)"
     },
     "hints": {
       "code": "Mã định danh duy nhất của sản phẩm, không thể chỉnh sửa.",
@@ -1963,15 +1967,15 @@
       "readyPending": "{count} mục chưa đạt"
     },
     "placeholders": {
-      "basePrice": "Vui lòng nhập giá",
-      "leadTimeDays": "Vui lòng nhập",
+      "basePrice": "Vui lòng điền giá",
+      "leadTimeDays": "Vui lòng điền",
       "vi": {
-        "name": "Vui lòng nhập tên sản phẩm",
-        "description": "Vui lòng nhập mô tả"
+        "name": "Vui lòng điền tên sản phẩm (tiếng Việt)",
+        "description": "Vui lòng điền mô tả sản phẩm (tiếng Việt)"
       },
       "en": {
-        "name": "Vui lòng nhập tên sản phẩm (tiếng Anh)",
-        "description": "Vui lòng nhập mô tả (tiếng Anh)"
+        "name": "Vui lòng điền tên sản phẩm (tiếng Anh)",
+        "description": "Vui lòng điền mô tả sản phẩm (tiếng Anh)"
       }
     },
     "set": {
@@ -1985,8 +1989,8 @@
       "remove": "Bỏ món",
       "add": "Thêm món",
       "placeholder": {
-        "vi": "Vui lòng nhập tên món, VD Áo dài",
-        "en": "Vui lòng nhập tên món (tiếng Anh)"
+        "vi": "Vui lòng điền tên món, VD Áo dài",
+        "en": "Vui lòng điền tên món (tiếng Anh)"
       },
       "decreaseQty": "Giảm số lượng",
       "increaseQty": "Tăng số lượng",
@@ -2049,7 +2053,7 @@
       "stockMeters": "Tồn (m)",
       "noColor": "Không màu",
       "sizeInvalid": "Size không hợp với hình thức bán / bảng size hiện tại",
-      "codePlaceholder": "Vui lòng nhập mã",
+      "codePlaceholder": "Vui lòng điền mã",
       "manual": "Nhập mã tay",
       "auto": "Dùng mã tự sinh",
       "basePrice": "Giá chung",
@@ -2170,7 +2174,7 @@
       "chooseExisting": "← Chọn từ nhóm có sẵn",
       "createNew": "+ Tạo nhóm mới",
       "newGroupName": "Tên nhóm mới",
-      "newGroupDescPlaceholder": "Mô tả ngắn gọn về nhóm này...",
+      "newGroupDescPlaceholder": "Vui lòng điền mô tả nhóm thuộc tính (tiếng Anh)",
       "existingGroupDescPlaceholder": "Nhóm thuộc tính có sẵn",
       "newAttributesTitle": "Thuộc tính mới cần thêm",
       "optional": "(tùy chọn)",
@@ -2262,7 +2266,7 @@
       "days": "{count} ngày",
       "noteLabel": "Ghi chú cho lần chuyển",
       "noteHint": "Lưu vào nhật ký xưởng; khách xem được ở trang theo dõi đơn.",
-      "notePlaceholder": "Vui lòng nhập ghi chú cho thợ hoặc khách...",
+      "notePlaceholder": "Vui lòng điền ghi chú cho thợ hoặc khách...",
       "photosLabel": "Ảnh xưởng (tối đa 4)",
       "photosHint": "Ảnh thực tế tại xưởng cho công đoạn này; hiển thị trong nhật ký.",
       "unconfirmedNotice": "Đơn đang chờ xác nhận số đo / tiền cọc. Xác nhận đơn trước khi bắt đầu cắt may.",
@@ -2437,8 +2441,8 @@
       "field": {
         "code": "Mã coupon",
         "dateRange": "Thời gian áp dụng",
-        "description": "Mô tả nội bộ (VI)",
-        "descriptionEn": "Mô tả nội bộ (EN)",
+        "description": "Mô tả nội bộ (tiếng Việt)",
+        "descriptionEn": "Mô tả nội bộ (tiếng Anh)",
         "type": "Kiểu giảm",
         "percent": "Phần trăm giảm",
         "amount": "Số tiền giảm",
@@ -2463,17 +2467,17 @@
         "active": "Tắt để tạm dừng mà không mất cấu hình."
       },
       "placeholder": {
-        "code": "Vui lòng nhập mã coupon",
-        "description": "Vui lòng nhập mô tả tiếng Việt",
-        "descriptionEn": "Vui lòng nhập mô tả tiếng Anh",
-        "percent": "Vui lòng nhập phần trăm giảm",
-        "amount": "Vui lòng nhập số tiền giảm",
-        "maxDiscount": "Vui lòng nhập mức giảm tối đa",
-        "minOrder": "Vui lòng nhập giá trị đơn tối thiểu",
-        "usageLimit": "Vui lòng nhập tổng lượt dùng",
-        "perCustomerLimit": "Vui lòng nhập số lượt mỗi khách",
-        "noLimit": "Vui lòng nhập giới hạn",
-        "anyOrder": "Vui lòng nhập giá trị tối thiểu"
+        "code": "Vui lòng điền mã coupon",
+        "description": "Vui lòng điền mô tả nội bộ (tiếng Việt)",
+        "descriptionEn": "Vui lòng điền mô tả nội bộ (tiếng Anh)",
+        "percent": "Vui lòng điền phần trăm giảm",
+        "amount": "Vui lòng điền số tiền giảm",
+        "maxDiscount": "Vui lòng điền mức giảm tối đa",
+        "minOrder": "Vui lòng điền giá trị đơn tối thiểu",
+        "usageLimit": "Vui lòng điền tổng lượt dùng",
+        "perCustomerLimit": "Vui lòng điền số lượt mỗi khách",
+        "noLimit": "Vui lòng điền giới hạn",
+        "anyOrder": "Vui lòng điền giá trị tối thiểu"
       },
       "type": {
         "PERCENTAGE": "Theo %",
@@ -2839,12 +2843,12 @@
         "summary": "Ưu đãi: {offer} · Áp dụng cho {count} sản phẩm."
       },
       "field": {
-        "name": "Tên chương trình (VI)",
-        "nameEn": "Tên chương trình (EN)",
-        "badge": "Nhãn trên ảnh (VI)",
-        "badgeEn": "Nhãn trên ảnh (EN)",
-        "description": "Mô tả ngắn (VI)",
-        "descriptionEn": "Mô tả ngắn (EN)",
+        "name": "Tên chương trình (tiếng Việt)",
+        "nameEn": "Tên chương trình (tiếng Anh)",
+        "badge": "Nhãn trên ảnh (tiếng Việt)",
+        "badgeEn": "Nhãn trên ảnh (tiếng Anh)",
+        "description": "Mô tả ngắn (tiếng Việt)",
+        "descriptionEn": "Mô tả ngắn (tiếng Anh)",
         "dateRange": "Thời gian áp dụng",
         "startTime": "Giờ bắt đầu",
         "endTime": "Giờ kết thúc",
@@ -2887,16 +2891,16 @@
         "homeTaken": "Đang ghim \"{name}\" cùng thời gian, bật sẽ thay thế"
       },
       "placeholder": {
-        "name": "Vui lòng nhập tên chương trình tiếng Việt",
-        "nameEn": "Vui lòng nhập tên chương trình tiếng Anh",
-        "badge": "Vui lòng nhập nhãn hiển thị",
-        "badgeEn": "Vui lòng nhập nhãn tiếng Anh",
-        "description": "Vui lòng nhập mô tả ngắn tiếng Việt",
-        "descriptionEn": "Vui lòng nhập mô tả ngắn tiếng Anh",
-        "perCustomer": "Vui lòng nhập số món tối đa",
-        "percent": "Vui lòng nhập phần trăm giảm",
-        "amount": "Vui lòng nhập số tiền",
-        "noLimit": "Vui lòng nhập giới hạn"
+        "name": "Vui lòng điền tên chương trình (tiếng Việt)",
+        "nameEn": "Vui lòng điền tên chương trình (tiếng Anh)",
+        "badge": "Vui lòng điền nhãn hiển thị (tiếng Việt)",
+        "badgeEn": "Vui lòng điền nhãn hiển thị (tiếng Anh)",
+        "description": "Vui lòng điền mô tả ngắn (tiếng Việt)",
+        "descriptionEn": "Vui lòng điền mô tả ngắn (tiếng Anh)",
+        "perCustomer": "Vui lòng điền số món tối đa",
+        "percent": "Vui lòng điền phần trăm giảm",
+        "amount": "Vui lòng điền số tiền",
+        "noLimit": "Vui lòng điền giới hạn"
       },
       "type": {
         "PERCENTAGE": "Giảm %",
@@ -3013,7 +3017,7 @@
         "unnamed": "Khu vực chưa đặt tên",
         "empty": "Chưa có khu vực giao hàng quốc tế nào. Bấm \"Thêm khu vực\" để tạo.",
         "zoneName": "Tên khu vực",
-        "zoneNamePlaceholder": "VD: Đông Nam Á, Bắc Mỹ & Châu Âu…",
+        "zoneNamePlaceholder": "Vui lòng điền tên vùng giao quốc tế",
         "countriesLabel": "Quốc gia áp dụng",
         "clearCountries": "Bỏ chọn hết",
         "noCountries": "Chưa chọn quốc gia nào",
@@ -3025,7 +3029,8 @@
           "Americas": "Châu Mỹ",
           "Oceania": "Châu Đại Dương",
           "Africa": "Châu Phi"
-        }
+        },
+        "carrierPlaceholder": "Vui lòng điền tên hãng vận chuyển"
       },
       "pickup": {
         "title": "Nhận tại tiệm",
@@ -3039,7 +3044,7 @@
         "addressMissing": "Chưa cấu hình địa chỉ cửa hàng trong Thiết lập chung.",
         "editAddress": "Sửa địa chỉ",
         "note": "Ghi chú cho khách",
-        "notePlaceholder": "VD: Khuyến khích đặt lịch trước khi qua để tiệm chuẩn bị phòng thử."
+        "notePlaceholder": "Vui lòng điền ghi chú nhận tại tiệm"
       },
       "shopDelivery": {
         "title": "Tiệm tự giao",
@@ -3055,7 +3060,7 @@
         "wardsHint": "Chọn các Phường/Xã gần tiệm (~10km). Để trống nếu áp dụng cho toàn bộ tỉnh/thành này.",
         "clearWards": "Bỏ chọn ({count})",
         "note": "Ghi chú cho khách",
-        "notePlaceholder": "VD: Nhân viên tiệm giao trực tiếp trong ngày."
+        "notePlaceholder": "Vui lòng điền ghi chú tiệm tự giao"
       },
       "fallback": {
         "title": "Cân nặng mặc định & Phí giao dự phòng",
@@ -3114,24 +3119,24 @@
       },
       "field": {
         "shopName": "Tên cửa hàng trên cổng đối tác",
-        "shopNamePlaceholder": "VD: Tiệm Áo Dài Thiên Canh",
+        "shopNamePlaceholder": "Vui lòng điền tên gian hàng",
         "shopId": {
           "GHN": "Shop ID (GHN)",
           "GHTK": "Mã cửa hàng",
           "VIETTEL_POST": "Mã kho (GROUPADDRESS_ID)"
         },
         "shopIdPlaceholder": {
-          "GHN": "VD: 192837",
-          "GHTK": "Không bắt buộc",
-          "VIETTEL_POST": "VD: 1234567"
+          "GHN": "Vui lòng điền mã cửa hàng GHN",
+          "GHTK": "Vui lòng điền mã cửa hàng (không bắt buộc)",
+          "VIETTEL_POST": "Vui lòng điền mã cửa hàng Viettel Post"
         },
         "token": "Token API",
         "tokenHint": "Token được mã hóa tại máy chủ và không bao giờ hiển thị lại nguyên bản.",
-        "tokenPlaceholder": "Dán Token lấy từ cổng đối tác",
+        "tokenPlaceholder": "Vui lòng điền API Token từ cổng đối tác",
         "tokenSavedPlaceholder": "Đã lưu ({masked}), để trống để giữ nguyên",
         "sandbox": "Dùng môi trường thử nghiệm (Sandbox)",
         "note": "Ghi chú nội bộ",
-        "notePlaceholder": "VD: Bưu tá lấy hàng lúc 16:00 hằng ngày"
+        "notePlaceholder": "Vui lòng điền ghi chú lấy hàng"
       }
     },
     "region": {
@@ -3237,7 +3242,7 @@
         "freeShip": "Tắt cho vùng xa, phí giao cao; khách ở đây vẫn trả phí dù đơn đạt ngưỡng."
       },
       "placeholder": {
-        "name": "Vui lòng nhập tên vùng, VD Miền Tây"
+        "name": "Vui lòng điền tên vùng, VD Miền Tây"
       }
     },
     "carriers": {
@@ -3260,12 +3265,12 @@
         "editTitle": "Sửa \"{name}\"",
         "description": "Tên hiện cho khách ở trang theo dõi đơn; ghi chú chỉ nhân viên thấy.",
         "name": "Tên đơn vị",
-        "namePlaceholder": "Vui lòng nhập tên đơn vị",
+        "namePlaceholder": "Vui lòng điền tên đơn vị",
         "nameError": "Vui lòng nhập tên đơn vị",
         "kind": "Loại",
         "note": "Ghi chú nội bộ",
         "noteHint": "Giờ lấy hàng, đầu mối, lưu ý đóng gói…",
-        "notePlaceholder": "Vui lòng nhập ghi chú",
+        "notePlaceholder": "Vui lòng điền ghi chú",
         "footnote": "Bật / tắt đơn vị bằng công tắc ở danh sách.",
         "create": "Thêm",
         "apply": "Áp dụng"
@@ -3304,7 +3309,7 @@
       "pauseTo": "Đến ngày",
       "pauseMessage": "Thông báo cho khách",
       "pauseMessageHint": "Hiện ở giỏ hàng và trang thanh toán trong thời gian nghỉ.",
-      "pausePlaceholder": "Vui lòng nhập thông báo"
+      "pausePlaceholder": "Vui lòng điền thông báo"
     },
     "methods": {
       "title": "Phương thức thanh toán",
@@ -3324,7 +3329,7 @@
       "down": "Đưa xuống",
       "customerNote": "Ghi chú cho khách",
       "customerNoteHint": "Một dòng dưới tên phương thức ở trang thanh toán.",
-      "customerNotePlaceholder": "Vui lòng nhập ghi chú",
+      "customerNotePlaceholder": "Vui lòng điền ghi chú",
       "gateway": "Cổng thanh toán (thẻ, ví điện tử)",
       "gatewayHint": "Chưa tích hợp, cần hợp đồng với cổng thanh toán và module ở Backend.",
       "notConnected": "Chưa kết nối",
@@ -3366,13 +3371,13 @@
       "accountNumber": "Số tài khoản / Alias",
       "accountNumberShort": "Số tài khoản",
       "accountNumberHint": "Hỗ trợ cả số tài khoản truyền thống và tài khoản Alias (chữ không dấu + số, VD: THIENCANH).",
-      "accountNumberPlaceholder": "VD: 19036888999 hoặc THIENCANH",
+      "accountNumberPlaceholder": "Vui lòng điền số tài khoản ngân hàng",
       "accountNumberError": "Gồm 3–25 ký tự chữ không dấu hoặc chữ số",
       "branch": "Chi nhánh",
       "branchPlaceholder": "Chọn tỉnh / thành phố chi nhánh",
       "accountName": "Chủ tài khoản",
       "accountNameHint": "Tự in hoa, bỏ dấu để khớp tên hiện trên app ngân hàng của khách.",
-      "accountNamePlaceholder": "VD: TIEM AO DAI THIEN CANH",
+      "accountNamePlaceholder": "Vui lòng điền tên chủ tài khoản",
       "accountNameError": "Vui lòng nhập tên chủ tài khoản",
       "preview": "Khách sẽ thấy",
       "previewDomestic": "Nội địa",
@@ -3397,22 +3402,22 @@
         "description": "Khách chuyển thẳng về tài khoản ngân hàng Việt Nam ở trên qua Wise, Remitly hoặc SWIFT.",
         "code": "Mã SWIFT / BIC",
         "codeHint": "Tự gợi ý theo ngân hàng đã chọn (8 hoặc 11 ký tự in hoa, VD: BFTVVNVX).",
-        "codePlaceholder": "VD: BFTVVNVX",
+        "codePlaceholder": "Vui lòng điền mã SWIFT / BIC",
         "codeError": "Mã SWIFT/BIC gồm 8 hoặc 11 ký tự in hoa",
         "note": "Hướng dẫn cho khách (EN)",
         "noteHint": "Gợi ý khách chuyển qua Wise / Remitly để phí thấp và nhận tiền nhanh hơn.",
-        "notePlaceholder": "Vui lòng nhập hướng dẫn tiếng Anh"
+        "notePlaceholder": "Vui lòng điền hướng dẫn tiếng Anh"
       },
       "paypal": {
         "title": "PayPal",
         "description": "Khách thanh toán qua PayPal và tiệm đối soát thủ công như chuyển khoản.",
         "account": "Email hoặc link PayPal.me",
         "accountHint": "Nhập email tài khoản PayPal Business hoặc đường dẫn paypal.me/...",
-        "accountPlaceholder": "VD: paypal.me/tiemthiencanh",
+        "accountPlaceholder": "Vui lòng điền tài khoản PayPal",
         "accountError": "Vui lòng nhập email hoặc link PayPal.me",
         "qrHint": "Nhập link paypal.me/... để tự động tạo mã QR cho khách quét.",
         "note": "Ghi chú cho khách",
-        "notePlaceholder": "Vui lòng nhập ghi chú"
+        "notePlaceholder": "Vui lòng điền ghi chú"
       },
       "cardGateway": {
         "title": "Thẻ quốc tế (Visa / Mastercard / Apple Pay)",
@@ -3448,7 +3453,7 @@
       "cityLoading": "Đang tải thành phố…",
       "citySearch": "Tìm thành phố…",
       "postalCode": "Mã bưu chính",
-      "postalPlaceholder": "Postal / ZIP code",
+      "postalPlaceholder": "Vui lòng điền mã bưu chính (Postal / ZIP)",
       "noMatch": "Không tìm thấy kết quả phù hợp",
       "noIntlZone": "Chưa cấu hình vùng giao quốc tế cho {country}.",
       "intlDisabled": "Giao hàng quốc tế đang tắt. Bật trong Cấu hình › Vùng vận chuyển.",
@@ -3601,21 +3606,21 @@
       "hidden": "Đã ẩn hoàn toàn"
     },
     "field": {
-      "codePlaceholder": "Vui lòng nhập mã bộ sưu tập",
+      "codePlaceholder": "Vui lòng điền mã bộ sưu tập",
       "placeholders": {
         "vi": {
-          "name": "Vui lòng nhập tên bộ sưu tập",
-          "season": "Vui lòng nhập nhãn mùa",
-          "tagline": "Vui lòng nhập câu giới thiệu ngắn",
-          "description": "Vui lòng nhập mô tả bộ sưu tập",
-          "story": "Vui lòng nhập câu chuyện lookbook"
+          "name": "Vui lòng điền tên bộ sưu tập (tiếng Việt)",
+          "season": "Vui lòng điền mùa / dịp (tiếng Việt)",
+          "tagline": "Vui lòng điền câu giới thiệu ngắn (tiếng Việt)",
+          "description": "Vui lòng điền mô tả bộ sưu tập (tiếng Việt)",
+          "story": "Vui lòng điền câu chuyện bộ sưu tập (tiếng Việt)"
         },
         "en": {
-          "name": "Vui lòng nhập tên bộ sưu tập (tiếng Anh)",
-          "season": "Vui lòng nhập nhãn mùa (tiếng Anh)",
-          "tagline": "Vui lòng nhập câu giới thiệu ngắn (tiếng Anh)",
-          "description": "Vui lòng nhập mô tả bộ sưu tập (tiếng Anh)",
-          "story": "Vui lòng nhập câu chuyện lookbook (tiếng Anh)"
+          "name": "Vui lòng điền tên bộ sưu tập (tiếng Anh)",
+          "season": "Vui lòng điền mùa / dịp (tiếng Anh)",
+          "tagline": "Vui lòng điền câu giới thiệu ngắn (tiếng Anh)",
+          "description": "Vui lòng điền mô tả bộ sưu tập (tiếng Anh)",
+          "story": "Vui lòng điền câu chuyện bộ sưu tập (tiếng Anh)"
         }
       },
       "name": "Tên bộ sưu tập",
@@ -3752,9 +3757,9 @@
       "locked": "Đã khóa",
       "lockedHint": "Đã công bố nên giữ nguyên để không mất thứ hạng và link quảng cáo.",
       "title": "Tiêu đề SEO",
-      "titlePlaceholder": "Để trống thì dùng tên bộ sưu tập",
+      "titlePlaceholder": "Vui lòng điền tiêu đề SEO (để trống sẽ dùng tên bộ sưu tập)",
       "description": "Mô tả SEO",
-      "descriptionPlaceholder": "Để trống thì dùng câu giới thiệu",
+      "descriptionPlaceholder": "Vui lòng điền mô tả SEO (để trống sẽ dùng câu giới thiệu)",
       "googlePreview": "Xem trước trên Google",
       "untitled": "Bộ sưu tập",
       "noDescription": "Thêm mô tả để khách hiểu bộ sưu tập ngay từ trang tìm kiếm."
@@ -3887,14 +3892,14 @@
       "langLabel": "Ngôn ngữ nội dung",
       "slugHint": "Phần cuối của đường dẫn trang loại trên cửa hàng. Để trống thì tự tạo từ tên.",
       "placeholders": {
-        "slug": "Vui lòng nhập đường dẫn",
+        "slug": "Vui lòng điền đường dẫn",
         "vi": {
-          "name": "Vui lòng nhập tên loại sản phẩm",
-          "description": "Vui lòng nhập mô tả"
+          "name": "Vui lòng điền tên loại sản phẩm (tiếng Việt)",
+          "description": "Vui lòng điền mô tả loại sản phẩm (tiếng Việt)"
         },
         "en": {
-          "name": "Vui lòng nhập tên loại sản phẩm (tiếng Anh)",
-          "description": "Vui lòng nhập mô tả (tiếng Anh)"
+          "name": "Vui lòng điền tên loại sản phẩm (tiếng Anh)",
+          "description": "Vui lòng điền mô tả loại sản phẩm (tiếng Anh)"
         }
       },
       "editTitle": "Sửa loại: {name}",
@@ -4151,14 +4156,14 @@
       "saved": "Đã lưu bảng size",
       "placeholders": {
         "vi": {
-          "name": "Vui lòng nhập tên bảng size",
-          "description": "Vui lòng nhập ghi chú",
-          "guide": "VD: Vòng eo: đo quanh chỗ nhỏ nhất của bụng, cao hơn rốn khoảng 2–3 cm, thước vừa sát không siết."
+          "name": "Vui lòng điền tên bảng size (tiếng Việt)",
+          "description": "Vui lòng điền ghi chú bảng size (tiếng Việt)",
+          "guide": "Vui lòng điền hướng dẫn đo (tiếng Việt)"
         },
         "en": {
-          "name": "Vui lòng nhập tên bảng size (tiếng Anh)",
-          "description": "Vui lòng nhập ghi chú (tiếng Anh)",
-          "guide": "Vui lòng nhập hướng dẫn đo (tiếng Anh)"
+          "name": "Vui lòng điền tên bảng size (tiếng Anh)",
+          "description": "Vui lòng điền ghi chú bảng size (tiếng Anh)",
+          "guide": "Vui lòng điền hướng dẫn đo (tiếng Anh)"
         }
       },
       "guideSection": "Hướng dẫn đo & bigsize"
@@ -4262,9 +4267,9 @@
       "dialogTitle": "Thêm màu mới vào hệ thống",
       "dialogDescription": "Màu mới sẽ được lưu vào danh mục thuộc tính màu sắc và tự động gán cho chất liệu này.",
       "nameLabel": "Tên màu",
-      "namePlaceholder": "Ví dụ: Vàng Cúc, Hồng Sen...",
+      "namePlaceholder": "Vui lòng điền tên màu (tiếng Việt)",
       "nameEnLabel": "Tên màu (tiếng Anh)",
-      "nameEnPlaceholder": "Ví dụ: Daisy Yellow, Lotus Pink...",
+      "nameEnPlaceholder": "Vui lòng điền tên màu (tiếng Anh)",
       "hexLabel": "Mã màu HEX",
       "nameRequired": "Vui lòng nhập tên màu",
       "hexInvalid": "Mã HEX không hợp lệ (dạng #RRGGBB)",
@@ -4281,7 +4286,9 @@
       "photo2": "Ảnh 2",
       "addPhoto": "Thêm ảnh",
       "changePhoto": "Thay ảnh",
-      "removeColor": "Bỏ màu {name}"
+      "removeColor": "Bỏ màu {name}",
+      "descriptionPlaceholderVi": "Vui lòng điền mô tả màu sắc (tiếng Việt)",
+      "descriptionPlaceholderEn": "Vui lòng điền mô tả màu sắc (tiếng Anh)"
     },
     "sections": {
       "identity": "Thông tin vải",
@@ -4318,25 +4325,25 @@
       "isActive": "Tắt khi không nhập vải này nữa. Sản phẩm cũ vẫn giữ thông tin."
     },
     "placeholders": {
-      "code": "Vui lòng nhập mã, VD LUA-TO-TAM",
-      "videoUrl": "Vui lòng nhập đường dẫn video (https://...)",
-      "widthCm": "Vui lòng nhập khổ",
-      "meters": "Vui lòng nhập số mét",
+      "code": "Vui lòng điền mã, VD LUA-TO-TAM",
+      "videoUrl": "Vui lòng điền đường dẫn video (https://...)",
+      "widthCm": "Vui lòng điền khổ",
+      "meters": "Vui lòng điền số mét",
       "vi": {
-        "name": "Vui lòng nhập tên chất liệu",
-        "origin": "Vui lòng nhập nơi sản xuất",
-        "description": "Vui lòng nhập mô tả",
-        "stepTitle": "Vui lòng nhập tên bước",
-        "stepDetail": "Vui lòng nhập mô tả bước",
-        "careNote": "Vui lòng nhập ghi chú bảo quản"
+        "name": "Vui lòng điền tên chất liệu (tiếng Việt)",
+        "origin": "Vui lòng điền nơi sản xuất (tiếng Việt)",
+        "description": "Vui lòng điền mô tả chất liệu (tiếng Việt)",
+        "stepTitle": "Vui lòng điền tên bước (tiếng Việt)",
+        "stepDetail": "Vui lòng điền mô tả bước (tiếng Việt)",
+        "careNote": "Vui lòng điền ghi chú bảo quản (tiếng Việt)"
       },
       "en": {
-        "name": "Vui lòng nhập tên chất liệu (tiếng Anh)",
-        "origin": "Vui lòng nhập nơi sản xuất (tiếng Anh)",
-        "description": "Vui lòng nhập mô tả (tiếng Anh)",
-        "stepTitle": "Vui lòng nhập tên bước (tiếng Anh)",
-        "stepDetail": "Vui lòng nhập mô tả bước (tiếng Anh)",
-        "careNote": "Vui lòng nhập ghi chú bảo quản (tiếng Anh)"
+        "name": "Vui lòng điền tên chất liệu (tiếng Anh)",
+        "origin": "Vui lòng điền nơi sản xuất (tiếng Anh)",
+        "description": "Vui lòng điền mô tả chất liệu (tiếng Anh)",
+        "stepTitle": "Vui lòng điền tên bước (tiếng Anh)",
+        "stepDetail": "Vui lòng điền mô tả bước (tiếng Anh)",
+        "careNote": "Vui lòng điền ghi chú bảo quản (tiếng Anh)"
       }
     },
     "composition": {
@@ -4518,14 +4525,14 @@
       "clickPreset": "Bấm vào màu để áp dụng nhanh mã HEX và tên màu."
     },
     "placeholders": {
-      "code": "Vui lòng nhập mã",
+      "code": "Vui lòng điền mã",
       "vi": {
-        "name": "Vui lòng nhập tên {group}",
-        "description": "Vui lòng nhập mô tả"
+        "name": "Vui lòng điền tên {group} (tiếng Việt)",
+        "description": "Vui lòng điền mô tả (tiếng Việt)"
       },
       "en": {
-        "name": "Vui lòng nhập tên {group} (tiếng Anh)",
-        "description": "Vui lòng nhập mô tả (tiếng Anh)"
+        "name": "Vui lòng điền tên {group} (tiếng Anh)",
+        "description": "Vui lòng điền mô tả (tiếng Anh)"
       }
     },
     "dialog": {
@@ -4579,12 +4586,12 @@
       "codeLocked": "Nhóm có sẵn của hệ thống: mã cố định, chỉ sửa tên và mô tả.",
       "placeholders": {
         "vi": {
-          "name": "Vui lòng nhập tên nhóm",
-          "description": "Vui lòng nhập mô tả"
+          "name": "Vui lòng điền tên nhóm thuộc tính (tiếng Việt)",
+          "description": "Vui lòng điền mô tả nhóm thuộc tính (tiếng Việt)"
         },
         "en": {
-          "name": "Vui lòng nhập tên nhóm (tiếng Anh)",
-          "description": "Vui lòng nhập mô tả (tiếng Anh)"
+          "name": "Vui lòng điền tên nhóm thuộc tính (tiếng Anh)",
+          "description": "Vui lòng điền mô tả nhóm thuộc tính (tiếng Anh)"
         }
       },
       "created": "Đã thêm nhóm thuộc tính",
@@ -4704,11 +4711,11 @@
         "orderCode": "Không bắt buộc. Gắn mã đơn để biết vải đã đi vào đơn nào."
       },
       "placeholder": {
-        "meters": "Vui lòng nhập số mét",
-        "noteCUT": "Vui lòng nhập ghi chú (nếu có)",
-        "noteRESTOCK": "VD: nơi giao, lô dệt",
-        "noteWASTE": "VD: loang màu một khúc",
-        "noteADJUST": "VD: kiểm kho cuối tháng"
+        "meters": "Vui lòng điền số mét",
+        "noteCUT": "Vui lòng điền ghi chú (nếu có)",
+        "noteRESTOCK": "Vui lòng điền ghi chú nhập vải (nơi giao, lô dệt…)",
+        "noteWASTE": "Vui lòng điền lý do hao hụt vải",
+        "noteADJUST": "Vui lòng điền lý do điều chỉnh số mét"
       },
       "presetTop": "1 thân áo",
       "presetSet": "1 bộ áo + quần",
@@ -4774,12 +4781,14 @@
       "placeholder": {
         "material": "Vui lòng chọn chất liệu",
         "color": "Vui lòng chọn màu",
-        "name": "Vui lòng nhập tên cây vải",
+        "name": "Vui lòng điền tên cây vải (tiếng Việt)",
         "code": "Chọn chất liệu và màu để tạo mã",
-        "meters": "Vui lòng nhập số mét",
+        "meters": "Vui lòng điền số mét",
         "threshold": "Mặc định {value}",
-        "customWidth": "VD: 140",
-        "customMetersPerTop": "VD: 1.8"
+        "customWidth": "Vui lòng điền khổ vải (cm)",
+        "customMetersPerTop": "Vui lòng điền định mức mét / áo",
+        "nameVi": "Vui lòng điền tên cây vải (tiếng Việt)",
+        "nameEn": "Vui lòng điền tên cây vải (tiếng Anh)"
       },
       "errors": {
         "material": "Vui lòng chọn chất liệu.",
@@ -5041,7 +5050,7 @@
       "customFit": "May đo",
       "appointment": "Hẹn: {date}",
       "log": "Nhật ký phiếu",
-      "notePlaceholder": "Ghi chú nội bộ: đã gọi khách, hẹn lại…",
+      "notePlaceholder": "Vui lòng điền ghi chú nội bộ",
       "addNote": "Thêm"
     },
     "dialog": {
@@ -5052,22 +5061,22 @@
         "dateStore": "Hẹn khách mang áo tới",
         "datePost": "Dự kiến nhận bưu phẩm",
         "dateHint": "Không bắt buộc, dùng để nhắc trên hàng đợi.",
-        "notePlaceholder": "VD: tiệm chịu phí gửi chiều về",
+        "notePlaceholder": "Vui lòng điền ghi chú tiếp nhận phiếu",
         "submit": "Tiếp nhận"
       },
       "REJECT": {
         "title": "Từ chối yêu cầu",
         "description": "Phiếu {code} sẽ đóng. Lý do được ghi vào nhật ký để trả lời khách.",
         "reason": "Lý do từ chối",
-        "notePlaceholder": "VD: quá hạn đổi 7 ngày, đã gọi gợi ý sửa đồ miễn phí",
+        "notePlaceholder": "Vui lòng điền lý do từ chối phiếu",
         "submit": "Từ chối"
       },
       "RECEIVE": {
         "title": "Đã nhận áo",
         "description": "Áo của phiếu {code} đã về tới tiệm.",
         "tracking": "Mã vận đơn",
-        "trackingPlaceholder": "VD: GHN 5L7Q2K",
-        "notePlaceholder": "VD: áo còn nguyên tem, đo lại tay 56 cm",
+        "trackingPlaceholder": "Vui lòng điền mã vận đơn",
+        "notePlaceholder": "Vui lòng điền tình trạng sản phẩm khi nhận",
         "submit": "Xác nhận đã nhận"
       },
       "READY": {
@@ -5075,7 +5084,7 @@
         "description": "Phiếu {code} chuyển sang chờ trả khách.",
         "fee": "Phí sửa ngoài chính sách",
         "feeHint": "Để trống nếu miễn phí (trong hạn hoặc lỗi của tiệm).",
-        "notePlaceholder": "VD: đã bóp eo 2 cm, hẹn khách lấy chiều mai",
+        "notePlaceholder": "Vui lòng điền ghi chú hoàn tất xử lý",
         "submit": "Xong, báo khách"
       },
       "REQUEST_REFUND": {
@@ -5083,13 +5092,13 @@
         "description": "Hoàn tiền cho phiếu trả hàng {code} cần Super Admin duyệt.",
         "amount": "Số tiền đề nghị hoàn",
         "approvalNote": "Duyệt xong mới chuyển khoản cho khách; phiếu chờ ở \"Chờ trả khách\".",
-        "notePlaceholder": "VD: áo còn nguyên tem, lỗi do tiệm giao nhầm",
+        "notePlaceholder": "Vui lòng điền lý do đề xuất hoàn tiền",
         "submit": "Gửi duyệt"
       },
       "DONE": {
         "title": "Đóng phiếu",
         "description": "Khách đã nhận lại áo hoặc đã được hoàn tiền cho phiếu {code}.",
-        "notePlaceholder": "VD: khách mặc thử vừa",
+        "notePlaceholder": "Vui lòng điền ghi chú đóng phiếu",
         "submit": "Đóng phiếu"
       }
     },
@@ -5203,7 +5212,7 @@
       "title": "Phản hồi đánh giá sản phẩm",
       "mentioning": "Đang nhắc tới {name}",
       "label": "Phản hồi từ Thiên Canh",
-      "placeholder": "Vui lòng nhập nội dung phản hồi cho khách…",
+      "placeholder": "Vui lòng điền nội dung phản hồi cho khách…",
       "required": "Vui lòng nhập nội dung phản hồi",
       "submit": "Gửi phản hồi"
     },
@@ -5213,7 +5222,7 @@
       "rejectTitle": "Từ chối nội dung này?",
       "rejectBody": "Nội dung sẽ bị đánh dấu từ chối và không hiển thị công khai trên cửa hàng.",
       "noteLabel": "Lý do kiểm duyệt (nội bộ)",
-      "notePlaceholder": "Vui lòng nhập lý do ẩn hoặc từ chối (tùy chọn)…"
+      "notePlaceholder": "Vui lòng điền lý do ẩn hoặc từ chối (tùy chọn)…"
     },
     "deleteDialog": {
       "title": "Xóa đánh giá này?",
@@ -5317,7 +5326,7 @@
       "field": {
         "authorName": "Tên khách hàng",
         "authorRoleVi": "Vai trò / nghề nghiệp (tiếng Việt)",
-        "authorRoleEn": "Vai trò / nghề nghiệp (EN)",
+        "authorRoleEn": "Vai trò / nghề nghiệp (tiếng Anh)",
         "authorEmail": "Email khách hàng (nội bộ)",
         "rating": "Số sao",
         "featuredOrder": "Thứ tự ghim trang chủ",
@@ -5337,12 +5346,12 @@
         "featuredLimit": "Đã đủ tối đa {max} đánh giá ghim trang chủ, hãy bỏ ghim bớt trước."
       },
       "placeholder": {
-        "authorName": "Vui lòng nhập tên khách hàng",
-        "authorRole": "VD: Doanh nhân, Cô dâu, Nghệ sĩ…",
-        "authorRoleEn": "VD: Entrepreneur, Bride…",
-        "authorEmail": "khachhang@example.com",
-        "content": "Vui lòng nhập cảm nhận của khách hàng…",
-        "contentEn": "Vui lòng nhập bản dịch tiếng Anh (tùy chọn)…"
+        "authorName": "Vui lòng điền tên khách hàng",
+        "authorRole": "Vui lòng điền vai trò / nghề nghiệp (tiếng Việt)",
+        "authorRoleEn": "Vui lòng điền vai trò / nghề nghiệp (tiếng Anh)",
+        "authorEmail": "Vui lòng điền email khách hàng",
+        "content": "Vui lòng điền nội dung cảm nhận (tiếng Việt)",
+        "contentEn": "Vui lòng điền nội dung cảm nhận (tiếng Anh)"
       },
       "errors": {
         "authorName": "Vui lòng nhập tên khách hàng (ít nhất 2 ký tự).",
@@ -5352,7 +5361,7 @@
     "replyDialog": {
       "title": "Phản hồi đánh giá cửa hàng",
       "label": "Phản hồi từ Thiên Canh",
-      "placeholder": "Vui lòng nhập lời cảm ơn hoặc phản hồi gửi tới khách hàng…",
+      "placeholder": "Vui lòng điền lời cảm ơn hoặc phản hồi gửi tới khách hàng…",
       "required": "Vui lòng nhập nội dung phản hồi.",
       "submit": "Lưu phản hồi"
     },
@@ -5363,7 +5372,7 @@
       "rejectBody": "Đánh giá sẽ không hiển thị công khai và không tính vào điểm trung bình.",
       "noteLabel": "Lý do nội bộ (tùy chọn)",
       "noteHint": "Chỉ hiển thị trong khu quản trị và ghi vào AuditLog để truy vết.",
-      "notePlaceholder": "VD: Nội dung spam, chưa xác thực, ngôn từ không phù hợp…"
+      "notePlaceholder": "Vui lòng điền lý do kiểm duyệt"
     },
     "deleteDialog": {
       "title": "Xóa đánh giá này?",
@@ -5425,6 +5434,10 @@
       "done": "Xong"
     },
     "events": {
+      "toggleLabel": "Sự kiện đi kèm mùa",
+      "unavailable": "Chỉ có ở Mùa Xuân / Mùa Đông",
+      "switchOn": "Đang bật",
+      "switchOff": "Đang tắt",
       "statusEnabled": "Đang bật sự kiện",
       "statusDisabled": "Đang tắt",
       "statusScheduled": "Đang bật · {start} → {end}",
@@ -5441,8 +5454,10 @@
         "rangeHintBounded": "Phải nằm trong lịch Mùa Xuân ({start} → {end}). Để trống sẽ chạy từ ngày bật đến hết ngày {end}.",
         "rangeHintDefault": "Để trống sẽ mặc định chạy từ ngày bật đến hết Mùa Xuân.",
         "outOfSeasonRange": "Khoảng ngày sự kiện Tết phải nằm trong lịch áp dụng của Mùa Xuân.",
-        "placeholderBadge": "VD: Chào Xuân · Tết",
-        "placeholderBanner": "VD: Chúc mừng năm mới, ưu đãi áo dài du xuân..."
+        "placeholderBadgeVi": "Vui lòng điền nhãn sự kiện Tết (tiếng Việt)",
+        "placeholderBadgeEn": "Vui lòng điền nhãn sự kiện Tết (tiếng Anh)",
+        "placeholderBannerVi": "Vui lòng điền thông điệp dải đầu trang sự kiện Tết (tiếng Việt)",
+        "placeholderBannerEn": "Vui lòng điền thông điệp dải đầu trang sự kiện Tết (tiếng Anh)"
       },
       "christmas": {
         "title": "Sự kiện Giáng sinh",
@@ -5451,8 +5466,10 @@
         "rangeHintBounded": "Phải nằm trong lịch Mùa Đông ({start} → {end}). Để trống sẽ chạy từ ngày bật đến hết ngày {end}.",
         "rangeHintDefault": "Để trống sẽ mặc định chạy từ ngày bật đến hết Mùa Đông.",
         "outOfSeasonRange": "Khoảng ngày sự kiện Giáng sinh phải nằm trong lịch áp dụng của Mùa Đông.",
-        "placeholderBadge": "VD: Mùa Giáng sinh",
-        "placeholderBanner": "VD: Giáng sinh an lành, tặng hộp quà thủ công..."
+        "placeholderBadgeVi": "Vui lòng điền nhãn sự kiện Giáng sinh (tiếng Việt)",
+        "placeholderBadgeEn": "Vui lòng điền nhãn sự kiện Giáng sinh (tiếng Anh)",
+        "placeholderBannerVi": "Vui lòng điền thông điệp dải đầu trang sự kiện Giáng sinh (tiếng Việt)",
+        "placeholderBannerEn": "Vui lòng điền thông điệp dải đầu trang sự kiện Giáng sinh (tiếng Anh)"
       }
     },
     "theme": {
@@ -5460,7 +5477,7 @@
       "seasonDescription": "Đổi sắc màu chủ đạo và không khí theo mùa cho trang cửa hàng.",
       "seasons": {
         "DEFAULT": {
-          "name": "Mặc định Thiên Canh",
+          "name": "Mặc định",
           "hint": "Trắng kem ấm, đỏ đô & hồng đất đặc trưng"
         },
         "SPRING": {
@@ -5507,9 +5524,10 @@
       "announcementEnableHint": "Bật để hiện dải thông báo ở mọi trang cửa hàng.",
       "announcementTextVi": "Nội dung thông báo (tiếng Việt)",
       "announcementTextEn": "Nội dung thông báo (tiếng Anh)",
-      "announcementPlaceholderVi": "VD: Miễn phí vận chuyển cho đơn áo dài may đo…",
-      "announcementPlaceholderEn": "VD: Complimentary shipping on bespoke áo dài…",
+      "announcementPlaceholderVi": "Vui lòng điền nội dung thông báo (tiếng Việt)",
+      "announcementPlaceholderEn": "Vui lòng điền nội dung thông báo (tiếng Anh)",
       "announcementLink": "Đường dẫn khi bấm (tùy chọn)",
+      "announcementLinkPlaceholder": "Vui lòng điền đường dẫn khi bấm",
       "announcementLinkHint": "Đường dẫn nội bộ (VD: /collections) hoặc liên kết https://."
     },
     "brand": {
@@ -5536,6 +5554,14 @@
         "title": "Danh sách cơ sở / cửa hàng",
         "description": "Chọn Tỉnh/Thành → Phường/Xã theo địa giới mới. Cơ sở chính dùng mặc định cho cửa hàng và vận chuyển.",
         "add": "Thêm cơ sở",
+        "addTitle": "Thêm cơ sở / cửa hàng",
+        "editTitle": "Chỉnh sửa cơ sở / cửa hàng",
+        "edit": "Chỉnh sửa",
+        "selectPlaceholder": "Vui lòng chọn cơ sở",
+        "openTime": "Giờ mở cửa",
+        "closeTime": "Giờ đóng cửa",
+        "timePlaceholder": "Chọn giờ",
+        "saveLocation": "Áp dụng cơ sở",
         "unnamed": "Cơ sở chưa đặt tên",
         "primaryBadge": "Cơ sở chính",
         "inactiveBadge": "Tạm ngưng",
@@ -5546,9 +5572,10 @@
         "addressEmpty": "Chưa chọn địa chỉ",
         "nameVi": "Tên cơ sở (tiếng Việt)",
         "nameEn": "Tên cơ sở (tiếng Anh)",
-        "namePlaceholder": "VD: Showroom Quận 1, Cơ sở Hà Nội…",
+        "namePlaceholderVi": "Vui lòng điền tên cơ sở (tiếng Việt)",
+        "namePlaceholderEn": "Vui lòng điền tên cơ sở (tiếng Anh)",
         "branchHotline": "Hotline riêng (tùy chọn)",
-        "branchHotlinePlaceholder": "Để trống dùng hotline chung",
+        "branchHotlinePlaceholder": "Vui lòng điền hotline riêng (để trống dùng hotline chung)",
         "province": "1. Tỉnh / Thành phố",
         "provincePlaceholder": "Chọn Tỉnh / Thành phố",
         "provinceSearch": "Tìm tỉnh / thành phố…",
@@ -5560,7 +5587,8 @@
         "noMatch": "Không tìm thấy kết quả phù hợp",
         "streetVi": "3. Số nhà, tên đường (tiếng Việt)",
         "streetEn": "3. Số nhà, tên đường (tiếng Anh)",
-        "streetPlaceholder": "VD: Số 18 Đường Lụa"
+        "streetPlaceholderVi": "Vui lòng điền số nhà, tên đường (tiếng Việt)",
+        "streetPlaceholderEn": "Vui lòng điền số nhà, tên đường (tiếng Anh)"
       },
       "hotline": "Số hotline",
       "supportEmail": "Email hỗ trợ",
@@ -5573,12 +5601,19 @@
       "googleMapsUrl": "Liên kết Google Maps",
       "googleMapsHint": "Dán đường dẫn chỉ đường https://maps.google.com/...",
       "placeholder": {
-        "name": "Thiên Canh",
-        "tagline": "Áo dài thủ công từ tơ lụa vùng cao Tây Bắc",
-        "footerSummary": "Mô tả ngắn về tiệm…",
-        "workingHours": "09:00 – 20:00 (Thứ 2 – Chủ Nhật)",
-        "taxCode": "VD: 0312345678",
-        "address": "Số nhà, tên đường, phường, tỉnh/thành phố"
+        "nameVi": "Vui lòng điền tên thương hiệu (tiếng Việt)",
+        "nameEn": "Vui lòng điền tên thương hiệu (tiếng Anh)",
+        "taglineVi": "Vui lòng điền khẩu hiệu (tiếng Việt)",
+        "taglineEn": "Vui lòng điền khẩu hiệu (tiếng Anh)",
+        "footerSummaryVi": "Vui lòng điền mô tả ngắn ở chân trang (tiếng Việt)",
+        "footerSummaryEn": "Vui lòng điền mô tả ngắn ở chân trang (tiếng Anh)",
+        "workingHoursVi": "Vui lòng điền giờ mở cửa (tiếng Việt)",
+        "workingHoursEn": "Vui lòng điền giờ mở cửa (tiếng Anh)",
+        "hotline": "Vui lòng điền số hotline",
+        "supportEmail": "Vui lòng điền email hỗ trợ",
+        "taxCode": "Vui lòng điền mã số thuế / GPKD",
+        "googleMapsUrl": "Vui lòng điền liên kết Google Maps",
+        "address": "Vui lòng điền địa chỉ showroom"
       },
       "bankTitle": "Tài khoản ngân hàng nhận tiền",
       "bankDescription": "Đọc trực tiếp từ cấu hình Vận chuyển & thanh toán để tránh lệch số tài khoản.",
@@ -5592,7 +5627,20 @@
       "title": "Mạng xã hội & kênh tư vấn",
       "description": "Đường dẫn hiển thị ở chân trang và nút tư vấn nhanh (chỉ nhận liên kết https:// hợp lệ).",
       "floatingChat": "Hiển thị nút chat tư vấn nổi",
-      "floatingChatHint": "Hiện nút truy cập nhanh Zalo / Messenger ở góc màn hình cửa hàng."
+      "floatingChatHint": "Hiện nút truy cập nhanh Zalo / Messenger ở góc màn hình cửa hàng.",
+      "placeholder": {
+        "selectChannel": "Chọn mạng xã hội",
+        "url": "Vui lòng điền đường dẫn (https://...)",
+        "add": "Thêm kênh",
+        "remove": "Xóa kênh",
+        "empty": "Chưa thêm kênh mạng xã hội nào.",
+        "facebook": "Vui lòng điền đường dẫn Facebook",
+        "instagram": "Vui lòng điền đường dẫn Instagram",
+        "tiktok": "Vui lòng điền đường dẫn TikTok",
+        "youtube": "Vui lòng điền đường dẫn YouTube",
+        "zalo": "Vui lòng điền đường dẫn Zalo OA",
+        "messenger": "Vui lòng điền đường dẫn Messenger"
+      }
     },
     "seo": {
       "title": "SEO mặc định toàn trang",
@@ -5612,14 +5660,18 @@
       "maintenanceMessageVi": "Thông báo bảo trì (tiếng Việt)",
       "maintenanceMessageEn": "Thông báo bảo trì (tiếng Anh)",
       "placeholder": {
-        "metaTitle": "Thiên Canh | Áo dài truyền thống & may đo",
-        "metaDescription": "Mô tả ngắn khoảng 120–160 ký tự…",
-        "maintenanceMessage": "Thiên Canh đang bảo trì ngắn…"
+        "metaTitleVi": "Vui lòng điền tiêu đề SEO mặc định (tiếng Việt)",
+        "metaTitleEn": "Vui lòng điền tiêu đề SEO mặc định (tiếng Anh)",
+        "metaDescriptionVi": "Vui lòng điền mô tả SEO mặc định (tiếng Việt)",
+        "metaDescriptionEn": "Vui lòng điền mô tả SEO mặc định (tiếng Anh)",
+        "maintenanceMessageVi": "Vui lòng điền thông báo bảo trì (tiếng Việt)",
+        "maintenanceMessageEn": "Vui lòng điền thông báo bảo trì (tiếng Anh)"
       }
     },
     "preview": {
       "title": "Xem trước nhanh",
       "description": "Cập nhật trực tiếp theo cấu hình bạn đang chỉnh.",
+      "brandEmpty": "Chưa đặt tên thương hiệu",
       "maintenanceBadge": "Đang bật chế độ bảo trì",
       "controlsTitle": "Tùy chọn",
       "statusTitle": "Thông tin chung",
@@ -5628,10 +5680,17 @@
       "stateMaintenance": "Đang bảo trì",
       "version": "Phiên bản",
       "updatedBy": "Cập nhật bởi",
-      "updatedAt": "Lần lưu gần nhất"
+      "updatedAt": "Lần lưu gần nhất",
+      "sampleCta": "Khám phá bộ sưu tập",
+      "lightMode": "Xem chế độ sáng",
+      "darkMode": "Xem chế độ tối"
     },
     "toast": {
       "saved": "Đã lưu thiết lập chung & giao diện."
     }
+  },
+  "langSuffix": {
+    "vi": "(tiếng Việt)",
+    "en": "(tiếng Anh)"
   }
 }

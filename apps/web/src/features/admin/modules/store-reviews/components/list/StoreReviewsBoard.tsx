@@ -38,11 +38,9 @@ import {
   type AdminStoreReview,
   type StoreReviewsBoardData,
 } from "../../types/storeReviews.types";
-import {
-  DeleteStoreReviewDialog,
-  ModerateStoreReviewDialog,
-  ReplyStoreReviewDialog,
-} from "../dialog/StoreReviewActionDialogs";
+import { DeleteStoreReviewDialog } from "../dialog/DeleteStoreReviewDialog";
+import { ModerateStoreReviewDialog } from "../dialog/ModerateStoreReviewDialog";
+import { ReplyStoreReviewDialog } from "../dialog/ReplyStoreReviewDialog";
 import { StoreReviewEditorDialog } from "../dialog/StoreReviewEditorDialog";
 
 const SHOP_TIME_ZONE = "Asia/Ho_Chi_Minh";

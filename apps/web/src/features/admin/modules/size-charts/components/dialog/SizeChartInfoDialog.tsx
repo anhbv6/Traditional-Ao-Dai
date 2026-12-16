@@ -143,6 +143,7 @@ interface SizeChartInfoDialogProps {
  */
 export function SizeChartInfoDialog({ chart, onOpenChange }: SizeChartInfoDialogProps) {
   const t = useTranslations("AdminPage.sizeCharts");
+  const tLang = useTranslations("AdminPage.langSuffix");
   const tSizing = useTranslations("AdminPage.sizing");
   const locale = useLocale();
   const notify = useNotify();
@@ -255,7 +256,7 @@ export function SizeChartInfoDialog({ chart, onOpenChange }: SizeChartInfoDialog
           clearable
           required={contentLang === "vi"}
           className="w-full"
-          label={t("field.name")}
+          label={`${t("field.name")} ${tLang(contentLang)}`}
           value={values[fields.name]}
           onValueChange={(value) => {
             set(fields.name, value);
@@ -342,7 +343,7 @@ export function SizeChartInfoDialog({ chart, onOpenChange }: SizeChartInfoDialog
 
         {/* Hàng 4: ghi chú */}
         <AdminTextArea
-          label={t("field.description")}
+          label={`${t("field.description")} ${tLang(contentLang)}`}
           rows={2}
           value={values[fields.description]}
           onValueChange={(value) => set(fields.description, value)}
@@ -352,7 +353,7 @@ export function SizeChartInfoDialog({ chart, onOpenChange }: SizeChartInfoDialog
         {/* Hàng 5: hướng dẫn đo + ảnh minh họa (khung tỉ lệ 3:4 tự động cắt vừa khít khung mẫu) */}
         <div className="grid items-start gap-4 sm:grid-cols-[minmax(0,1fr)_150px]">
           <AdminTextArea
-            label={t("field.measurementGuide")}
+            label={`${t("field.measurementGuide")} ${tLang(contentLang)}`}
             hint={t("dialog.guideHint")}
             rows={6}
             value={values[fields.guide]}

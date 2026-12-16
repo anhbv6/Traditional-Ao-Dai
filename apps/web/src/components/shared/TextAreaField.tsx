@@ -110,10 +110,13 @@ export function TextAreaField({
   const helperId = `${textareaId}-helper`;
   const counterId = `${textareaId}-counter`;
   const localRef = useRef<HTMLTextAreaElement | null>(null);
+  const isComposingRef = useRef(false);
 
-  // Tự giữ giá trị khi uncontrolled để bộ đếm vẫn chạy
+  // Tự giữ giá trị khi uncontrolled để bộ đếm vẫn chạy; giữ buffer riêng khi IME tiếng Việt đang ghép dấu
   const [innerValue, setInnerValue] = useState(defaultValue ?? "");
+  const [composingValue, setComposingValue] = useState<string | null>(null);
   const currentValue = value ?? innerValue;
+  const displayedValue = composingValue !== null ? composingValue : currentValue;
 
   const hasError = Boolean(error);
   const errorMessage = typeof error === "boolean" ? null : error;
@@ -123,9 +126,33 @@ export function TextAreaField({
     [ariaDescribedByProp, errorMessage && messageId, helperText && helperId, showCount && counterId].filter(Boolean).join(" ") || undefined;
 
   const handleChange = (event: ChangeEvent<HTMLTextAreaElement>) => {
+    if (isComposingRef.current) {
+      setComposingValue(event.target.value);
+      return;
+    }
     if (value === undefined) setInnerValue(event.target.value);
     onValueChange?.(event.target.value);
     onChange?.(event);
+  };
+
+  const handleCompositionStart = (event: React.CompositionEvent<HTMLTextAreaElement>) => {
+    isComposingRef.current = true;
+    setComposingValue(event.currentTarget.value);
+    props.onCompositionStart?.(event);
+  };
+
+  const handleCompositionEnd = (event: React.CompositionEvent<HTMLTextAreaElement>) => {
+    isComposingRef.current = false;
+    setComposingValue(null);
+    props.onCompositionEnd?.(event);
+    const nextValue = event.currentTarget.value;
+    if (value === undefined) setInnerValue(nextValue);
+    onValueChange?.(nextValue);
+    onChange?.({
+      ...event,
+      target: event.currentTarget,
+      currentTarget: event.currentTarget,
+    } as unknown as ChangeEvent<HTMLTextAreaElement>);
   };
 
   const setMergedRefs = (node: HTMLTextAreaElement | null) => {
@@ -137,16 +164,16 @@ export function TextAreaField({
     }
   };
 
-  // Tự động giãn chiều cao theo nội dung khi autoResize bật (tránh sinh thanh cuộn giam giữ con lăn chuột)
+  // Tự động giãn chiều cao theo nội dung khi autoResize bật (bỏ qua khi IME đang ghép dấu để không làm mất ký tự)
   useLayoutEffect(() => {
-    if (!autoResize) return;
+    if (!autoResize || isComposingRef.current) return;
     const el = localRef.current;
     if (!el) return;
     el.style.height = "auto";
     const minHeight = (typeof rows === "number" ? rows : Number(rows) || 3) * 24 + 16;
     const newHeight = Math.max(el.scrollHeight, minHeight);
     el.style.height = `${newHeight}px`;
-  }, [currentValue, autoResize, rows]);
+  }, [displayedValue, autoResize, rows]);
 
   // Xử lý wheel: Khi di chuột qua ô textarea không bị "bắt giữ" thanh cuộn trang
   const handleWheel = (event: React.WheelEvent<HTMLTextAreaElement>) => {
@@ -176,16 +203,16 @@ export function TextAreaField({
       id={counterId}
       aria-label={
         maxLength
-          ? t("counter", { count: currentValue.length, max: maxLength })
-          : t("counterNoMax", { count: currentValue.length })
+          ? t("counter", { count: displayedValue.length, max: maxLength })
+          : t("counterNoMax", { count: displayedValue.length })
       }
       className={cn(
         "shrink-0 tabular-nums text-[var(--tf-muted)]",
-        countInside && "pointer-events-none absolute right-3 bottom-2 text-xs leading-4",
-        maxLength !== undefined && currentValue.length >= maxLength && "text-[var(--tf-invalid)]",
+        countInside && "pointer-events-none absolute right-3 bottom-1.5 text-[11px] leading-4 opacity-75",
+        maxLength !== undefined && displayedValue.length >= maxLength && "text-[var(--tf-invalid)] opacity-100",
       )}
     >
-      {maxLength ? `${currentValue.length}/${maxLength}` : currentValue.length}
+      {maxLength ? `${displayedValue.length}/${maxLength}` : displayedValue.length}
     </span>
   ) : null;
 
@@ -193,9 +220,11 @@ export function TextAreaField({
     <textarea
       ref={setMergedRefs}
       id={textareaId}
-      value={value}
+      value={value !== undefined ? displayedValue : undefined}
       defaultValue={value === undefined ? defaultValue : undefined}
       onChange={handleChange}
+      onCompositionStart={handleCompositionStart}
+      onCompositionEnd={handleCompositionEnd}
       onWheel={handleWheel}
       rows={rows}
       maxLength={maxLength}
@@ -212,7 +241,7 @@ export function TextAreaField({
         APPEARANCE_CLASS[appearance],
         hasError && "border-[var(--tf-invalid)] hover:not-focus:border-[var(--tf-invalid)] focus:border-[var(--tf-invalid)]",
         textareaClassName,
-        countInside && "pb-8",
+        countInside && "pb-6",
       )}
       {...props}
     />

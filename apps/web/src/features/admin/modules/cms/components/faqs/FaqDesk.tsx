@@ -320,6 +320,7 @@ function FaqEditor({
   onDeleted: (id: string) => void;
 }) {
   const t = useTranslations("AdminPage.cms");
+  const tLang = useTranslations("AdminPage.langSuffix");
   const locale = useLocale();
   const notify = useNotify();
   const { positionMethod, captureAnchor } = useAnchorPositionMethod();
@@ -517,7 +518,7 @@ function FaqEditor({
           <AdminTextField
             clearable
             required={lang === "vi"}
-            label={t("faqs.field.question")}
+            label={`${t("faqs.field.question")} ${tLang(lang)}`}
             value={values[field("question")]}
             onValueChange={(next) => set(field("question"), next.slice(0, FAQ_LIMITS.question))}
             placeholder={t(lang === "vi" ? "faqs.placeholder.question" : "faqs.placeholder.questionEn")}
@@ -534,7 +535,7 @@ function FaqEditor({
         <AdminTextArea
           key={`a-${lang}`}
           required={lang === "vi"}
-          label={t("faqs.field.answer")}
+          label={`${t("faqs.field.answer")} ${tLang(lang)}`}
           hint={t("faqs.field.answerHint")}
           rows={7}
           value={values[field("answer")]}

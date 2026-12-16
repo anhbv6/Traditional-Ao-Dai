@@ -52,20 +52,20 @@ export const FALLBACK_PROVINCES: Province[] = (
 export const DEFAULT_STORE_PICKUP: StorePickupConfig = {
   enabled: true,
   locationIds: [],
-  note: "Khuyến khích đặt lịch trước khi qua để tiệm chuẩn bị áo và phòng thử.",
+  note: "",
 };
 
 export const DEFAULT_SHOP_DELIVERY: ShopDeliveryConfig = {
   enabled: true,
   branches: [],
-  provinceCode: "HCM",
+  provinceCode: "",
   wardCodes: [],
   fee: 20_000,
   extraItemFee: 0,
   etaMinDays: 0,
   etaMaxDays: 1,
   freeShipEligible: true,
-  note: "Tiệm trực tiếp giao trong ngày cho khu vực lân cận cửa hàng.",
+  note: "",
 };
 
 export const DEFAULT_SHIPPING_PARTNERS: ShippingPartnerConfig[] = [
@@ -150,12 +150,12 @@ export const DEFAULT_INTERNATIONAL_PAYMENT: InternationalPaymentConfig = {
   swift: {
     enabled: false,
     swiftCode: "",
-    note: "Recommended: transfer via Wise or Remitly directly to our VND account for lower fees.",
+    note: "",
   },
   paypal: {
     enabled: false,
     account: "",
-    note: "Please include the order code in the PayPal note.",
+    note: "",
   },
   cardGateway: {
     enabled: false,
@@ -187,9 +187,9 @@ export function initialShippingPayment(): ShippingPaymentData {
       freeShipping: { enabled: true, threshold: 2_000_000, tailoredAlwaysFree: true },
       deliveryPause: null,
       methods: [
-        { method: "BANK_TRANSFER", enabled: true, customerNote: "Quét mã VietQR. Tiệm xác nhận đơn trong giờ làm việc." },
-        { method: "DEPOSIT", enabled: true, customerNote: "Cọc trước, phần còn lại trả khi nhận áo." },
-        { method: "COD", enabled: true, customerNote: "Kiểm tra áo trước khi trả tiền cho người giao." },
+        { method: "BANK_TRANSFER", enabled: true, customerNote: "" },
+        { method: "DEPOSIT", enabled: true, customerNote: "" },
+        { method: "COD", enabled: true, customerNote: "" },
       ],
       cod: { maxOrderValue: 5_000_000, verifiedPhoneOnly: false },
       deposit: { percent: 30, requiredAbove: 4_000_000 },

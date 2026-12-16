@@ -142,6 +142,7 @@ function UnitInput({
  */
 export function MaterialEditor({ initialMaterial }: { initialMaterial: AdminMaterialDetail }) {
   const t = useTranslations("AdminPage.materials");
+  const tLang = useTranslations("AdminPage.langSuffix");
   const format = useFormatter();
   const locale = useLocale();
   const notify = useNotify();
@@ -253,7 +254,7 @@ export function MaterialEditor({ initialMaterial }: { initialMaterial: AdminMate
                   key={`name-${lang}`}
                   clearable
                   required={lang === "vi"}
-                  label={t("field.name")}
+                  label={`${t("field.name")} ${tLang(lang)}`}
                   value={values[fields.name]}
                   onValueChange={(value) => set(fields.name, value)}
                   placeholder={t(`placeholders.${lang}.name`)}
@@ -275,14 +276,14 @@ export function MaterialEditor({ initialMaterial }: { initialMaterial: AdminMate
                 />
                 <AdminTextField
                   key={`origin-${lang}`}
-                  label={t("field.origin")}
+                  label={`${t("field.origin")} ${tLang(lang)}`}
                   value={values[fields.origin]}
                   onValueChange={(value) => set(fields.origin, value)}
                   placeholder={t(`placeholders.${lang}.origin`)}
                 />
                 <AdminTextField
                   key={`description-${lang}`}
-                  label={t("field.description")}
+                  label={`${t("field.description")} ${tLang(lang)}`}
                   value={values[fields.description]}
                   onValueChange={(value) => set(fields.description, value)}
                   placeholder={t(`placeholders.${lang}.description`)}
@@ -467,7 +468,7 @@ export function MaterialEditor({ initialMaterial }: { initialMaterial: AdminMate
                 </div>
                 <AdminTextArea
                   key={`care-${lang}`}
-                  label={t("field.careNote")}
+                  label={`${t("field.careNote")} ${tLang(lang)}`}
                   value={values[fields.careNote]}
                   onValueChange={(value) => set(fields.careNote, value)}
                   rows={2}

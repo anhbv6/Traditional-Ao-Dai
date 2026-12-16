@@ -1,5 +1,8 @@
+"use client";
+
 import { Link } from '@/i18n/routing';
 import Image from 'next/image';
+import { useSiteBrandName } from '@/components/providers/SiteBrandContext';
 
 import { cn } from '@/lib/utils';
 
@@ -28,6 +31,7 @@ const SIZE_CLASS = {
 
 export function Logo({ textLogo = false, textClassName, size = 'responsive', className }: LogoProps) {
   const sizes = SIZE_CLASS[size];
+  const brandName = useSiteBrandName('Thiên Canh');
 
   return (
     <Link
@@ -37,12 +41,12 @@ export function Logo({ textLogo = false, textClassName, size = 'responsive', cla
         sizes.link,
         className,
       )}
-      aria-label="Thiên Canh home"
+      aria-label={`${brandName} home`}
     >
       <span className={cn('relative flex items-center justify-center overflow-hidden rounded-md', sizes.mark)}>
-        <Image src="/logo.png" alt="Thiên Canh logo" width={80} height={80} className="h-full w-full object-contain" priority />
+        <Image src="/logo.png" alt={`${brandName} logo`} width={80} height={80} className="h-full w-full object-contain" priority />
       </span>
-      {textLogo && <span className={cn('whitespace-nowrap', textClassName)}>Thiên Canh</span>}
+      {textLogo && <span className={cn('whitespace-nowrap', textClassName)}>{brandName}</span>}
     </Link>
   );
 }

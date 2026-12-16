@@ -1,62 +1,121 @@
 "use client";
 
 import { useState } from "react";
-import { type UseFormReturn } from "react-hook-form";
-import { Search } from "lucide-react";
+import { Search, Undo2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useNotify } from "@/hooks/useNotify";
 import {
   ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
+  ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
+  AdminConfirmDiscardDialog,
   AdminDialog,
   AdminLangSwitch,
   type AdminContentLang,
 } from "@/features/admin/core/ui";
-import { type SaveCollectionValues } from "../../schemas/collections.schemas";
-import { CollectionSeoField } from "../editor/CollectionSeoField";
+import {
+  CollectionSeoField,
+  type CollectionSeoDraft,
+  type CollectionSeoPreviewMeta,
+} from "../editor/CollectionSeoField";
 
 /**
- * Dialog SEO mở từ "Tùy chọn nâng cao": sửa thẳng vào form của màn bộ sưu tập (không lưu riêng) —
- * bấm "Xong" chỉ đóng dialog, thay đổi được ghi khi bấm "Lưu thay đổi" ở thanh đầu màn.
+ * Dialog SEO của bộ sưu tập — có luồng nháp cục bộ, Hoàn tác & Lưu trực tiếp độc lập với màn chính,
+ * kèm cảnh báo khi đóng hoặc hoàn tác lúc đang có thay đổi chưa lưu (`dirty`).
  */
 export function CollectionSeoDialog({
   open,
   onOpenChange,
-  form,
+  initialValue,
+  previewMeta,
   slugLocked,
+  saving,
+  onSave,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  form: UseFormReturn<SaveCollectionValues>;
+  initialValue: CollectionSeoDraft;
+  previewMeta: CollectionSeoPreviewMeta;
   slugLocked: boolean;
+  saving: boolean;
+  onSave: (next: CollectionSeoDraft) => Promise<boolean>;
 }) {
   const t = useTranslations("AdminPage.collections");
-  const notify = useNotify();
   const locale = useLocale();
   const [lang, setLang] = useState<AdminContentLang>(locale === "en" ? "en" : "vi");
-  const slugError = form.formState.errors.slug?.message;
+  const [draft, setDraft] = useState<CollectionSeoDraft>(() => ({ ...initialValue }));
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
+
+  const dirty = JSON.stringify(draft) !== JSON.stringify(initialValue);
+
+  const handleOpenChange = (next: boolean) => {
+    if (next) return;
+    if (saving) return;
+    if (dirty) {
+      setConfirmClose(true);
+      return;
+    }
+    onOpenChange(false);
+  };
+
+  const handleSave = async () => {
+    const ok = await onSave(draft);
+    if (ok) onOpenChange(false);
+  };
 
   return (
-    <AdminDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      icon={Search}
-      title={t("editor.sections.seo")}
-      description={t("editor.sections.seoHint")}
-      size="lg"
-      headerAside={
-        <AdminLangSwitch value={lang} onChange={setLang} label={t("editor.langTabs.label")} className="mt-1" />
-      }
-      footer={
-        <>
-          <p className="mr-auto text-xs text-[#71717A]">{t("seoDialog.saveNote")}</p>
-          <button type="button" onClick={() => onOpenChange(false)} className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}>
-            {t("seoDialog.done")}
-          </button>
-        </>
-      }
-    >
-      <CollectionSeoField form={form} slugLocked={slugLocked} lang={lang} />
-      {slugError && <p className="mt-2 text-xs text-rose-700">{notify.translateError(slugError)}</p>}
-    </AdminDialog>
+    <>
+      <AdminDialog
+        open={open}
+        onOpenChange={handleOpenChange}
+        icon={Search}
+        title={t("editor.sections.seo")}
+        description={t("editor.sections.seoHint")}
+        size="lg"
+        headerAside={
+          <AdminLangSwitch value={lang} onChange={setLang} label={t("editor.langTabs.label")} className="mt-1" />
+        }
+        footer={
+          <>
+            {dirty && (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => setConfirmDiscard(true)}
+                className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}
+              >
+                <Undo2 size={15} aria-hidden /> {t("editor.discard")}
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={!dirty || saving}
+              onClick={handleSave}
+              className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}
+            >
+              {saving ? t("saving") : t("editor.save")}
+            </button>
+          </>
+        }
+      >
+        <CollectionSeoField
+          values={draft}
+          previewMeta={previewMeta}
+          slugLocked={slugLocked}
+          lang={lang}
+          onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
+        />
+      </AdminDialog>
+
+      <AdminConfirmDiscardDialog
+        open={confirmDiscard}
+        onOpenChange={setConfirmDiscard}
+        onConfirm={() => setDraft({ ...initialValue })}
+      />
+      <AdminConfirmDiscardDialog
+        open={confirmClose}
+        onOpenChange={setConfirmClose}
+        onConfirm={() => onOpenChange(false)}
+      />
+    </>
   );
 }

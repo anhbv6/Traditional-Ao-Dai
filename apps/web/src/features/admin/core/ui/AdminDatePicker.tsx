@@ -155,7 +155,7 @@ export function AdminDatePicker({
         placeholder="dd/mm/yyyy"
         disabled={disabled}
         aria-invalid={invalid}
-        className="h-9 w-full min-w-0 flex-1 rounded-xl border border-[#E4E4E7] bg-white px-3 text-sm tabular-nums text-[#09090B] outline-none placeholder:text-[#A1A1AA] focus:border-[#18181B] disabled:cursor-not-allowed disabled:bg-[#FAFAFA] aria-invalid:border-rose-400"
+        className="h-9 w-full min-w-0 flex-1 rounded-xl border border-[#E4E4E7] bg-white px-3 text-sm tabular-nums text-[#09090B] outline-none placeholder:text-xs placeholder:text-[#A1A1AA] focus:border-[#18181B] disabled:cursor-not-allowed disabled:bg-[#FAFAFA] aria-invalid:border-rose-400"
       />
       <Popover.Root open={open} onOpenChange={handleOpenChange}>
         {/* Khung flex không gap giữ các thẻ chặn focus Base UI chèn cạnh nút khi mở lịch — tránh `gap` của hàng làm ô nhảy */}
@@ -175,7 +175,7 @@ export function AdminDatePicker({
             align="end"
             sideOffset={6}
             collisionPadding={12}
-            className="z-50 outline-none"
+            className="z-[80] outline-none"
           >
             <Popover.Popup className="admin-shell w-[296px] origin-[var(--transform-origin)] rounded-xl border border-[#E4E4E7] bg-white p-3 shadow-[0_16px_40px_-16px_rgba(9,9,11,0.25)] outline-none transition-[opacity,scale] duration-150 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0">
               <div className="mb-2 flex items-center justify-between">

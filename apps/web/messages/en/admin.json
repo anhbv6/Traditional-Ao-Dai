@@ -3,7 +3,10 @@
     "title": "Unsaved changes",
     "description": "Any unsaved changes will be lost if you leave this page. Are you sure you want to leave?",
     "stay": "Keep editing",
-    "leave": "Discard & Leave"
+    "leave": "Discard & Leave",
+    "discardTitle": "Discard changes?",
+    "discardDescription": "All unsaved edits will be reverted to the last saved state.",
+    "discardConfirm": "Discard"
   },
   "login": {
     "title": "Admin sign in",
@@ -63,7 +66,7 @@
     "open": "Open calendar & today's tasks",
     "close": "Close",
     "title": "Today's tasks",
-    "placeholder": "Add a task...",
+    "placeholder": "Please enter a task",
     "add": "Add",
     "empty": "No tasks yet. Note what to do today.",
     "remove": "Remove this task",
@@ -79,7 +82,7 @@
     "title": "Thiên Canh assistant",
     "subtitle": "Admin AI helper · sample data",
     "greeting": "Hi, I'm Thiên Canh's AI assistant. I can summarise revenue, check stock, track the workshop or write product descriptions. What do you need?",
-    "placeholder": "Ask the assistant...",
+    "placeholder": "Please enter a question for the assistant",
     "send": "Send",
     "close": "Close",
     "reset": "New conversation",
@@ -386,9 +389,9 @@
       "deleteTitle": "Delete role template",
       "deleteDescription": "Delete the role template {name}?",
       "languageLabel": "Content language",
-      "nameViPlaceholder": "Please enter role template name",
+      "nameViPlaceholder": "Please enter role template name (Vietnamese)",
       "nameEnPlaceholder": "Please enter role template name (English)",
-      "descriptionViPlaceholder": "Please enter role template description",
+      "descriptionViPlaceholder": "Please enter role template description (Vietnamese)",
       "descriptionEnPlaceholder": "Please enter role template description (English)",
       "permissionsPlaceholder": "Please select permissions",
       "selectAll": "Select all",
@@ -782,11 +785,11 @@
     "newPassword": "New password",
     "confirmPassword": "Confirm new password",
     "changeAvatar": "Change avatar",
-    "fullNamePlaceholder": "Enter your full name...",
-    "phonePlaceholder": "e.g. 0987654321",
-    "currentPasswordPlaceholder": "Enter your current password...",
-    "newPasswordPlaceholder": "At least 6 characters...",
-    "confirmPasswordPlaceholder": "Re-enter the new password...",
+    "fullNamePlaceholder": "Please enter your full name",
+    "phonePlaceholder": "Please enter your phone number",
+    "currentPasswordPlaceholder": "Please enter your current password",
+    "newPasswordPlaceholder": "Please enter a new password (at least 6 characters)",
+    "confirmPasswordPlaceholder": "Please re-enter the new password",
     "roleAdmin": "Super Admin",
     "roleStaff": "Operations staff",
     "emailReadonly": "Email is the system identifier and cannot be changed here.",
@@ -949,11 +952,11 @@
       "title": "Add FAQ topic",
       "description": "Topics group frequently asked questions on the storefront FAQs page.",
       "submit": "Add topic",
-      "nameVi": "Vietnamese topic name",
-      "namePlaceholder": "Please enter the topic name",
+      "nameVi": "Topic name (Vietnamese)",
+      "namePlaceholder": "Please enter topic name (Vietnamese)",
       "nameRequired": "Please enter the topic name",
-      "nameEn": "English name",
-      "nameEnPlaceholder": "Please enter the topic name (English)",
+      "nameEn": "Topic name (English)",
+      "nameEnPlaceholder": "Please enter topic name (English)",
       "code": "Topic code",
       "codeHint": "Lowercase without accents, joined by hyphens. Follows the name until you edit it.",
       "codePlaceholder": "Generated automatically",
@@ -969,10 +972,10 @@
       "description": "Categories organize articles in admin and on the News page.",
       "submit": "Add category",
       "nameVi": "Category name (Vietnamese)",
-      "namePlaceholder": "Please enter the category name",
+      "namePlaceholder": "Please enter category name (Vietnamese)",
       "nameRequired": "Please enter the category name",
       "nameEn": "Category name (English)",
-      "nameEnPlaceholder": "Please enter the category name (English)",
+      "nameEnPlaceholder": "Please enter category name (English)",
       "code": "Category code",
       "codeHint": "Generated from the Vietnamese name. Select the pencil to edit or the reset arrow to use the generated code.",
       "codePlaceholder": "Generated automatically",
@@ -1083,10 +1086,10 @@
         "answerHint": "Line breaks are kept. Write as if answering at the counter: short and specific."
       },
       "placeholder": {
-        "question": "Please enter the question",
-        "questionEn": "Please enter the question (English)",
-        "answer": "Please enter the answer",
-        "answerEn": "Please enter the answer (English)"
+        "question": "Please enter question (Vietnamese)",
+        "questionEn": "Please enter question (English)",
+        "answer": "Please enter answer (Vietnamese)",
+        "answerEn": "Please enter answer (English)"
       },
       "errors": {
         "question": "Please enter the question",
@@ -1184,14 +1187,14 @@
         "excerpt": "Shown under the title in the article list and on Google. About {min}–{max} characters is ideal."
       },
       "placeholder": {
-        "title": "Please enter the article title",
-        "titleEn": "Please enter the article title (English)",
+        "title": "Please enter article title (Vietnamese)",
+        "titleEn": "Please enter article title (English)",
         "slugAuto": "Generated automatically",
         "slug": "Please enter the slug",
-        "excerpt": "Please enter a one or two sentence summary",
-        "excerptEn": "Please enter a one or two sentence summary (English)",
-        "content": "Please enter the body. Leave a blank line between paragraphs; \"## \" starts a section heading; \"> \" is a quote.",
-        "contentEn": "Please enter the body (English). Leave a blank line between paragraphs; \"## \" starts a section heading; \"> \" is a quote."
+        "excerpt": "Please enter short excerpt (Vietnamese)",
+        "excerptEn": "Please enter short excerpt (English)",
+        "content": "Please enter article body (Vietnamese). Blank lines separate paragraphs; \"## \" starts a heading; \"> \" is a quote.",
+        "contentEn": "Please enter article body (English). Blank lines separate paragraphs; \"## \" starts a heading; \"> \" is a quote."
       },
       "slugFromTitle": "Regenerate from title",
       "editSlug": "Edit slug",
@@ -1396,7 +1399,7 @@
       "lockDescription": "The customer is signed out everywhere and can't sign in. Past orders stay as they are.",
       "unlockDescription": "The customer can sign in and order again.",
       "reason": "Reason",
-      "reasonPlaceholder": "E.g. repeated fake orders, refused delivery 3 times",
+      "reasonPlaceholder": "Please enter the reason for locking this account",
       "unlockBody": "The previous lock reason will be cleared.",
       "lock": "Lock account",
       "unlock": "Unlock"
@@ -1703,7 +1706,7 @@
       "presetDeposit": "Full deposit",
       "presetRest": "All remaining",
       "note": "Note",
-      "notePlaceholder": "E.g. bank, date, transaction ID…",
+      "notePlaceholder": "Please enter payment note (bank, transaction ID…)",
       "exceeds": "Exceeds the remaining {remaining}.",
       "submit": "Record"
     },
@@ -1711,7 +1714,7 @@
       "title": "Request to cancel {code}",
       "description": "The request goes to Super Admin; once approved the order is cancelled automatically.",
       "reason": "Reason",
-      "reasonPlaceholder": "E.g. customer changed their mind, unreachable after 3 calls",
+      "reasonPlaceholder": "Please enter the cancellation reason",
       "paidWarning": "This order has payments. The customer will need a refund after cancelling.",
       "submit": "Send request"
     },
@@ -1885,7 +1888,7 @@
       "sizeChart": "Size chart",
       "sizeChartShort": "Size chart",
       "sizeChartName": "Size chart name",
-      "sizeChartNamePlaceholder": "e.g., Standard Ao Dai Size Chart...",
+      "sizeChartNamePlaceholder": "Please enter size chart name",
       "sizeChartCustomSwitch": "Customize a different size chart for this product",
       "sizeChartCustomHint": "By default, size chart is inherited from the category. Enable if this product has a unique fit.",
       "sizeChartFromCategory": "Inherited from: {name}",
@@ -1902,26 +1905,27 @@
       "sizeChartEditCustom": "Edit size chart",
       "attributeGroup": "Attribute Group",
       "attributeName": "Attribute Name (Vietnamese)",
-      "attributeNamePlaceholder": "e.g., Open Square Neck, Puff Sleeves...",
+      "attributeNamePlaceholder": "Please enter attribute name",
       "attributeNameRequired": "Attribute name is required",
       "attributeCode": "Identifier Code",
-      "attributeCodePlaceholder": "e.g., CO_VUONG_HO",
+      "attributeCodePlaceholder": "Please enter attribute code",
       "attributeCodeRequired": "Identifier code is invalid",
       "attributeNameEn": "English Name (optional)",
-      "attributeNameEnPlaceholder": "e.g., Open Square Neck...",
+      "attributeNameEnPlaceholder": "Please enter attribute name (English)",
       "attributeDescription": "Description (optional)",
-      "attributeDescriptionPlaceholder": "Short description of this feature...",
-      "attributeDescriptionEnPlaceholder": "Short English description...",
+      "attributeDescriptionPlaceholder": "Please enter attribute description (Vietnamese)",
+      "attributeDescriptionEnPlaceholder": "Please enter attribute description (English)",
       "groupName": "Group Name",
-      "groupNamePlaceholder": "e.g., Hem length, Button style...",
+      "groupNamePlaceholder": "Please enter attribute group name (Vietnamese)",
       "groupNameRequired": "Please enter attribute group name",
       "groupCode": "Group Identifier Code",
-      "groupCodePlaceholder": "e.g., HEM_LENGTH, BUTTON_STYLE...",
+      "groupCodePlaceholder": "Please enter attribute group code",
       "groupCodeRequired": "Invalid group code",
       "groupDescription": "Group Description (optional)",
-      "groupDescriptionPlaceholder": "Short description about this attribute group...",
+      "groupDescriptionPlaceholder": "Please enter attribute group description (Vietnamese)",
       "isActive": "On sale",
-      "isFeatured": "Featured product"
+      "isFeatured": "Featured product",
+      "groupNameEnPlaceholder": "Please enter attribute group name (English)"
     },
     "hints": {
       "code": "Unique product code, cannot be edited.",
@@ -1966,12 +1970,12 @@
       "basePrice": "Please enter a price",
       "leadTimeDays": "Please enter",
       "vi": {
-        "name": "Please enter the product name",
-        "description": "Please enter a description"
+        "name": "Please enter product name (Vietnamese)",
+        "description": "Please enter product description (Vietnamese)"
       },
       "en": {
-        "name": "Please enter the product name (English)",
-        "description": "Please enter a description (English)"
+        "name": "Please enter product name (English)",
+        "description": "Please enter product description (English)"
       }
     },
     "set": {
@@ -2170,7 +2174,7 @@
       "chooseExisting": "← Choose from existing",
       "createNew": "+ Create new group",
       "newGroupName": "New group name",
-      "newGroupDescPlaceholder": "Brief description of this group...",
+      "newGroupDescPlaceholder": "Please enter attribute group description (English)",
       "existingGroupDescPlaceholder": "Existing attribute group",
       "newAttributesTitle": "New attributes to add",
       "optional": "(optional)",
@@ -2437,8 +2441,8 @@
       "field": {
         "code": "Coupon code",
         "dateRange": "Active period",
-        "description": "Internal description (VI)",
-        "descriptionEn": "Internal description (EN)",
+        "description": "Internal description (Vietnamese)",
+        "descriptionEn": "Internal description (English)",
         "type": "Discount type",
         "percent": "Percent off",
         "amount": "Amount off",
@@ -2464,8 +2468,8 @@
       },
       "placeholder": {
         "code": "Please enter coupon code",
-        "description": "Please enter Vietnamese description",
-        "descriptionEn": "Please enter English description",
+        "description": "Please enter internal description (Vietnamese)",
+        "descriptionEn": "Please enter internal description (English)",
         "percent": "Please enter discount percentage",
         "amount": "Please enter discount amount",
         "maxDiscount": "Please enter maximum discount",
@@ -2839,12 +2843,12 @@
         "summary": "Offer: {offer} · Applies to {count, plural, one {# product} other {# products}}."
       },
       "field": {
-        "name": "Campaign name (VI)",
-        "nameEn": "Campaign name (EN)",
-        "badge": "Photo badge (VI)",
-        "badgeEn": "Photo badge (EN)",
-        "description": "Short description (VI)",
-        "descriptionEn": "Short description (EN)",
+        "name": "Event name (Vietnamese)",
+        "nameEn": "Event name (English)",
+        "badge": "Image badge (Vietnamese)",
+        "badgeEn": "Image badge (English)",
+        "description": "Short description (Vietnamese)",
+        "descriptionEn": "Short description (English)",
         "dateRange": "Active period",
         "startTime": "Start time",
         "endTime": "End time",
@@ -2887,12 +2891,12 @@
         "homeTaken": "\"{name}\" is featured at the same time; turning this on replaces it"
       },
       "placeholder": {
-        "name": "Please enter Vietnamese campaign name",
-        "nameEn": "Please enter English campaign name",
-        "badge": "Please enter photo badge",
-        "badgeEn": "Please enter English badge",
-        "description": "Please enter Vietnamese short description",
-        "descriptionEn": "Please enter English short description",
+        "name": "Please enter event name (Vietnamese)",
+        "nameEn": "Please enter event name (English)",
+        "badge": "Please enter display badge (Vietnamese)",
+        "badgeEn": "Please enter display badge (English)",
+        "description": "Please enter short description (Vietnamese)",
+        "descriptionEn": "Please enter short description (English)",
         "perCustomer": "Please enter max items per order",
         "percent": "Please enter percentage off",
         "amount": "Please enter amount",
@@ -3013,7 +3017,7 @@
         "unnamed": "Unnamed region",
         "empty": "No international regions yet. Click \"Add region\" to create one.",
         "zoneName": "Region name",
-        "zoneNamePlaceholder": "e.g. Southeast Asia, North America & Europe…",
+        "zoneNamePlaceholder": "Please enter international zone name",
         "countriesLabel": "Eligible countries",
         "clearCountries": "Clear all",
         "noCountries": "No countries selected",
@@ -3025,7 +3029,8 @@
           "Americas": "Americas",
           "Oceania": "Oceania",
           "Africa": "Africa"
-        }
+        },
+        "carrierPlaceholder": "Please enter carrier name"
       },
       "pickup": {
         "title": "Store pickup",
@@ -3039,7 +3044,7 @@
         "addressMissing": "Store address is not configured in General settings yet.",
         "editAddress": "Edit address",
         "note": "Note for customers",
-        "notePlaceholder": "e.g. Please book an appointment ahead so we can prepare the fitting room."
+        "notePlaceholder": "Please enter store pickup note"
       },
       "shopDelivery": {
         "title": "Store self-delivery",
@@ -3055,7 +3060,7 @@
         "wardsHint": "Pick nearby wards/communes (~10km). Leave empty to cover the entire province.",
         "clearWards": "Clear ({count})",
         "note": "Note for customers",
-        "notePlaceholder": "e.g. Delivered directly by our atelier courier within the day."
+        "notePlaceholder": "Please enter shop delivery note"
       },
       "fallback": {
         "title": "Default weight & Fallback shipping fee",
@@ -3114,24 +3119,24 @@
       },
       "field": {
         "shopName": "Registered shop name",
-        "shopNamePlaceholder": "e.g. Thiên Canh Atelier",
+        "shopNamePlaceholder": "Please enter shop name",
         "shopId": {
           "GHN": "Shop ID (GHN)",
           "GHTK": "Shop ID",
           "VIETTEL_POST": "Warehouse ID (GROUPADDRESS_ID)"
         },
         "shopIdPlaceholder": {
-          "GHN": "e.g. 192837",
-          "GHTK": "Optional",
-          "VIETTEL_POST": "e.g. 1234567"
+          "GHN": "Please enter GHN shop ID",
+          "GHTK": "Please enter shop ID (optional)",
+          "VIETTEL_POST": "Please enter Viettel Post shop ID"
         },
         "token": "API Token",
         "tokenHint": "Tokens are encrypted on the server and never sent back in plain text.",
-        "tokenPlaceholder": "Paste API Token from carrier portal",
+        "tokenPlaceholder": "Please enter API token from carrier portal",
         "tokenSavedPlaceholder": "Saved ({masked}), leave blank to keep",
         "sandbox": "Use Sandbox environment",
         "note": "Internal note",
-        "notePlaceholder": "e.g. Courier picks up daily at 16:00"
+        "notePlaceholder": "Please enter pickup note"
       }
     },
     "region": {
@@ -3366,13 +3371,13 @@
       "accountNumber": "Account number / Alias",
       "accountNumberShort": "Account number",
       "accountNumberHint": "Supports both numeric account numbers and bank alias accounts (uppercase letters and digits, e.g. THIENCANH).",
-      "accountNumberPlaceholder": "e.g. 19036888999 or THIENCANH",
+      "accountNumberPlaceholder": "Please enter bank account number",
       "accountNumberError": "3–25 uppercase letters or digits",
       "branch": "Branch",
       "branchPlaceholder": "Select branch province / city",
       "accountName": "Account holder",
       "accountNameHint": "Uppercased without accents, matching how customers' banking apps show it.",
-      "accountNamePlaceholder": "e.g. TIEM AO DAI THIEN CANH",
+      "accountNamePlaceholder": "Please enter account holder name",
       "accountNameError": "Please enter the account holder",
       "preview": "Customers will see",
       "previewDomestic": "Domestic",
@@ -3397,7 +3402,7 @@
         "description": "Customers transfer directly to your Vietnamese bank account above via Wise, Remitly, or SWIFT.",
         "code": "SWIFT / BIC code",
         "codeHint": "Auto-filled from the selected bank (8 or 11 uppercase characters, e.g. BFTVVNVX).",
-        "codePlaceholder": "e.g. BFTVVNVX",
+        "codePlaceholder": "Please enter SWIFT / BIC code",
         "codeError": "SWIFT/BIC code must be 8 or 11 uppercase characters",
         "note": "Customer instructions (EN)",
         "noteHint": "Recommend Wise or Remitly for lower fees and faster settlement.",
@@ -3408,7 +3413,7 @@
         "description": "Customers pay via PayPal and the shop reconciles manually like bank transfers.",
         "account": "PayPal email or PayPal.me link",
         "accountHint": "Enter your PayPal email or paypal.me/... link.",
-        "accountPlaceholder": "e.g. paypal.me/tiemthiencanh",
+        "accountPlaceholder": "Please enter PayPal account",
         "accountError": "Please enter a PayPal email or PayPal.me link",
         "qrHint": "Enter a paypal.me/... link to automatically generate a scannable QR code.",
         "note": "Note for customers",
@@ -3448,7 +3453,7 @@
       "cityLoading": "Loading cities…",
       "citySearch": "Search city…",
       "postalCode": "Postal code",
-      "postalPlaceholder": "Postal / ZIP code",
+      "postalPlaceholder": "Please enter Postal / ZIP code",
       "noMatch": "No matching results",
       "noIntlZone": "No international shipping zone configured for {country}.",
       "intlDisabled": "International shipping is turned off. Enable it under Configuration › Delivery zones.",
@@ -3604,18 +3609,18 @@
       "codePlaceholder": "Enter the collection code",
       "placeholders": {
         "vi": {
-          "name": "Enter the collection name (Vietnamese)",
-          "season": "Enter the season label (Vietnamese)",
-          "tagline": "Enter a short tagline (Vietnamese)",
-          "description": "Enter the collection description (Vietnamese)",
-          "story": "Enter the lookbook story (Vietnamese)"
+          "name": "Please enter collection name (Vietnamese)",
+          "season": "Please enter season / occasion (Vietnamese)",
+          "tagline": "Please enter short tagline (Vietnamese)",
+          "description": "Please enter collection description (Vietnamese)",
+          "story": "Please enter collection story (Vietnamese)"
         },
         "en": {
-          "name": "Enter the collection name",
-          "season": "Enter the season label",
-          "tagline": "Enter a short tagline",
-          "description": "Enter the collection description",
-          "story": "Enter the lookbook story"
+          "name": "Please enter collection name (English)",
+          "season": "Please enter season / occasion (English)",
+          "tagline": "Please enter short tagline (English)",
+          "description": "Please enter collection description (English)",
+          "story": "Please enter collection story (English)"
         }
       },
       "name": "Collection name",
@@ -3752,9 +3757,9 @@
       "locked": "Locked",
       "lockedHint": "Published, so it stays the same to keep rankings and ad links.",
       "title": "SEO title",
-      "titlePlaceholder": "Leave empty to use the collection name",
+      "titlePlaceholder": "Please enter SEO title (leave blank to use collection name)",
       "description": "SEO description",
-      "descriptionPlaceholder": "Leave empty to use the tagline",
+      "descriptionPlaceholder": "Please enter SEO description (leave blank to use tagline)",
       "googlePreview": "Google preview",
       "untitled": "Collection",
       "noDescription": "Add a description so shoppers understand the collection right from search."
@@ -3889,12 +3894,12 @@
       "placeholders": {
         "slug": "Enter the URL slug",
         "vi": {
-          "name": "Enter the category name (Vietnamese)",
-          "description": "Enter a description (Vietnamese)"
+          "name": "Please enter category name (Vietnamese)",
+          "description": "Please enter category description (Vietnamese)"
         },
         "en": {
-          "name": "Enter the category name",
-          "description": "Enter a description"
+          "name": "Please enter category name (English)",
+          "description": "Please enter category description (English)"
         }
       },
       "editTitle": "Edit category: {name}",
@@ -4151,14 +4156,14 @@
       "saved": "Size chart saved",
       "placeholders": {
         "vi": {
-          "name": "Enter the size chart name",
-          "description": "Enter a note",
-          "guide": "E.g. Waist: measure around the narrowest part of the torso, 2–3 cm above the navel, snug but not tight."
+          "name": "Please enter size chart name (Vietnamese)",
+          "description": "Please enter size chart note (Vietnamese)",
+          "guide": "Please enter measurement guide (Vietnamese)"
         },
         "en": {
-          "name": "Enter the size chart name (English)",
-          "description": "Enter a note (English)",
-          "guide": "Enter the measuring guide (English)"
+          "name": "Please enter size chart name (English)",
+          "description": "Please enter size chart note (English)",
+          "guide": "Please enter measurement guide (English)"
         }
       },
       "guideSection": "Measuring guide & bigsize"
@@ -4262,9 +4267,9 @@
       "dialogTitle": "Add new color to system",
       "dialogDescription": "The new color will be saved to color attributes and automatically assigned to this material.",
       "nameLabel": "Color name",
-      "namePlaceholder": "e.g. Daisy Yellow, Lotus Pink...",
+      "namePlaceholder": "Please enter colour name (Vietnamese)",
       "nameEnLabel": "Color name (English)",
-      "nameEnPlaceholder": "e.g. Daisy Yellow, Lotus Pink...",
+      "nameEnPlaceholder": "Please enter colour name (English)",
       "hexLabel": "HEX code",
       "nameRequired": "Please enter a color name",
       "hexInvalid": "Invalid HEX code (#RRGGBB)",
@@ -4281,7 +4286,9 @@
       "photo2": "Photo 2",
       "addPhoto": "Add photo",
       "changePhoto": "Change photo",
-      "removeColor": "Remove {name}"
+      "removeColor": "Remove {name}",
+      "descriptionPlaceholderVi": "Please enter colour description (Vietnamese)",
+      "descriptionPlaceholderEn": "Please enter colour description (English)"
     },
     "sections": {
       "identity": "Fabric information",
@@ -4323,20 +4330,20 @@
       "widthCm": "Please enter width",
       "meters": "Please enter meters",
       "vi": {
-        "name": "Please enter the material name",
-        "origin": "Please enter where it is made",
-        "description": "Please enter a description",
-        "stepTitle": "Please enter the step name",
-        "stepDetail": "Please enter the step description",
-        "careNote": "Please enter a care note"
+        "name": "Please enter material name (Vietnamese)",
+        "origin": "Please enter origin (Vietnamese)",
+        "description": "Please enter material description (Vietnamese)",
+        "stepTitle": "Please enter step title (Vietnamese)",
+        "stepDetail": "Please enter step detail (Vietnamese)",
+        "careNote": "Please enter care note (Vietnamese)"
       },
       "en": {
-        "name": "Please enter the material name (English)",
-        "origin": "Please enter where it is made (English)",
-        "description": "Please enter a description (English)",
-        "stepTitle": "Please enter the step name (English)",
-        "stepDetail": "Please enter the step description (English)",
-        "careNote": "Please enter a care note (English)"
+        "name": "Please enter material name (English)",
+        "origin": "Please enter origin (English)",
+        "description": "Please enter material description (English)",
+        "stepTitle": "Please enter step title (English)",
+        "stepDetail": "Please enter step detail (English)",
+        "careNote": "Please enter care note (English)"
       }
     },
     "composition": {
@@ -4520,12 +4527,12 @@
     "placeholders": {
       "code": "Please enter a code",
       "vi": {
-        "name": "Please enter the {group} name",
-        "description": "Please enter a description"
+        "name": "Please enter {group} name (Vietnamese)",
+        "description": "Please enter description (Vietnamese)"
       },
       "en": {
-        "name": "Please enter the {group} name (English)",
-        "description": "Please enter a description (English)"
+        "name": "Please enter {group} name (English)",
+        "description": "Please enter description (English)"
       }
     },
     "dialog": {
@@ -4579,12 +4586,12 @@
       "codeLocked": "Built-in system group: the code is fixed; only the name and description can change.",
       "placeholders": {
         "vi": {
-          "name": "Enter the group name",
-          "description": "Enter a description"
+          "name": "Please enter attribute group name (Vietnamese)",
+          "description": "Please enter attribute group description (Vietnamese)"
         },
         "en": {
-          "name": "Enter the group name (English)",
-          "description": "Enter a description (English)"
+          "name": "Please enter attribute group name (English)",
+          "description": "Please enter attribute group description (English)"
         }
       },
       "created": "Attribute group added",
@@ -4706,9 +4713,9 @@
       "placeholder": {
         "meters": "Please enter meters",
         "noteCUT": "Please enter a note (optional)",
-        "noteRESTOCK": "E.g. supplier, weaving batch",
-        "noteWASTE": "E.g. dye bleeding on one section",
-        "noteADJUST": "E.g. month-end stocktake"
+        "noteRESTOCK": "Please enter restock note (supplier, batch…)",
+        "noteWASTE": "Please enter waste reason",
+        "noteADJUST": "Please enter adjustment reason"
       },
       "presetTop": "1 top",
       "presetSet": "1 top + pants",
@@ -4774,12 +4781,14 @@
       "placeholder": {
         "material": "Please select a material",
         "color": "Please select a color",
-        "name": "Please enter a roll name",
+        "name": "Please enter fabric roll name (Vietnamese)",
         "code": "Pick material and color to generate",
         "meters": "Please enter meters",
         "threshold": "Default {value}",
-        "customWidth": "e.g. 140",
-        "customMetersPerTop": "e.g. 1.8"
+        "customWidth": "Please enter fabric width (cm)",
+        "customMetersPerTop": "Please enter meters per top",
+        "nameVi": "Please enter fabric roll name (Vietnamese)",
+        "nameEn": "Please enter fabric roll name (English)"
       },
       "errors": {
         "material": "Please select a material.",
@@ -5041,7 +5050,7 @@
       "customFit": "Made to measure",
       "appointment": "Appointment: {date}",
       "log": "Ticket log",
-      "notePlaceholder": "Internal note: called the customer, rescheduled…",
+      "notePlaceholder": "Please enter internal note",
       "addNote": "Add"
     },
     "dialog": {
@@ -5052,22 +5061,22 @@
         "dateStore": "Appointment to bring it in",
         "datePost": "Expected parcel arrival",
         "dateHint": "Optional, shown as a reminder in the queue.",
-        "notePlaceholder": "E.g. shop covers return shipping",
+        "notePlaceholder": "Please enter acceptance note",
         "submit": "Accept"
       },
       "REJECT": {
         "title": "Reject request",
         "description": "Ticket {code} will be closed. The reason is logged so you can reply to the customer.",
         "reason": "Reason",
-        "notePlaceholder": "E.g. past the 7-day exchange window, offered a free alteration",
+        "notePlaceholder": "Please enter rejection reason",
         "submit": "Reject"
       },
       "RECEIVE": {
         "title": "Garment received",
         "description": "The garment for ticket {code} is at the shop.",
         "tracking": "Tracking code",
-        "trackingPlaceholder": "E.g. GHN 5L7Q2K",
-        "notePlaceholder": "E.g. tags still on, sleeve re-measured at 56 cm",
+        "trackingPlaceholder": "Please enter tracking code",
+        "notePlaceholder": "Please enter item condition upon receipt",
         "submit": "Confirm received"
       },
       "READY": {
@@ -5075,7 +5084,7 @@
         "description": "Ticket {code} moves to ready to return.",
         "fee": "Fee outside policy",
         "feeHint": "Leave empty if free (within window or the shop's fault).",
-        "notePlaceholder": "E.g. waist taken in 2 cm, pickup tomorrow afternoon",
+        "notePlaceholder": "Please enter completion note",
         "submit": "Done, notify customer"
       },
       "REQUEST_REFUND": {
@@ -5083,13 +5092,13 @@
         "description": "Refunding return ticket {code} needs Super Admin approval.",
         "amount": "Proposed refund",
         "approvalNote": "The transfer happens after approval; the ticket waits under \"Ready to return\".",
-        "notePlaceholder": "E.g. tags still on, wrong item shipped by the shop",
+        "notePlaceholder": "Please enter refund request reason",
         "submit": "Send for approval"
       },
       "DONE": {
         "title": "Close ticket",
         "description": "The customer got the garment back or was refunded for ticket {code}.",
-        "notePlaceholder": "E.g. customer tried it on, fits well",
+        "notePlaceholder": "Please enter closing note",
         "submit": "Close ticket"
       }
     },
@@ -5317,7 +5326,7 @@
       "field": {
         "authorName": "Customer name",
         "authorRoleVi": "Role / title (VI)",
-        "authorRoleEn": "Role / title (EN)",
+        "authorRoleEn": "Role / title (English)",
         "authorEmail": "Customer email (internal)",
         "rating": "Star rating",
         "featuredOrder": "Homepage order",
@@ -5338,11 +5347,11 @@
       },
       "placeholder": {
         "authorName": "Please enter the customer name",
-        "authorRole": "E.g. Doanh nhân, Cô dâu…",
-        "authorRoleEn": "E.g. Entrepreneur, Bride…",
-        "authorEmail": "customer@example.com",
-        "content": "Please enter the customer's review…",
-        "contentEn": "Please enter the English translation (optional)…"
+        "authorRole": "Please enter role / title (Vietnamese)",
+        "authorRoleEn": "Please enter role / title (English)",
+        "authorEmail": "Please enter customer email",
+        "content": "Please enter testimonial content (Vietnamese)",
+        "contentEn": "Please enter testimonial content (English)"
       },
       "errors": {
         "authorName": "Please enter a customer name (at least 2 characters).",
@@ -5363,7 +5372,7 @@
       "rejectBody": "This review will not be shown publicly or counted in the average rating.",
       "noteLabel": "Internal note (optional)",
       "noteHint": "Visible only to admins and recorded in AuditLog for traceability.",
-      "notePlaceholder": "E.g. Spam content, unverified, inappropriate wording…"
+      "notePlaceholder": "Please enter moderation reason"
     },
     "deleteDialog": {
       "title": "Delete this review?",
@@ -5425,6 +5434,10 @@
       "done": "Done"
     },
     "events": {
+      "toggleLabel": "Seasonal event",
+      "unavailable": "Available for Spring / Winter only",
+      "switchOn": "On",
+      "switchOff": "Off",
       "statusEnabled": "Event active",
       "statusDisabled": "Disabled",
       "statusScheduled": "Active · {start} → {end}",
@@ -5441,8 +5454,10 @@
         "rangeHintBounded": "Must stay within the Spring schedule ({start} → {end}). Leave blank to run from activation through {end}.",
         "rangeHintDefault": "Leave blank to run from activation through the end of Spring.",
         "outOfSeasonRange": "Tết event dates must fall within the Spring schedule.",
-        "placeholderBadge": "E.g. Lunar New Year",
-        "placeholderBanner": "E.g. Happy Lunar New Year, spring áo dài offers..."
+        "placeholderBadgeVi": "Please enter Tết event badge (Vietnamese)",
+        "placeholderBadgeEn": "Please enter Tết event badge (English)",
+        "placeholderBannerVi": "Please enter Tết top banner message (Vietnamese)",
+        "placeholderBannerEn": "Please enter Tết top banner message (English)"
       },
       "christmas": {
         "title": "Christmas Event",
@@ -5451,8 +5466,10 @@
         "rangeHintBounded": "Must stay within the Winter schedule ({start} → {end}). Leave blank to run from activation through {end}.",
         "rangeHintDefault": "Leave blank to run from activation through the end of Winter.",
         "outOfSeasonRange": "Christmas event dates must fall within the Winter schedule.",
-        "placeholderBadge": "E.g. Christmas Season",
-        "placeholderBanner": "E.g. Season's Greetings, complimentary gift box..."
+        "placeholderBadgeVi": "Please enter Christmas event badge (Vietnamese)",
+        "placeholderBadgeEn": "Please enter Christmas event badge (English)",
+        "placeholderBannerVi": "Please enter Christmas top banner message (Vietnamese)",
+        "placeholderBannerEn": "Please enter Christmas top banner message (English)"
       }
     },
     "theme": {
@@ -5460,7 +5477,7 @@
       "seasonDescription": "Switch the primary palette and seasonal atmosphere across the storefront.",
       "seasons": {
         "DEFAULT": {
-          "name": "Thiên Canh Default",
+          "name": "Default",
           "hint": "Signature warm cream, burgundy & dusty rose"
         },
         "SPRING": {
@@ -5507,9 +5524,10 @@
       "announcementEnableHint": "Enable to display the bar across all storefront pages.",
       "announcementTextVi": "Announcement text (Vietnamese)",
       "announcementTextEn": "Announcement text (English)",
-      "announcementPlaceholderVi": "E.g. Miễn phí vận chuyển cho đơn áo dài may đo…",
-      "announcementPlaceholderEn": "E.g. Complimentary shipping on bespoke áo dài…",
+      "announcementPlaceholderVi": "Please enter announcement text (Vietnamese)",
+      "announcementPlaceholderEn": "Please enter announcement text (English)",
       "announcementLink": "Destination link (optional)",
+      "announcementLinkPlaceholder": "Please enter destination link",
       "announcementLinkHint": "Internal path (e.g. /collections) or https:// URL."
     },
     "brand": {
@@ -5536,6 +5554,14 @@
         "title": "Store locations & branches",
         "description": "Select Province → Ward step by step. The primary location is synced to storefront and shipping.",
         "add": "Add location",
+        "addTitle": "Add store location",
+        "editTitle": "Edit store location",
+        "edit": "Edit",
+        "selectPlaceholder": "Please select a location",
+        "openTime": "Opening time",
+        "closeTime": "Closing time",
+        "timePlaceholder": "Select time",
+        "saveLocation": "Apply location",
         "unnamed": "Unnamed location",
         "primaryBadge": "Primary",
         "inactiveBadge": "Inactive",
@@ -5546,9 +5572,10 @@
         "addressEmpty": "No address selected yet",
         "nameVi": "Location name (Vietnamese)",
         "nameEn": "Location name (English)",
-        "namePlaceholder": "e.g. District 1 Atelier, Hanoi Branch…",
+        "namePlaceholderVi": "Please enter location name (Vietnamese)",
+        "namePlaceholderEn": "Please enter location name (English)",
         "branchHotline": "Branch hotline (optional)",
-        "branchHotlinePlaceholder": "Leave blank to use general hotline",
+        "branchHotlinePlaceholder": "Please enter branch hotline (leave blank for general hotline)",
         "province": "1. Province / City",
         "provincePlaceholder": "Select Province / City",
         "provinceSearch": "Search province / city…",
@@ -5560,7 +5587,8 @@
         "noMatch": "No matching results",
         "streetVi": "3. Street address (Vietnamese)",
         "streetEn": "3. Street address (English)",
-        "streetPlaceholder": "e.g. 18 Silk Street"
+        "streetPlaceholderVi": "Please enter street address (Vietnamese)",
+        "streetPlaceholderEn": "Please enter street address (English)"
       },
       "hotline": "Hotline",
       "supportEmail": "Support email",
@@ -5573,12 +5601,19 @@
       "googleMapsUrl": "Google Maps link",
       "googleMapsHint": "Paste a directions URL starting with https://maps.google.com/...",
       "placeholder": {
-        "name": "Thiên Canh",
-        "tagline": "Handcrafted áo dài from Northwest highland silk",
-        "footerSummary": "Short story about the atelier…",
-        "workingHours": "09:00 – 20:00 (Mon – Sun)",
-        "taxCode": "E.g. 0312345678",
-        "address": "Street, ward, city"
+        "nameVi": "Please enter brand name (Vietnamese)",
+        "nameEn": "Please enter brand name (English)",
+        "taglineVi": "Please enter tagline (Vietnamese)",
+        "taglineEn": "Please enter tagline (English)",
+        "footerSummaryVi": "Please enter footer summary (Vietnamese)",
+        "footerSummaryEn": "Please enter footer summary (English)",
+        "workingHoursVi": "Please enter opening hours (Vietnamese)",
+        "workingHoursEn": "Please enter opening hours (English)",
+        "hotline": "Please enter hotline number",
+        "supportEmail": "Please enter support email",
+        "taxCode": "Please enter tax ID / business license",
+        "googleMapsUrl": "Please enter Google Maps link",
+        "address": "Please enter showroom address"
       },
       "bankTitle": "Receiving bank account",
       "bankDescription": "Read directly from Shipping & payment settings to keep a single source of truth.",
@@ -5592,7 +5627,20 @@
       "title": "Social & messaging channels",
       "description": "Links displayed in the footer and quick-chat widget (valid https:// URLs only).",
       "floatingChat": "Show floating consultation button",
-      "floatingChatHint": "Display quick Zalo / Messenger contact button on the storefront."
+      "floatingChatHint": "Display quick Zalo / Messenger contact button on the storefront.",
+      "placeholder": {
+        "selectChannel": "Select social channel",
+        "url": "Please enter channel URL (https://...)",
+        "add": "Add channel",
+        "remove": "Remove channel",
+        "empty": "No social channels added yet.",
+        "facebook": "Please enter Facebook URL",
+        "instagram": "Please enter Instagram URL",
+        "tiktok": "Please enter TikTok URL",
+        "youtube": "Please enter YouTube URL",
+        "zalo": "Please enter Zalo OA URL",
+        "messenger": "Please enter Messenger URL"
+      }
     },
     "seo": {
       "title": "Default site-wide SEO",
@@ -5612,14 +5660,18 @@
       "maintenanceMessageVi": "Maintenance notice (Vietnamese)",
       "maintenanceMessageEn": "Maintenance notice (English)",
       "placeholder": {
-        "metaTitle": "Thiên Canh | Traditional & Bespoke Áo Dài",
-        "metaDescription": "Concise summary around 120–160 characters…",
-        "maintenanceMessage": "Thiên Canh is briefly undergoing maintenance…"
+        "metaTitleVi": "Please enter default meta title (Vietnamese)",
+        "metaTitleEn": "Please enter default meta title (English)",
+        "metaDescriptionVi": "Please enter default meta description (Vietnamese)",
+        "metaDescriptionEn": "Please enter default meta description (English)",
+        "maintenanceMessageVi": "Please enter maintenance notice (Vietnamese)",
+        "maintenanceMessageEn": "Please enter maintenance notice (English)"
       }
     },
     "preview": {
       "title": "Live preview",
       "description": "Updates instantly as you adjust settings.",
+      "brandEmpty": "Brand name not set",
       "maintenanceBadge": "Maintenance mode active",
       "controlsTitle": "Options",
       "statusTitle": "General info",
@@ -5628,10 +5680,17 @@
       "stateMaintenance": "Maintenance",
       "version": "Version",
       "updatedBy": "Updated by",
-      "updatedAt": "Last saved"
+      "updatedAt": "Last saved",
+      "sampleCta": "Explore collection",
+      "lightMode": "Preview light mode",
+      "darkMode": "Preview dark mode"
     },
     "toast": {
       "saved": "General & theme settings saved."
     }
+  },
+  "langSuffix": {
+    "vi": "(Vietnamese)",
+    "en": "(English)"
   }
 }

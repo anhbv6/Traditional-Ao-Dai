@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
+import { useSiteBrandName } from "@/components/providers/SiteBrandContext";
 import { HeaderHeightSync } from "@/components/layout/header/HeaderHeightSync";
 import { AdminMobileNav } from "./AdminMobileNav";
 import { AdminUserMenu } from "./AdminUserMenu";
@@ -11,6 +12,7 @@ import { type AdminHeaderProps } from "../types/header.types";
 /** Thanh trên của màn nhỏ: chỉ giữ menu, logo, tài khoản — các liên kết khác nằm trong ngăn kéo. Từ `lg` dùng AdminSidebar */
 export function AdminHeader(props: AdminHeaderProps) {
   const t = useTranslations("AdminPage.header");
+  const brandName = useSiteBrandName(t("systemTitle"));
   const { user, isSuperAdmin, isLoggingOut, onOpenProfile, onLogout } = props;
 
   return (
@@ -21,7 +23,7 @@ export function AdminHeader(props: AdminHeaderProps) {
 
           <Link href="/admin/dashboard" className="flex min-w-0 items-center gap-2">
             <Image src="/logo.png" alt="" width={64} height={64} priority className="size-7 shrink-0 object-contain" />
-            <span className="truncate text-sm font-semibold text-[#09090B]">{t("systemTitle")}</span>
+            <span className="truncate text-sm font-semibold text-[#09090B]">{brandName}</span>
           </Link>
         </div>
 

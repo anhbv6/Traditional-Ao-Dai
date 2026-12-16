@@ -298,6 +298,8 @@ export function TextField({
 
   const inputRef = useRef<HTMLInputElement | null>(null);
   const isComposingRef = useRef(false);
+  const [composingValue, setComposingValue] = useState<string | null>(null);
+  const displayedValue = composingValue !== null ? composingValue : currentValue;
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -320,19 +322,12 @@ export function TextField({
 
   /* ---------- Trạng thái ---------- */
   const isInteractive = !disabled && !readOnly;
-  const hasValue = currentValue.length > 0;
+  const hasValue = displayedValue.length > 0;
   const hasError = Boolean(error);
   const errorMessage = typeof error === "boolean" ? null : error;
   const isPassword = type === "password";
   const htmlType = isPassword && showPassword ? "text" : mask && type === "number" ? "text" : type;
   const resolvedInputMode = inputMode ?? resolveInputMode(type, mask, currencyOptions);
-  const isNumericInput =
-    htmlType === "number" ||
-    mask === "currency" ||
-    mask === "phone" ||
-    mask === "card" ||
-    mask === "date" ||
-    resolvedInputMode === "numeric";
 
   /* ---------- Xử lý nhập (an toàn với bộ gõ IME tiếng Việt Telex/VNI) ---------- */
   const applyValueChange = (input: HTMLInputElement, event?: ChangeEvent<HTMLInputElement>) => {
@@ -372,8 +367,9 @@ export function TextField({
   };
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
-    // Trong lúc bộ gõ IME tiếng Việt đang ghép dấu trên ô số/mask, không cắt ngang buffer để tránh mất chữ số đứng trước
-    if (isComposingRef.current && (maskFn || isNumericInput)) {
+    // Trong lúc bộ gõ IME tiếng Việt đang ghép dấu, giữ nguyên buffer tại chỗ — không để controlled value / mask / transform cắt ngang làm mất ký tự
+    if (isComposingRef.current) {
+      setComposingValue(event.target.value);
       return;
     }
     applyValueChange(event.target, event);
@@ -391,20 +387,20 @@ export function TextField({
 
   const handleCompositionStart = (event: React.CompositionEvent<HTMLInputElement>) => {
     isComposingRef.current = true;
+    setComposingValue(event.currentTarget.value);
     inputProps.onCompositionStart?.(event);
   };
 
   const handleCompositionEnd = (event: React.CompositionEvent<HTMLInputElement>) => {
     isComposingRef.current = false;
+    setComposingValue(null);
     inputProps.onCompositionEnd?.(event);
     const input = event.currentTarget;
     if (htmlType === "number" && input.validity.badInput) {
       input.value = currentValue;
       return;
     }
-    if (maskFn || isNumericInput) {
-      applyValueChange(input);
-    }
+    applyValueChange(input);
   };
 
   const handleClear = () => {
@@ -438,8 +434,8 @@ export function TextField({
   const showClear = clearable && hasValue && isInteractive;
   const showCopy = copyable && hasValue && !disabled;
   const showPasswordToggle = passwordToggle && isPassword && !disabled;
-  const counterText = maxLength ? `${currentValue.length}/${maxLength}` : `${currentValue.length}`;
-  const isAtLimit = maxLength !== undefined && currentValue.length >= maxLength;
+  const counterText = maxLength ? `${displayedValue.length}/${maxLength}` : `${displayedValue.length}`;
+  const isAtLimit = maxLength !== undefined && displayedValue.length >= maxLength;
 
   const bottomMessage = hasError && errorMessage ? errorMessage : !hasError && success ? success : null;
   const hasBottom = Boolean(helperText || bottomMessage || showCount);
@@ -526,8 +522,8 @@ export function TextField({
           aria-busy={loading || undefined}
           aria-describedby={describedBy}
           /* Auto-width: `size` theo độ dài nội dung — chạy được trên mọi trình duyệt */
-          size={fullWidth ? undefined : Math.max(currentValue.length, placeholder?.length ?? 0, 4) + 1}
-          {...(isControlled ? { value: currentValue } : { defaultValue: uncontrolledValue })}
+          size={fullWidth ? undefined : Math.max(displayedValue.length, placeholder?.length ?? 0, 4) + 1}
+          {...(isControlled ? { value: displayedValue } : { defaultValue: uncontrolledValue })}
           onChange={handleChange}
           onBeforeInput={handleBeforeInput}
           onCompositionStart={handleCompositionStart}

@@ -30,10 +30,12 @@ import {
 } from "../../types/productReviews.types";
 import {
   DeleteProductReviewDialog,
-  ModerateProductReviewDialog,
   type DeleteProductReviewTarget,
+} from "./DeleteProductReviewDialog";
+import {
+  ModerateProductReviewDialog,
   type ModerateProductReviewTarget,
-} from "./ProductReviewActionDialogs";
+} from "./ModerateProductReviewDialog";
 
 const STATUS_TONE: Record<ProductReviewStatus, AdminStatusTone> = {
   PENDING: "warning",

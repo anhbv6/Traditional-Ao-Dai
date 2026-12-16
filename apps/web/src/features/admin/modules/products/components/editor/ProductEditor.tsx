@@ -113,6 +113,7 @@ export function ProductEditor({
   options: AdminProductEditorOptions;
 }) {
   const t = useTranslations("AdminPage.products");
+  const tLang = useTranslations("AdminPage.langSuffix");
   const tSizing = useTranslations("AdminPage.sizing");
   const locale = useLocale() as Locale;
   const format = useFormatter();
@@ -318,7 +319,7 @@ export function ProductEditor({
                 key={`name-${lang}`}
                 clearable
                 required={lang === "vi"}
-                label={t("field.name")}
+                label={`${t("field.name")} ${tLang(lang)}`}
                 value={values[fields.name]}
                 onValueChange={(value) => set(fields.name, value)}
                 placeholder={t(`placeholders.${lang}.name`)}
@@ -371,7 +372,7 @@ export function ProductEditor({
               <AdminTextArea
                 key={`description-${lang}`}
                 className="sm:col-span-2"
-                label={t("field.description")}
+                label={`${t("field.description")} ${tLang(lang)}`}
                 value={values[fields.description]}
                 onValueChange={(value) => set(fields.description, value)}
                 rows={3}

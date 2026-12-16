@@ -4,6 +4,7 @@ import Image from "next/image";
 import { ExternalLink, Store } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
+import { useSiteBrandName } from "@/components/providers/SiteBrandContext";
 import { cn } from "@/lib/utils";
 import { ADMIN_NAV_ITEM_CLASS, AdminNavList } from "./AdminNavList";
 import { AdminUserMenu } from "./AdminUserMenu";
@@ -29,6 +30,7 @@ export function AdminNavPanel({
   accountVariant = "sidebar",
 }: AdminNavPanelProps) {
   const t = useTranslations("AdminPage.header");
+  const brandName = useSiteBrandName(t("systemTitle"));
 
   return (
     <div className="flex h-full flex-col rounded-2xl border border-[#E4E4E7] bg-white shadow-[0_12px_32px_-20px_rgba(9,9,11,0.18)]">
@@ -37,7 +39,7 @@ export function AdminNavPanel({
           <Image src="/logo.png" alt="" width={64} height={64} priority className="size-full object-contain p-0.5" />
         </span>
         <span className="min-w-0 leading-tight">
-          <span className="block truncate text-sm font-semibold text-[#09090B]">{t("systemTitle")}</span>
+          <span className="block truncate text-sm font-semibold text-[#09090B]">{brandName}</span>
           <span className="block truncate text-xs text-[#71717A]">
             {isSuperAdmin ? t("superAdminRole") : t("staffRole")}
           </span>

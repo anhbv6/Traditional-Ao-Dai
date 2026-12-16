@@ -7,7 +7,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { useNotify } from "@/hooks/useNotify";
 import { cn } from "@/lib/utils";
 import {
-  ADMIN_DIALOG_DANGER_BUTTON_CLASS,
   ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
   ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
   ADMIN_PRIMARY_BUTTON_CLASS,
@@ -26,6 +25,7 @@ import {
   updateFaqTopicAction,
 } from "../../actions/cms.actions";
 import { type AdminArticleCategory, type AdminFaqTopic } from "../../types/cms.types";
+import { ConfirmDeleteTaxonomyDialog } from "./ConfirmDeleteTaxonomyDialog";
 import { CreateArticleCategoryDialog } from "./CreateArticleCategoryDialog";
 import { CreateFaqTopicDialog } from "./CreateFaqTopicDialog";
 import { TaxonomyNameField } from "./TaxonomyNameField";
@@ -307,35 +307,14 @@ export function TaxonomyManagerDialog({
       </AdminDialog>
 
       {deleteTarget && (
-        <AdminDialog
+        <ConfirmDeleteTaxonomyDialog
           open
-          onOpenChange={(next) => !next && !deleteMutation.isPending && setDeleteTarget(null)}
-          tone="danger"
-          title={t("taxonomyManager.deleteDialog.title", { name: displayName(deleteTarget) })}
-          description={deleteTarget.code}
-          footer={
-            <>
-              <button
-                type="button"
-                disabled={deleteMutation.isPending}
-                onClick={() => setDeleteTarget(null)}
-                className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}
-              >
-                {t("cancel")}
-              </button>
-              <button
-                type="button"
-                disabled={deleteMutation.isPending}
-                onClick={() => deleteMutation.mutate(deleteTarget.id)}
-                className={ADMIN_DIALOG_DANGER_BUTTON_CLASS}
-              >
-                {t("taxonomyManager.deleteDialog.confirm")}
-              </button>
-            </>
-          }
-        >
-          <p className="text-sm text-[#3F3F46]">{t("taxonomyManager.deleteDialog.body")}</p>
-        </AdminDialog>
+          name={displayName(deleteTarget)}
+          code={deleteTarget.code}
+          deleting={deleteMutation.isPending}
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={() => deleteMutation.mutate(deleteTarget.id)}
+        />
       )}
     </>
   );

@@ -181,9 +181,11 @@ function ToggleRow({
 /** Trình soạn bộ sưu tập: nội dung bên trái, vòng đời + hiển thị + nhắc việc ở cột phải */
 export function CollectionEditor({ collection: initial, products, homepageUsedByOthers }: CollectionEditorProps) {
   const t = useTranslations("AdminPage.collections");
+  const tLang = useTranslations("AdminPage.langSuffix");
   const notify = useNotify();
   const [saved, setSaved] = useState(initial);
   const [isSaving, setIsSaving] = useState(false);
+  const [isSavingSeo, setIsSavingSeo] = useState(false);
   const [isPreviewing, setIsPreviewing] = useState(false);
   const [statusTarget, setStatusTarget] = useState<CollectionStatus | null>(null);
 
@@ -298,6 +300,46 @@ export function CollectionEditor({ collection: initial, products, homepageUsedBy
       notify.success(t("editor.saved"));
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleSaveSeo = async (seo: {
+    slug: string;
+    seoTitle: string;
+    seoTitleEn: string;
+    seoDescription: string;
+    seoDescriptionEn: string;
+  }): Promise<boolean> => {
+    setIsSavingSeo(true);
+    try {
+      const payload: SaveCollectionValues = { ...toFormValues(saved), ...seo };
+      const res = await saveCollectionAction(payload);
+      if (!res.success) {
+        notify.error(res.error, "COLLECTION_UPDATE_FAILED");
+        return false;
+      }
+      const nextSlug = res.data.slug;
+      setSaved((prev) => ({
+        ...prev,
+        slug: nextSlug,
+        seoTitle: seo.seoTitle || null,
+        seoTitleEn: seo.seoTitleEn || null,
+        seoDescription: seo.seoDescription || null,
+        seoDescriptionEn: seo.seoDescriptionEn || null,
+      }));
+      if (isDirty) {
+        form.setValue("slug", nextSlug, { shouldDirty: false });
+        form.setValue("seoTitle", seo.seoTitle, { shouldDirty: false });
+        form.setValue("seoTitleEn", seo.seoTitleEn, { shouldDirty: false });
+        form.setValue("seoDescription", seo.seoDescription, { shouldDirty: false });
+        form.setValue("seoDescriptionEn", seo.seoDescriptionEn, { shouldDirty: false });
+      } else {
+        form.reset({ ...form.getValues(), ...seo, slug: nextSlug });
+      }
+      notify.success(t("editor.saved"));
+      return true;
+    } finally {
+      setIsSavingSeo(false);
     }
   };
 
@@ -424,7 +466,7 @@ export function CollectionEditor({ collection: initial, products, homepageUsedBy
                 {...form.register(langFields.name)}
                 required={!isEnglish}
                 className="sm:col-span-2"
-                label={t("field.name")}
+                label={`${t("field.name")} ${tLang(contentLang)}`}
                 maxLength={COLLECTION_TEXT_LIMITS.name}
                 error={err(errors[langFields.name]?.message)}
                 shakeKey={form.formState.submitCount}
@@ -432,7 +474,7 @@ export function CollectionEditor({ collection: initial, products, homepageUsedBy
               />
               <AdminTextField
                 {...form.register(langFields.season)}
-                label={t("field.season")}
+                label={`${t("field.season")} ${tLang(contentLang)}`}
                 hint={t("field.seasonHint")}
                 maxLength={COLLECTION_TEXT_LIMITS.season}
                 error={err(errors[langFields.season]?.message)}
@@ -452,7 +494,7 @@ export function CollectionEditor({ collection: initial, products, homepageUsedBy
               <AdminTextField
                 {...form.register(langFields.tagline)}
                 className="sm:col-span-2"
-                label={t("field.tagline")}
+                label={`${t("field.tagline")} ${tLang(contentLang)}`}
                 maxLength={COLLECTION_TEXT_LIMITS.tagline}
                 error={err(errors[langFields.tagline]?.message)}
                 placeholder={t(`field.placeholders.${contentLang}.tagline`)}
@@ -460,7 +502,7 @@ export function CollectionEditor({ collection: initial, products, homepageUsedBy
               <AdminTextArea
                 {...form.register(langFields.description)}
                 className="sm:col-span-2"
-                label={t("field.description")}
+                label={`${t("field.description")} ${tLang(contentLang)}`}
                 rows={3}
                 maxLength={COLLECTION_TEXT_LIMITS.description}
                 error={err(errors[langFields.description]?.message)}
@@ -469,7 +511,7 @@ export function CollectionEditor({ collection: initial, products, homepageUsedBy
               <AdminTextArea
                 {...form.register(langFields.story)}
                 className="sm:col-span-2"
-                label={t("editor.sections.story")}
+                label={`${t("editor.sections.story")} ${tLang(contentLang)}`}
                 hint={t("editor.sections.storyHint")}
                 rows={5}
                 maxLength={COLLECTION_TEXT_LIMITS.story}
@@ -704,7 +746,30 @@ export function CollectionEditor({ collection: initial, products, homepageUsedBy
           productsById={productsById}
         />
       )}
-      {isSeoOpen && <CollectionSeoDialog open onOpenChange={setIsSeoOpen} form={form} slugLocked={locked} />}
+      {isSeoOpen && (
+        <CollectionSeoDialog
+          open
+          onOpenChange={setIsSeoOpen}
+          initialValue={{
+            slug: saved.slug,
+            seoTitle: saved.seoTitle ?? "",
+            seoTitleEn: saved.seoTitleEn ?? "",
+            seoDescription: saved.seoDescription ?? "",
+            seoDescriptionEn: saved.seoDescriptionEn ?? "",
+          }}
+          previewMeta={{
+            name: values.name,
+            nameEn: values.nameEn ?? "",
+            tagline: values.tagline ?? "",
+            taglineEn: values.taglineEn ?? "",
+            description: values.description ?? "",
+            descriptionEn: values.descriptionEn ?? "",
+          }}
+          slugLocked={locked}
+          saving={isSavingSeo}
+          onSave={handleSaveSeo}
+        />
+      )}
       {statusTarget && (
         <ChangeCollectionStatusDialog
           collection={saved}

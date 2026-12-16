@@ -4,6 +4,7 @@ import React from "react";
 import Image from "next/image";
 import { ArrowLeft, ArrowRight, ShieldCheck } from "lucide-react";
 import { Link } from "@/i18n/routing";
+import { useSiteBrandName } from "@/components/providers/SiteBrandContext";
 import { AppLoading } from "@/components/shared";
 import { cn } from "@/lib/utils";
 import { ADMIN_CARD_CLASS, AdminButton } from "@/features/admin/core/ui";
@@ -18,6 +19,7 @@ import { AdminLoginFormFields } from "./AdminLoginFormFields";
  */
 export function AdminLoginForm() {
   const { form, errors, isLoading, t, handleSubmit } = useAdminLogin();
+  const brandName = useSiteBrandName(t("brand"));
 
   return (
     <div className="relative flex min-h-screen w-full flex-col overflow-hidden bg-[#FAFAFA]">
@@ -31,7 +33,7 @@ export function AdminLoginForm() {
             <span className="size-8 shrink-0 overflow-hidden rounded-lg bg-white">
               <Image src="/logo.png" alt="" width={64} height={64} priority className="size-full object-contain p-0.5" />
             </span>
-            <span className="truncate text-sm font-semibold text-[#09090B]">{t("brand")}</span>
+            <span className="truncate text-sm font-semibold text-[#09090B]">{brandName}</span>
           </div>
           <span className="hidden rounded-md border border-[#E4E4E7] bg-[#FAFAFA] px-1.5 py-0.5 text-2xs font-medium text-[#71717A] sm:inline">
             {t("eyebrow")}

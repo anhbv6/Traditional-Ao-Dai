@@ -182,7 +182,7 @@ export function AdminAssistantPanel() {
             aria-label={t("placeholder")}
             placeholder={t("placeholder")}
             // text-base trên điện thoại để iOS không tự phóng to khi focus
-            className="max-h-32 min-h-8 flex-1 resize-none bg-transparent py-1.5 text-base text-[#09090B] outline-none [field-sizing:content] placeholder:text-[#A1A1AA] sm:text-sm"
+            className="max-h-32 min-h-8 flex-1 resize-none bg-transparent py-1.5 text-sm text-[#09090B] outline-none [field-sizing:content] placeholder:text-xs placeholder:text-[#A1A1AA]"
           />
           <button
             type="submit"

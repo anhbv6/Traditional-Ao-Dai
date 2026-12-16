@@ -40,6 +40,7 @@ export function CreateFaqDialog({
   onTopicCreated: (topic: AdminFaqTopic) => void;
 }) {
   const t = useTranslations("AdminPage.cms");
+  const tLang = useTranslations("AdminPage.langSuffix");
   const locale = useLocale();
   const notify = useNotify();
 
@@ -168,7 +169,7 @@ export function CreateFaqDialog({
               autoFocus
               clearable
               required={lang === "vi"}
-              label={t("faqs.field.question")}
+              label={`${t("faqs.field.question")} ${tLang(lang)}`}
               value={values[questionKey]}
               onValueChange={(next) => set(questionKey, next.slice(0, FAQ_LIMITS.question))}
               placeholder={t(lang === "vi" ? "faqs.placeholder.question" : "faqs.placeholder.questionEn")}
@@ -180,7 +181,7 @@ export function CreateFaqDialog({
           <div>
             <AdminTextArea
               required={lang === "vi"}
-              label={t("faqs.field.answer")}
+              label={`${t("faqs.field.answer")} ${tLang(lang)}`}
               hint={t("faqs.field.answerHint")}
               rows={5}
               value={values[answerKey]}

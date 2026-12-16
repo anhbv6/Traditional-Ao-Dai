@@ -22,13 +22,14 @@ export type AdminTooltipProps = Omit<AppTooltipProps, "variant" | "size" | "show
  *   <span tabIndex={0} aria-label={t("noChart")}><CircleAlert size={14} aria-hidden /></span>
  * </AdminTooltip>
  */
-export function AdminTooltip({ className, delay = 150, sideOffset = 6, maxWidth = 260, ...props }: AdminTooltipProps) {
+export function AdminTooltip({ className, delay = 150, sideOffset = 6, maxWidth = 260, zIndex = 100, ...props }: AdminTooltipProps) {
   return (
     <AppTooltip
       {...props}
       delay={delay}
       sideOffset={sideOffset}
       maxWidth={maxWidth}
+      zIndex={zIndex}
       showArrow={false}
       className={cn(ADMIN_TOOLTIP_CLASS, className)}
     />

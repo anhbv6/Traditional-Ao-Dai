@@ -49,6 +49,7 @@ export function ProductQuickAttributeGroupDialog({
   onAttributesCreated,
 }: ProductQuickAttributeGroupDialogProps) {
   const t = useTranslations("AdminPage.products");
+  const tLang = useTranslations("AdminPage.langSuffix");
   const locale = useLocale();
   const notify = useNotify();
 
@@ -349,10 +350,10 @@ export function ProductQuickAttributeGroupDialog({
                 autoFocus
                 clearable
                 required={lang === "vi"}
-                label={lang === "vi" ? `${t("quickAttribute.newGroupName")} (VI)` : `${t("quickAttribute.newGroupName")} (EN)`}
+                label={`${t("quickAttribute.newGroupName")} ${tLang(lang)}`}
                 value={lang === "vi" ? newGroupName : newGroupNameEn}
                 onValueChange={lang === "vi" ? handleNewGroupNameChange : setNewGroupNameEn}
-                placeholder={lang === "vi" ? t("field.groupNamePlaceholder") : "VD: Neckline style, Sleeve length..."}
+                placeholder={t(lang === "vi" ? "field.groupNamePlaceholder" : "field.groupNameEnPlaceholder")}
                 languageSelector={{
                   value: lang,
                   languages: ADMIN_CONTENT_LANGS,
@@ -380,7 +381,7 @@ export function ProductQuickAttributeGroupDialog({
               />
             ) : (
               <div className="space-y-1.5">
-                <span className="block text-xs font-medium text-[#3F3F46]">
+                <span className="block text-sm font-medium text-[#3F3F46]">
                   {t("field.groupCode")}
                 </span>
                 <input
@@ -388,14 +389,14 @@ export function ProductQuickAttributeGroupDialog({
                   readOnly
                   disabled
                   value={currentSelectedGroup?.code ?? ""}
-                  className="h-9.5 w-full rounded-xl border border-[#E4E4E7] bg-[#F4F4F5] px-3 font-mono text-xs text-[#71717A] cursor-not-allowed outline-none"
+                  className="h-10 w-full rounded-xl border border-[#E4E4E7] bg-[#F4F4F5] px-3 font-mono text-sm text-[#71717A] cursor-not-allowed outline-none"
                 />
               </div>
             )}
 
             {isCreatingNewGroup ? (
               <AdminTextField
-                label={t("field.groupDescription")}
+                label={`${t("field.groupDescription")} ${tLang(lang)}`}
                 value={lang === "vi" ? newGroupDescription : newGroupDescriptionEn}
                 onValueChange={(val) =>
                   lang === "vi" ? setNewGroupDescription(val) : setNewGroupDescriptionEn(val)
@@ -408,7 +409,7 @@ export function ProductQuickAttributeGroupDialog({
               />
             ) : (
               <div className="space-y-1.5">
-                <span className="block text-xs font-medium text-[#3F3F46]">
+                <span className="block text-sm font-medium text-[#3F3F46]">
                   {t("field.groupDescription")}
                 </span>
                 <input
@@ -420,7 +421,7 @@ export function ProductQuickAttributeGroupDialog({
                       ? currentSelectedGroup.descriptionEn
                       : currentSelectedGroup?.description || t("quickAttribute.existingGroupDescPlaceholder")
                   }
-                  className="h-9.5 w-full rounded-xl border border-[#E4E4E7] bg-[#F4F4F5] px-3 text-xs text-[#71717A] cursor-not-allowed outline-none"
+                  className="h-10 w-full rounded-xl border border-[#E4E4E7] bg-[#F4F4F5] px-3 text-sm text-[#71717A] cursor-not-allowed outline-none"
                 />
               </div>
             )}
@@ -456,7 +457,7 @@ export function ProductQuickAttributeGroupDialog({
                 }
               }}
               placeholder={t("field.attributeNamePlaceholder")}
-              className="h-9.5 min-w-0 flex-1 rounded-xl border border-[#E4E4E7] bg-white px-3 text-xs text-[#09090B] placeholder:text-[#A1A1AA] outline-none transition-colors hover:border-[#D4D4D8] focus:border-[#18181B] focus:ring-2 focus:ring-[#18181B]/10"
+              className="h-10 min-w-0 flex-1 rounded-xl border border-[#E4E4E7] bg-white px-3 text-sm text-[#09090B] placeholder:text-xs placeholder:text-[#A1A1AA] outline-none transition-colors hover:border-[#D4D4D8] focus:border-[#18181B] focus:ring-2 focus:ring-[#18181B]/10"
             />
             <AdminButton
               type="button"

@@ -143,6 +143,7 @@ export async function saveSiteSettingsAction(raw: z.input<typeof saveSiteSetting
       },
     });
 
+    revalidatePath("/", "layout");
     revalidatePath(REVALIDATE_URL);
     revalidatePath("/admin/settings/shipping-payment");
     return {

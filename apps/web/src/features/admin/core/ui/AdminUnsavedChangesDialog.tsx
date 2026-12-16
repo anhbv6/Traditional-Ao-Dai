@@ -189,3 +189,59 @@ export function AdminUnsavedChangesDialog({
     </AdminDialog>
   );
 }
+
+/**
+ * Hộp thoại xác nhận hoàn tác thay đổi chưa lưu dùng chung cho màn chi tiết và các dialog chỉnh sửa.
+ */
+export function AdminConfirmDiscardDialog({
+  open,
+  onOpenChange,
+  onConfirm,
+  title,
+  description,
+  stayLabel,
+  confirmLabel,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onConfirm: () => void;
+  title?: string;
+  description?: string;
+  stayLabel?: string;
+  confirmLabel?: string;
+}) {
+  const t = useTranslations("AdminPage.unsavedChanges");
+
+  return (
+    <AdminDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      icon={AlertTriangle}
+      tone="danger"
+      title={title ?? t("discardTitle")}
+      description={description ?? t("discardDescription")}
+      size="sm"
+      bare
+    >
+      <AdminDialogFooter>
+        <button
+          type="button"
+          onClick={() => onOpenChange(false)}
+          className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}
+        >
+          {stayLabel ?? t("stay")}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            onOpenChange(false);
+            onConfirm();
+          }}
+          className={ADMIN_DIALOG_DANGER_BUTTON_CLASS}
+        >
+          {confirmLabel ?? t("discardConfirm")}
+        </button>
+      </AdminDialogFooter>
+    </AdminDialog>
+  );
+}

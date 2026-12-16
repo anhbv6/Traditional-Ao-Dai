@@ -128,7 +128,7 @@ export function AdminFilterSelect<T extends string>({
             <span
               className={cn(
                 "min-w-0 flex-1 truncate px-3 text-left",
-                selectedLabel === undefined ? "text-[#A1A1AA]" : "font-medium text-[#09090B]"
+                selectedLabel === undefined ? "text-xs text-[#A1A1AA]" : "font-medium text-[#09090B]"
               )}
             >
               {selectedLabel ?? placeholder}

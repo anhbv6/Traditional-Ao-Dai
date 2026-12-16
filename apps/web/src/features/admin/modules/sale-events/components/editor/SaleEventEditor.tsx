@@ -43,7 +43,6 @@ import {
   DAY_MS,
   DEEP_DISCOUNT_PERCENT,
   TIME_REGEX,
-  computeSalePrice,
   effectiveEnd,
   findConflicts,
   productsInScope,
@@ -54,6 +53,7 @@ import {
 import { SaleStateText, useSaleDateText, useSaleOfferText } from "../shared/SaleParts";
 import { PublishChecklist, SaleActivityLog, SaleResults, StorefrontPreview, type CheckItem } from "./SaleAside";
 import { SaleProductsCard, buildProductRows } from "./SaleProductsCard";
+import { SaleDiscountDialog, type SaleDiscountDraft } from "../dialog/SaleDiscountDialog";
 import { ScopePickerDialog, type PickerOption } from "../dialog/ScopePickerDialog";
 
 const BADGE_MAX = 18;
@@ -81,11 +81,6 @@ interface SaleEventDraft {
   stackWithCoupon: boolean;
   showCountdown: boolean;
   featuredOnHome: boolean;
-}
-
-interface DiscountDialogDraft {
-  discountType: SaleDiscountType;
-  valueRaw: string;
 }
 
 const addDays = (day: string, days: number) => new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
@@ -194,7 +189,8 @@ export function SaleEventEditor({ data }: { data: SaleEventEditorData }) {
   const [lang, setLang] = useState<AdminContentLang>("vi");
   const [pickerOpen, setPickerOpen] = useState(false);
   const [previewId, setPreviewId] = useState<string | null>(null);
-  const [discountDraft, setDiscountDraft] = useState<DiscountDialogDraft | null>(null);
+  const [discountOpen, setDiscountOpen] = useState(false);
+  const [savingDiscount, setSavingDiscount] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [confirmSaveMode, setConfirmSaveMode] = useState<"draft" | "publish" | null>(null);
@@ -396,27 +392,74 @@ export function SaleEventEditor({ data }: { data: SaleEventEditorData }) {
     notify.success(t("toast.discarded"));
   };
 
-  // ─── Dialog Mức giảm (bản nháp cục bộ) ───────────────────────────────────
+  // ─── Dialog Mức giảm (lưu riêng trực tiếp lên DB khi đang sửa chương trình đã tồn tại) ──
   const openDiscountDialog = () => {
     if (readOnly) return;
-    setDiscountDraft({ discountType: draft.discountType, valueRaw: draft.valueRaw });
+    setDiscountOpen(true);
   };
 
-  const applyDiscountDialog = () => {
-    if (!discountDraft) return;
-    patchDraft({ discountType: discountDraft.discountType, valueRaw: discountDraft.valueRaw });
-    setDiscountDraft(null);
+  const handleSaveDiscount = async (next: SaleDiscountDraft): Promise<boolean> => {
+    if (!existing) {
+      patchDraft({ discountType: next.discountType, valueRaw: next.valueRaw });
+      return true;
+    }
+
+    setSavingDiscount(true);
+    try {
+      const merged: SaleEventDraft = { ...baseline, discountType: next.discountType, valueRaw: next.valueRaw };
+      const nextValue =
+        merged.discountType === "PERCENTAGE"
+          ? Number(merged.valueRaw.replace(",", ".")) || 0
+          : (digits(merged.valueRaw) ?? 0);
+      const baseStart = shopPartsToIso(merged.startDay, merged.startTime) ?? existing.startAt;
+      const baseEnd = shopPartsToIso(merged.endDay, merged.endTime) ?? existing.endAt;
+      const payload: SaleEventFormValues = {
+        name: merged.name.trim(),
+        nameEn: merged.nameEn.trim(),
+        badge: merged.badge.trim(),
+        badgeEn: merged.badgeEn.trim(),
+        description: merged.description.trim(),
+        descriptionEn: merged.descriptionEn.trim(),
+        startAt: baseStart,
+        endAt: baseEnd,
+        discountType: merged.discountType,
+        value: nextValue,
+        scope: merged.scope,
+        scopeIds: merged.scope === "ALL" ? [] : merged.scopeIds,
+        excludeCustom: merged.excludeCustom,
+        excludedProductIds: merged.excludedProductIds,
+        productRules: Object.entries(merged.productRules)
+          .filter(([, item]) => item.overridePrice !== null || item.quota !== null)
+          .map(([productId, item]) => ({
+            productId,
+            overridePrice: item.overridePrice,
+            quota: item.quota,
+          })),
+        perCustomerLimit: merged.perCustomerUnlimited ? null : digits(merged.perCustomerRaw),
+        stackWithCoupon: merged.stackWithCoupon,
+        showCountdown: merged.showCountdown,
+        featuredOnHome: merged.featuredOnHome,
+        publish: existing.status !== "DRAFT",
+      };
+      const res = await updateSaleEventAction({ saleEventId: existing.id, values: payload });
+      if (!res.success) {
+        notify.error(res.error, "SALE_EVENT_UPDATE_FAILED");
+        return false;
+      }
+      setBaseline(merged);
+      patchDraft({ discountType: next.discountType, valueRaw: next.valueRaw });
+      notify.success(t("toast.saved"));
+      router.refresh();
+      return true;
+    } catch {
+      notify.error("SALE_EVENT_UPDATE_FAILED");
+      return false;
+    } finally {
+      setSavingDiscount(false);
+    }
   };
 
-  const dialogValue = discountDraft
-    ? discountDraft.discountType === "PERCENTAGE"
-      ? Number(discountDraft.valueRaw.replace(",", ".")) || 0
-      : (digits(discountDraft.valueRaw) ?? 0)
-    : 0;
   const exampleBase = appliedRows[0]?.product.basePrice ?? 1_890_000;
-  const dialogExampleSale = discountDraft
-    ? computeSalePrice(exampleBase, { discountType: discountDraft.discountType, value: dialogValue })
-    : exampleBase;
 
   // ─── Phạm vi ─────────────────────────────────────────────────────────────
   const scopeOptions: PickerOption[] =
@@ -873,77 +916,21 @@ export function SaleEventEditor({ data }: { data: SaleEventEditorData }) {
         />
       )}
 
-      {/* Dialog cấu hình Mức giảm */}
-      {discountDraft && (
-        <AdminDialog
+      {/* Dialog cấu hình Mức giảm (tách file riêng, có flow lưu & hoàn tác độc lập) */}
+      {discountOpen && (
+        <SaleDiscountDialog
           open
-          onOpenChange={(open) => !open && setDiscountDraft(null)}
-          size="lg"
-          icon={Percent}
-          title={t("editor.sections.discount")}
-          description={t("editor.discountDialog.description")}
-          footer={
-            <>
-              <button type="button" onClick={() => setDiscountDraft(null)} className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}>
-                {t("cancel")}
-              </button>
-              <button type="button" onClick={applyDiscountDialog} className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}>
-                {t("editor.discountDialog.done")}
-              </button>
-            </>
+          onOpenChange={setDiscountOpen}
+          initialValue={
+            existing
+              ? { discountType: baseline.discountType, valueRaw: baseline.valueRaw }
+              : { discountType: draft.discountType, valueRaw: draft.valueRaw }
           }
-        >
-          <div className="space-y-4">
-            <AdminField label={t("editor.field.discountType")}>
-              <AdminSegmentedControl
-                value={discountDraft.discountType}
-                onChange={(next) =>
-                  setDiscountDraft((prev) => (prev ? { ...prev, discountType: next, valueRaw: "" } : prev))
-                }
-                options={(["PERCENTAGE", "FIXED_AMOUNT", "FIXED_PRICE"] as const).map((item) => ({
-                  value: item,
-                  label: t(`discountType.${item}`),
-                }))}
-              />
-            </AdminField>
-
-            {discountDraft.discountType === "PERCENTAGE" ? (
-              <AdminTextField
-                key="sale-percent"
-                required
-                label={t("editor.field.percent")}
-                value={discountDraft.valueRaw}
-                onValueChange={(next) =>
-                  setDiscountDraft((prev) => (prev ? { ...prev, valueRaw: next.replace(/[^0-9.,]/g, "") } : prev))
-                }
-                inputMode="decimal"
-                suffix="%"
-                placeholder={t("editor.placeholder.percent")}
-                inputClassName="font-mono tabular-nums"
-              />
-            ) : (
-              <AdminTextField
-                key={`sale-${discountDraft.discountType}`}
-                required
-                label={t(discountDraft.discountType === "FIXED_AMOUNT" ? "editor.field.fixedAmount" : "editor.field.fixedPrice")}
-                mask="currency"
-                suffix="₫"
-                value={discountDraft.valueRaw}
-                onValueChange={(next) => setDiscountDraft((prev) => (prev ? { ...prev, valueRaw: next } : prev))}
-                inputMode="numeric"
-                placeholder={t("editor.placeholder.amount")}
-                inputClassName="font-mono tabular-nums"
-              />
-            )}
-
-            <p className="text-xs text-[#71717A]">
-              {t("editor.offerExample", {
-                base: formatVnd(exampleBase, locale),
-                sale: formatVnd(dialogExampleSale, locale),
-              })}
-            </p>
-          </div>
-        </AdminDialog>
+          exampleBase={exampleBase}
+          canSaveDirect={Boolean(existing)}
+          saving={savingDiscount}
+          onSave={handleSaveDiscount}
+        />
       )}
 
       {/* Dialog xác nhận Hoàn tác */}

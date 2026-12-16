@@ -80,6 +80,7 @@ interface FabricDetailProps {
  */
 export function FabricDetail({ data }: FabricDetailProps) {
   const t = useTranslations("AdminPage.fabrics");
+  const tLang = useTranslations("AdminPage.langSuffix");
   const locale = useLocale();
   const format = useFormatter();
   const notify = useNotify();
@@ -505,13 +506,13 @@ export function FabricDetail({ data }: FabricDetailProps) {
                 <AdminTextField
                   clearable
                   required={contentLang === "vi"}
-                  label={t("rollDialog.field.name")}
+                  label={`${t("rollDialog.field.name")} ${tLang(contentLang)}`}
                   value={contentLang === "vi" ? name : nameEn}
                   onValueChange={(val) => {
                     if (contentLang === "vi") setName(val);
                     else setNameEn(val);
                   }}
-                  placeholder={t("rollDialog.placeholder.name")}
+                  placeholder={t(contentLang === "vi" ? "rollDialog.placeholder.nameVi" : "rollDialog.placeholder.nameEn")}
                   className="sm:col-span-2"
                   languageSelector={{
                     value: contentLang,

@@ -6,6 +6,8 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
 import { AppProviders } from "@/components/providers/AppProviders";
+import { SiteBrandProvider } from "@/components/providers/SiteBrandContext";
+import { getSiteBrand } from "@/lib/site-brand.server";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -70,6 +72,7 @@ export default async function LocaleLayout({
   }
 
   setRequestLocale(locale);
+  const siteBrand = await getSiteBrand();
 
   return (
     <html
@@ -81,9 +84,11 @@ export default async function LocaleLayout({
         {/* Không gửi bản dịch ở gốc: từng nhóm route tự gửi đúng namespace client cần qua <ClientMessages> (i18n/ClientMessages.tsx).
             messages={{}} bắt buộc — bỏ trống thì next-intl tự gửi TOÀN BỘ bản dịch xuống trình duyệt. */}
         <NextIntlClientProvider messages={{}}>
-          <AppProviders>
-            {children}
-          </AppProviders>
+          <SiteBrandProvider brand={siteBrand}>
+            <AppProviders>
+              {children}
+            </AppProviders>
+          </SiteBrandProvider>
         </NextIntlClientProvider>
       </body>
     </html>

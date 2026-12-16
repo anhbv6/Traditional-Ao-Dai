@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DEFAULT_CHRISTMAS_EVENT, DEFAULT_PRIMARY_LOCATION, DEFAULT_TET_EVENT } from "../data/siteSettings.defaults";
+import { DEFAULT_CHRISTMAS_EVENT, DEFAULT_TET_EVENT } from "../data/siteSettings.defaults";
 import { EFFECT_INTENSITIES, SEASON_THEMES } from "../types/siteSettings.types";
 
 /** Chặn javascript: / data: XSS — chỉ nhận URL https://, http:// hoặc rỗng */
@@ -119,7 +119,7 @@ export const siteSettingsValueSchema = z
       locations: z
         .array(storeLocationSchema)
         .max(50, "VALIDATION_ERROR")
-        .default(() => [{ ...DEFAULT_PRIMARY_LOCATION }]),
+        .default(() => []),
     }),
     social: z.object({
       facebookUrl: safeExternalUrl,

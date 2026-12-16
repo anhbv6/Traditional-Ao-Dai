@@ -208,20 +208,23 @@ export function AdminDateRangePicker({
   };
 
   return (
-    <Popover.Root open={open} onOpenChange={handleOpenChange}>
-      <div className={cn("relative flex items-center", className)}>
-        <Popover.Trigger
-          disabled={disabled}
-          aria-invalid={invalid}
-          className={cn(
-            "flex h-9 w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-xl border border-[#E4E4E7] bg-white px-3 text-left text-sm tabular-nums outline-none transition-colors hover:border-[#D4D4D8] focus-visible:border-[#18181B] disabled:cursor-not-allowed disabled:bg-[#FAFAFA] data-popup-open:border-[#18181B]",
-            hasValue ? "pr-14 text-[#09090B]" : "pr-9 text-[#A1A1AA]",
-            invalid && "border-rose-400"
-          )}
-        >
-          <span className="truncate">{displayText || placeholder}</span>
-          <CalendarDays size={16} aria-hidden className="pointer-events-none absolute right-3 shrink-0 text-[#52525B]" />
-        </Popover.Trigger>
+    /* Khung bọc ngoài Popover.Root để các thẻ focus-guard Base UI chèn khi mở lịch không đẩy layout `space-y` của AdminField */
+    <div className={cn("relative flex h-9 w-full min-w-0 items-center", className)}>
+      <Popover.Root open={open} onOpenChange={handleOpenChange}>
+        <span className="flex h-full w-full shrink-0">
+          <Popover.Trigger
+            disabled={disabled}
+            aria-invalid={invalid}
+            className={cn(
+              "flex h-full w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-xl border border-[#E4E4E7] bg-white px-3 text-left text-sm tabular-nums outline-none transition-colors hover:border-[#D4D4D8] focus-visible:border-[#18181B] disabled:cursor-not-allowed disabled:bg-[#FAFAFA] data-popup-open:border-[#18181B]",
+              hasValue ? "pr-14 text-[#09090B]" : "pr-9 text-xs text-[#A1A1AA]",
+              invalid && "border-rose-400"
+            )}
+          >
+            <span className="truncate">{displayText || placeholder}</span>
+            <CalendarDays size={16} aria-hidden className="pointer-events-none absolute right-3 shrink-0 text-[#52525B]" />
+          </Popover.Trigger>
+        </span>
 
         {hasValue && !disabled && (
           <button
@@ -237,64 +240,64 @@ export function AdminDateRangePicker({
             <X size={13} aria-hidden />
           </button>
         )}
-      </div>
 
-      <Popover.Portal>
-        <Popover.Positioner
-          positionMethod={positionMethod}
-          side="bottom"
-          align="start"
-          sideOffset={6}
-          collisionPadding={12}
-          className="z-50 outline-none"
-        >
-          {/* Gióng đều theo bề rộng input (`--anchor-width`), giới hạn trong [460px, 620px] trên desktop để input lớn không bị giãn thô và input nhỏ không bị bóp nát */}
-          <Popover.Popup className="admin-shell w-[min(calc(100vw-24px),max(var(--anchor-width),280px))] sm:w-[clamp(460px,var(--anchor-width),620px)] max-w-[calc(100vw-24px)] origin-[var(--transform-origin)] rounded-xl border border-[#E4E4E7] bg-white p-3 shadow-[0_16px_40px_-16px_rgba(9,9,11,0.25)] outline-none transition-[opacity,scale] duration-150 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-0 sm:divide-x sm:divide-dashed sm:divide-[#E4E4E7]">
-              <div className="min-w-0 sm:pr-3">{renderMonth(leftView, "left")}</div>
-              <div className="min-w-0 sm:pl-3">{renderMonth(rightView, "right")}</div>
-            </div>
+        <Popover.Portal>
+          <Popover.Positioner
+            positionMethod={positionMethod}
+            side="bottom"
+            align="start"
+            sideOffset={6}
+            collisionPadding={12}
+            className="z-[80] outline-none"
+          >
+            {/* Gióng đều theo bề rộng input (`--anchor-width`), giới hạn trong [460px, 620px] trên desktop để input lớn không bị giãn thô và input nhỏ không bị bóp nát */}
+            <Popover.Popup className="admin-shell w-[min(calc(100vw-24px),max(var(--anchor-width),280px))] sm:w-[clamp(460px,var(--anchor-width),620px)] max-w-[calc(100vw-24px)] origin-[var(--transform-origin)] rounded-xl border border-[#E4E4E7] bg-white p-3 shadow-[0_16px_40px_-16px_rgba(9,9,11,0.25)] outline-none transition-[opacity,scale] duration-150 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-0 sm:divide-x sm:divide-dashed sm:divide-[#E4E4E7]">
+                <div className="min-w-0 sm:pr-3">{renderMonth(leftView, "left")}</div>
+                <div className="min-w-0 sm:pl-3">{renderMonth(rightView, "right")}</div>
+              </div>
 
-            <div className="mt-3 flex items-center justify-between border-t border-dashed border-[#E4E4E7] pt-2.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setDraftStart(null);
-                  onChange({ start: "", end: "" });
-                  setOpen(false);
-                }}
-                className="cursor-pointer rounded-md px-2 py-1 text-xs font-medium text-[#71717A] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
-              >
-                {t("clear")}
-              </button>
-              {min && max ? (
+              <div className="mt-3 flex items-center justify-between border-t border-dashed border-[#E4E4E7] pt-2.5">
                 <button
                   type="button"
                   onClick={() => {
                     setDraftStart(null);
-                    onChange({ start: min, end: max });
+                    onChange({ start: "", end: "" });
                     setOpen(false);
                   }}
-                  className="cursor-pointer rounded-md px-2 py-1 text-xs font-semibold text-[#09090B] transition-colors hover:bg-[#F4F4F5]"
+                  className="cursor-pointer rounded-md px-2 py-1 text-xs font-medium text-[#71717A] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
                 >
-                  {formatDay(min)} → {formatDay(max)}
+                  {t("clear")}
                 </button>
-              ) : (
-                <button
-                  type="button"
-                  disabled={outOfRange(today)}
-                  onClick={() => {
-                    setLeftView(viewOf(today));
-                  }}
-                  className="cursor-pointer rounded-md px-2 py-1 text-xs font-semibold text-[#09090B] transition-colors hover:bg-[#F4F4F5] disabled:cursor-not-allowed disabled:text-[#A1A1AA] disabled:hover:bg-transparent"
-                >
-                  {t("today")}
-                </button>
-              )}
-            </div>
-          </Popover.Popup>
-        </Popover.Positioner>
-      </Popover.Portal>
-    </Popover.Root>
+                {min && max ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDraftStart(null);
+                      onChange({ start: min, end: max });
+                      setOpen(false);
+                    }}
+                    className="cursor-pointer rounded-md px-2 py-1 text-xs font-semibold text-[#09090B] transition-colors hover:bg-[#F4F4F5]"
+                  >
+                    {formatDay(min)} → {formatDay(max)}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={outOfRange(today)}
+                    onClick={() => {
+                      setLeftView(viewOf(today));
+                    }}
+                    className="cursor-pointer rounded-md px-2 py-1 text-xs font-semibold text-[#09090B] transition-colors hover:bg-[#F4F4F5] disabled:cursor-not-allowed disabled:text-[#A1A1AA] disabled:hover:bg-transparent"
+                  >
+                    {t("today")}
+                  </button>
+                )}
+              </div>
+            </Popover.Popup>
+          </Popover.Positioner>
+        </Popover.Portal>
+      </Popover.Root>
+    </div>
   );
 }

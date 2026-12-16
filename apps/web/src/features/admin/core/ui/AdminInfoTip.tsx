@@ -47,7 +47,7 @@ export function AdminInfoTip({
           align="start"
           sideOffset={6}
           collisionPadding={12}
-          className="z-50 outline-none"
+          className="z-[100] outline-none"
         >
           <Popover.Popup
             className={cn(

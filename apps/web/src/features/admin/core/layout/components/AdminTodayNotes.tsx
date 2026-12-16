@@ -76,7 +76,7 @@ export function AdminTodayNotes({ onClose }: { onClose?: () => void }) {
           maxLength={200}
           aria-label={t("placeholder")}
           placeholder={t("placeholder")}
-          className="h-9 min-w-0 flex-1 rounded-lg border border-[#E4E4E7] bg-white px-3 text-sm text-[#09090B] outline-none placeholder:text-[#A1A1AA] focus:border-[#18181B]"
+          className="h-9 min-w-0 flex-1 rounded-xl border border-[#E4E4E7] bg-white px-3 text-sm text-[#09090B] outline-none placeholder:text-xs placeholder:text-[#A1A1AA] focus:border-[#18181B]"
         />
         <button
           type="submit"

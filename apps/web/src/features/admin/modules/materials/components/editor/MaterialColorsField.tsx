@@ -54,6 +54,7 @@ export function MaterialColorsField({
 }: MaterialColorsFieldProps) {
   const t = useTranslations("AdminPage.materials");
   const tAttr = useTranslations("AdminPage.attributes");
+  const tLang = useTranslations("AdminPage.langSuffix");
   const notify = useNotify();
   const [isPending, startTransition] = useTransition();
 
@@ -438,7 +439,7 @@ export function MaterialColorsField({
               autoFocus
               clearable
               required={lang === "vi"}
-              label={tAttr("field.name")}
+              label={`${tAttr("field.name")} ${tLang(lang)}`}
               value={lang === "vi" ? name : nameEn}
               onValueChange={(next) => {
                 if (lang === "vi") {
@@ -473,17 +474,13 @@ export function MaterialColorsField({
 
           {/* Mô tả ngắn gọn */}
           <AdminTextField
-            label={tAttr("field.description")}
+            label={`${tAttr("field.description")} ${tLang(lang)}`}
             value={lang === "vi" ? description : descriptionEn}
             onValueChange={(next) => {
               if (lang === "vi") setDescription(next);
               else setDescriptionEn(next);
             }}
-            placeholder={
-              lang === "vi"
-                ? "Mô tả sắc thái hoặc bối cảnh sử dụng (tùy chọn)"
-                : "Brief shade notes or usage context (optional)"
-            }
+            placeholder={t(lang === "vi" ? "colors.descriptionPlaceholderVi" : "colors.descriptionPlaceholderEn")}
           />
 
           {/* Khối chọn màu sắc chuyên nghiệp của Thiên Canh */}

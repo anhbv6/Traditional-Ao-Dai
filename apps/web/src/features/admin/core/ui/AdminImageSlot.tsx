@@ -231,7 +231,7 @@ export function AdminMediaGroup({
   return (
     <div className={cn("min-w-0", className)}>
       <div className="mb-2 flex items-baseline justify-between gap-2">
-        <h4 className="truncate text-sm font-semibold text-[#09090B]">{title}</h4>
+        <h4 className="truncate text-sm font-medium text-[#3F3F46]">{title}</h4>
         {ratio && <span className="shrink-0 font-mono text-2xs text-[#A1A1AA]">{ratio}</span>}
       </div>
       {children}

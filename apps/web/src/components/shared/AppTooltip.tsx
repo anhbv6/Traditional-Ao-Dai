@@ -68,6 +68,8 @@ export interface AppTooltipProps {
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean, details: Tooltip.Root.ChangeEventDetails) => void;
+  /** Ghi đè z-index cho lớp định vị (VD tooltip mở bên trên dialog chồng tầng) */
+  zIndex?: number;
 
   className?: string;
 }
@@ -120,6 +122,7 @@ export function AppTooltip({
   open,
   defaultOpen,
   onOpenChange,
+  zIndex,
   className,
 }: AppTooltipProps) {
   /*
@@ -157,6 +160,7 @@ export function AppTooltip({
           sideOffset={sideOffset}
           alignOffset={alignOffset}
           collisionPadding={FLOATING_COLLISION_PADDING}
+          style={zIndex !== undefined ? { zIndex } : undefined}
           className="z-50 outline-none"
         >
           <Tooltip.Popup

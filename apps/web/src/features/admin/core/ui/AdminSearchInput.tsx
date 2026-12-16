@@ -37,7 +37,7 @@ export function AdminSearchInput({ value, onChange, placeholder, autoFocus, clas
         onChange={(e) => onChange(e.target.value)}
         aria-label={placeholder}
         placeholder={placeholder}
-        className="h-9 w-full rounded-xl border border-[#E4E4E7] bg-white pl-8 pr-9 text-sm text-[#09090B] outline-none transition-colors placeholder:text-[#A1A1AA] hover:not-focus:border-[#D4D4D8] focus:border-[#18181B] [&::-webkit-search-cancel-button]:appearance-none"
+        className="h-9 w-full rounded-xl border border-[#E4E4E7] bg-white pl-8 pr-9 text-sm text-[#09090B] outline-none transition-colors placeholder:text-xs placeholder:text-[#A1A1AA] hover:not-focus:border-[#D4D4D8] focus:border-[#18181B] [&::-webkit-search-cancel-button]:appearance-none"
       />
       {value && (
         <AdminTooltip content={t("clear")}>

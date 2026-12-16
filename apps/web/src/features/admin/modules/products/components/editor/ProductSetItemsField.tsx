@@ -104,7 +104,7 @@ export function ProductSetItemsField({
                       onChange={(e) => update(index, { [labelKey]: e.target.value })}
                       placeholder={t(`placeholder.${lang}`)}
                       aria-invalid={lang === "vi" && !item.label.trim()}
-                      className="h-full min-w-0 flex-1 bg-transparent px-3 text-sm text-[#09090B] placeholder:text-[#A1A1AA] outline-none"
+                      className="h-full min-w-0 flex-1 bg-transparent px-3 text-sm text-[#09090B] placeholder:text-xs placeholder:text-[#A1A1AA] outline-none"
                     />
 
                     {/* Cụm chỉnh số lượng: Liền khối, có vạch ngăn, có nút +/- bấm nhanh */}

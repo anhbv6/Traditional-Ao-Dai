@@ -104,6 +104,7 @@ export function CategoryEditorDialog({
   onSaved,
 }: CategoryEditorDialogProps) {
   const t = useTranslations("AdminPage.categories");
+  const tLang = useTranslations("AdminPage.langSuffix");
   const tSizing = useTranslations("AdminPage.sizing");
   const locale = useLocale();
   const notify = useNotify();
@@ -275,7 +276,7 @@ export function CategoryEditorDialog({
             clearable
             required={contentLang === "vi"}
             className="sm:col-span-2"
-            label={t("field.name")}
+            label={`${t("field.name")} ${tLang(contentLang)}`}
             value={values[langFields.name]}
             onValueChange={(value) => {
               set(langFields.name, value);
@@ -342,7 +343,7 @@ export function CategoryEditorDialog({
         <AdminTextArea
           autoFocus={isRoot}
           className="sm:col-span-2"
-          label={t("field.description")}
+          label={`${t("field.description")} ${tLang(contentLang)}`}
           value={values[langFields.description]}
           onValueChange={(value) => set(langFields.description, value)}
           rows={2}
