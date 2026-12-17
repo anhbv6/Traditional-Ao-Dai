@@ -1,170 +1,130 @@
-import React from 'react';
-import { formatVnd } from '@repo/shared';
-import { notFound } from 'next/navigation';
-import { ProductDetailClient } from './ProductDetailClient';
-import { type DisplayProduct, type RelatedProductItem } from '../types/products.types';
-import { parseVndString } from '@/features/cart';
-import { productCatalog } from '../data/mockProducts';
-import { mockDetailProducts } from '../data/detailMockProduct';
-import { type MeasurementField } from '../data/detailMockProduct';
+import { formatVnd, type Locale } from "@repo/shared";
+import { type CatalogProductDetail } from "@repo/shared/catalog";
+import { ORDER_MEASUREMENT_KEYS } from "@repo/shared/orders";
+import { getTranslations } from "next-intl/server";
+import { ProductDetailClient } from "./ProductDetailClient";
+import { toCatalogCard } from "../utils/catalogView";
 
-/** Số sản phẩm liên quan tối đa ở cuối trang chi tiết */
-const RELATED_LIMIT = 5;
+export async function ProductDetail({ detail, locale }: { detail: CatalogProductDetail; locale: Locale }) {
+  const t = await getTranslations({ locale, namespace: "Product.details" });
+  const { product, variants, reviews, guide, sizeGuide, care, related, attributes, setItems } = detail;
+  const card = toCatalogCard(product);
+  const galleryImages = [...new Set([...product.images, ...product.colors.flatMap((color) => color.images)])];
+  const columns = ORDER_MEASUREMENT_KEYS.filter((key) => sizeGuide?.columns.includes(key));
+  const measurements = columns.length > 0 ? columns : (["bust", "waist", "hips"] as const);
+  const productView = {
+    id: product.slug,
+    slug: product.slug,
+    name: product.name[locale],
+    description: "",
+    price: formatVnd(product.price, locale),
+    priceValue: product.price,
+    originalPriceValue: product.originalPrice,
+    originalPrice: product.originalPrice === undefined ? undefined : formatVnd(product.originalPrice, locale),
+    imageSrc: card.imageSrc,
+    hoverImageSrc: card.hoverImageSrc,
+    imageAlt: product.name[locale],
+    category: product.category[locale],
+    purchaseType: card.purchaseType,
+    material: product.material[locale],
+    sizes: product.sizes,
+    colors: card.colors,
+    variants,
+    longDescription: product.description[locale],
+    secondaryDescription: [care[locale], guide[locale]].filter(Boolean).join("\n\n"),
+    rating: product.ratingAverage.toFixed(1),
+    reviewCount: t("basedOn", { count: product.ratingCount }),
+    stock: t(product.available ? "stock" : "outOfStock"),
+    sku: product.code,
+    related: t("related"),
+  };
 
-interface ProductDetailProps {
-  slug: string;
-  locale: 'vi' | 'en';
-}
-
-export function ProductDetail({ slug, locale }: ProductDetailProps) {
-  let displayProduct: DisplayProduct;
-  let galleryImages: string[] = [];
-  let relatedProducts: RelatedProductItem[] = [];
-  let customMeasurementFields: MeasurementField[] = [];
-
-  if (slug in mockDetailProducts) {
-    const mock = mockDetailProducts[slug];
-
-    galleryImages = mock.gallery.map(item => item.url);
-    customMeasurementFields = mock.custom_measurement_fields;
-
-    const baseVariant = mock.variants[0];
-    // Giá theo size: lấy biến thể có hình thức mua cơ bản (giá không phụ thuộc màu)
-    const basePurchaseType = mock.options.find(o => o.code === 'purchase_type')?.values[0]?.id;
-    const sizePrices = Object.fromEntries(
-      (mock.options.find(o => o.code === 'size')?.values ?? []).map(sizeValue => {
-        const variant = mock.variants.find(
-          v => v.options_combination.size === sizeValue.id && v.options_combination.purchase_type === basePurchaseType
-        );
-        return [
-          sizeValue.label,
-          { price: variant?.price ?? baseVariant.price, originalPrice: variant?.compare_at_price ?? undefined },
-        ];
-      })
-    );
-
-    displayProduct = {
-      id: mock.id,
-      slug: mock.slug,
-      name: mock.name,
-      description: mock.short_description,
-      price: formatVnd(baseVariant.price, locale),
-      priceValue: baseVariant.price,
-      originalPriceValue: baseVariant.compare_at_price || undefined,
-      sizePrices,
-      originalPrice: baseVariant.compare_at_price
-        ? formatVnd(baseVariant.compare_at_price, locale)
-        : undefined,
-      imageSrc: mock.gallery[0].url,
-      hoverImageSrc: mock.gallery[1]?.url || mock.gallery[0].url,
-      imageAlt: mock.gallery[0].alt || mock.name,
-      category: mock.seo.title,
-      purchaseType: mock.options.find(o => o.code === 'purchase_type')?.values[0]?.id === 'val_only_ao' ? 'ready' : 'custom',
-      material: locale === 'vi' ? 'Lụa Hà Đông cao cấp' : 'Premium Ha Dong Silk',
-      sizes: mock.options.find(o => o.code === 'size')?.values.map(v => v.label) || [],
-      colors: mock.options.find(o => o.code === 'color')?.values.map(v => ({
-        name: v.label,
-        hex: v.hex || '#000',
-        imageSrc: v.image || '',
-      })) || [],
-      longDescription: mock.tabs.find(t => t.key === 'details')?.content_html?.replace(/<[^>]*>/g, '') || mock.short_description,
-      secondaryDescription: mock.tabs.find(t => t.key === 'care_instructions')?.content_html?.replace(/<[^>]*>/g, '') || '',
-      rating: mock.rating.average.toString(),
-      reviewCount: locale === 'vi' ? `${mock.rating.total_reviews} đánh giá` : `${mock.rating.total_reviews} Reviews`,
-      stock: locale === 'vi' ? 'Còn hàng' : 'In Stock',
-      sku: locale === 'vi' ? 'Mã SP' : 'SKU',
-      related: locale === 'vi' ? 'Sản phẩm liên quan' : 'Related Products',
-    };
-
-    relatedProducts = mock.related_products.slice(0, RELATED_LIMIT).map(p => {
-      const catalogItem = productCatalog.find(item => item.id === p.slug || item.id === p.id);
-      return {
-        id: p.id,
-        imageSrc: p.thumbnail,
-        hoverImageSrc: p.thumbnail,
-        imageAlt: p.name,
-        name: p.name,
-        description: catalogItem?.description[locale] || p.name,
-        price: formatVnd(p.price, locale),
-        priceValue: p.price,
-        originalPrice: undefined,
-        colors: catalogItem?.colors.map(c => ({ name: c.name, hex: c.hex, imageSrc: c.imageSrc })) || [],
-        sizes: catalogItem?.sizes || ['S', 'M', 'L'],
-        material: catalogItem?.material || 'Lụa',
-        purchaseType: catalogItem?.purchaseType || 'ready',
-      };
-    });
-
-  } else {
-    const product = productCatalog.find((item) => item.id === decodeURIComponent(slug));
-
-    if (!product) {
-      notFound();
-    }
-
-    galleryImages = Array.from(
-      new Set([product.imageSrc, product.hoverImageSrc, ...product.colors.map((color) => color.imageSrc).filter(Boolean)])
-    ).slice(0, 4) as string[];
-
-    const rawRelated = productCatalog
-      .filter((item) => item.id !== product.id)
-      .sort((a, b) => Number(b.category === product.category) - Number(a.category === product.category))
-      // Chỉ 5 mẫu (ưu tiên cùng danh mục) — đủ gợi ý mà không rối mắt
-      .slice(0, RELATED_LIMIT);
-
-    relatedProducts = rawRelated.map(p => ({
-      id: p.id,
-      imageSrc: p.imageSrc,
-      hoverImageSrc: p.hoverImageSrc,
-      imageAlt: p.imageAlt,
-      name: p.name[locale],
-      description: p.description[locale],
-      price: p.price[locale],
-      priceValue: p.numericPrice,
-      originalPrice: p.originalPrice?.[locale],
-      colors: p.colors.map(c => ({ name: c.name, hex: c.hex, imageSrc: c.imageSrc })),
-      sizes: p.sizes,
-      material: p.material,
-      purchaseType: p.purchaseType,
-    }));
-
-    displayProduct = {
-      id: product.id,
-      slug: product.id,
-      name: product.name[locale],
-      description: product.description[locale],
-      price: product.price[locale],
-      priceValue: product.numericPrice,
-      originalPrice: product.originalPrice?.[locale],
-      originalPriceValue: product.originalPrice ? parseVndString(product.originalPrice.vi) : undefined,
-      imageSrc: product.imageSrc,
-      hoverImageSrc: product.hoverImageSrc,
-      imageAlt: product.imageAlt,
-      category: product.category,
-      purchaseType: product.purchaseType,
-      material: product.material,
-      sizes: product.sizes,
-      colors: product.colors.map(c => ({ name: c.name, hex: c.hex, imageSrc: c.imageSrc })),
-      longDescription: locale === 'vi'
-        ? 'Thiết kế được hoàn thiện với phom dáng mềm mại, chất liệu chọn lọc và các chi tiết tinh tế để phù hợp cho những dịp trang trọng. Sản phẩm giữ nét thanh lịch truyền thống nhưng vẫn dễ phối trong nhịp sống hiện đại.'
-        : 'This design is finished with a graceful silhouette, selected fabric, and refined details for formal occasions. It keeps the traditional elegance of Ao Dai while remaining easy to wear in a modern wardrobe.',
-      secondaryDescription: locale === 'vi'
-        ? 'Mỗi mẫu có thể được tư vấn chỉnh size theo số đo thực tế để tạo cảm giác thoải mái khi mặc trong thời gian dài.'
-        : 'Each piece can be advised against real body measurements to keep the fit comfortable through long events.',
-      rating: '5.0',
-      reviewCount: locale === 'vi' ? '121 đánh giá' : '121 Reviews',
-      stock: locale === 'vi' ? 'Còn hàng' : 'In Stock',
-      sku: locale === 'vi' ? 'Mã SP' : 'SKU',
-      related: locale === 'vi' ? 'Sản phẩm liên quan' : 'Related Products',
-    };
-  }
   return (
-    <ProductDetailClient
-      product={displayProduct}
-      locale={locale}
-      galleryImages={galleryImages}
-      relatedProducts={relatedProducts}
-      customMeasurementFields={customMeasurementFields}
-    />
+    <>
+      <ProductDetailClient
+        product={productView}
+        locale={locale}
+        galleryImages={galleryImages.length ? galleryImages : [card.imageSrc]}
+        reviews={reviews}
+        reviewCount={product.ratingCount}
+        relatedProducts={related.map((item) => {
+          const relatedCard = toCatalogCard(item);
+          return {
+            ...relatedCard,
+            name: item.name[locale],
+            description: item.description[locale],
+            price: relatedCard.price[locale],
+            priceValue: item.price,
+            originalPrice: relatedCard.originalPrice?.[locale],
+          };
+        })}
+        customMeasurementFields={
+          product.canTailor
+            ? measurements.map((field_key) => ({
+                field_key,
+                label: t(`measurementLabels.${field_key}`),
+                placeholder: "",
+                required: true,
+              }))
+            : []
+        }
+      />
+      {attributes.length > 0 && (
+        <dl className="mt-8 grid gap-4 border-y border-(--border) py-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
+          {attributes.map((attribute) => (
+            <div key={attribute.id}>
+              <dt className="text-muted-foreground">{attribute.label[locale]}</dt>
+              <dd className="mt-1 font-medium">{attribute.value[locale]}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {setItems.length > 0 && (
+        <section className="mt-8 text-sm">
+          <h2 className="font-semibold">{t("setItems")}</h2>
+          <ul className="mt-2 space-y-1">
+            {setItems.map((item, index) => (
+              <li key={index}>
+                {item.quantity} × {item.label[locale]}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {sizeGuide?.rows.length && columns.length ? (
+        <details className="mt-8 border-y border-(--border) py-4">
+          <summary className="cursor-pointer font-semibold">{t("sizeGuide")}</summary>
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr>
+                  <th className="p-2 text-left">{t("size")}</th>
+                  {columns.map((key) => (
+                    <th className="p-2 text-left" key={key}>
+                      {t(`measurementLabels.${key}`)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {sizeGuide.rows.map((row) => (
+                  <tr className="border-t border-(--border)" key={row.size}>
+                    <th className="p-2 text-left">{row.size}</th>
+                    {columns.map((key) => {
+                      const range = row.ranges[key];
+                      return (
+                        <td className="p-2" key={key}>
+                          {[range?.min, range?.max].filter((value) => value != null).join("–") || "—"}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      ) : null}
+    </>
   );
 }

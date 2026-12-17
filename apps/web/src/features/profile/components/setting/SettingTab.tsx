@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { Palette } from "lucide-react";
 import { AnimatedThemeToggler } from "@/components/effects/AnimatedThemeToggler";
+import { useStorefrontSettings } from "@/components/providers/SiteBrandContext";
 import { ProfileSection } from "../ProfileSection";
 
 /**
@@ -11,6 +12,7 @@ import { ProfileSection } from "../ProfileSection";
  */
 export function SettingTab() {
   const t = useTranslations("ProfilePage.setting");
+  const allowDarkMode = useStorefrontSettings()?.theme.allowDarkMode ?? true;
 
   return (
     <ProfileSection flush>
@@ -25,11 +27,11 @@ export function SettingTab() {
             <p className="mt-0.5 text-[13px] text-[var(--text-light)]">{t("appearance.description")}</p>
           </div>
         </div>
-        <AnimatedThemeToggler
+        {allowDarkMode && <AnimatedThemeToggler
           variant="circle"
           aria-label={t("appearance.title")}
           className="ml-14 grid size-10 shrink-0 cursor-pointer place-items-center border border-[var(--border)] text-[var(--primary-ink)] transition-colors outline-none hover:border-[var(--primary-color)] focus-visible:ring-2 focus-visible:ring-[var(--ring)] sm:ml-0 [&_svg]:size-4"
-        />
+        />}
       </div>
     </ProfileSection>
   );

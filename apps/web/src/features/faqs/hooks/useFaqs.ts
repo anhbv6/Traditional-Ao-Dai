@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { type ApiResponse } from "@repo/shared";
 import { apiClient } from "@/lib/api-client";
 import { normalizeSearchText, tokenizeQuery } from "@/features/products";
-import { FAQ_ENTRIES, FAQ_TOPICS, type CategoryId, type FaqItem, type FaqTopicId } from "../types/faqs.types";
+import { type CategoryId, type FaqItem, type FaqTopicId } from "../types/faqs.types";
 
 interface PublicFaqsResponse {
   topics: { code: string; label: string }[];
@@ -34,30 +34,12 @@ export function useFaqs() {
       });
       return res.status === "success" ? (res.data ?? null) : null;
     },
-    staleTime: 5 * 60 * 1000,
+    staleTime: 30_000,
     retry: false,
   });
 
-  const fallbackItems: FaqItem[] = useMemo(
-    () =>
-      FAQ_ENTRIES.map(({ id, category }) => ({
-        id,
-        category,
-        question: t(`questions.${id}.question`),
-        answer: t(`questions.${id}.answer`),
-      })),
-    [t]
-  );
-
-  const hasApiFaqs = Boolean(apiData && apiData.items.length > 0);
-  const faqItems: FaqItem[] = hasApiFaqs ? apiData!.items : fallbackItems;
-
-  const topicDefs = useMemo(() => {
-    if (hasApiFaqs && apiData!.topics.length > 0) {
-      return apiData!.topics.map((topic) => ({ id: topic.code as FaqTopicId, label: topic.label }));
-    }
-    return FAQ_TOPICS.map((id) => ({ id: id as FaqTopicId, label: t(`categories.${id}`) }));
-  }, [apiData, hasApiFaqs, t]);
+  const faqItems = useMemo(() => apiData?.items ?? [], [apiData]);
+  const topicDefs = useMemo(() => (apiData?.topics ?? []).map((topic) => ({ id: topic.code as FaqTopicId, label: topic.label })), [apiData]);
 
   // Tìm không phân biệt dấu / hoa thường; câu hỏi phải chứa đủ mọi từ khoá (ở câu hỏi hoặc câu trả lời)
   const searchMatches = useMemo(() => {

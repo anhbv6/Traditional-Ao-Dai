@@ -26,16 +26,18 @@
     "unitPrice": "{price} / sản phẩm"
   },
   "promo": {
+    "pendingValidation": "Đã lưu mã. Tiệm sẽ kiểm tra khi bạn thanh toán.",
     "title": "Mã giảm giá",
     "placeholder": "VD: GIAM10",
     "apply": "Áp dụng",
     "remove": "Gỡ mã",
     "required": "Vui lòng nhập mã giảm giá",
-    "invalid": "Mã giảm giá không hợp lệ hoặc đã hết hạn",
+    "invalid": "Mã giảm giá chỉ gồm chữ, số và dấu gạch ngang, dài từ 3 đến 30 ký tự.",
     "percentApplied": "Giảm {value}% cho đơn hàng",
     "freeshipApplied": "Miễn phí vận chuyển"
   },
   "summary": {
+    "shippingAtCheckout": "Tính theo địa chỉ khi thanh toán",
     "title": "Tóm tắt đơn hàng",
     "subtotal": "Tạm tính",
     "discount": "Giảm giá",

@@ -3,25 +3,14 @@
 import React, { useRef, useState } from 'react';
 import Image from 'next/image';
 import { AnimatePresence, motion, useInView, useReducedMotion } from 'motion/react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { RatingBadge } from './RatingBadge';
 import { SliderNav } from '@/components/shared/SliderNav';
 import { cn } from '@/lib/utils';
 import { SectionHeading } from './SectionHeading';
 import { containerClassName } from '@/components/layout/Container';
 
-/** Mỗi đánh giá kèm ảnh khách diện áo — chữ ở messages HomePage.promoteFeedback.reviews.<key> */
-const REVIEWS = [
-  { key: '1', photo: '/images/ex5.jpg' },
-  { key: '2', photo: '/images/ex6.jpg' },
-  { key: '3', photo: '/images/ex7.jpg' },
-  { key: '4', photo: '/images/ex8.jpg' },
-  { key: '5', photo: '/images/ex9.jpg' },
-  { key: '6', photo: '/images/ex10.jpg' },
-] as const;
-
-/** Điểm đánh giá trung bình (thang 5) */
-const RATING_SCORE = 4.9;
+import { type PublicStoreReview } from '@repo/shared/catalog';
 
 /** Thời gian dừng ở mỗi đánh giá — đủ lâu để đọc trọn một trích dẫn */
 const AUTOPLAY_MS = 7000;
@@ -38,7 +27,8 @@ const pad = (value: number) => String(value).padStart(2, '0');
  * `animation-play-state: paused` khi rê chuột / focus vào khối hoặc khối ra khỏi màn hình.
  * Bật "giảm chuyển động": chỉ mờ dần, không trượt / phóng.
  */
-export function PromoteFeedBack() {
+export function PromoteFeedBack({ reviews }: { reviews: PublicStoreReview[] }) {
+  const locale = useLocale() === "en" ? "en" : "vi";
   const t = useTranslations('HomePage.promoteFeedback');
   const reduceMotion = useReducedMotion();
   const [current, setCurrent] = useState(0);
@@ -47,8 +37,10 @@ export function PromoteFeedBack() {
   const isInView = useInView(sectionRef, { amount: 0.4 });
   const isPlaying = isInView && !isHovering;
 
-  const total = REVIEWS.length;
-  const review = REVIEWS[current];
+  const total = reviews.length;
+  const review = reviews[current % total];
+  if (!review) return null;
+  const ratingScore = reviews.reduce((sum, item) => sum + item.rating, 0) / total;
   const goTo = (index: number) => setCurrent((index + total) % total);
 
   return (
@@ -73,7 +65,7 @@ export function PromoteFeedBack() {
           <div className="relative aspect-[4/5] overflow-hidden bg-[var(--bg-card)] shadow-[0_40px_80px_-40px_rgba(128,0,32,0.45)]">
             <AnimatePresence initial={false}>
               <motion.div
-                key={review.key}
+                key={review.id}
                 className="absolute inset-0"
                 initial={{ opacity: 0, scale: reduceMotion ? 1 : 1.06 }}
                 animate={{ opacity: 1, scale: 1 }}
@@ -81,8 +73,8 @@ export function PromoteFeedBack() {
                 transition={{ duration: 1.1, ease: EASE }}
               >
                 <Image
-                  src={review.photo}
-                  alt={t(`reviews.${review.key}.name`)}
+                  src={(review.image || "/logo.png")}
+                  alt={review.author}
                   fill
                   sizes="(max-width: 1024px) 90vw, 520px"
                   className="object-cover object-[50%_20%]"
@@ -93,9 +85,9 @@ export function PromoteFeedBack() {
 
           {/* Thẻ điểm đánh giá (component dùng chung) */}
           <RatingBadge
-            score={RATING_SCORE}
+            score={ratingScore}
             label={t('ratingLabel')}
-            caption={t('ratingCount')}
+            caption={t('featuredCount', { count: total })}
             /* Tablet 2 cột: ảnh hẹp, thẻ sẽ che gần hết ảnh → ẩn (điểm vẫn có ở mobile / desktop) */
             className="absolute -right-2 bottom-10 z-10 sm:-right-8 md:max-lg:hidden lg:-right-10"
           />
@@ -113,23 +105,23 @@ export function PromoteFeedBack() {
 
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
-                key={review.key}
+                key={review.id}
                 initial={{ opacity: 0, y: reduceMotion ? 0 : 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: reduceMotion ? 0 : -12 }}
                 transition={{ duration: 0.6, ease: EASE }}
               >
                 <blockquote className="min-h-[7.5rem] font-[family-name:var(--font-playfair)] text-[1.0625rem] italic leading-[1.65] text-[var(--text-main)] sm:min-h-[8.5rem] sm:text-lg lg:min-h-[10rem] lg:text-[1.375rem]">
-                  {t(`reviews.${review.key}.content`)}
+                  {review.content[locale]}
                 </blockquote>
                 <figcaption className="mt-5 flex items-center gap-4 sm:mt-7">
                   <span aria-hidden="true" className="h-px w-10 bg-[var(--accent-color)]" />
                   <span>
                     <span className="block font-[family-name:var(--font-playfair)] text-base font-semibold text-[var(--primary-ink)] sm:text-lg">
-                      {t(`reviews.${review.key}.name`)}
+                      {review.author}
                     </span>
                     <span className="mt-0.5 block text-[11px] uppercase tracking-[2px] text-[var(--text-light)]">
-                      {t(`reviews.${review.key}.role`)}
+                      {review.role[locale]}
                     </span>
                   </span>
                 </figcaption>
@@ -155,9 +147,9 @@ export function PromoteFeedBack() {
           <div className="mt-6 flex items-center justify-between gap-6">
             {/* Ảnh chọn nhanh: ẩn ở tablet 2 cột (cột chữ hẹp, đẩy số thứ tự xuống dòng) */}
             <div className="hidden items-center gap-3 sm:flex md:max-lg:hidden">
-              {REVIEWS.map((item, i) => (
+              {reviews.map((item, i) => (
                 <button
-                  key={item.key}
+                  key={item.id}
                   type="button"
                   onClick={() => goTo(i)}
                   aria-label={t('goTo', { index: i + 1 })}
@@ -169,7 +161,7 @@ export function PromoteFeedBack() {
                       : 'opacity-55 grayscale-[60%] hover:opacity-100 hover:grayscale-0',
                   )}
                 >
-                  <Image src={item.photo} alt="" fill sizes="40px" className="object-cover object-[50%_15%]" />
+                  <Image src={(item.image || "/logo.png")} alt="" fill sizes="40px" className="object-cover object-[50%_15%]" />
                 </button>
               ))}
             </div>

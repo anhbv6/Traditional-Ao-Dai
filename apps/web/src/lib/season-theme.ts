@@ -1,11 +1,6 @@
-export type SeasonPaletteKey =
-  | 'DEFAULT'
-  | 'SPRING'
-  | 'TET'
-  | 'SUMMER'
-  | 'AUTUMN'
-  | 'WINTER'
-  | 'CHRISTMAS';
+import type { StorefrontSeason } from '@repo/shared/storefront-settings';
+
+export type SeasonPaletteKey = StorefrontSeason;
 
 const SEASON_STORAGE_KEY = 'thien-canh-season';
 const THEME_STORAGE_KEY = 'theme';
@@ -42,12 +37,13 @@ export function readActiveSeason(): SeasonPaletteKey {
 }
 
 /** Áp dụng bảng màu mùa/lễ hội lên `<html>` (đồng bộ với selector trong `globals.css`) và lưu lại để giữ qua reload. */
-export function applySeasonPalette(key: SeasonPaletteKey) {
+export function applySeasonPalette(key: SeasonPaletteKey, persist = true) {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
 
   if (key === 'DEFAULT') {
-    delete root.dataset.season;
+    if (persist) delete root.dataset.season;
+    else root.dataset.season = 'DEFAULT';
     delete root.dataset.seasonEvent;
   } else if (key === 'TET') {
     root.dataset.season = 'SPRING';
@@ -59,6 +55,8 @@ export function applySeasonPalette(key: SeasonPaletteKey) {
     root.dataset.season = key;
     delete root.dataset.seasonEvent;
   }
+
+  if (!persist) return;
 
   try {
     if (key === 'DEFAULT') {
@@ -72,18 +70,19 @@ export function applySeasonPalette(key: SeasonPaletteKey) {
 }
 
 /** Khôi phục chế độ sáng/tối và bảng màu mùa đã chọn khi tải lại trang storefront. */
-export function rehydrateStoreAppearance() {
+export function rehydrateStoreAppearance(allowDarkMode = true, restoreSeason = true) {
   if (typeof document === 'undefined') return;
+  if (!allowDarkMode) document.documentElement.classList.remove('dark');
   try {
     const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
-    if (savedTheme === 'dark') {
+    if (allowDarkMode && savedTheme === 'dark') {
       document.documentElement.classList.add('dark');
     } else if (savedTheme === 'light') {
       document.documentElement.classList.remove('dark');
     }
 
     const savedSeason = window.localStorage.getItem(SEASON_STORAGE_KEY);
-    if (isSeasonPaletteKey(savedSeason) && savedSeason !== 'DEFAULT') {
+    if (restoreSeason && isSeasonPaletteKey(savedSeason) && savedSeason !== 'DEFAULT') {
       applySeasonPalette(savedSeason);
     }
   } catch {

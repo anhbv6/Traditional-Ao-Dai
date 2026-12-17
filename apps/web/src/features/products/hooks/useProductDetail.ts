@@ -17,8 +17,9 @@ export function useProductDetail(
   const t = useTranslations('Product');
   const { toggleWithUndo } = useWishlistUndo();
   const [activeImageIndex, setActiveImageIndex] = useState(0);
-  const [selectedColor, setSelectedColor] = useState(product.colors[0]?.name || '');
-  const [selectedSize, setSelectedSize] = useState(product.sizes[0] || '');
+  const initialVariant = product.variants?.find((variant) => variant.available) ?? product.variants?.[0];
+  const [selectedColor, setSelectedColor] = useState(initialVariant?.color || product.colors[0]?.name || '');
+  const [selectedSize, setSelectedSize] = useState(initialVariant?.size || product.sizes[0] || '');
   const [quantity, setQuantity] = useState(1);
   const isWishlisted = useIsWishlisted(product.slug);
   const [customMeasurements, setCustomMeasurements] = useState<Record<string, string>>({});
@@ -32,6 +33,12 @@ export function useProductDetail(
 
   const onColorSelect = (colorName: string, imageSrc?: string) => {
     setSelectedColor(colorName);
+    if (product.variants) {
+      const variants = product.variants.filter((item) => !item.color || item.color === colorName);
+      if (!variants.some((item) => item.size === selectedSize && item.available)) {
+        setSelectedSize((variants.find((item) => item.available) ?? variants[0])?.size ?? '');
+      }
+    }
     if (imageSrc) {
       const imgIdx = galleryImages.indexOf(imageSrc);
       if (imgIdx !== -1) {
@@ -53,8 +60,11 @@ export function useProductDetail(
   };
 
   const isCustomSize = /may đo|custom/i.test(selectedSize);
-  // Giá theo size đang chọn (size may đo có giá riêng); không có bảng giá theo size thì dùng giá chung
-  const selectedPrice = product.sizePrices?.[selectedSize] ?? {
+  const bySize = product.variants?.filter((item) => item.size === selectedSize);
+  const variant = bySize?.find((item) => item.color === selectedColor) ?? bySize?.find((item) => !item.color);
+  const canPurchase = product.variants ? Boolean(variant?.available) : true;
+  const selectableSizes = product.variants ? [...new Set(product.variants.filter((item) => !item.color || item.color === selectedColor).map((item) => item.size))] : product.sizes;
+  const selectedPrice = variant ?? product.sizePrices?.[selectedSize] ?? {
     price: product.priceValue,
     originalPrice: product.originalPriceValue,
   };
@@ -65,6 +75,7 @@ export function useProductDetail(
    * Trả về `true` khi đã thêm (để giao diện chạy hiệu ứng "bay vào giỏ").
    */
   const handleAddToCart = (): boolean => {
+    if (!canPurchase) return false;
     let measurements: Record<string, string> | undefined;
     let measurementValues: OrderMeasurements | undefined;
 
@@ -100,7 +111,7 @@ export function useProductDetail(
       price: selectedPrice.price,
       originalPrice: selectedPrice.originalPrice,
       size: selectedSize,
-      color: selectedColor || undefined,
+      color: product.variants ? variant?.color ?? undefined : selectedColor || undefined,
       measurements,
       measurementValues,
       quantity,
@@ -128,6 +139,8 @@ export function useProductDetail(
     customMeasurements,
     onCustomMeasurementChange: handleInputChange,
     selectedPrice,
+    canPurchase,
+    selectableSizes,
     onAddToCart: handleAddToCart,
   };
 }

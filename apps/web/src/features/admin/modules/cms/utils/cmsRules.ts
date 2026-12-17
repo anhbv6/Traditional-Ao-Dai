@@ -1,3 +1,4 @@
+import { parseArticleContent as parseContent } from "@repo/shared/catalog";
 /*
  * Luật nội dung dùng chung cho màn soạn (kiểm tra, xem trước) và Server Action (server kiểm tra lại khi lưu / đăng).
  */
@@ -40,25 +41,7 @@ const WORDS_PER_MINUTE = 200;
 export const countWords = (text: string) => (text.trim() ? text.trim().split(/\s+/).length : 0);
 export const readingMinutes = (words: number) => Math.max(1, Math.round(words / WORDS_PER_MINUTE));
 
-export type ContentBlock = { type: "heading"; text: string } | { type: "paragraph"; text: string } | { type: "quote"; text: string };
-
-/**
- * Định dạng thân bài tối giản (gõ được ngay trong ô chữ, không cần trình soạn thảo): dòng "## " là tiêu đề mục (dùng làm
- * mục lục), dòng "> " là lời trích, còn lại là đoạn văn — ngăn bằng một dòng trống.
- */
-export function parseContent(content: string): ContentBlock[] {
-  return content
-    .replace(/\r\n/g, "\n")
-    .split(/\n\s*\n/)
-    .map((chunk) => chunk.trim())
-    .filter(Boolean)
-    .map((chunk) => {
-      if (chunk.startsWith("## ")) return { type: "heading" as const, text: chunk.slice(3).trim() };
-      if (chunk.startsWith("> ")) return { type: "quote" as const, text: chunk.replace(/^>\s?/gm, "").trim() };
-      return { type: "paragraph" as const, text: chunk.replace(/\s*\n\s*/g, " ") };
-    })
-    .filter((block) => block.text.length > 0);
-}
+export { parseArticleContent as parseContent, type ArticleContentBlock as ContentBlock } from "@repo/shared/catalog";
 
 export type ArticleIssue = "TITLE" | "SLUG" | "SLUG_TAKEN" | "EXCERPT" | "THUMBNAIL" | "CONTENT_SHORT" | "NO_HEADING" | "EXCERPT_LENGTH" | "NO_ENGLISH";
 

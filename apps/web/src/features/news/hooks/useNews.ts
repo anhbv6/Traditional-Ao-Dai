@@ -3,66 +3,21 @@
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
-import { type ApiResponse } from "@repo/shared";
-import { apiClient } from "@/lib/api-client";
-import { mockArticles, type MockArticle } from "../data/mockArticles";
+import { fetchPublicArticles } from "../api/publicNews.api";
 import { categoryFilterMap } from "../types/news.types";
 
-interface PublicArticleDto {
-  id: string;
-  slug: string;
-  title: { vi: string; en: string };
-  description: { vi: string; en: string };
-  categoryCode: string;
-  category: { vi: string; en: string };
-  imageSrc: string;
-  date: string;
-  readMinutes: number;
-  authorName: string;
-}
+const EMPTY_ARTICLES: Awaited<ReturnType<typeof fetchPublicArticles>> = [];
 
-export function useNews() {
+export function useNews(initialArticles?: Awaited<ReturnType<typeof fetchPublicArticles>>) {
   const locale = useLocale() as "vi" | "en";
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
 
-  const { data: apiArticles } = useQuery({
+  const { data: articles = EMPTY_ARTICLES } = useQuery({
     queryKey: ["cms", "articles", locale],
-    queryFn: async (): Promise<PublicArticleDto[]> => {
-      const res = await apiClient.get<ApiResponse<PublicArticleDto[]>>(`/api/cms/articles?locale=${locale}`, {
-        skipAuth: true,
-      });
-      return res.status === "success" ? (res.data ?? []) : [];
-    },
-    staleTime: 5 * 60 * 1000,
-    retry: false,
+    queryFn: () => fetchPublicArticles(locale),
+    initialData: initialArticles,
+    staleTime: 30_000,
   });
-
-  const articles: MockArticle[] = useMemo(() => {
-    if (!apiArticles || apiArticles.length === 0) return mockArticles;
-    return apiArticles.map((item) => {
-      const published = new Date(item.date);
-      return {
-        id: item.id,
-        slug: item.slug,
-        title: item.title,
-        description: item.description,
-        category: item.category,
-        imageSrc: item.imageSrc,
-        dateShort: {
-          vi: published.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" }),
-          en: published.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
-        },
-        dateLong: {
-          vi: published.toLocaleDateString("vi-VN"),
-          en: published.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
-        },
-        readTime: {
-          vi: `${item.readMinutes} phút đọc`,
-          en: `${item.readMinutes} min read`,
-        },
-      };
-    });
-  }, [apiArticles]);
 
   // Filter articles based on selected category
   const filteredArticles = useMemo(() => {
@@ -70,6 +25,7 @@ export function useNews() {
       return articles;
     }
     return articles.filter((article) => {
+      if (article.categoryCode === selectedCategory) return true;
       const filter = categoryFilterMap[selectedCategory];
       if (!filter) return false;
       return (
@@ -96,6 +52,7 @@ export function useNews() {
 
   return {
     selectedCategory,
+    articles,
     filteredArticles,
     heroArticle,
     latestNewsArticles,

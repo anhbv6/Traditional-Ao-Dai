@@ -1,5 +1,7 @@
 import React from "react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import { fetchPublicCatalog } from "@/features/products";
+import { fetchPublicArticles, fetchFeaturedStoreReviews } from "@/features/news";
 import {
   HeroBanner,
   HeroSlider,
@@ -22,7 +24,16 @@ import { ClientMessages, CLIENT_NAMESPACES } from "@/i18n/ClientMessages";
  * Nền xen kẽ kem / trắng / đỏ đô / be để mỗi khối có nhịp riêng, tránh cảm giác một dải dài đơn điệu.
  */
 export default async function Home() {
-  const t = await getTranslations('HomePage');
+  const locale = (await getLocale()) === "en" ? "en" : "vi";
+  const [t, [catalogResult, reviewsResult, articlesResult]] = await Promise.all([
+    getTranslations('HomePage'),
+    Promise.allSettled([fetchPublicCatalog(), fetchFeaturedStoreReviews(), fetchPublicArticles(locale)]),
+  ]);
+  const catalog = catalogResult.status === 'fulfilled' ? catalogResult.value : null;
+  const reviews = reviewsResult.status === 'fulfilled' ? reviewsResult.value : [];
+  const articles = articlesResult.status === 'fulfilled' ? articlesResult.value : [];
+  const products = catalog?.products ?? [];
+  const featured = catalog?.collections.filter((item) => item.featured).slice(0, 4) ?? [];
 
   return (
     <ClientMessages namespaces={CLIENT_NAMESPACES.home}>
@@ -43,25 +54,20 @@ export default async function Home() {
         />
       </HomeStage>
       <HomeTrustStrip />
-      <HomeStage id="collections">
-        <FeaturedCollections />
-      </HomeStage>
-      <HomeStage id="bestSellers">
-        <BestSellers />
-      </HomeStage>
+      {featured.length > 0 && <HomeStage id="collections"><FeaturedCollections collections={featured} /></HomeStage>}
+      {products.length > 0 && <HomeStage id="bestSellers"><BestSellers catalog={products} /></HomeStage>}
       <HomeStage id="craft">
         <CraftStory />
       </HomeStage>
       <HomeStage id="bespoke">
         <BespokeService />
       </HomeStage>
-      <HomeStage id="reviews">
-        <PromoteFeedBack />
-      </HomeStage>
-      <HomeStage id="news">
-        <ArticleNews />
-      </HomeStage>
-      <HomeStageNav />
+      {reviews.length > 0 && <HomeStage id="reviews"><PromoteFeedBack reviews={reviews} /></HomeStage>}
+      {articles.length > 0 && <HomeStage id="news"><ArticleNews articles={articles} /></HomeStage>}
+      <HomeStageNav stages={[
+        "hero", ...(featured.length ? ["collections"] as const : []), ...(products.length ? ["bestSellers"] as const : []),
+        "craft", "bespoke", ...(reviews.length ? ["reviews"] as const : []), ...(articles.length ? ["news"] as const : []),
+      ]} />
     </ClientMessages>
   );
 }

@@ -28,7 +28,11 @@ function pickMainFields(s: SiteSettingsValue) {
     taglineEn: s.brand.taglineEn,
     footerSummaryVi: s.brand.footerSummaryVi,
     footerSummaryEn: s.brand.footerSummaryEn,
+    logoLightUrl: s.brand.logoLightUrl,
+    logoDarkUrl: s.brand.logoDarkUrl,
+    faviconUrl: s.brand.faviconUrl,
     seasonTheme: s.theme.seasonTheme,
+    effectIntensity: s.theme.effectIntensity,
     scheduleStart: s.theme.scheduleStart,
     scheduleEnd: s.theme.scheduleEnd,
     tetEnabled: s.theme.tetEvent.enabled,
@@ -47,10 +51,14 @@ function mergeMainFields(base: SiteSettingsValue, source: SiteSettingsValue): Si
       taglineEn: source.brand.taglineEn,
       footerSummaryVi: source.brand.footerSummaryVi,
       footerSummaryEn: source.brand.footerSummaryEn,
+      logoLightUrl: source.brand.logoLightUrl,
+      logoDarkUrl: source.brand.logoDarkUrl,
+      faviconUrl: source.brand.faviconUrl,
     },
     theme: {
       ...base.theme,
       seasonTheme: source.theme.seasonTheme,
+      effectIntensity: source.theme.effectIntensity,
       scheduleStart: source.theme.scheduleStart,
       scheduleEnd: source.theme.scheduleEnd,
       tetEvent: { ...base.theme.tetEvent, enabled: source.theme.tetEvent.enabled },
@@ -83,7 +91,6 @@ export function SiteSettingsBoard({ data }: { data: SiteSettingsPageData }) {
     onSuccess: ({ res, next }) => {
       if (!res.success) return notify.error(res.error, "SITE_SETTINGS_SAVE_FAILED");
       setSaved(next);
-      setDraft(next);
       setVersion(res.data.version);
       notify.success(t("toast.saved"));
       router.refresh();
@@ -148,7 +155,7 @@ export function SiteSettingsBoard({ data }: { data: SiteSettingsPageData }) {
             <>
               <button
                 type="button"
-                disabled={save.isPending}
+                disabled={save.isPending || savingDialog}
                 onClick={() => setConfirmDiscardMain(true)}
                 className={ADMIN_SECONDARY_BUTTON_CLASS}
               >
@@ -156,7 +163,7 @@ export function SiteSettingsBoard({ data }: { data: SiteSettingsPageData }) {
               </button>
               <button
                 type="button"
-                disabled={save.isPending}
+                disabled={save.isPending || savingDialog}
                 onClick={() => save.mutate()}
                 className={ADMIN_PRIMARY_BUTTON_CLASS}
               >
@@ -184,7 +191,7 @@ export function SiteSettingsBoard({ data }: { data: SiteSettingsPageData }) {
               settings={draft}
               savedSettings={saved}
               provinces={data.provinces}
-              savingDialog={savingDialog}
+              savingDialog={savingDialog || save.isPending}
               onThemeChange={(patch) => patchSection("theme", patch)}
               onSaveDialog={handleSaveDialog}
             />

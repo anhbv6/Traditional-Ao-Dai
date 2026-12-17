@@ -18,7 +18,8 @@
     "email": "Email: hello@tiemthiencanh.vn",
     "emailValue": "hello@tiemthiencanh.vn",
     "hours": "Hours: 09:00 - 21:00, Monday - Sunday",
-    "socialLabel": "Social channels"
+    "socialLabel": "Social channels",
+    "taxCode": "Tax ID: {code}"
   },
   "customerCare": {
     "title": "Customer Care",

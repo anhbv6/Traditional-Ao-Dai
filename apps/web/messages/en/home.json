@@ -51,6 +51,7 @@
     }
   },
   "promoteFeedback": {
+    "featuredCount": "{count} featured reviews",
     "eyebrow": "Client stories",
     "title": "Meaningful moments",
     "description": "Genuine words from our beloved customers wearing our traditional creations.",

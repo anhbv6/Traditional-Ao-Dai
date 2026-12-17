@@ -1,4 +1,5 @@
 import { type Locale } from "@repo/shared";
+import { type CatalogVariant } from "@repo/shared/catalog";
 
 /**
  * Kiểu dữ liệu hiển thị của feature sản phẩm.
@@ -31,6 +32,7 @@ export interface ProductFilterParams {
   material?: string;
   /** Giá tối đa (VND) */
   maxPrice?: string;
+  sale?: boolean;
 }
 
 export interface DisplayColor {
@@ -55,6 +57,7 @@ export interface DisplayProduct {
   originalPriceValue?: number;
   /** Giá riêng theo từng size (nếu sản phẩm có biến thể giá) */
   sizePrices?: SizePrices;
+  variants?: CatalogVariant[];
   /** Danh sách toàn bộ ảnh gallery của sản phẩm */
   galleryImages?: string[];
   imageSrc: string;

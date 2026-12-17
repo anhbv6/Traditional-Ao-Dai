@@ -50,7 +50,7 @@ const measurementsSchema = z
 
 const shippingSchema = z.object({
   province: z.string().trim().min(1, 'PROVINCE_NAME_REQUIRED').max(100),
-  district: z.string().trim().min(1, 'DISTRICT_NAME_REQUIRED').max(100),
+  district: z.string().trim().max(100).default(''),
   ward: z.string().trim().min(1, 'WARD_NAME_REQUIRED').max(100),
   addressLine: z.string().trim().min(1, 'ADDRESS_LINE_REQUIRED').max(255),
   provinceCode: z.string().trim().max(20).optional(),
@@ -84,23 +84,47 @@ const orderLineSchema = z.object({
   bespoke: bespokeSchema.optional(),
 })
 
+const deliveryFields = {
+  shipping: shippingSchema.optional(),
+  pickup: z.boolean().optional(),
+  pickupLocationId: z.string().trim().min(1).max(80).optional(),
+  items: z.array(orderLineSchema).min(1, 'ORDER_EMPTY').max(MAX_ORDER_LINES, 'ORDER_TOO_MANY_ITEMS'),
+}
+
+function hasOrderDestination(value: { shipping?: unknown; pickup?: boolean; pickupLocationId?: string }) {
+  return Boolean(value.shipping || value.pickup || value.pickupLocationId)
+}
+
+export const quoteOrderSchema = z.object({
+  body: z.object({
+    ...deliveryFields,
+    phone: vietnamPhoneSchema,
+    email: emailSchema.optional(),
+    voucherCode: z.string().trim().max(40).optional(),
+  }).refine(hasOrderDestination, { message: 'ADDRESS_LINE_REQUIRED', path: ['shipping'] })
+    .refine((value) => !value.voucherCode || Boolean(value.email), { message: 'EMAIL_REQUIRED', path: ['email'] }),
+})
+
+export const shippingWardsSchema = z.object({ params: z.object({ provinceCode: z.string().regex(/^[A-Z]{2,3}$/) }) })
+
+export type QuoteOrderInput = z.infer<typeof quoteOrderSchema>['body']
+
 export const placeOrderSchema = z.object({
   body: z.object({
+    ...deliveryFields,
     customer: z.object({
       fullName: z.string().trim().min(1, 'RECEIVER_NAME_REQUIRED').max(100),
       phone: z.string().transform((value) => value.replace(/\s+/g, '')).pipe(vietnamPhoneSchema),
       email: emailSchema,
     }),
-    shipping: shippingSchema,
-    pickup: z.boolean().optional(),
     voucherCode: z.string().trim().max(40).optional(),
     note: z.string().trim().max(500).optional(),
-    items: z.array(orderLineSchema).min(1, 'ORDER_EMPTY').max(MAX_ORDER_LINES, 'ORDER_TOO_MANY_ITEMS'),
+    expectedTotal: z.number().int().nonnegative().optional(),
     paymentMethod: z.enum(PAYMENT_METHODS, 'ORDER_PAYMENT_METHOD_INVALID'),
     depositPercent: z.number().int().min(DEPOSIT_PERCENT_MIN, 'ORDER_DEPOSIT_PERCENT_INVALID').max(DEPOSIT_PERCENT_MAX, 'ORDER_DEPOSIT_PERCENT_INVALID').optional(),
     /** Ngôn ngữ của link tra cứu gửi qua email / SMS */
     locale: z.enum(LOCALES).default('vi'),
-  }),
+  }).refine(hasOrderDestination, { message: 'ADDRESS_LINE_REQUIRED', path: ['shipping'] }),
 })
 
 export const lookupOrderSchema = z.object({

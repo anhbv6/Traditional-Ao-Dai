@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import { useLenis } from "lenis/react";
 import { type GridSize, type SortKey, type Locale, type ProductFilterParams } from "../types/products.types";
-import { productCatalog } from "../data/mockProducts";
+import { type CatalogCard } from "../utils/catalogView";
 import {
   colorKeys,
   collectionOptions,
@@ -24,20 +24,21 @@ const pageSizeMap: Record<GridSize, number> = {
 };
 
 /** Đọc bộ lọc ban đầu từ URL — giá trị không hợp lệ thì bỏ qua (không lọc) */
-function parseFilterParams(params: ProductFilterParams) {
+function parseFilterParams(params: ProductFilterParams, catalog: CatalogCard[], priceCeiling: number) {
   const color = fromKey(colorKeys, params.color);
   const material = fromKey(materialKeys, params.material);
   const price = Number(params.maxPrice);
   return {
-    collections: collectionOptions.some((col) => col.id === params.category) ? [params.category as string] : [],
+    collections: params.category && (collectionOptions.some((col) => col.id === params.category) || catalog.some((product) => product.categorySlug === params.category || product.collectionSlugs.includes(params.category ?? ""))) ? [params.category] : [],
     purchaseTypes: purchaseOptions.some((option) => option.id === params.type) ? [params.type as string] : [],
     colors: color ? [color] : [],
     materials: material ? [material] : [],
-    priceLimit: Number.isFinite(price) && price >= minPrice && price < maxPrice ? price : maxPrice,
+    priceLimit: Number.isFinite(price) && price >= minPrice && price < priceCeiling ? price : priceCeiling,
   };
 }
 
-export function useProducts(filterParams: ProductFilterParams = {}, initialQuery = "") {
+export function useProducts(productCatalog: CatalogCard[], filterParams: ProductFilterParams = {}, initialQuery = "") {
+  const priceCeiling = productCatalog.reduce((highest, product) => Math.max(highest, Math.ceil(product.numericPrice / 100000) * 100000), maxPrice);
   const locale = useLocale() as Locale;
   // Từ khóa ban đầu lấy từ `?q=` (ô tìm kiếm trên header)
   const [searchQuery, setSearchQuery] = useState(initialQuery);
@@ -45,7 +46,7 @@ export function useProducts(filterParams: ProductFilterParams = {}, initialQuery
   // Mặc định hiển thị toàn bộ sản phẩm — khách tự thu hẹp bằng bộ lọc
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   // Bộ lọc ban đầu từ URL (màn khác dẫn sang) — chỉ đọc lúc dựng; trang đổi URL thì ProductsCollection dựng lại theo `key`
-  const [initialFilters] = useState(() => parseFilterParams(filterParams));
+  const [initialFilters] = useState(() => parseFilterParams(filterParams, productCatalog, priceCeiling));
   const [selectedCollections, setSelectedCollections] = useState<string[]>(initialFilters.collections);
 
   const [selectedPurchaseTypes, setSelectedPurchaseTypes] = useState<string[]>(initialFilters.purchaseTypes);
@@ -63,26 +64,25 @@ export function useProducts(filterParams: ProductFilterParams = {}, initialQuery
     const filtered = productCatalog.filter((product) => {
       // Không phân biệt dấu, tìm cả tên / mô tả / chất liệu / danh mục / màu / hình thức mua (dùng chung với header)
       const searchMatch = !searchQuery.trim() || scoreProduct(product, searchQuery, locale) > 0;
-      const categoryMatch = selectedCategories.length === 0 || selectedCategories.includes(product.category);
+      const categoryMatch = selectedCategories.length === 0 || selectedCategories.includes(product.categorySlug);
       const collectionMatch =
         selectedCollections.length === 0 ||
         selectedCollections.some((colId) => matchCollection(product, colId));
-      const purchaseMatch = selectedPurchaseTypes.length === 0 || selectedPurchaseTypes.includes(product.purchaseType);
+      const purchaseMatch = selectedPurchaseTypes.length === 0 || (selectedPurchaseTypes.includes("ready") && product.purchaseType === "ready") || (selectedPurchaseTypes.includes("custom") && product.canTailor);
       const colorMatch =
         selectedColors.length === 0 || product.colors.some((color) => selectedColors.some((selected) => color.name.includes(selected)));
       const materialMatch = selectedMaterials.length === 0 || selectedMaterials.includes(product.material);
 
-      return searchMatch && categoryMatch && collectionMatch && purchaseMatch && colorMatch && materialMatch && product.numericPrice <= priceLimit;
+      return (!filterParams.sale || Boolean(product.originalPrice)) && searchMatch && categoryMatch && collectionMatch && purchaseMatch && colorMatch && materialMatch && product.numericPrice <= priceLimit;
     });
 
     return filtered.sort((a, b) => {
       if (sortKey === "priceAsc") return a.numericPrice - b.numericPrice;
       if (sortKey === "priceDesc") return b.numericPrice - a.numericPrice;
       if (sortKey === "bestSeller") return b.popularity - a.popularity;
-      if (sortKey === "favorite") return b.liked - a.liked;
-      return b.id.localeCompare(a.id);
+      return b.createdAt.localeCompare(a.createdAt);
     });
-  }, [priceLimit, searchQuery, selectedCategories, selectedCollections, selectedColors, selectedMaterials, selectedPurchaseTypes, sortKey, locale]);
+  }, [productCatalog, filterParams.sale, priceLimit, searchQuery, selectedCategories, selectedCollections, selectedColors, selectedMaterials, selectedPurchaseTypes, sortKey, locale]);
 
   const pageCount = Math.max(1, Math.ceil(filteredProducts.length / pageSize));
   const safePage = Math.min(currentPage, pageCount);
@@ -142,7 +142,7 @@ export function useProducts(filterParams: ProductFilterParams = {}, initialQuery
     selectedPurchaseTypes.length +
     selectedColors.length +
     selectedMaterials.length +
-    (priceLimit < maxPrice ? 1 : 0);
+    (priceLimit < priceCeiling ? 1 : 0);
 
   const clearFilters = () => {
     setSearchQuery("");
@@ -151,7 +151,7 @@ export function useProducts(filterParams: ProductFilterParams = {}, initialQuery
     setSelectedPurchaseTypes([]);
     setSelectedColors([]);
     setSelectedMaterials([]);
-    setPriceLimit(maxPrice);
+    setPriceLimit(priceCeiling);
     resetPageAndScroll();
   };
 
@@ -170,6 +170,7 @@ export function useProducts(filterParams: ProductFilterParams = {}, initialQuery
     selectedMaterials,
     setSelectedMaterials,
     priceLimit,
+    priceCeiling,
     setPriceLimit,
     sortKey,
     setSortKey,

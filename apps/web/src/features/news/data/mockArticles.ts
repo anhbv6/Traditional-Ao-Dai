@@ -1,6 +1,8 @@
 export interface MockArticle {
   id: string;
   slug: string;
+  authorName?: string;
+  categoryCode?: string;
   category: {
     vi: string;
     en: string;

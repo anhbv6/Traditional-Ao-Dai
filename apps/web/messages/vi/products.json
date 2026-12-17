@@ -27,6 +27,7 @@
     "priceAll": "Tất cả"
   },
   "collection": {
+    "noPublishedProducts": "Tiệm chưa công bố sản phẩm nào.",
     "foundCount": "{count} sản phẩm",
     "showingRange": "{from}–{to} / {total} sản phẩm",
     "sortByLabel": "Sắp xếp",
@@ -47,6 +48,7 @@
     "clearFilters": "Xóa bộ lọc"
   },
   "events": {
+    "endsOn": "Kết thúc lúc {date}",
     "label": "Sự kiện & ưu đãi",
     "prev": "Sự kiện trước",
     "next": "Sự kiện tiếp theo",

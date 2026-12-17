@@ -11,6 +11,13 @@
     "stepNumber": "Bước {number}"
   },
   "shipping": {
+    "voucherCode": "Mã giảm giá (không bắt buộc)",
+    "fulfillment": "Cách nhận hàng",
+    "delivery": "Giao đến địa chỉ",
+    "pickup": "Nhận tại tiệm",
+    "paused": "Tiệm đang tạm ngưng giao hàng.",
+    "wardLoading": "Đang tải phường/xã…",
+    "wardManual": "Chưa tải được danh sách. Bạn có thể nhập tên phường/xã.",
     "title": "Thông tin giao hàng",
     "description": "Dùng để giao áo và liên hệ khi cần trao đổi về số đo, chỉnh may.",
     "receiverGroup": "Người nhận",
@@ -34,6 +41,7 @@
     "notesPlaceholder": "Ví dụ: giao giờ hành chính, gọi trước khi giao…"
   },
   "payment": {
+    "noMethods": "Chưa có phương thức thanh toán phù hợp cho đơn này.",
     "title": "Phương thức thanh toán",
     "description": "Chọn cách bạn muốn thanh toán cho đơn hàng.",
     "methods": {
@@ -76,6 +84,8 @@
     "placing": "Đang đặt hàng…"
   },
   "summary": {
+    "estimatedDelivery": "Thời gian giao dự kiến",
+    "deliveryDays": "{min}–{max} ngày",
     "title": "Đơn hàng của bạn",
     "editCart": "Sửa giỏ hàng",
     "variant": "Size {size}",

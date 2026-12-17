@@ -19,7 +19,7 @@ import { DialogSaveFooter, useDialogCloseGuard } from "./DialogSaveFooter";
 
 /**
  * Dialog Tùy chọn nâng cao:
- * ClickSpark, Hiệu ứng rơi theo mùa, Thanh thông báo đầu trang, Nút chat nổi và Chế độ bảo trì.
+ * ClickSpark, hiệu ứng theo mùa, chế độ tối, thông báo, nút chat nổi và chế độ bảo trì.
  */
 export function AdvancedOptionsDialog({
   open,
@@ -37,7 +37,7 @@ export function AdvancedOptionsDialog({
   seo: SiteSeoOpsSettings;
   saving: boolean;
   onSave: (patch: {
-    theme: Pick<SiteThemeSettings, "clickSparkEnabled" | "seasonalEffectEnabled" | "announcementEnabled">;
+    theme: Pick<SiteThemeSettings, "clickSparkEnabled" | "seasonalEffectEnabled" | "allowDarkMode" | "announcementEnabled">;
     social: Pick<SiteSocialSettings, "floatingChatEnabled">;
     seo: Pick<SiteSeoOpsSettings, "maintenanceMode" | "maintenanceMessageVi" | "maintenanceMessageEn">;
   }) => Promise<boolean>;
@@ -48,6 +48,7 @@ export function AdvancedOptionsDialog({
   const makeInitial = () => ({
     clickSparkEnabled: theme.clickSparkEnabled,
     seasonalEffectEnabled: theme.seasonalEffectEnabled,
+    allowDarkMode: theme.allowDarkMode,
     announcementEnabled: theme.announcementEnabled,
     floatingChatEnabled: social.floatingChatEnabled,
     maintenanceMode: seo.maintenanceMode,
@@ -75,6 +76,7 @@ export function AdvancedOptionsDialog({
       theme: {
         clickSparkEnabled: draft.clickSparkEnabled,
         seasonalEffectEnabled: draft.seasonalEffectEnabled,
+        allowDarkMode: draft.allowDarkMode,
         announcementEnabled: draft.announcementEnabled,
       },
       social: { floatingChatEnabled: draft.floatingChatEnabled },
@@ -126,6 +128,18 @@ export function AdvancedOptionsDialog({
               checked={draft.seasonalEffectEnabled}
               onChange={(seasonalEffectEnabled) => setDraft((prev) => ({ ...prev, seasonalEffectEnabled }))}
               label={t("theme.seasonalEffect")}
+            />
+          </label>
+
+          <label className="flex cursor-pointer items-start justify-between gap-4 py-4">
+            <span className="min-w-0">
+              <span className="block text-sm font-medium text-[#09090B]">{t("theme.allowDarkMode")}</span>
+              <span className="mt-0.5 block text-xs text-[#71717A]">{t("theme.allowDarkModeHint")}</span>
+            </span>
+            <AdminSwitch
+              checked={draft.allowDarkMode}
+              onChange={(allowDarkMode) => setDraft((prev) => ({ ...prev, allowDarkMode }))}
+              label={t("theme.allowDarkMode")}
             />
           </label>
 

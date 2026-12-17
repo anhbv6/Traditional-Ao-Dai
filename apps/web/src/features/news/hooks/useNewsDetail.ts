@@ -13,7 +13,7 @@ export function useNewsDetail(article: MockArticle) {
 
   return {
     loc,
-    authorName: getAuthor(article.id),
+    authorName: article.authorName || getAuthor(article.id),
     fullDate: article.dateLong[loc],
   };
 }

@@ -173,6 +173,65 @@ export interface SharedPaymentOption {
   onDelivery: number
 }
 
+export interface CheckoutPickupLocation {
+  id: string
+  nameVi: string
+  nameEn: string
+  addressVi: string
+  addressEn: string
+}
+
+export interface PublicShippingPayment {
+  pickup: { enabled: boolean; locations: CheckoutPickupLocation[]; note: string }
+  delivery: {
+    paused: boolean
+    pause: SharedDeliveryPauseRule | null
+    freeShipping: SharedFreeShippingRule
+    standard: Pick<SharedFallbackShippingConfig, 'baseFee' | 'extraItemFee' | 'etaMinDays' | 'etaMaxDays'>
+    local: { enabled: boolean; areas: Pick<SharedShopDeliveryBranchRule, 'provinceCode' | 'wardCodes' | 'fee' | 'extraItemFee' | 'etaMinDays' | 'etaMaxDays' | 'freeShipEligible'>[] }
+    internationalEnabled: boolean
+    internationalZones: SharedInternationalShippingZone[]
+  }
+  payment: {
+    methods: SharedPaymentMethodConfig[]
+    cod: SharedCodRule
+    deposit: SharedDepositRule
+    international: { swiftEnabled: boolean; paypalEnabled: boolean }
+  }
+}
+
+export interface CheckoutWard { code: number; name: string }
+
+export interface OrderQuoteDto {
+  subtotal: number
+  discountAmount: number
+  shippingFee: number
+  total: number
+  hasTailored: boolean
+  delivery: { mode: Exclude<DomesticDeliveryMode, 'PARTNER'>; etaMinDays: number | null; etaMaxDays: number | null }
+  paymentOptions: { method: SharedPaymentMethod; customerNote: string }[]
+  depositPercent: number
+}
+
+const shippingDateFormatter = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh', dateStyle: 'short' })
+
+/** Chỉ áp dụng vùng tiệm tự giao khi cơ sở gốc còn mở và cùng tỉnh đã cấu hình. */
+export function resolveShopDelivery(
+  delivery: SharedShopDeliveryConfig,
+  locations: readonly { id: string; isActive: boolean; provinceCode: string }[],
+): SharedShopDeliveryConfig {
+  if (!delivery.branches.length) return delivery
+  const branches = delivery.branches.filter((branch) => branch.enabled && locations.some((location) =>
+    location.isActive && location.id === branch.locationId && (!location.provinceCode || location.provinceCode === branch.provinceCode),
+  ))
+  return { ...delivery, enabled: delivery.enabled && branches.length > 0, branches }
+}
+
+/** Áp lịch ngừng giao theo ngày của tiệm, kể cả khi server chạy theo múi giờ khác. */
+export function isStoreDeliveryPaused(pause: SharedDeliveryPauseRule | null, now = new Date()): boolean {
+  return isDeliveryPausedOn(pause, shippingDateFormatter.format(now))
+}
+
 /** Kiểm tra một đối tác bên thứ 3 đã nhập đủ thông tin kết nối cơ bản chưa */
 export function isShippingPartnerConfigured(partner: Pick<SharedShippingPartnerConfig, 'code' | 'hasToken' | 'shopId'>): boolean {
   if (!partner.hasToken) return false
@@ -362,3 +421,43 @@ export function resolvePaymentOptions(
     return { method, block, prepay, onDelivery: Math.max(0, input.total - prepay) }
   })
 }
+
+/** 34 tỉnh / thành theo địa giới mới từ 07/2025 (kèm mã chuẩn Tổng cục Thống kê khớp provinces.open-api.vn v2) */
+export const VIETNAM_PROVINCES = (
+  [
+    ['HN', 1, 'Hà Nội', 'Thành phố Hà Nội', 'NORTH'],
+    ['HP', 31, 'Hải Phòng', 'Thành phố Hải Phòng', 'NORTH'],
+    ['QNI', 22, 'Quảng Ninh', 'Tỉnh Quảng Ninh', 'NORTH'],
+    ['BN', 24, 'Bắc Ninh', 'Tỉnh Bắc Ninh', 'NORTH'],
+    ['HY', 33, 'Hưng Yên', 'Tỉnh Hưng Yên', 'NORTH'],
+    ['NB', 37, 'Ninh Bình', 'Tỉnh Ninh Bình', 'NORTH'],
+    ['PT', 25, 'Phú Thọ', 'Tỉnh Phú Thọ', 'NORTH'],
+    ['TN', 19, 'Thái Nguyên', 'Tỉnh Thái Nguyên', 'NORTH'],
+    ['TQ', 8, 'Tuyên Quang', 'Tỉnh Tuyên Quang', 'NORTH'],
+    ['LS', 20, 'Lạng Sơn', 'Tỉnh Lạng Sơn', 'NORTH'],
+    ['CB', 4, 'Cao Bằng', 'Tỉnh Cao Bằng', 'NORTH'],
+    ['LC', 15, 'Lào Cai', 'Tỉnh Lào Cai', 'NORTH'],
+    ['SL', 14, 'Sơn La', 'Tỉnh Sơn La', 'NORTH'],
+    ['DB', 11, 'Điện Biên', 'Tỉnh Điện Biên', 'NORTH'],
+    ['LCH', 12, 'Lai Châu', 'Tỉnh Lai Châu', 'NORTH'],
+    ['TH', 38, 'Thanh Hóa', 'Tỉnh Thanh Hóa', 'CENTRAL'],
+    ['NA', 40, 'Nghệ An', 'Tỉnh Nghệ An', 'CENTRAL'],
+    ['HT', 42, 'Hà Tĩnh', 'Tỉnh Hà Tĩnh', 'CENTRAL'],
+    ['QT', 44, 'Quảng Trị', 'Tỉnh Quảng Trị', 'CENTRAL'],
+    ['HUE', 46, 'Huế', 'Thành phố Huế', 'CENTRAL'],
+    ['DN', 48, 'Đà Nẵng', 'Thành phố Đà Nẵng', 'CENTRAL'],
+    ['QNG', 51, 'Quảng Ngãi', 'Tỉnh Quảng Ngãi', 'CENTRAL'],
+    ['GL', 52, 'Gia Lai', 'Tỉnh Gia Lai', 'CENTRAL'],
+    ['KH', 56, 'Khánh Hòa', 'Tỉnh Khánh Hòa', 'CENTRAL'],
+    ['DL', 66, 'Đắk Lắk', 'Tỉnh Đắk Lắk', 'CENTRAL'],
+    ['LD', 68, 'Lâm Đồng', 'Tỉnh Lâm Đồng', 'CENTRAL'],
+    ['HCM', 79, 'TP. Hồ Chí Minh', 'Thành phố Hồ Chí Minh', 'SOUTH'],
+    ['DNA', 75, 'Đồng Nai', 'Tỉnh Đồng Nai', 'SOUTH'],
+    ['TNI', 80, 'Tây Ninh', 'Tỉnh Tây Ninh', 'SOUTH'],
+    ['CT', 92, 'Cần Thơ', 'Thành phố Cần Thơ', 'SOUTH'],
+    ['VL', 86, 'Vĩnh Long', 'Tỉnh Vĩnh Long', 'SOUTH'],
+    ['DT', 82, 'Đồng Tháp', 'Tỉnh Đồng Tháp', 'SOUTH'],
+    ['CM', 96, 'Cà Mau', 'Tỉnh Cà Mau', 'SOUTH'],
+    ['AG', 91, 'An Giang', 'Tỉnh An Giang', 'SOUTH'],
+  ] as const
+).map(([code, apiCode, name, fullName, region]) => ({ code, apiCode, name, fullName, region }))

@@ -76,14 +76,74 @@ router.get('/articles/:slug', validate(articleBySlugSchema), rateLimit({ name: '
  * @openapi
  * /api/cms/settings:
  *   get:
- *     summary: Cấu hình giao diện, thương hiệu và chính sách giao hàng công khai
+ *     summary: Cấu hình chung và giao diện cửa hàng
  *     tags: [CMS]
  *     responses:
  *       200:
  *         description: STOREFRONT_SETTINGS_FOUND
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     siteVersion:
+ *                       type: integer
+ *                       description: 0 khi cửa hàng chưa lưu cấu hình
+ *                     shippingPaymentVersion: { type: integer }
+ *                     shippingPayment:
+ *                       type: object
+ *                       properties:
+ *                         pickup: { type: object }
+ *                         delivery: { type: object }
+ *                         payment: { type: object }
+ *                     site:
+ *                       type: object
+ *                       properties:
+ *                         brand: { type: object }
+ *                         theme:
+ *                           type: object
+ *                           properties:
+ *                             seasonTheme:
+ *                               type: string
+ *                               enum: [DEFAULT, SPRING, SUMMER, AUTUMN, WINTER]
+ *                             activeSeason:
+ *                               type: string
+ *                               enum: [DEFAULT, SPRING, SUMMER, AUTUMN, WINTER, TET, CHRISTMAS]
+ *                             seasonEvent:
+ *                               type: object
+ *                               nullable: true
+ *                               description: Sự kiện của mùa đã chọn, gồm trạng thái theo lịch và nội dung banner.
+ *                               properties:
+ *                                 kind: { type: string, enum: [TET, CHRISTMAS] }
+ *                                 enabled: { type: boolean }
+ *                                 active: { type: boolean }
+ *                                 startDate: { type: string }
+ *                                 endDate: { type: string }
+ *                                 badgeVi: { type: string }
+ *                                 badgeEn: { type: string }
+ *                                 bannerVi: { type: string }
+ *                                 bannerEn: { type: string }
+ *                                 bannerLink: { type: string }
+ *                         social: { type: object }
+ *                         seo: { type: object }
  *       429:
  *         description: TOO_MANY_REQUESTS
  */
 router.get('/settings', rateLimit({ name: 'cms-settings-ip', max: 120, windowSec: 60 }), controller.getSettings)
+
+/**
+ * @openapi
+ * /api/cms/store-reviews:
+ *   get:
+ *     summary: Đánh giá cửa hàng đã duyệt và được ghim
+ *     tags: [CMS]
+ *     responses:
+ *       200: { description: STORE_REVIEWS_FOUND }
+ *       429: { description: TOO_MANY_REQUESTS }
+ */
+router.get('/store-reviews', rateLimit({ name: 'cms-store-reviews', max: 120, windowSec: 60 }), controller.listStoreReviews)
 
 export default router

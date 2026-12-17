@@ -2,17 +2,17 @@
 
 import React, { useRef } from "react";
 import { MotionConfig } from "motion/react";
+import { useTranslations } from "next-intl";
 import { type MockArticle } from "../types/news.types";
 import { type ArticleCategoryKey, type ArticleContent } from "../data/articleContent";
 import { useNewsDetail } from "../hooks/useNewsDetail";
-import { useArticleEngagement } from "../hooks/useArticleEngagement";
+import { type PublicArticleComment } from "../api/publicNews.api";
 import { NewsHeader } from "./detail/NewsHeader";
 import { NewsBody } from "./detail/NewsBody";
 import { NewsToc } from "./detail/NewsToc";
 import { NewsShare } from "./detail/NewsShare";
 import { NewsCta } from "./detail/NewsCta";
 import { NewsPrevNext } from "./detail/NewsPrevNext";
-import { NewsEngagement } from "./detail/NewsEngagement";
 import { ReadingProgress } from "./detail/ReadingProgress";
 import { RelatedNewsSidebar } from "./detail/RelatedNewsSidebar";
 import { NEWS_BLOCK_CLASS } from "./detail/newsBlock";
@@ -26,6 +26,7 @@ interface NewsDetailProps {
   /** Thân bài đã dựng sẵn ở server theo ngôn ngữ hiện tại (getArticleContent) */
   content: ArticleContent;
   categoryKey: ArticleCategoryKey;
+  comments: PublicArticleComment[];
 }
 
 /**
@@ -34,9 +35,9 @@ interface NewsDetailProps {
  * - Giữa: đầu bài → thân bài → lời kêu gọi → đánh giá & bình luận (chung một khối) → bài trước / sau.
  * - Phải (lg+): bài viết liên quan (không khung), ghim khi cuộn. Trên mobile xếp xuống cuối trang.
  */
-export function NewsDetail({ article, similarArticles, previousArticle, nextArticle, content, categoryKey }: NewsDetailProps) {
+export function NewsDetail({ article, similarArticles, previousArticle, nextArticle, content, categoryKey, comments }: NewsDetailProps) {
   const { loc, authorName, fullDate } = useNewsDetail(article);
-  const engagement = useArticleEngagement(article.id);
+  const t = useTranslations("NewsPage.comments");
   const bodyRef = useRef<HTMLDivElement>(null);
   const title = article.title[loc];
 
@@ -68,7 +69,21 @@ export function NewsDetail({ article, similarArticles, previousArticle, nextArti
           </div>
 
           <NewsCta categoryKey={categoryKey} />
-          <NewsEngagement engagement={engagement} />
+          {comments.length > 0 && <section className={NEWS_BLOCK_CLASS}>
+            <h2 className="mb-4 text-lg font-semibold">{t("title")}</h2>
+            <ul className="divide-y divide-(--border)">
+              {comments.map((comment) => <li key={comment.id} className="space-y-2 py-3">
+                {comment.author && <strong>{comment.author}</strong>}
+                <p className="whitespace-pre-line">{comment.content}</p>
+                {comment.replies.length > 0 && <ul className="space-y-2 border-l border-(--border) pl-4">
+                  {comment.replies.map((reply) => <li key={reply.id}>
+                    {reply.author && <strong>{reply.author}</strong>}
+                    <p className="whitespace-pre-line">{reply.content}</p>
+                  </li>)}
+                </ul>}
+              </li>)}
+            </ul>
+          </section>}
           <NewsPrevNext previous={previousArticle} next={nextArticle} loc={loc} />
         </div>
 

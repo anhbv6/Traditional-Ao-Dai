@@ -11,6 +11,9 @@ Mã dùng lại từ nơi khác: `VALIDATION_ERROR`, `TOO_MANY_REQUESTS`, `AUTHE
 | KEY | HTTP Status | Tiếng Việt (Vietnamese) | English Meaning | Ngữ cảnh sử dụng / Description |
 | :--- | :---: | :--- | :--- | :--- |
 | `ORDER_PLACED` | 201 | Đặt hàng thành công | Order placed | POST /orders |
+| `ORDER_QUOTED` | 200 | Đã tính giá và phí giao hàng | Order quoted | POST /orders/quote |
+| `VOUCHER_NOT_STACKABLE` | 400 | Chương trình giảm giá không dùng kèm coupon | Coupon cannot be combined with this sale | Báo giá hoặc tạo đơn có sản phẩm áp sale |
+| `ORDER_SHIPPING_WARDS_FOUND` | 200 | Đã tải phường/xã | Shipping wards found | GET /orders/shipping/wards/:provinceCode |
 | `ORDER_FOUND` | 200 | Đã tìm thấy đơn | Order found | Tra cứu / timeline |
 | `OTP_SENT_SUCCESS` | 200 | Đã gửi mã xác minh | Verification code sent | POST /orders/track/otp (dùng chung mã của module OTP) |
 | `ORDER_EDIT_VERIFIED` | 200 | Đã xác minh, bạn có thể chỉnh sửa trong 15 phút | Verified — you can edit for 15 minutes | POST /orders/track/verify |
@@ -32,6 +35,12 @@ Mã dùng lại từ nơi khác: `VALIDATION_ERROR`, `TOO_MANY_REQUESTS`, `AUTHE
 | `ORDER_QUANTITY_INVALID` | 400 | Số lượng mỗi sản phẩm từ 1 đến 10. | Quantity per item must be between 1 and 10. | Số lượng ngoài 1–10 |
 | `ORDER_PAYMENT_METHOD_INVALID` | 400 | Phương thức thanh toán không hợp lệ cho đơn này. | This payment method is not valid for the order. | Sai giá trị / cọc cho đơn không may đo |
 | `ORDER_DEPOSIT_PERCENT_INVALID` | 400 | Tiền cọc phải từ 30% đến 50% giá trị đơn. | The deposit must be 30–50% of the order total. | depositPercent ngoài 30–50 |
+| `ORDER_QUOTE_CHANGED` | 409 | Báo giá đã thay đổi. | The order quote changed. | Tổng tiền lúc tạo đơn khác tổng đã xác nhận |
+| `ORDER_DELIVERY_PAUSED` | 409 | Tiệm đang tạm ngưng giao hàng. | Delivery is temporarily paused. | Địa chỉ giao trong kỳ tạm ngưng |
+| `ORDER_PICKUP_UNAVAILABLE` | 400 | Điểm nhận không khả dụng. | Pickup location is unavailable. | Địa điểm đã tắt hoặc chưa được cấu hình |
+| `ORDER_SHIPPING_AREA_INVALID` | 400 | Tỉnh hoặc phường/xã không hợp lệ. | Invalid province or ward. | Mã địa giới không thuộc địa chỉ giao |
+| `ORDER_SHIPPING_WARDS_UNAVAILABLE` | 503 | Chưa tải được danh sách phường/xã. | The ward list is unavailable. | Nguồn danh mục phường/xã tạm lỗi |
+| `ORDER_ADDRESS_SHIPPING_CHANGED` | 409 | Địa chỉ mới làm thay đổi phí giao. | The new address changes the shipping fee. | Khách đổi sang khu vực có cước khác sau khi đặt |
 | `ORDER_ITEM_UNAVAILABLE` | 400 | Có sản phẩm trong giỏ hiện chưa thể đặt online. Vui lòng xóa khỏi giỏ hoặc liên hệ tiệm. | Some items in your bag cannot be ordered online yet. Please remove them or contact the atelier. | Sản phẩm không có trong DB (dữ liệu mock) / ngừng bán / sai biến thể |
 | `ORDER_ITEM_NOT_CUSTOMIZABLE` | 400 | Sản phẩm này không nhận may theo số đo. | This item cannot be made to measure. | Gửi số đo cho sản phẩm không may đo |
 | `ORDER_ITEM_OUT_OF_STOCK` | 409 | Có sản phẩm vừa hết hàng. Vui lòng kiểm tra lại giỏ. | An item just sold out. Please review your bag. | Tồn kho không đủ khi trừ kho |

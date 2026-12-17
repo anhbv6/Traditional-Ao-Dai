@@ -6,7 +6,9 @@ import {
   Phone,
 } from 'lucide-react';
 
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
+import { localizedSetting } from '@repo/shared/storefront-settings';
+import { getStorefrontSettings } from '@/lib/storefront-settings.server';
 import { Link } from '@/i18n/routing';
 import { Logo } from '../header/Logo';
 import { Show } from '../Show';
@@ -44,7 +46,12 @@ function FooterLinkList({ links }: { links: FooterLink[] }) {
 }
 
 export async function Footer() {
-  const t = await getTranslations('Footer');
+  const [t, locale, settings] = await Promise.all([getTranslations('Footer'), getLocale(), getStorefrontSettings()]);
+  const brand = settings?.brand;
+  const tagline = brand && localizedSetting(brand.taglineVi, brand.taglineEn, locale);
+  const summary = brand && localizedSetting(brand.footerSummaryVi, brand.footerSummaryEn, locale);
+  const address = brand && localizedSetting(brand.addressVi, brand.addressEn, locale);
+  const hours = brand && localizedSetting(brand.workingHoursVi, brand.workingHoursEn, locale);
 
   const columns: FooterColumn[] = [
     {
@@ -108,25 +115,27 @@ export async function Footer() {
         <div className="max-w-md">
           <Logo textLogo />
           <p className="mt-4 font-[family-name:var(--font-dancing)] text-2xl leading-snug text-primary-ink">
-            {t('brand.tagline')}
+            {tagline || t('brand.tagline')}
           </p>
+          {summary && <p className="mt-2 whitespace-pre-line text-sm leading-6 text-muted-foreground">{summary}</p>}
           <div className="mt-5 grid gap-3 text-sm leading-6 text-muted-foreground">
-            <a className="flex gap-3 transition-colors hover:text-primary-ink" href={showroomMapUrl} target="_blank" rel="noreferrer">
+            <a className="flex gap-3 transition-colors hover:text-primary-ink" href={brand?.googleMapsUrl || (address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}` : showroomMapUrl)} target="_blank" rel="noreferrer">
               <MapPin className="mt-1 h-4 w-4 min-w-4 text-primary-ink" strokeWidth={1.7} />
-              <span>{t('brand.address')}</span>
+              <span>{address || t('brand.address')}</span>
             </a>
-            <a className="flex items-center gap-3 transition-colors hover:text-primary-ink" href={`tel:${t('brand.hotlineValue')}`}>
+            <a className="flex items-center gap-3 transition-colors hover:text-primary-ink" href={`tel:${brand?.hotline.replace(/[^\d+]/g, '') || t('brand.hotlineValue')}`}>
               <Phone className="h-4 w-4 min-w-4 text-primary-ink" strokeWidth={1.7} />
-              <span>{t('brand.hotline')}</span>
+              <span>{brand?.hotline || t('brand.hotline')}</span>
             </a>
-            <a className="flex items-center gap-3 transition-colors hover:text-primary-ink" href={`mailto:${t('brand.emailValue')}`}>
+            <a className="flex items-center gap-3 transition-colors hover:text-primary-ink" href={`mailto:${brand?.supportEmail || t('brand.emailValue')}`}>
               <Mail className="h-4 w-4 min-w-4 text-primary-ink" strokeWidth={1.7} />
-              <span>{t('brand.email')}</span>
+              <span>{brand?.supportEmail || t('brand.email')}</span>
             </a>
             <p className="flex items-center gap-3">
               <Clock3 className="h-4 w-4 min-w-4 text-primary-ink" strokeWidth={1.7} />
-              <span>{t('brand.hours')}</span>
+              <span>{hours || t('brand.hours')}</span>
             </p>
+            {brand?.taxCode && <p>{t('brand.taxCode', { code: brand.taxCode })}</p>}
           </div>
         </div>
 
@@ -166,7 +175,7 @@ export async function Footer() {
 
         <div className="flex flex-col items-center lg:items-start w-full">
           <QRBank />
-          <SocialLinks socialLabel={t('brand.socialLabel')} />
+          <SocialLinks socialLabel={t('brand.socialLabel')} social={settings?.social} />
         </div>
       </section>
 

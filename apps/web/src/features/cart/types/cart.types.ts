@@ -32,7 +32,7 @@ export type NewCartItem = Omit<CartItem, "id" | "quantity"> & { quantity?: numbe
 
 export interface ActiveDiscount {
   code: string;
-  type: "percentage" | "freeship";
+  type: "percentage" | "freeship" | "pending";
   value: number;
 }
 

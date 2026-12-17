@@ -7,7 +7,8 @@ import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
 import { AppProviders } from "@/components/providers/AppProviders";
 import { SiteBrandProvider } from "@/components/providers/SiteBrandContext";
-import { getSiteBrand } from "@/lib/site-brand.server";
+import { getStorefrontSettings } from "@/lib/storefront-settings.server";
+import { localizedSetting } from "@repo/shared/storefront-settings";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -50,8 +51,19 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) return {};
 
-  const t = await getTranslations({ locale, namespace: "HomePage.meta" });
-  return { title: t("title"), description: t("description") };
+  const [t, settings] = await Promise.all([
+    getTranslations({ locale, namespace: "HomePage.meta" }),
+    getStorefrontSettings(),
+  ]);
+  const seo = settings?.seo;
+  const title = (seo && localizedSetting(seo.metaTitleVi, seo.metaTitleEn, locale)) || t("title");
+  const description = (seo && localizedSetting(seo.metaDescriptionVi, seo.metaDescriptionEn, locale)) || t("description");
+  return {
+    title,
+    description,
+    icons: { icon: settings?.brand.faviconUrl || "/icon.png" },
+    ...(seo?.ogImageUrl ? { openGraph: { title, description, images: [seo.ogImageUrl] } } : {}),
+  };
 }
 
 export function generateStaticParams() {
@@ -72,11 +84,15 @@ export default async function LocaleLayout({
   }
 
   setRequestLocale(locale);
-  const siteBrand = await getSiteBrand();
+  const settings = await getStorefrontSettings();
+  const season = settings?.theme.activeSeason;
+  const seasonEvent = season === "TET" || season === "CHRISTMAS" ? season : undefined;
 
   return (
     <html
       lang={locale}
+      data-season={season === "TET" ? "SPRING" : season === "CHRISTMAS" ? "WINTER" : season}
+      data-season-event={seasonEvent}
       className={`${lora.variable} ${playfair.variable} ${dancingScript.variable} ${adminSans.variable} h-full antialiased`}
       suppressHydrationWarning
     >
@@ -84,8 +100,8 @@ export default async function LocaleLayout({
         {/* Không gửi bản dịch ở gốc: từng nhóm route tự gửi đúng namespace client cần qua <ClientMessages> (i18n/ClientMessages.tsx).
             messages={{}} bắt buộc — bỏ trống thì next-intl tự gửi TOÀN BỘ bản dịch xuống trình duyệt. */}
         <NextIntlClientProvider messages={{}}>
-          <SiteBrandProvider brand={siteBrand}>
-            <AppProviders>
+          <SiteBrandProvider settings={settings}>
+            <AppProviders theme={settings?.theme}>
               {children}
             </AppProviders>
           </SiteBrandProvider>

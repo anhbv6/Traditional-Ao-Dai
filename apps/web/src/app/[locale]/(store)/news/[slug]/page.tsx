@@ -1,77 +1,60 @@
-import React from 'react';
-import { notFound } from 'next/navigation';
+import { cache } from "react";
+import { notFound } from "next/navigation";
+import { parseArticleContent } from "@repo/shared/catalog";
+import { Container } from "@/components/layout/Container";
+import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
+import { fetchPublicArticle, fetchPublicArticles, getArticleCategoryKey, NewsDetail } from "@/features/news";
+import { ClientMessages, CLIENT_NAMESPACES } from "@/i18n/ClientMessages";
 
-import { Container } from '@/components/layout/Container';
-import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
-import { getArticleCategoryKey, getArticleContent, mockArticles, NewsDetail } from '@/features/news';
-import { ClientMessages, CLIENT_NAMESPACES } from '@/i18n/ClientMessages';
+type Props = { params: Promise<{ slug: string; locale: "vi" | "en" }> };
+const getArticle = cache(fetchPublicArticle);
 
-type NewsDetailPageProps = {
-  params: Promise<{
-    slug: string;
-    locale: string;
-  }>;
-};
-
-const SIMILAR_LIMIT = 5;
-
-const findArticle = (slug: string) => mockArticles.find((item) => item.slug === decodeURIComponent(slug));
-
-export async function generateMetadata({ params }: NewsDetailPageProps) {
+export async function generateMetadata({ params }: Props) {
   const { slug, locale } = await params;
-  const article = findArticle(slug);
-  if (!article) return { title: 'Chuyện Của Lụa & Mây - Thiên Canh' };
-
-  const loc = locale === 'en' ? 'en' : 'vi';
+  const result = await getArticle(slug, locale);
+  if (!result) notFound();
+  const { article } = result;
   return {
-    title: `${article.title[loc]} - Thiên Canh`,
-    description: article.description[loc],
-    openGraph: {
-      type: 'article',
-      title: article.title[loc],
-      description: article.description[loc],
-      images: [article.imageSrc],
-    },
+    title: article.title[locale],
+    description: article.description[locale],
+    openGraph: { type: "article", images: [article.imageSrc] },
   };
 }
 
-export default async function NewsDetailPage({ params }: NewsDetailPageProps) {
+export default async function NewsDetailPage({ params }: Props) {
   const { slug, locale } = await params;
-  const article = findArticle(slug);
-
-  // Bài không tồn tại → trang 404 chung của storefront (có header / footer, đã dịch)
-  if (!article) notFound();
-
-  // Danh sách sắp mới -> cũ: bài trước = mới hơn, bài sau = cũ hơn
-  const index = mockArticles.findIndex((item) => item.id === article.id);
-  const previousArticle = mockArticles[index - 1] ?? null;
-  const nextArticle = mockArticles[index + 1] ?? null;
-
-  // Bài liên quan: ưu tiên cùng danh mục, thiếu thì bù bằng bài mới nhất
-  const others = mockArticles.filter((item) => item.id !== article.id);
-  const similarArticles = [
-    ...others.filter((item) => item.category.en === article.category.en),
-    ...others.filter((item) => item.category.en !== article.category.en),
-  ].slice(0, SIMILAR_LIMIT);
-
-  const loc = locale === 'en' ? 'en' : 'vi';
-  // Dựng thân bài ở server -> client chỉ nhận nội dung của đúng bài này
-  const categoryKey = getArticleCategoryKey(article.category.en);
-  const content = getArticleContent(categoryKey, article.description[loc], loc);
+  const [result, list] = await Promise.all([getArticle(slug, locale), fetchPublicArticles(locale)]);
+  if (!result) notFound();
+  const { article, comments } = result;
+  const index = list.findIndex((item) => item.id === article.id);
+  const others = list.filter((item) => item.id !== article.id);
+  const related = [
+    ...others.filter((item) => item.categoryCode === article.categoryCode),
+    ...others.filter((item) => item.categoryCode !== article.categoryCode),
+  ].slice(0, 5);
+  const sections: { id: string; heading: string; paragraphs: string[] }[] = [];
+  const intro: string[] = [];
+  for (const block of parseArticleContent(result.content)) {
+    if (block.type === "heading")
+      sections.push({ id: `section-${sections.length + 1}`, heading: block.text, paragraphs: [] });
+    else (sections.at(-1)?.paragraphs ?? intro).push(block.type === "quote" ? `> ${block.text}` : block.text);
+  }
+  const content = { intro: intro.join("\n\n"), sections, quote: { text: "", author: "" } };
 
   return (
     <ClientMessages namespaces={CLIENT_NAMESPACES.newsDetail}>
       <Container as="article" width="full">
-        <Breadcrumbs lastLabel={article.title[loc]} />
+        <Breadcrumbs lastLabel={article.title[locale]} />
         <div className="mt-6 sm:mt-8">
           <NewsDetail
             key={article.id}
             article={article}
-            similarArticles={similarArticles}
-            previousArticle={previousArticle}
-            nextArticle={nextArticle}
+            similarArticles={related}
+            previousArticle={index > 0 ? list[index - 1] : null}
+            nextArticle={index >= 0 ? (list[index + 1] ?? null) : null}
             content={content}
-            categoryKey={categoryKey}
+            categoryKey={getArticleCategoryKey(article.category.en)}
+            comments={comments}
           />
         </div>
       </Container>

@@ -11,6 +11,13 @@
     "stepNumber": "Step {number}"
   },
   "shipping": {
+    "voucherCode": "Coupon code (optional)",
+    "fulfillment": "Fulfillment",
+    "delivery": "Deliver to an address",
+    "pickup": "Pick up in store",
+    "paused": "Delivery is temporarily paused.",
+    "wardLoading": "Loading wards…",
+    "wardManual": "The ward list is unavailable. You can enter your ward name.",
     "title": "Shipping details",
     "description": "Used to deliver your Ao Dai and to contact you about measurements or alterations.",
     "receiverGroup": "Recipient",
@@ -34,6 +41,7 @@
     "notesPlaceholder": "E.g. deliver during office hours, call before delivery…"
   },
   "payment": {
+    "noMethods": "No payment methods are available for this order.",
     "title": "Payment method",
     "description": "Choose how you would like to pay for your order.",
     "methods": {
@@ -76,6 +84,8 @@
     "placing": "Placing order…"
   },
   "summary": {
+    "estimatedDelivery": "Estimated delivery",
+    "deliveryDays": "{min}–{max} days",
     "title": "Your order",
     "editCart": "Edit cart",
     "variant": "Size {size}",

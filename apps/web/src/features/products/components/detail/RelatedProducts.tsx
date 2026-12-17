@@ -37,6 +37,7 @@ export default function RelatedProducts({ relatedProducts, title }: RelatedProdu
           material={item.material}
           purchaseType={item.purchaseType}
           productHref={`/products/${item.id}`}
+          chooseVariant
         />
       )}
     />

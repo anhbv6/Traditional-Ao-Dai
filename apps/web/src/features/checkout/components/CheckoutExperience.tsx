@@ -3,6 +3,7 @@
 import React from "react";
 import { AnimatePresence, MotionConfig, motion, type Variants } from "motion/react";
 import { ShoppingBag } from "lucide-react";
+import { localizedSetting } from "@repo/shared/storefront-settings";
 import { BackButton } from "@/components/shared/BackButton";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { useCheckout } from "../hooks/useCheckout";
@@ -48,8 +49,12 @@ export function CheckoutExperience() {
     isLoaded,
     cartItems,
     totals,
-    hasCartDiscount,
+    savedVoucherCode,
     hasCustomItems,
+    shippingConfig,
+    quote,
+    paymentOptions,
+    isQuoting,
     step,
     direction,
     maxStepIndex,
@@ -68,14 +73,15 @@ export function CheckoutExperience() {
   } = useCheckout();
 
   const hasItems = isLoaded && cartItems.length > 0;
+  const pickup = shippingConfig?.pickup.locations.find((location) => location.id === shipping?.pickupLocationId);
   // Hoá đơn điền dần: tên khách sau bước 1, phương thức sau bước 2 (mã đơn do server cấp khi đặt)
   const summary = (
     <CheckoutOrderSummary
       cartItems={cartItems}
       totals={totals}
-      hasCartDiscount={hasCartDiscount}
       locale={locale}
       shipping={shipping}
+      delivery={quote?.delivery}
       paymentMethod={maxStepIndex >= 2 ? paymentMethod : null}
     />
   );
@@ -134,18 +140,20 @@ export function CheckoutExperience() {
               <AnimatePresence mode="wait" initial={false} custom={direction}>
                 {step === "shipping" ? (
                   <motion.div key="shipping" custom={direction} variants={stepVariants} initial="enter" animate="center" exit="exit">
-                    <CheckoutShippingForm form={shippingForm} onSubmit={submitShipping} />
+                    <CheckoutShippingForm form={shippingForm} onSubmit={submitShipping} config={shippingConfig} isQuoting={isQuoting} savedVoucherCode={savedVoucherCode} />
                   </motion.div>
                 ) : null}
-                {step === "payment" ? (
+                {step === "payment" && quote ? (
                   <motion.div key="payment" custom={direction} variants={stepVariants} initial="enter" animate="center" exit="exit">
                     <CheckoutPaymentForm
                       locale={locale}
                       total={totals.total}
                       hasCustomItems={hasCustomItems}
                       paymentMethod={paymentMethod}
+                      paymentOptions={paymentOptions}
                       onPaymentMethodChange={setPaymentMethod}
                       depositPercent={depositPercent}
+                      configuredDepositPercent={quote.depositPercent}
                       onDepositPercentChange={setDepositPercent}
                       prepayAmount={prepayAmount}
                       onBack={() => goToStep("shipping")}
@@ -153,10 +161,11 @@ export function CheckoutExperience() {
                     />
                   </motion.div>
                 ) : null}
-                {step === "review" && shipping ? (
+                {step === "review" && shipping && paymentMethod ? (
                   <motion.div key="review" custom={direction} variants={stepVariants} initial="enter" animate="center" exit="exit">
                     <CheckoutReview
                       shipping={shipping}
+                      pickupAddress={pickup && localizedSetting(pickup.addressVi, pickup.addressEn, locale)}
                       paymentMethod={paymentMethod}
                       depositPercent={depositPercent}
                       prepayAmount={prepayAmount}

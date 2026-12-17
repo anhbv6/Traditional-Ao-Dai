@@ -18,11 +18,19 @@ export const shippingSchema = z.object({
     .transform((value) => value.replace(/\s+/g, ""))
     .pipe(vietnamPhoneSchema),
   email: z.string().trim().min(1, "EMAIL_REQUIRED").pipe(emailSchema),
-  province: z.string().trim().min(1, "PROVINCE_NAME_REQUIRED"),
-  district: z.string().trim().min(1, "DISTRICT_NAME_REQUIRED"),
-  ward: z.string().trim().min(1, "WARD_NAME_REQUIRED"),
-  address: z.string().trim().min(1, "ADDRESS_LINE_REQUIRED"),
+  pickupLocationId: z.string(),
+  provinceCode: z.string(),
+  province: z.string().trim(),
+  wardCode: z.string(),
+  ward: z.string().trim(),
+  address: z.string().trim().max(255),
   notes: z.string().trim().max(ORDER_NOTES_MAX_LENGTH),
+  voucherCode: z.string().trim().max(30, "VOUCHER_CODE_INVALID").optional(),
+}).superRefine((value, ctx) => {
+  if (value.pickupLocationId) return;
+  if (!value.provinceCode || !value.province) ctx.addIssue({ code: "custom", path: ["province"], message: "PROVINCE_NAME_REQUIRED" });
+  if (!value.ward) ctx.addIssue({ code: "custom", path: ["ward"], message: "WARD_NAME_REQUIRED" });
+  if (!value.address) ctx.addIssue({ code: "custom", path: ["address"], message: "ADDRESS_LINE_REQUIRED" });
 });
 
 export type ShippingFormInput = z.input<typeof shippingSchema>;

@@ -19,10 +19,10 @@ import { ProductsToolbar } from './ProductsToolbar';
 import { ProductListControls } from './ProductListControls';
 import { ActionButton } from '@/components/shared/ActionButton';
 import { ActiveFilters, FilterSidebar } from './FilterSidebar';
-import { categoryKeys, categoryOptions } from '../constants/filters';
 import { useProducts } from '../hooks/useProducts';
 import { type GridSize, type ProductFilterParams } from '../types/products.types';
-import { productCatalog } from '../data/mockProducts';
+import { type CatalogCard } from '../utils/catalogView';
+import { type CatalogCollection } from '@repo/shared/catalog';
 import { parseVndString } from '@/features/cart';
 
 
@@ -35,14 +35,15 @@ const gridClassName: Record<GridSize, string> = {
 interface ProductsCollectionProps {
   /** Bộ lọc ban đầu từ URL (`?category=&type=&color=&material=&maxPrice=`) */
   filterParams?: ProductFilterParams;
+  catalog: CatalogCard[];
+  collections: CatalogCollection[];
   /** Từ khóa từ `?q=` */
   initialQuery?: string;
 }
 
-export function ProductsCollection({ filterParams, initialQuery }: ProductsCollectionProps) {
+export function ProductsCollection({ catalog: productCatalog, collections, filterParams, initialQuery }: ProductsCollectionProps) {
   const t = useTranslations('ProductsPage');
   const tc = useTranslations('Common');
-  const tp = useTranslations('Product');
 
   const {
     locale,
@@ -59,6 +60,7 @@ export function ProductsCollection({ filterParams, initialQuery }: ProductsColle
     selectedMaterials,
     setSelectedMaterials,
     priceLimit,
+    priceCeiling,
     setPriceLimit,
     sortKey,
     setSortKey,
@@ -75,7 +77,7 @@ export function ProductsCollection({ filterParams, initialQuery }: ProductsColle
     toggleValue,
     activeFilterCount,
     clearFilters,
-  } = useProducts(filterParams, initialQuery);
+  } = useProducts(productCatalog, filterParams, initialQuery);
 
   /** Thanh danh mục là chọn-một: bấm "Tất cả" bỏ lọc, bấm danh mục khác thay hẳn lựa chọn */
   const selectCategory = (category: string | null) => {
@@ -84,14 +86,11 @@ export function ProductsCollection({ filterParams, initialQuery }: ProductsColle
   };
   const categoryTabs = [
     { value: null, label: t('collection.allCategories'), count: productCatalog.length },
-    ...categoryOptions
-      .map((category) => ({
-        value: category,
-        label: tp(`categories.${categoryKeys[category]}`),
-        count: productCatalog.filter((product) => product.category === category).length,
-      }))
-      // Danh mục chưa có sản phẩm thì ẩn — tránh tab bấm vào chỉ ra trang trống
-      .filter((tab) => tab.count > 0),
+    ...Array.from(new Map(productCatalog.map((product) => [product.categorySlug, product])).values()).map((category) => ({
+      value: category.categorySlug,
+      label: locale === 'en' ? category.categoryEn : category.category,
+      count: productCatalog.filter((product) => product.categorySlug === category.categorySlug).length,
+    })),
   ];
 
   const renderPaginationItems = () => {
@@ -137,9 +136,11 @@ export function ProductsCollection({ filterParams, initialQuery }: ProductsColle
     selectedMaterials,
     setSelectedMaterials,
     priceLimit,
+    priceCeiling,
     setPriceLimit,
     onFilterChange: resetPageAndScroll,
     productCatalog,
+    collections,
     toggleValue,
   };
   const handleSearchChange = (query: string) => {
@@ -235,7 +236,8 @@ export function ProductsCollection({ filterParams, initialQuery }: ProductsColle
                   name={product.name[locale]}
                   description={product.description[locale]}
                   price={product.price[locale]}
-                  priceValue={parseVndString(product.price.vi)}
+                  priceValue={product.numericPrice}
+                  chooseVariant
                   slug={product.id}
                   originalPrice={product.originalPrice?.[locale]}
                   originalPriceValue={product.originalPrice ? parseVndString(product.originalPrice.vi) : undefined}
@@ -253,14 +255,14 @@ export function ProductsCollection({ filterParams, initialQuery }: ProductsColle
         ) : (
           <div className="border-y border-[var(--border)] py-20 text-center">
             <p className="font-[family-name:var(--font-playfair)] text-2xl font-semibold text-[var(--text-main)]">{t('collection.emptyTitle')}</p>
-            <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-[var(--text-light)]">{t('collection.emptyDescription')}</p>
+            <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-[var(--text-light)]">{t(productCatalog.length > 0 ? 'collection.emptyDescription' : 'collection.noPublishedProducts')}</p>
             {/* Bỏ từng bộ lọc đang chặn kết quả, hoặc xóa hết một lần */}
             <div className="mx-auto mt-6 max-w-md [&_ul]:justify-center">
               <ActiveFilters {...filterProps} searchQuery={searchQuery} onSearchChange={handleSearchChange} />
             </div>
-            <ActionButton variant="confirm" size="md" onClick={clearFilters} className="mt-8">
+            {productCatalog.length > 0 && <ActionButton variant="confirm" size="md" onClick={clearFilters} className="mt-8">
               {t('collection.clearFilters')}
-            </ActionButton>
+            </ActionButton>}
           </div>
         )}
 

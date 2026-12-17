@@ -1,6 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
+import { STOREFRONT_SETTINGS_TAG } from "@/lib/storefront-settings.server";
 import { z } from "zod";
 import { type Prisma } from "@repo/db";
 import { prisma } from "../../../core/server/db.server";
@@ -150,6 +151,7 @@ export async function saveShippingPaymentSettings(raw: unknown) {
         },
       });
     });
+    updateTag(STOREFRONT_SETTINGS_TAG);
     revalidatePath("/admin/settings/shipping-payment");
     revalidatePath("/admin/settings/general");
     return {

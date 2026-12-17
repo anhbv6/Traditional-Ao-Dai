@@ -7,3 +7,4 @@ export * from "./hooks/useNewsDetail";
 
 // Nội dung thân bài mock — chỉ dùng ở server (page chi tiết) để không đưa cả kho nội dung xuống client
 export { getArticleCategoryKey, getArticleContent } from "./data/articleContent";
+export { fetchPublicArticle, fetchPublicArticles, fetchFeaturedStoreReviews } from "./api/publicNews.api";

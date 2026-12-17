@@ -19,11 +19,11 @@ interface NewsBodyProps {
 export function NewsBody({ content }: NewsBodyProps) {
   return (
     <div className="text-[15px] leading-8 text-[var(--text-main)] sm:text-[17px] sm:leading-9">
-      <Reveal>
-        <p className="first-letter:float-left first-letter:mr-3 first-letter:mt-1 first-letter:font-[family-name:var(--font-playfair)] first-letter:text-[3.75rem] first-letter:font-semibold first-letter:leading-[0.85] first-letter:text-[var(--primary-ink)]">
+      {content.intro && <Reveal>
+        <p className="whitespace-pre-line first-letter:float-left first-letter:mr-3 first-letter:mt-1 first-letter:font-[family-name:var(--font-playfair)] first-letter:text-[3.75rem] first-letter:font-semibold first-letter:leading-[0.85] first-letter:text-[var(--primary-ink)]">
           {content.intro}
         </p>
-      </Reveal>
+      </Reveal>}
 
       {content.sections.map((section, index) => (
         <React.Fragment key={section.id}>
@@ -42,7 +42,7 @@ export function NewsBody({ content }: NewsBodyProps) {
             <div className="mt-4 space-y-5">
               {section.paragraphs.map((paragraph, pIndex) => (
                 <Reveal key={pIndex} delay={0.05}>
-                  <p>{paragraph}</p>
+                  {paragraph.startsWith("> ") ? <blockquote className="border-l border-(--border) pl-4 italic">{paragraph.slice(2)}</blockquote> : <p>{paragraph}</p>}
                 </Reveal>
               ))}
             </div>
@@ -70,7 +70,7 @@ export function NewsBody({ content }: NewsBodyProps) {
             ) : null}
           </section>
 
-          {index === 1 ? (
+          {index === 1 && content.quote.text ? (
             <figure className="relative my-12 border-y border-[var(--border)] py-8 text-center sm:my-14 sm:py-10">
               <motion.span
                 aria-hidden="true"

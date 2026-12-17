@@ -6,42 +6,27 @@ import { ArrowRight } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 import { cn } from '@/lib/utils';
 import { SectionHeading } from './SectionHeading';
-import { ProductCard, mockProducts, productCatalog } from '@/features/products';
-import { parseVndString } from '@/features/cart';
+import { ProductCard, toCatalogCard } from '@/features/products';
+import { type CatalogProduct } from '@repo/shared/catalog';
 import { containerClassName } from '@/components/layout/Container';
 
-/** Tab theo dịp mặc → danh mục sản phẩm tương ứng (null = tất cả) */
-const OCCASION_TABS = [
-  { key: 'all', category: null },
-  { key: 'wedding', category: 'Áo dài Cưới' },
-  { key: 'tet', category: 'Áo dài Lễ/Tết' },
-  { key: 'modern', category: 'Áo dài Cách tân' },
-] as const;
-
-type OccasionKey = (typeof OCCASION_TABS)[number]['key'];
-
 const VISIBLE_COUNT = 4;
-
-/**
- * Trang đầu của catalog (id dạng "1-2") — trang chi tiết tra sản phẩm theo id catalog,
- * dùng id của mockProducts ("2") sẽ ra 404.
- */
-const FEATURED_PRODUCTS = productCatalog.slice(0, mockProducts.length);
 
 /**
  * Chỉ hiển thị 4 sản phẩm + tab chọn theo dịp: ít lựa chọn hơn giúp dễ quyết định,
  * thao tác bấm tab khiến khách tương tác (và ở lại) lâu hơn so với lưới 8 sản phẩm tĩnh.
  */
-export function BestSellers() {
+export function BestSellers({ catalog }: { catalog: CatalogProduct[] }) {
   const t = useTranslations('HomePage.bestSellers');
   const locale = useLocale() as 'vi' | 'en';
-  const [activeTab, setActiveTab] = useState<OccasionKey>('all');
-
-  const category = OCCASION_TABS.find((tab) => tab.key === activeTab)?.category ?? null;
-  const products = FEATURED_PRODUCTS
-    .filter((product) => category === null || product.category === category)
-    .sort((a, b) => b.popularity - a.popularity)
-    .slice(0, VISIBLE_COUNT);
+  const [activeTab, setActiveTab] = useState<string>('all');
+  const categories = Array.from(new Map(catalog.map(({ category }) => [category.slug, category])).values()).slice(0, 3);
+  const tabs = [{ key: 'all', label: t('tabs.all') }, ...categories.map((category) => ({ key: category.slug, label: category[locale] }))];
+  const products = catalog
+    .filter((product) => activeTab === 'all' || product.category.slug === activeTab)
+    .sort((a, b) => Number(b.featured) - Number(a.featured) || b.soldCount - a.soldCount)
+    .slice(0, VISIBLE_COUNT)
+    .map(toCatalogCard);
 
   return (
     <section className="bg-[var(--bg-card)] py-(--section-y)">
@@ -49,7 +34,7 @@ export function BestSellers() {
         <SectionHeading index="02" eyebrow={t('eyebrow')} title={t('title')} description={t('description')} />
 
         <div role="tablist" aria-label={t('eyebrow')} className="-mx-(--page-gutter) -mt-2 mb-8 flex justify-start gap-0 overflow-x-auto px-(--page-gutter) [scrollbar-width:none] sm:mx-0 sm:mb-10 sm:justify-center sm:gap-2 sm:px-0 [&::-webkit-scrollbar]:hidden">
-          {OCCASION_TABS.map((tab) => {
+          {tabs.map((tab) => {
             const isActive = tab.key === activeTab;
             return (
               <button
@@ -63,7 +48,7 @@ export function BestSellers() {
                   isActive ? 'text-[var(--primary-ink)]' : 'text-[var(--text-light)] hover:text-[var(--primary-ink)]',
                 )}
               >
-                {t(`tabs.${tab.key}`)}
+                {tab.label}
                 <span
                   aria-hidden="true"
                   className={cn(
@@ -89,7 +74,7 @@ export function BestSellers() {
                 priceValue={product.numericPrice}
                 slug={product.id}
                 originalPrice={product.originalPrice?.[locale]}
-                originalPriceValue={product.originalPrice ? parseVndString(product.originalPrice.vi) : undefined}
+                chooseVariant
                 colorSwatches={product.colors}
                 sizes={product.sizes}
                 material={product.material}

@@ -40,6 +40,7 @@ function ReviewBlock({
 
 interface CheckoutReviewProps {
   shipping: ShippingData;
+  pickupAddress?: string;
   paymentMethod: PaymentMethod;
   depositPercent: number;
   prepayAmount: number;
@@ -59,6 +60,7 @@ interface CheckoutReviewProps {
  */
 export function CheckoutReview({
   shipping,
+  pickupAddress,
   paymentMethod,
   depositPercent,
   prepayAmount,
@@ -71,7 +73,7 @@ export function CheckoutReview({
   onPlaceOrder,
 }: CheckoutReviewProps) {
   const t = useTranslations("CheckoutPage");
-  const address = [shipping.address, shipping.ward, shipping.district, shipping.province].join(", ");
+  const address = pickupAddress || [shipping.address, shipping.ward, shipping.province].filter(Boolean).join(", ");
 
   return (
     <CheckoutStepCard
@@ -89,7 +91,7 @@ export function CheckoutReview({
       }
     >
       <div className="space-y-4">
-        <ReviewBlock title={t("review.shippingTitle")} editLabel={t("review.edit")} onEdit={() => onEdit("shipping")}>
+        <ReviewBlock title={t(shipping.pickupLocationId ? "shipping.pickup" : "review.shippingTitle")} editLabel={t("review.edit")} onEdit={() => onEdit("shipping")}>
           <p className="font-semibold">{shipping.fullName}</p>
           <p className="text-[var(--text-light)]">
             {shipping.phone} · {shipping.email}

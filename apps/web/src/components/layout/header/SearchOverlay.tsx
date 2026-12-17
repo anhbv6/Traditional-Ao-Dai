@@ -12,9 +12,10 @@ import { type Locale } from '@repo/shared';
 import {
   MIN_SEARCH_LENGTH,
   getHighlightParts,
-  loadProductCatalog,
+  fetchPublicCatalog,
   searchProducts,
   useSearchHistoryStore,
+  toCatalogCard,
   type MockProduct,
 } from '@/features/products';
 import { Link, useRouter } from '@/i18n/routing';
@@ -81,13 +82,13 @@ export function SearchOverlay({ label, placeholder }: SearchOverlayProps) {
   // Danh mục chỉ tải sau lần mở bảng đầu tiên (chunk riêng) -> trang nào cũng không phải mang dữ liệu mock trong bundle header
   const { data: catalog } = useQuery({
     queryKey: ['search-product-catalog'],
-    queryFn: loadProductCatalog,
+    queryFn: ({ signal }) => fetchPublicCatalog(signal),
     enabled: hasOpened,
-    staleTime: Infinity,
+    staleTime: 30_000,
   });
 
   const matches = useMemo(
-    () => (canSuggest && catalog ? searchProducts(catalog, trimmed, locale) : []),
+    () => (canSuggest && catalog ? searchProducts(catalog.products.map(toCatalogCard), trimmed, locale) : []),
     [canSuggest, catalog, trimmed, locale]
   );
   // Dữ liệu mock lặp lại cùng tên ở nhiều trang -> gợi ý chỉ lấy mỗi tên một lần cho dễ nhìn

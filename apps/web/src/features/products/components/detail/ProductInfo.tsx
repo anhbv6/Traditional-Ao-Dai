@@ -34,6 +34,8 @@ interface ProductInfoProps {
   onAddToCart?: () => boolean;
   /** Giá của size đang chọn (VND) */
   selectedPrice: { price: number; originalPrice?: number };
+  canPurchase?: boolean;
+  selectableSizes?: string[];
   /** Ảnh đại diện cho thanh mua nhanh trên mobile */
   currentImageSrc?: string;
   /** Bấm số lượt đánh giá -> chuyển sang tab "Đánh giá" */
@@ -79,6 +81,8 @@ export default function ProductInfo({
   onWishlistToggle,
   onAddToCart,
   selectedPrice,
+  canPurchase = true,
+  selectableSizes = product.sizes,
   locale,
   currentImageSrc = '',
   onShowReviews,
@@ -109,8 +113,8 @@ export default function ProductInfo({
   }, [previewMode]);
 
   const isCustomSizeSelected = /may đo|custom/i.test(selectedSize);
-  const priceText = product.sizePrices ? formatVnd(selectedPrice.price, locale) : product.price;
-  const originalPriceText = product.sizePrices
+  const priceText = product.variants || product.sizePrices ? formatVnd(selectedPrice.price, locale) : product.price;
+  const originalPriceText = product.variants || product.sizePrices
     ? selectedPrice.originalPrice
       ? formatVnd(selectedPrice.originalPrice, locale)
       : null
@@ -274,11 +278,11 @@ export default function ProductInfo({
         ) : null}
 
         {/* Kích thước: nền đỏ đô trượt sang size đang chọn */}
-        {product.sizes.length > 0 ? (
+        {selectableSizes.length > 0 ? (
           <motion.div variants={rise} className={compact ? "mt-3.5" : "mt-5"}>
             <h2 className="text-[13px] font-semibold text-[var(--text-main)]">{t('details.size')}</h2>
             <div className="mt-2 flex flex-wrap gap-2">
-              {product.sizes.map((size) => {
+              {selectableSizes.map((size) => {
                 const isActive = selectedSize === size;
                 return (
                   <button
@@ -299,7 +303,7 @@ export default function ProductInfo({
                         transition={{ type: 'spring', stiffness: 420, damping: 34 }}
                       />
                     ) : null}
-                    <span className="relative">{size}</span>
+                    <span className="relative">{size === 'CUSTOM' ? t('details.customSize') : size === 'FREE_SIZE' ? t('details.freeSize') : size}</span>
                   </button>
                 );
               })}
@@ -371,7 +375,7 @@ export default function ProductInfo({
             labels={{ decrease: t('quantity.decrease'), increase: t('quantity.increase') }}
           />
 
-          <ActionButton variant="confirm" size="md" onClick={handleAddToCart} className={cn('min-h-11 flex-1 sm:w-60 sm:flex-none', addedClass)}>
+          <ActionButton variant="confirm" size="md" disabled={!canPurchase} onClick={handleAddToCart} className={cn('min-h-11 flex-1 sm:w-60 sm:flex-none', addedClass)}>
             {addButtonContent}
           </ActionButton>
 
@@ -438,7 +442,7 @@ export default function ProductInfo({
                 {selectedSize ? ` · ${t('sizeLabel')} ${selectedSize}` : ''}
               </p>
             </div>
-            <ActionButton variant="confirm" size="md" onClick={handleAddToCart} className={cn('shrink-0 px-4', addedClass)}>
+            <ActionButton variant="confirm" size="md" disabled={!canPurchase} onClick={handleAddToCart} className={cn('shrink-0 px-4', addedClass)}>
               {addButtonContent}
             </ActionButton>
           </motion.div>

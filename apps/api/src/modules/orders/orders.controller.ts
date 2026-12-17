@@ -4,6 +4,7 @@ import { sendSuccess } from '../../core/http/response'
 import { AppError } from '../../core/http/AppError'
 import { type AuthenticatedRequest } from '../../core/middlewares/authGuard'
 import { type ListMyOrdersQuery } from './orders.schema'
+import { loadShippingWards } from '../../core/utils/shippingPolicy'
 
 function requireUserId(req: AuthenticatedRequest): string {
   if (!req.user) throw new AppError(401, 'AUTHENTICATION_REQUIRED')
@@ -14,6 +15,24 @@ export async function placeOrder(req: AuthenticatedRequest, res: Response, next:
   try {
     const data = await service.placeOrder(req.body, req.user?.userId)
     return sendSuccess(res, { data, message: 'ORDER_PLACED', statusCode: 201 })
+  } catch (error) {
+    return next(error)
+  }
+}
+
+export async function quoteOrder(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const data = await service.quoteOrder(req.body, req.user?.userId)
+    return sendSuccess(res, { data, message: 'ORDER_QUOTED' })
+  } catch (error) {
+    return next(error)
+  }
+}
+
+export async function listShippingWards(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const data = await loadShippingWards(req.params.provinceCode)
+    return sendSuccess(res, { data, message: 'ORDER_SHIPPING_WARDS_FOUND' })
   } catch (error) {
     return next(error)
   }

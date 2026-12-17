@@ -3,8 +3,10 @@
 ## Thành công (200)
 - `FAQS_FOUND`: Trả danh sách chủ đề và câu hỏi thường gặp đang bật.
 - `ARTICLES_FOUND`: Trả danh sách bài viết đã đăng.
+- `STORE_REVIEWS_FOUND`: Trả đánh giá cửa hàng đã duyệt và được ghim.
 - `ARTICLE_FOUND`: Trả chi tiết một bài viết đã đăng theo slug.
-- `STOREFRONT_SETTINGS_FOUND`: Trả cấu hình storefront và chính sách giao hàng/thanh toán công khai (đã lược bỏ bí mật đối tác).
+- `STOREFRONT_SETTINGS_FOUND`: Trả cấu hình chung storefront đã chuẩn hóa. `siteVersion = 0` khi chưa có cấu hình lưu. `site.theme.seasonEvent` là sự kiện ghép với mùa đã chọn. `active` cho biết sự kiện có đang chạy theo giờ Việt Nam hay không.
+  `shippingPayment` gồm điểm nhận hàng, điều kiện giao và thanh toán công khai. `shippingPaymentVersion = 0` khi chưa lưu chính sách.
 
 ## Lỗi
 - `VALIDATION_ERROR` (400): Tham số truy vấn không hợp lệ.

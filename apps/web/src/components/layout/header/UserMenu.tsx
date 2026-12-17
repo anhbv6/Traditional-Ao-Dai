@@ -31,6 +31,7 @@ import { AnimatedThemeToggler } from '@/components/effects/AnimatedThemeToggler'
 import { ActionButton } from '@/components/shared/ActionButton';
 import { ActionLink } from '@/components/shared/ActionLink';
 import { AppPopover, AppPopoverTitle } from '@/components/shared/AppPopover';
+import { useStorefrontSettings } from '@/components/providers/SiteBrandContext';
 import { applySeasonPalette, readActiveSeason, type SeasonPaletteKey } from '@/lib/season-theme';
 import { cn } from '@/lib/utils';
 
@@ -84,6 +85,7 @@ export function UserMenu({
   logoutLabel = 'Logout',
   userName: initialUserName,
 }: UserMenuProps) {
+  const theme = useStorefrontSettings()?.theme;
   const { isAuthenticated, user: customer } = useAuthStore();
   // Storefront hiển thị phiên khách hàng; nếu chỉ có phiên quản trị thì hiển thị tài khoản quản trị
   const { user: adminUser, isAdminOrStaff: isAdmin } = useAdminSession();
@@ -205,19 +207,23 @@ export function UserMenu({
         </nav>
 
         {/* ---------- Giao diện sáng / tối & thử bảng màu 4 mùa + lễ hội ---------- */}
-        <div className="border-t border-[var(--border)] py-2">
-          <div className="flex items-center justify-between gap-3 px-5 py-2 text-[13px] text-[var(--text-main)]">
-            <span className="flex items-center gap-3">
-              <SunMoon size={16} strokeWidth={1.6} aria-hidden="true" className="text-[var(--primary-ink)]" />
-              <span>{tCommon('themePreview.appearance')}</span>
-            </span>
-            <AnimatedThemeToggler
-              variant="circle"
-              aria-label={tCommon('themePreview.appearance')}
-              className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full border border-[var(--border)] bg-[var(--bg-main)] text-[var(--primary-ink)] outline-none transition-colors hover:border-[var(--primary-color)] focus-visible:ring-2 focus-visible:ring-[var(--ring)] [&_svg]:size-3.5"
-            />
+        {(!theme || theme.allowDarkMode) && (
+          <div className="border-t border-[var(--border)] py-2">
+            <div className="flex items-center justify-between gap-3 px-5 py-2 text-[13px] text-[var(--text-main)]">
+              <span className="flex items-center gap-3">
+                <SunMoon size={16} strokeWidth={1.6} aria-hidden="true" className="text-[var(--primary-ink)]" />
+                <span>{tCommon('themePreview.appearance')}</span>
+              </span>
+              <AnimatedThemeToggler
+                variant="circle"
+                aria-label={tCommon('themePreview.appearance')}
+                className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full border border-[var(--border)] bg-[var(--bg-main)] text-[var(--primary-ink)] outline-none transition-colors hover:border-[var(--primary-color)] focus-visible:ring-2 focus-visible:ring-[var(--ring)] [&_svg]:size-3.5"
+              />
+            </div>
           </div>
+        )}
 
+        {!theme && (
           <AppPopover
             openOnHover
             delay={60}
@@ -281,7 +287,7 @@ export function UserMenu({
               })}
             </ul>
           </AppPopover>
-        </div>
+        )}
 
         {/* ---------- Đăng xuất / Về trang quản trị ---------- */}
         <div className="border-t border-[var(--border)] px-5 pb-5 pt-4">

@@ -1,64 +1,38 @@
-import React from 'react';
-import { ProductDetail, mockDetailProducts, productCatalog } from '@/features/products';
-import { Container } from '@/components/layout/Container';
-import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
-import { ClientMessages, CLIENT_NAMESPACES } from '@/i18n/ClientMessages';
-
-type Locale = 'vi' | 'en';
+import { cache } from "react";
+import { notFound } from "next/navigation";
+import { fetchPublicProduct, ProductDetail } from "@/features/products";
+import { Container } from "@/components/layout/Container";
+import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
+import { ClientMessages, CLIENT_NAMESPACES } from "@/i18n/ClientMessages";
 
 interface DetailProductsProps {
-  params: Promise<{
-    locale: Locale;
-    slug: string;
-  }>;
+  params: Promise<{ locale: "vi" | "en"; slug: string }>;
 }
+
+const getProduct = cache(fetchPublicProduct);
 
 export async function generateMetadata({ params }: DetailProductsProps) {
   const { locale, slug } = await params;
-  
-  if (slug in mockDetailProducts) {
-    const mock = mockDetailProducts[slug];
-    return {
-      title: mock.seo.title,
-      description: mock.seo.description,
-      openGraph: {
-        images: [mock.seo.og_image],
-      },
-    };
-  }
-
-  const product = productCatalog.find((item) => item.id === decodeURIComponent(slug));
-  if (product) {
-    return {
-      title: `${product.name[locale]} - Thiên Canh`,
-      description: product.description[locale],
-      openGraph: {
-        images: [product.imageSrc],
-      },
-    };
-  }
-
+  const detail = await getProduct(slug);
+  if (!detail) notFound();
+  const { product } = detail;
   return {
-    title: 'Chi tiết sản phẩm - Thiên Canh',
+    title: product.name[locale],
+    description: product.description[locale],
+    ...(product.images[0] ? { openGraph: { images: [product.images[0]] } } : {}),
   };
 }
 
 export default async function DetailProductsPage({ params }: DetailProductsProps) {
   const { locale, slug } = await params;
-
-  let productName = '';
-  if (slug in mockDetailProducts) {
-    productName = mockDetailProducts[slug].name;
-  } else {
-    const product = productCatalog.find((item) => item.id === decodeURIComponent(slug));
-    if (product) productName = product.name[locale];
-  }
+  const detail = await getProduct(slug);
+  if (!detail) notFound();
 
   return (
     <ClientMessages namespaces={CLIENT_NAMESPACES.productDetail}>
       <Container as="section">
-        <Breadcrumbs lastLabel={productName} />
-        <ProductDetail slug={slug} locale={locale} />
+        <Breadcrumbs lastLabel={detail.product.name[locale]} />
+        <ProductDetail detail={detail} locale={locale} />
       </Container>
     </ClientMessages>
   );

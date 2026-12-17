@@ -5,14 +5,15 @@ import { ChevronDown, SlidersHorizontal, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { formatVnd } from '@repo/shared';
 import { cn } from '@/lib/utils';
-import type { MockProduct } from '../data/mockProducts';
+import { type CatalogCard } from '../utils/catalogView';
+import { type CatalogCollection } from '@repo/shared/catalog';
 import { ProductSearchInput } from './ProductSearchInput';
 import { FilterChip } from './FilterChip';
 import { FilterOption } from './FilterOption';
-import { minPrice, maxPrice, purchaseOptions, colorOptions, materialOptions, collectionOptions, colorKeys, materialKeys, matchCollection } from '../constants/filters';
+import { minPrice, purchaseOptions, collectionOptions, colorKeys, materialKeys, matchCollection } from '../constants/filters';
 
-/** Mốc giá dưới thanh kéo (giá tối đa) — mốc cuối `maxPrice` nghĩa là không giới hạn */
-const pricePresets = [minPrice, 1500000, 3000000, maxPrice];
+/** Mốc giá dưới thanh kéo (giá tối đa) — mốc cuối `priceCeiling` nghĩa là không giới hạn */
+
 
 /** Giá rút gọn cho mốc: 1,5tr / 1.5M */
 function formatPriceShort(value: number, locale: string) {
@@ -37,7 +38,9 @@ interface FilterGroupsProps {
   priceLimit: number;
   setPriceLimit: (limit: number) => void;
   onFilterChange: () => void;
-  productCatalog: MockProduct[];
+  productCatalog: CatalogCard[];
+  collections: CatalogCollection[];
+  priceCeiling: number;
   toggleValue: (value: string, values: string[], setter: React.Dispatch<React.SetStateAction<string[]>>) => void;
 }
 
@@ -107,6 +110,8 @@ export function ActiveFilters({
   selectedMaterials,
   setSelectedMaterials,
   priceLimit,
+  priceCeiling,
+  collections,
   setPriceLimit,
   onFilterChange,
   toggleValue,
@@ -119,7 +124,7 @@ export function ActiveFilters({
     ...(query && onSearchChange ? [{ key: 'q', label: `“${query}”`, onRemove: () => onSearchChange('') }] : []),
     ...selectedCollections.map((id) => ({
       key: `col-${id}`,
-      label: tp(`collections.${id}`),
+      label: collections.find((item) => item.slug === id)?.name[locale] ?? (collectionOptions.some((item) => item.id === id) ? tp(`collections.${id}`) : id),
       onRemove: () => toggleValue(id, selectedCollections, setSelectedCollections),
     })),
     ...selectedPurchaseTypes.map((id) => ({
@@ -137,13 +142,13 @@ export function ActiveFilters({
       label: getMaterialLabel(material, tp),
       onRemove: () => toggleValue(material, selectedMaterials, setSelectedMaterials),
     })),
-    ...(priceLimit < maxPrice
+    ...(priceLimit < priceCeiling
       ? [
           {
             key: 'price',
             label: t('priceUpTo', { max: formatVnd(priceLimit, locale) }),
             onRemove: () => {
-              setPriceLimit(maxPrice);
+              setPriceLimit(priceCeiling);
               onFilterChange();
             },
           },
@@ -184,6 +189,8 @@ export function FilterGroups({
   selectedMaterials,
   setSelectedMaterials,
   priceLimit,
+  priceCeiling,
+  collections,
   setPriceLimit,
   onFilterChange,
   productCatalog,
@@ -205,13 +212,13 @@ export function FilterGroups({
     <>
       {/* Bộ sưu tập, hình thức mua, giá luôn mở; màu / chất liệu tự mở khi đã có lựa chọn (đến từ URL) */}
       <FilterSection title={t('collectionTitle')} defaultOpen activeCount={selectedCollections.length} onClear={clearGroup(setSelectedCollections)}>
-        {collectionOptions.map((col) => (
+        {collections.filter((col) => productCatalog.some((product) => product.collectionSlugs.includes(col.slug))).map((col) => (
           <FilterOption
-            key={col.id}
-            label={tp(`collections.${col.id}`)}
-            count={productCatalog.filter((product) => matchCollection(product, col.id)).length}
-            selected={selectedCollections.includes(col.id)}
-            onToggle={() => toggleValue(col.id, selectedCollections, setSelectedCollections)}
+            key={col.slug}
+            label={col.name[locale]}
+            count={productCatalog.filter((product) => matchCollection(product, col.slug)).length}
+            selected={selectedCollections.includes(col.slug)}
+            onToggle={() => toggleValue(col.slug, selectedCollections, setSelectedCollections)}
           />
         ))}
       </FilterSection>
@@ -221,21 +228,21 @@ export function FilterGroups({
           <FilterOption
             key={option.id}
             label={tp(`purchaseTypes.${option.id}`)}
-            count={productCatalog.filter((product) => product.purchaseType === option.id).length}
+            count={productCatalog.filter((product) => (option.id === "custom" ? product.canTailor : product.purchaseType === "ready")).length}
             selected={selectedPurchaseTypes.includes(option.id)}
             onToggle={() => toggleValue(option.id, selectedPurchaseTypes, setSelectedPurchaseTypes)}
           />
         ))}
       </FilterSection>
 
-      <FilterSection title={t('priceTitle')} defaultOpen activeCount={priceLimit < maxPrice ? 1 : 0} onClear={() => applyPrice(maxPrice)}>
+      <FilterSection title={t('priceTitle')} defaultOpen activeCount={priceLimit < priceCeiling ? 1 : 0} onClear={() => applyPrice(priceCeiling)}>
         <p className="text-sm font-semibold text-[var(--text-main)]">
-          {priceLimit < maxPrice ? t('priceUpTo', { max: formatVnd(priceLimit, locale) }) : t('priceAll')}
+          {priceLimit < priceCeiling ? t('priceUpTo', { max: formatVnd(priceLimit, locale) }) : t('priceAll')}
         </p>
         <input
           type="range"
           min={minPrice}
-          max={maxPrice}
+          max={priceCeiling}
           step={100000}
           value={priceLimit}
           aria-label={t('priceTitle')}
@@ -244,7 +251,7 @@ export function FilterGroups({
         />
         {/* Mốc giá: bấm để nhảy nhanh tới mức hay dùng */}
         <div className="mt-2 flex justify-between text-xs text-[var(--text-light)]">
-          {pricePresets.map((preset) => (
+          {[minPrice, 1500000, 3000000, priceCeiling].map((preset) => (
             <button
               key={preset}
               type="button"
@@ -263,7 +270,7 @@ export function FilterGroups({
       <FilterSection title={t('colorTitle')} activeCount={selectedColors.length} onClear={clearGroup(setSelectedColors)}>
         {/* Ô màu kèm tên — không phải rê chuột mới biết là màu gì */}
         <div className="flex flex-wrap gap-1.5">
-          {colorOptions.map((color) => (
+          {Array.from(new Map(productCatalog.flatMap((product) => product.colors).map((color) => [color.name, color])).values()).map((color) => (
             <FilterChip
               key={color.name}
               label={getColorLabel(color.name, tp)}
@@ -276,10 +283,10 @@ export function FilterGroups({
       </FilterSection>
 
       <FilterSection title={t('materialTitle')} activeCount={selectedMaterials.length} onClear={clearGroup(setSelectedMaterials)}>
-        {materialOptions.map((material) => (
+        {[...new Set(productCatalog.map((product) => product.material).filter(Boolean))].map((material) => (
           <FilterOption
             key={material}
-            label={getMaterialLabel(material, tp)}
+            label={locale === "en" ? productCatalog.find((item) => item.material === material)?.materialEn || material : material}
             count={productCatalog.filter((product) => product.material === material).length}
             selected={selectedMaterials.includes(material)}
             onToggle={() => toggleValue(material, selectedMaterials, setSelectedMaterials)}

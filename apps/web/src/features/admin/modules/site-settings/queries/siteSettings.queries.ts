@@ -1,13 +1,12 @@
 import "server-only";
 import { prisma } from "../../../core/server/db.server";
 import { fetchVietnamProvinces } from "../../shipping-payment/queries/provincesApi.server";
-import { DEFAULT_PRIMARY_LOCATION, defaultSiteSettings } from "../data/siteSettings.defaults";
-import { siteSettingsValueSchema } from "../schemas/siteSettings.schemas";
+import { normalizeStorefrontSettings } from "@repo/shared/storefront-settings";
+import { defaultSiteSettings } from "../data/siteSettings.defaults";
 import {
   type LinkedBankSummary,
   type SiteProvinceOption,
   type SiteSettingsPageData,
-  type SiteSettingsValue,
 } from "../types/siteSettings.types";
 
 function extractBankSummary(raw: unknown): LinkedBankSummary | null {
@@ -25,34 +24,6 @@ function extractBankSummary(raw: unknown): LinkedBankSummary | null {
         : "";
   if (!bankName && !accountNumber && !accountHolder) return null;
   return { bankName, accountNumber, accountHolder };
-}
-
-/** Nếu bản ghi cũ trong DB chưa có mảng `locations`, tự tạo cơ sở chính từ `addressVi` / `workingHoursVi` cũ */
-function ensureLocationsHydrated(rawSettings: unknown, parsed: SiteSettingsValue): SiteSettingsValue {
-  const rawBrand =
-    rawSettings && typeof rawSettings === "object" && !Array.isArray(rawSettings)
-      ? (rawSettings as Record<string, unknown>).brand
-      : null;
-  const hadLocations =
-    rawBrand && typeof rawBrand === "object" && !Array.isArray(rawBrand) && Array.isArray((rawBrand as Record<string, unknown>).locations);
-  if (hadLocations) return parsed;
-
-  return {
-    ...parsed,
-    brand: {
-      ...parsed.brand,
-      locations: [
-        {
-          ...DEFAULT_PRIMARY_LOCATION,
-          streetVi: parsed.brand.addressVi || DEFAULT_PRIMARY_LOCATION.streetVi,
-          streetEn: parsed.brand.addressEn || DEFAULT_PRIMARY_LOCATION.streetEn,
-          workingHoursVi: parsed.brand.workingHoursVi || DEFAULT_PRIMARY_LOCATION.workingHoursVi,
-          workingHoursEn: parsed.brand.workingHoursEn || DEFAULT_PRIMARY_LOCATION.workingHoursEn,
-          googleMapsUrl: parsed.brand.googleMapsUrl,
-        },
-      ],
-    },
-  };
 }
 
 /**
@@ -85,9 +56,8 @@ export async function getSiteSettingsQuery(): Promise<SiteSettingsPageData> {
     };
   }
 
-  const parsed = siteSettingsValueSchema.safeParse(row.settings);
   return {
-    settings: parsed.success ? ensureLocationsHydrated(row.settings, parsed.data) : defaultSiteSettings(),
+    settings: normalizeStorefrontSettings(row.settings),
     provinces,
     version: row.version,
     updatedAt: row.updatedAt.toISOString(),

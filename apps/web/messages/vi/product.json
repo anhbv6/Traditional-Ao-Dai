@@ -1,5 +1,14 @@
 {
   "details": {
+    "setItems": "Các món trong bộ",
+    "measurementLabels": {"height": "Chiều cao", "weight": "Cân nặng", "bust": "Vòng ngực", "waist": "Vòng eo", "hips": "Vòng mông", "shoulder": "Rộng vai", "armLength": "Dài tay", "armpit": "Vòng nách", "neck": "Vòng cổ", "shirtLength": "Dài áo", "pantsLength": "Dài quần", "thigh": "Vòng đùi"},
+    "sizeGuide": "Bảng kích thước",
+    "verifiedPurchase": "Đã mua sản phẩm",
+    "guestReviewer": "Khách hàng",
+    "noReviews": "Chưa có đánh giá được công bố.",
+    "freeSize": "Một cỡ",
+    "customSize": "May đo",
+    "outOfStock": "Hết hàng",
     "stock": "Còn hàng",
     "reviewCount": "121 đánh giá",
     "color": "Màu sắc",

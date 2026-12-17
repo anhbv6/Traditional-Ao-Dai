@@ -30,7 +30,10 @@ export interface PlaceOrderLine {
 
 export interface PlaceOrderPayload {
   customer: { fullName: string; phone: string; email: string };
-  shipping: ShippingDetail;
+  shipping?: ShippingDetail;
+  pickupLocationId?: string;
+  expectedTotal?: number;
+  voucherCode?: string;
   note?: string;
   items: PlaceOrderLine[];
   paymentMethod: PaymentMethod;

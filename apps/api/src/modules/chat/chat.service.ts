@@ -1,5 +1,6 @@
 import crypto from 'crypto'
 import { prisma } from '@repo/db'
+import { localizedSetting, normalizeStorefrontSettings } from '@repo/shared/storefront-settings'
 import { normalizeVietnamPhone, type Locale } from '@repo/shared'
 import { hashToken } from '../../core/security/session'
 import { type SendChatMessageBody } from './chat.schema'
@@ -60,11 +61,9 @@ function isOutsideWorkingHours(now: Date): boolean {
 async function readWorkingHoursLabel(locale: Locale): Promise<string> {
   try {
     const row = await prisma.storefrontSettings.findUnique({ where: { id: 1 }, select: { settings: true } })
-    if (row?.settings && typeof row.settings === 'object' && !Array.isArray(row.settings)) {
-      const s = row.settings as Record<string, unknown>
-      const raw = locale === 'en' ? s.workingHoursEn || s.workingHoursVi : s.workingHoursVi
-      if (typeof raw === 'string' && raw.trim()) return raw.trim()
-    }
+    const { brand } = normalizeStorefrontSettings(row?.settings)
+    const label = localizedSetting(brand.workingHoursVi, brand.workingHoursEn, locale)
+    if (label) return label
   } catch {
     // Bỏ qua lỗi đọc cấu hình — dùng khung giờ mặc định
   }

@@ -3,21 +3,24 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useLenis } from "lenis/react";
 import { type Locale } from "@repo/shared";
 import {
   DEPOSIT_PERCENT_DEFAULT,
   computePrepayAmount,
-  isPaymentMethodAllowed,
   type PaymentMethod,
 } from "@repo/shared/orders";
+import { type OrderQuoteDto } from "@repo/shared/shipping-payment";
+import { normalizeVoucherCode } from "@repo/shared/promotions";
 import { calculateCartTotals, useCartHydrated, useCartStore } from "@/features/cart";
 import { clearMeasurementDraft } from "@/features/bespoke";
 import { placeOrderApi, type PlaceOrderPayload } from "@/features/orders";
 import { useNotify } from "@/hooks/useNotify";
+import { extractErrorMessage } from "@/lib/messages";
 import { useRouter } from "@/i18n/routing";
+import { getCheckoutShippingPayment, quoteCheckout, type CheckoutDestination } from "../api/checkout.api";
 import { shippingSchema } from "../validations/checkout.validation";
 import { CHECKOUT_STEPS, type CartItem, type CheckoutStep, type ShippingData, type ShippingFormInput } from "../types/checkout.types";
 
@@ -25,8 +28,10 @@ const EMPTY_SHIPPING: ShippingFormInput = {
   fullName: "",
   phone: "",
   email: "",
+  pickupLocationId: "",
+  provinceCode: "",
   province: "",
-  district: "",
+  wardCode: "",
   ward: "",
   address: "",
   notes: "",
@@ -60,14 +65,19 @@ export function useCheckout() {
   const cartDiscount = useCartStore((state) => state.discount);
   const isLoaded = useCartHydrated();
 
-  const [step, setStep] = useState<CheckoutStep>("shipping");
+  const [savedStep, setStep] = useState<CheckoutStep>("shipping");
   /** Bước xa nhất đã mở khoá — các bước trước đó bấm quay lại được trên thanh tiến trình */
   const [maxStepIndex, setMaxStepIndex] = useState(0);
   /** Hướng đổi bước gần nhất: 1 = tiến, -1 = lùi — khung bước trượt vào từ phía tương ứng */
   const [direction, setDirection] = useState<1 | -1>(1);
-  const [shipping, setShipping] = useState<ShippingData | null>(null);
+  const [draft, setDraft] = useState<{ shipping: ShippingData; quote: OrderQuoteDto; cartItems: CartItem[]; destination: CheckoutDestination } | null>(null);
   const [selectedMethod, setPaymentMethod] = useState<PaymentMethod>("COD");
   const [depositPercent, setDepositPercent] = useState(DEPOSIT_PERCENT_DEFAULT);
+  const configQuery = useQuery({
+    queryKey: ["checkout", "shipping-payment"],
+    queryFn: ({ signal }) => getCheckoutShippingPayment(signal),
+    staleTime: 30_000,
+  });
 
   const shippingForm = useForm<ShippingFormInput, unknown, ShippingData>({
     resolver: zodResolver(shippingSchema),
@@ -76,16 +86,19 @@ export function useCheckout() {
     defaultValues: EMPTY_SHIPPING,
   });
 
-  // Không áp mã giảm giá demo: số tiền xem trước phải khớp số server tính
-  const totals = calculateCartTotals(cartItems, null);
-  const hasCustomItems = cartItems.some((item) => Boolean(item.measurements || item.bespoke));
-  // Đơn may đo mà đang chọn COD (VD vừa thêm món may đo) → tự chuyển sang cọc, không lưu state thừa
-  const paymentMethod: PaymentMethod = isPaymentMethodAllowed(selectedMethod, hasCustomItems)
-    ? selectedMethod === "DEPOSIT" && !hasCustomItems
-      ? "COD"
-      : selectedMethod
-    : "DEPOSIT";
-  const prepayAmount = computePrepayAmount(totals.total, paymentMethod, depositPercent);
+  const current = draft?.cartItems === cartItems ? draft : null;
+  const quote = current?.quote;
+  const shipping = current?.shipping ?? null;
+  const step = current ? savedStep : "shipping";
+  const estimated = calculateCartTotals(cartItems, null);
+  const totals = quote
+    ? { ...estimated, subtotal: quote.subtotal, discountAmount: quote.discountAmount, shippingCost: quote.shippingFee, total: quote.total }
+    : { ...estimated, shippingCost: 0, total: estimated.subtotal };
+  const paymentOptions = quote?.paymentOptions ?? [];
+  const paymentMethod = paymentOptions.some(({ method }) => method === selectedMethod)
+    ? selectedMethod
+    : paymentOptions[0]?.method ?? null;
+  const prepayAmount = paymentMethod ? computePrepayAmount(totals.total, paymentMethod, depositPercent) : 0;
 
   const scrollToTop = () => {
     if (lenis) lenis.scrollTo(0, { duration: 0.8 });
@@ -100,7 +113,12 @@ export function useCheckout() {
   };
 
   const goToStep = (next: CheckoutStep) => {
+    if (next !== "shipping" && (!current || !paymentMethod)) return;
     if (CHECKOUT_STEPS.indexOf(next) > maxStepIndex) return;
+    if (next === "shipping") {
+      setDraft(null);
+      setMaxStepIndex(0);
+    }
     moveTo(next);
   };
 
@@ -109,23 +127,48 @@ export function useCheckout() {
     moveTo(next);
   };
 
-  /** Bước 1 → 2: hợp lệ thì lưu thông tin giao hàng (đã chuẩn hoá: SĐT bỏ khoảng trắng, trim) */
-  const submitShipping = shippingForm.handleSubmit((data) => {
-    setShipping(data);
-    unlockAndGo("payment");
+  const quoteMutation = useMutation({
+    mutationFn: async (data: ShippingData) => {
+      const destination: CheckoutDestination = data.pickupLocationId
+        ? { pickupLocationId: data.pickupLocationId }
+        : { shipping: { province: data.province, provinceCode: data.provinceCode, district: "", ward: data.ward, wardCode: data.wardCode ? Number(data.wardCode) : undefined, addressLine: data.address } };
+      const voucherCode = normalizeVoucherCode(data.voucherCode ?? cartDiscount?.code ?? "") || undefined;
+      const quote = await quoteCheckout({ ...destination, phone: data.phone, email: data.email, voucherCode, items: cartItems.map(toOrderLine) });
+      return { shipping: { ...data, voucherCode }, quote, cartItems, destination };
+    },
+    onSuccess: (result) => {
+      setDraft(result);
+      setDepositPercent(result.quote.depositPercent);
+      setMaxStepIndex(1);
+      moveTo("payment");
+    },
+    onError: (error) => {
+      notify.error(error, "ORDER_QUOTE_FAILED");
+      const key = extractErrorMessage(error);
+      if (key === "ORDER_PICKUP_UNAVAILABLE") shippingForm.setValue("pickupLocationId", "");
+      if (key === "ORDER_PICKUP_UNAVAILABLE" || key === "ORDER_DELIVERY_PAUSED") void configQuery.refetch();
+    },
   });
 
-  const submitPayment = () => unlockAndGo("review");
+  const submitShipping = shippingForm.handleSubmit((data) => {
+    if (!quoteMutation.isPending) quoteMutation.mutate(data);
+  });
+
+  const submitPayment = () => {
+    if (paymentMethod) unlockAndGo("review");
+  };
 
   const placeMutation = useMutation({
-    mutationFn: (data: ShippingData) =>
+    mutationFn: ({ order, method }: { order: NonNullable<typeof current>; method: PaymentMethod }) =>
       placeOrderApi({
-        customer: { fullName: data.fullName, phone: data.phone, email: data.email },
-        shipping: { province: data.province, district: data.district, ward: data.ward, addressLine: data.address },
-        note: data.notes || undefined,
-        items: cartItems.map(toOrderLine),
-        paymentMethod,
-        depositPercent: paymentMethod === "DEPOSIT" ? depositPercent : undefined,
+        customer: { fullName: order.shipping.fullName, phone: order.shipping.phone, email: order.shipping.email },
+        ...order.destination,
+        expectedTotal: order.quote.total,
+        voucherCode: order.shipping.voucherCode,
+        note: order.shipping.notes || undefined,
+        items: order.cartItems.map(toOrderLine),
+        paymentMethod: method,
+        depositPercent: method === "DEPOSIT" ? depositPercent : undefined,
         locale,
       }),
     onSuccess: ({ accessToken }) => {
@@ -133,12 +176,22 @@ export function useCheckout() {
       clearMeasurementDraft();
       router.replace({ pathname: "/checkout/thank-you", query: { token: accessToken } });
     },
-    onError: (error) => notify.error(error, "ORDER_CREATE_FAILED"),
+    onError: (error) => {
+      notify.error(error, "ORDER_CREATE_FAILED");
+      const key = extractErrorMessage(error);
+      if (key === "ORDER_PICKUP_UNAVAILABLE") shippingForm.setValue("pickupLocationId", "");
+      if (["ORDER_QUOTE_CHANGED", "ORDER_PAYMENT_METHOD_INVALID", "ORDER_DELIVERY_PAUSED", "ORDER_PICKUP_UNAVAILABLE"].includes(key)) {
+        setDraft(null);
+        setMaxStepIndex(0);
+        void configQuery.refetch();
+        moveTo("shipping");
+      }
+    },
   });
 
   const placeOrder = () => {
-    if (!shipping || placeMutation.isPending || placeMutation.isSuccess) return;
-    placeMutation.mutate(shipping);
+    if (!current || !paymentMethod || placeMutation.isPending || placeMutation.isSuccess) return;
+    placeMutation.mutate({ order: current, method: paymentMethod });
   };
 
   return {
@@ -147,11 +200,15 @@ export function useCheckout() {
     isLoaded,
     cartItems,
     totals,
-    hasCartDiscount: cartDiscount !== null,
-    hasCustomItems,
+    savedVoucherCode: cartDiscount?.code,
+    hasCustomItems: quote?.hasTailored ?? false,
+    quote,
+    paymentOptions,
+    shippingConfig: configQuery.data,
+    isQuoting: quoteMutation.isPending,
     step,
     direction,
-    maxStepIndex,
+    maxStepIndex: current ? maxStepIndex : 0,
     goToStep,
     shippingForm,
     shipping,

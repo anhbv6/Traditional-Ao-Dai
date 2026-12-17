@@ -1,7 +1,8 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
-import { readActiveSeason, type SeasonPaletteKey } from '@/lib/season-theme';
+import { EFFECT_DENSITIES, type StorefrontSeason } from '@repo/shared/storefront-settings';
+import { useStorefrontSettings } from '@/components/providers/SiteBrandContext';
+import { useActiveStorefrontSeason } from '@/hooks/useActiveStorefrontSeason';
 import { FallingPetals } from './FallingPetals';
 import { TetBlossoms } from './TetBlossoms';
 import { SummerSunlight } from './SummerSunlight';
@@ -20,23 +21,8 @@ interface SeasonalEffectProps {
   /** Bật dải tuyết đọng vật lý ở đáy container khi ở mùa Đông (`WINTER`). */
   snowBank?: boolean;
   /** Ép cố định một mùa/lễ hội (dùng cho preview); bỏ trống sẽ tự bám `data-season` trên `<html>`. */
-  season?: SeasonPaletteKey;
+  season?: StorefrontSeason;
   className?: string;
-}
-
-function subscribeSeason(callback: () => void) {
-  if (typeof document === 'undefined') return () => {};
-
-  const observer = new MutationObserver(callback);
-  observer.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ['data-season', 'data-season-event'],
-  });
-  return () => observer.disconnect();
-}
-
-function getServerSeason(): SeasonPaletteKey {
-  return 'DEFAULT';
 }
 
 /**
@@ -51,13 +37,16 @@ function getServerSeason(): SeasonPaletteKey {
  */
 export function SeasonalEffect({
   depth = 'back',
-  density = 1,
+  density: controlledDensity,
   snowBank = false,
   season: forcedSeason,
   className,
 }: SeasonalEffectProps) {
-  const observedSeason = useSyncExternalStore(subscribeSeason, readActiveSeason, getServerSeason);
+  const theme = useStorefrontSettings()?.theme;
+  const observedSeason = useActiveStorefrontSeason();
+  if (!forcedSeason && theme && !theme.seasonalEffectEnabled) return null;
   const activeSeason = forcedSeason ?? observedSeason;
+  const density = controlledDensity ?? (theme ? EFFECT_DENSITIES[theme.effectIntensity] : 1);
 
   switch (activeSeason) {
     case 'TET':

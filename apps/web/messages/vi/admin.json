@@ -5596,7 +5596,7 @@
       "footerSummaryVi": "Mô tả ngắn ở chân trang (tiếng Việt)",
       "footerSummaryEn": "Mô tả ngắn ở chân trang (tiếng Anh)",
       "logoLight": "Logo nền sáng",
-      "logoLightHint": "PNG / SVG nền trong suốt.",
+      "logoLightHint": "Ưu tiên PNG hoặc WebP nền trong suốt.",
       "logoDark": "Logo nền tối",
       "logoDarkHint": "Dùng khi khách bật Dark Mode.",
       "favicon": "Biểu tượng tab (Favicon)",

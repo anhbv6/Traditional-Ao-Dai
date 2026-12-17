@@ -8,7 +8,9 @@ import {
   lookupOrderSchema,
   myOrderParamsSchema,
   placeOrderSchema,
+  quoteOrderSchema,
   sendOrderOtpSchema,
+  shippingWardsSchema,
   trackOrderSchema,
   updateOrderAddressSchema,
   updateOrderMeasurementsSchema,
@@ -36,7 +38,7 @@ const byBody = (name: string, field: string, max: number, windowSec: number) =>
  *   post:
  *     summary: Đặt hàng (khách vãng lai hoặc đã đăng nhập)
  *     description: |
- *       Server tính lại toàn bộ tiền từ DB (giá, phí ship 30.000đ); mã giảm giá demo phía client không được áp.
+ *       Server tính lại giá và phí vận chuyển theo cấu hình hiện tại. Cước chuẩn được dùng khi chưa cấu hình.
  *       Đơn có món may đo (saleMode CUSTOM / có số đo / thiết kế riêng) KHÔNG được COD 100% — chọn DEPOSIT (cọc 30–50%, còn lại COD)
  *       hoặc BANK_TRANSFER (100%). Trả mã đơn TC-YYMM-XXXX và token gốc của link tra cứu (chỉ trả một lần, gửi kèm email/SMS).
  *     tags: [Orders]
@@ -49,10 +51,13 @@ const byBody = (name: string, field: string, max: number, windowSec: number) =>
  *         application/json:
  *           schema:
  *             type: object
- *             required: [customer, shipping, items, paymentMethod]
+ *             required: [customer, items, paymentMethod]
  *             properties:
  *               customer: { type: object, example: { fullName: 'Nguyễn Mai', phone: '0912345678', email: 'mai@example.com' } }
  *               shipping: { type: object, example: { province: 'Hà Nội', district: 'Ba Đình', ward: 'Kim Mã', addressLine: '12 Kim Mã' } }
+ *               pickupLocationId: { type: string }
+ *               expectedTotal: { type: integer }
+ *               voucherCode: { type: string }
  *               items:
  *                 type: array
  *                 items:
@@ -65,15 +70,65 @@ const byBody = (name: string, field: string, max: number, windowSec: number) =>
  *       201:
  *         description: ORDER_PLACED — data { orderCode, accessToken }
  *       400:
- *         description: VALIDATION_ERROR, ORDER_ITEM_UNAVAILABLE, ORDER_ITEM_NOT_CUSTOMIZABLE, MEASUREMENT_REQUIRED, ORDER_TAILORED_REQUIRES_DEPOSIT, ORDER_PAYMENT_METHOD_INVALID
+ *         description: VALIDATION_ERROR, ORDER_ITEM_UNAVAILABLE, ORDER_ITEM_NOT_CUSTOMIZABLE, MEASUREMENT_REQUIRED, ORDER_TAILORED_REQUIRES_DEPOSIT, ORDER_PAYMENT_METHOD_INVALID, ORDER_PICKUP_UNAVAILABLE, ORDER_SHIPPING_AREA_INVALID
  *       409:
- *         description: ORDER_ITEM_OUT_OF_STOCK
+ *         description: ORDER_ITEM_OUT_OF_STOCK, ORDER_DELIVERY_PAUSED, ORDER_QUOTE_CHANGED
  *       429:
  *         description: TOO_MANY_REQUESTS
  *       500:
  *         description: ORDER_CREATE_FAILED
+ *       503:
+ *         description: ORDER_SHIPPING_WARDS_UNAVAILABLE
  */
 router.post('/', validate(placeOrderSchema), byIp('order-place-ip', 15, 60 * MINUTE), optionalAuth, controller.placeOrder)
+
+/**
+ * @openapi
+ * /api/orders/quote:
+ *   post:
+ *     summary: Tính lại giá, phí giao và phương thức thanh toán cho giỏ hàng
+ *     tags: [Orders]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [phone, items]
+ *             properties:
+ *               phone: { type: string }
+ *               email: { type: string, format: email }
+ *               voucherCode: { type: string }
+ *               items: { type: array, items: { type: object } }
+ *               shipping: { type: object }
+ *               pickupLocationId: { type: string }
+ *     responses:
+ *       200: { description: ORDER_QUOTED }
+ *       400: { description: 'VALIDATION_ERROR, ORDER_SHIPPING_AREA_INVALID, ORDER_PICKUP_UNAVAILABLE, ORDER_ITEM_UNAVAILABLE, ORDER_ITEM_NOT_CUSTOMIZABLE, MEASUREMENT_REQUIRED' }
+ *       409: { description: 'ORDER_DELIVERY_PAUSED, ORDER_ITEM_OUT_OF_STOCK' }
+ *       429: { description: TOO_MANY_REQUESTS }
+ *       503: { description: ORDER_SHIPPING_WARDS_UNAVAILABLE }
+ */
+router.post('/quote', validate(quoteOrderSchema), byIp('order-quote-ip', 40, MINUTE), optionalAuth, controller.quoteOrder)
+
+/**
+ * @openapi
+ * /api/orders/shipping/wards/{provinceCode}:
+ *   get:
+ *     summary: Danh sách phường xã của tỉnh giao hàng
+ *     tags: [Orders]
+ *     parameters:
+ *       - in: path
+ *         name: provinceCode
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       200: { description: ORDER_SHIPPING_WARDS_FOUND }
+ *       400: { description: 'VALIDATION_ERROR, ORDER_SHIPPING_AREA_INVALID' }
+ *       429: { description: TOO_MANY_REQUESTS }
+ *       503: { description: ORDER_SHIPPING_WARDS_UNAVAILABLE }
+ */
+router.get('/shipping/wards/:provinceCode', validate(shippingWardsSchema), byIp('order-wards-ip', 60, MINUTE), controller.listShippingWards)
 
 /**
  * @openapi
@@ -209,7 +264,7 @@ router.post('/track/verify', validate(verifyOrderEditSchema), byIp('order-verify
  *       404:
  *         description: ORDER_LINK_INVALID
  *       409:
- *         description: ORDER_ADDRESS_LOCKED (đơn đã giao cho vận chuyển / đã hủy)
+ *         description: ORDER_ADDRESS_LOCKED, ORDER_ADDRESS_SHIPPING_CHANGED
  */
 router.patch('/track/address', validate(updateOrderAddressSchema), byIp('order-edit-ip', 30, 15 * MINUTE), controller.updateOrderAddress)
 

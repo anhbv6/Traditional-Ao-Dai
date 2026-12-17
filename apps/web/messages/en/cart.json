@@ -26,16 +26,18 @@
     "unitPrice": "{price} each"
   },
   "promo": {
+    "pendingValidation": "Code saved. It will be checked at checkout.",
     "title": "Promo code",
     "placeholder": "e.g. GIAM10",
     "apply": "Apply",
     "remove": "Remove code",
     "required": "Please enter a promo code",
-    "invalid": "The promo code is invalid or has expired",
+    "invalid": "Enter a 3–30 character code using letters, numbers and hyphens.",
     "percentApplied": "{value}% off your order",
     "freeshipApplied": "Free shipping"
   },
   "summary": {
+    "shippingAtCheckout": "Calculated at checkout",
     "title": "Order summary",
     "subtotal": "Subtotal",
     "discount": "Discount",

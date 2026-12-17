@@ -8,7 +8,7 @@ import { ArrowRight } from 'lucide-react';
 import { SliderNav } from '@/components/shared/SliderNav';
 import { Link } from '@/i18n/routing';
 import { SectionHeading } from './SectionHeading';
-import { mockArticles, NewsCard } from '@/features/news';
+import { NewsCard, type MockArticle } from '@/features/news';
 import { containerClassName } from '@/components/layout/Container';
 
 const VISIBLE_COUNT = 8;
@@ -19,10 +19,10 @@ const AUTOPLAY_MS = 5000;
  * Bản tin dạng slider trượt: kéo / vuốt được, có nút điều hướng và tự trượt chậm.
  * Tự dừng khi rê chuột, khi đang kéo, khi slider ra khỏi màn hình hoặc tab bị ẩn.
  */
-export function ArticleNews() {
+export function ArticleNews({ articles: published }: { articles: MockArticle[] }) {
   const t = useTranslations('HomePage.articleNews');
   const locale = useLocale() as 'vi' | 'en';
-  const articles = mockArticles.slice(0, VISIBLE_COUNT);
+  const articles = published.slice(0, VISIBLE_COUNT);
 
   // duration cao hơn mặc định (25) để chuyển slide chậm, mềm hơn
   const [emblaRef, emblaApi] = useEmblaCarousel({ align: 'start', loop: true, duration: 40 });

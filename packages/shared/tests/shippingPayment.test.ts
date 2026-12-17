@@ -4,11 +4,32 @@ import {
   computePolicyPrepayAmount,
   isDeliveryPausedOn,
   isShippingPartnerConfigured,
+  isStoreDeliveryPaused,
   quoteDomesticShipping,
   quoteIntlShipping,
   resolvePaymentOptions,
+  resolveShopDelivery,
   type SharedShippingPaymentPolicy,
 } from '../src/shippingPayment.ts'
+
+it('does not apply local delivery from a closed or relocated showroom', () => {
+  const { shopDelivery } = createPolicy()
+  const active = resolveShopDelivery(shopDelivery, [{ id: 'loc-sl', isActive: true, provinceCode: 'SL' }])
+  assert.equal(active.enabled, true)
+  assert.deepEqual(active.branches.map(({ locationId }) => locationId), ['loc-sl'])
+
+  const closed = resolveShopDelivery(shopDelivery, [{ id: 'loc-sl', isActive: false, provinceCode: 'SL' }])
+  assert.equal(closed.enabled, false)
+  const relocated = resolveShopDelivery(shopDelivery, [{ id: 'loc-sl', isActive: true, provinceCode: 'HN' }])
+  assert.equal(relocated.enabled, false)
+})
+
+it('applies a delivery pause at Vietnam midnight', () => {
+  const pause = { from: '2027-02-01', to: '2027-02-03', message: '' }
+  assert.equal(isStoreDeliveryPaused(pause, new Date('2027-01-31T16:59:59Z')), false)
+  assert.equal(isStoreDeliveryPaused(pause, new Date('2027-01-31T17:00:00Z')), true)
+  assert.equal(isStoreDeliveryPaused(pause, new Date('2027-02-03T17:00:00Z')), false)
+})
 
 function createPolicy(): SharedShippingPaymentPolicy {
   return {

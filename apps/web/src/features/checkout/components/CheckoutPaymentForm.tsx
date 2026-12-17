@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, Banknote, Landmark, Scissors, ShieldCheck, type 
 import { useTranslations } from "next-intl";
 import { formatVnd, type Locale } from "@repo/shared";
 import { DEPOSIT_PERCENT_MAX, DEPOSIT_PERCENT_MIN, type PaymentMethod } from "@repo/shared/orders";
+import { type OrderQuoteDto } from "@repo/shared/shipping-payment";
 import { ActionButton } from "@/components/shared/ActionButton";
 import { ChoiceGroup } from "@/components/shared/ChoiceGroup";
 import { cn } from "@/lib/utils";
@@ -26,9 +27,11 @@ interface CheckoutPaymentFormProps {
   locale: Locale;
   total: number;
   hasCustomItems: boolean;
-  paymentMethod: PaymentMethod;
+  paymentMethod: PaymentMethod | null;
+  paymentOptions: OrderQuoteDto["paymentOptions"];
   onPaymentMethodChange: (method: PaymentMethod) => void;
   depositPercent: number;
+  configuredDepositPercent: number;
   onDepositPercentChange: (percent: number) => void;
   prepayAmount: number;
   onBack: () => void;
@@ -45,22 +48,22 @@ export function CheckoutPaymentForm({
   total,
   hasCustomItems,
   paymentMethod,
+  paymentOptions,
   onPaymentMethodChange,
   depositPercent,
+  configuredDepositPercent,
   onDepositPercentChange,
   prepayAmount,
   onBack,
   onSubmit,
 }: CheckoutPaymentFormProps) {
   const t = useTranslations("CheckoutPage");
-  const methods: PaymentMethod[] = hasCustomItems ? ["DEPOSIT", "BANK_TRANSFER"] : ["COD", "BANK_TRANSFER"];
-
-  const options = methods.map((method) => {
+  const options = paymentOptions.map(({ method, customerNote }) => {
     const Icon = METHOD_ICONS[method];
     return {
       value: method,
       label: t(`payment.methods.${method}.title`),
-      description: t(`payment.methods.${method}.description`),
+      description: customerNote || t(`payment.methods.${method}.description`),
       leading: <Icon size={20} strokeWidth={1.4} />,
     };
   });
@@ -74,7 +77,7 @@ export function CheckoutPaymentForm({
           <ActionButton variant="cancel" size="md" icon={<ArrowLeft />} onClick={onBack}>
             {t("actions.back")}
           </ActionButton>
-          <ActionButton variant="confirm" size="md" icon={<ArrowRight />} iconPosition="end" onClick={onSubmit}>
+          <ActionButton variant="confirm" size="md" icon={<ArrowRight />} iconPosition="end" onClick={onSubmit} disabled={!paymentMethod}>
             {t("actions.toReview")}
           </ActionButton>
         </>
@@ -87,7 +90,9 @@ export function CheckoutPaymentForm({
         </p>
       ) : null}
 
-      <ChoiceGroup label={t("payment.title")} options={options} value={paymentMethod} onChange={onPaymentMethodChange} />
+      {paymentMethod ? (
+        <ChoiceGroup label={t("payment.title")} options={options} value={paymentMethod} onChange={onPaymentMethodChange} />
+      ) : <p role="status" className="text-sm text-(--text-light)">{t("payment.noMethods")}</p>}
 
       {/* Chọn mức cọc: mở ra mượt ngay dưới lựa chọn "Đặt cọc" */}
       <AnimatePresence initial={false}>
@@ -106,8 +111,8 @@ export function CheckoutPaymentForm({
                 {t("payment.depositLabel")}
               </p>
               {/* Segmented 3 mức — cùng bề rộng, mức đang chọn nền đỏ đô */}
-              <div className="mt-3 grid grid-cols-3 border border-(--border) bg-(--bg-card)">
-                {DEPOSIT_PRESETS.map((percent) => {
+              <div className="mt-3 grid auto-cols-fr grid-flow-col border border-(--border) bg-(--bg-card)">
+                {[...new Set([...DEPOSIT_PRESETS, configuredDepositPercent])].sort((a, b) => a - b).map((percent) => {
                   const isActive = depositPercent === percent;
                   return (
                     <button
@@ -136,7 +141,7 @@ export function CheckoutPaymentForm({
         ) : null}
       </AnimatePresence>
 
-      {paymentMethod !== "COD" ? <p className="mt-4 text-xs leading-5 text-(--text-light)">{t("payment.qrNote")}</p> : null}
+      {paymentMethod && paymentMethod !== "COD" ? <p className="mt-4 text-xs leading-5 text-(--text-light)">{t("payment.qrNote")}</p> : null}
     </CheckoutStepCard>
   );
 }

@@ -42,3 +42,11 @@ export async function getSettings(_req: Request, res: Response, next: NextFuncti
     return next(error)
   }
 }
+
+export async function listStoreReviews(_req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    return sendSuccess(res, { data: await service.listPublicStoreReviews(), message: 'STORE_REVIEWS_FOUND' })
+  } catch (error) {
+    return next(error)
+  }
+}

@@ -1,5 +1,9 @@
 {
   "loading": "Đang tải",
+  "maintenance": {
+    "title": "Cửa hàng đang bảo trì",
+    "message": "Tiệm đang chuẩn bị để đón bạn trở lại. Mời bạn ghé lại sau ít lâu."
+  },
   "home": "Trang chủ",
   "products": "Sản phẩm",
   "shop": "Cửa hàng",

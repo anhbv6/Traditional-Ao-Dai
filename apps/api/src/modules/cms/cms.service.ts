@@ -1,6 +1,9 @@
 import { prisma } from '@repo/db'
 import { pickLocalized, type Locale } from '@repo/shared'
+import { type PublicStoreReview } from '@repo/shared/catalog'
+import { toPublicStorefrontSettings } from '@repo/shared/storefront-settings'
 import { AppError } from '../../core/http/AppError'
+import { loadShippingPolicy, publicShippingPayment } from '../../core/utils/shippingPolicy'
 
 /** Ước lượng phút đọc từ số từ của thân bài (200 từ/phút, tối thiểu 1 phút) */
 function estimateReadMinutes(content: string): number {
@@ -66,14 +69,13 @@ export async function listPublicArticles(locale: Locale) {
       },
     }),
     prisma.articleCategory.findMany({
-      where: { isActive: true },
-      select: { code: true, name: true, nameEn: true },
+      select: { code: true, name: true, nameEn: true, isActive: true },
     }),
   ])
 
   const catMap = new Map(categories.map((c) => [c.code, c]))
 
-  return articles.map((article) => {
+  return articles.filter((article) => !article.category || catMap.get(article.category)?.isActive !== false).map((article) => {
     const cat = article.category ? catMap.get(article.category) : null
     const body = pickLocalized(article, 'content', locale) ?? article.content
     return {
@@ -118,6 +120,15 @@ export async function getPublicArticleBySlug(slug: string, locale: Locale) {
       publishedAt: true,
       updatedAt: true,
       author: { select: { name: true } },
+      comments: {
+        where: { parentId: null, status: 'APPROVED', deletedAt: null },
+        orderBy: { createdAt: 'desc' }, take: 30,
+        select: { id: true, content: true, createdAt: true, user: { select: { name: true } },
+          replies: { where: { status: 'APPROVED', deletedAt: null }, orderBy: { createdAt: 'asc' }, take: 10,
+            select: { id: true, content: true, createdAt: true, isAuthorReply: true, user: { select: { name: true } } },
+          },
+        },
+      },
     },
   })
   if (!article) throw new AppError(404, 'ARTICLE_NOT_FOUND')
@@ -125,9 +136,10 @@ export async function getPublicArticleBySlug(slug: string, locale: Locale) {
   const cat = article.category
     ? await prisma.articleCategory.findUnique({
         where: { code: article.category },
-        select: { name: true, nameEn: true },
+        select: { name: true, nameEn: true, isActive: true },
       })
     : null
+  if (cat?.isActive === false) throw new AppError(404, 'ARTICLE_NOT_FOUND')
 
   const body = pickLocalized(article, 'content', locale) ?? article.content
   return {
@@ -151,26 +163,38 @@ export async function getPublicArticleBySlug(slug: string, locale: Locale) {
     date: (article.publishedAt ?? article.updatedAt).toISOString(),
     readMinutes: estimateReadMinutes(body),
     authorName: article.author?.name || 'Thiên Canh',
+    comments: article.comments.map((comment) => ({ id: comment.id, content: comment.content,
+      date: comment.createdAt.toISOString(), author: comment.user.name,
+      replies: comment.replies.map((reply) => ({ id: reply.id, content: reply.content,
+        date: reply.createdAt.toISOString(), author: reply.isAuthorReply ? 'Thiên Canh' : reply.user.name,
+      })),
+    })),
   }
 }
 
-/** Cấu hình storefront công khai (StorefrontSettings + tóm tắt giao hàng / thanh toán không gồm bí mật đối tác) */
+/** Đánh giá đã duyệt và được ghim lên trang chủ. */
+export async function listPublicStoreReviews(): Promise<PublicStoreReview[]> {
+  const reviews = await prisma.storeReview.findMany({
+    where: { status: 'APPROVED', deletedAt: null, isFeatured: true },
+    orderBy: [{ featuredOrder: 'asc' }, { createdAt: 'desc' }], take: 6,
+    select: { id: true, authorName: true, authorRole: true, authorRoleEn: true, content: true, contentEn: true, photoUrl: true, rating: true },
+  })
+  return reviews.map((review) => ({ id: review.id, author: review.authorName, image: review.photoUrl, rating: review.rating,
+    role: { vi: review.authorRole || review.authorRoleEn || '', en: review.authorRoleEn || review.authorRole || '' },
+    content: { vi: review.content, en: review.contentEn || review.content },
+  }))
+}
+
+/** Cấu hình chung đã chuẩn hóa, dành cho giao diện cửa hàng. */
 export async function getPublicStorefrontSettings() {
-  const [siteRow, policyRow] = await Promise.all([
-    prisma.storefrontSettings.findUnique({ where: { id: 1 }, select: { version: true, settings: true, updatedAt: true } }),
-    prisma.shippingPaymentPolicy.findUnique({ where: { id: 1 }, select: { version: true, settings: true, updatedAt: true } }),
-  ])
-
-  let shippingPayment: Record<string, unknown> | null = null
-  if (policyRow?.settings && typeof policyRow.settings === 'object' && !Array.isArray(policyRow.settings)) {
-    const { _partnerSecrets: _ignored, ...safePolicy } = policyRow.settings as Record<string, unknown>
-    shippingPayment = safePolicy
-  }
-
+  const [row, shipping] = await Promise.all([prisma.storefrontSettings.findUnique({
+    where: { id: 1 },
+    select: { version: true, settings: true },
+  }), loadShippingPolicy()])
+  const settings = toPublicStorefrontSettings(row?.settings, row?.version ?? 0)
   return {
-    site: siteRow?.settings ?? null,
-    siteVersion: siteRow?.version ?? 0,
-    shippingPayment,
-    shippingPaymentVersion: policyRow?.version ?? 0,
+    ...settings,
+    shippingPayment: publicShippingPayment(shipping.policy, settings.site.brand.locations),
+    shippingPaymentVersion: shipping.version,
   }
 }

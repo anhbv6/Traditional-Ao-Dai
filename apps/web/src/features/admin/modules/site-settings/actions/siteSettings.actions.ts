@@ -1,6 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
+import { STOREFRONT_SETTINGS_TAG } from "@/lib/storefront-settings.server";
 import { z } from "zod";
 import { type Prisma } from "@repo/db";
 import { authorizeAdminAction } from "../../../core/server/adminAuth.server";
@@ -143,6 +144,7 @@ export async function saveSiteSettingsAction(raw: z.input<typeof saveSiteSetting
       },
     });
 
+    updateTag(STOREFRONT_SETTINGS_TAG);
     revalidatePath("/", "layout");
     revalidatePath(REVALIDATE_URL);
     revalidatePath("/admin/settings/shipping-payment");

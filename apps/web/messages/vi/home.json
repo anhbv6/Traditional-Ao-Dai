@@ -51,6 +51,7 @@
     }
   },
   "promoteFeedback": {
+    "featuredCount": "{count} đánh giá nổi bật",
     "eyebrow": "Cảm nhận khách hàng",
     "title": "Khoảnh khắc ý nghĩa",
     "description": "Chia sẻ chân thực từ những vị khách quý khi diện lên mình tà áo Việt.",

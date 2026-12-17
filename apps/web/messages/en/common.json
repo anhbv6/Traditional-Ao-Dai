@@ -1,5 +1,9 @@
 {
   "loading": "Loading",
+  "maintenance": {
+    "title": "The shop is closed for maintenance",
+    "message": "We’re getting the shop ready to welcome you back. Please visit again soon."
+  },
   "home": "Home",
   "products": "Products",
   "shop": "Shop",

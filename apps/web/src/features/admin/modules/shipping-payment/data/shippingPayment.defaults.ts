@@ -1,3 +1,4 @@
+import { VIETNAM_PROVINCES } from "@repo/shared/shipping-payment";
 import {
   type FallbackShippingConfig,
   type InternationalPaymentConfig,
@@ -9,45 +10,7 @@ import {
   type StorePickupConfig,
 } from "../types/shippingPayment.types";
 
-/** 34 tỉnh / thành theo địa giới mới từ 07/2025 (kèm mã chuẩn Tổng cục Thống kê khớp provinces.open-api.vn v2) */
-export const FALLBACK_PROVINCES: Province[] = (
-  [
-    ["HN", 1, "Hà Nội", "Thành phố Hà Nội", "NORTH"],
-    ["HP", 31, "Hải Phòng", "Thành phố Hải Phòng", "NORTH"],
-    ["QNI", 22, "Quảng Ninh", "Tỉnh Quảng Ninh", "NORTH"],
-    ["BN", 24, "Bắc Ninh", "Tỉnh Bắc Ninh", "NORTH"],
-    ["HY", 33, "Hưng Yên", "Tỉnh Hưng Yên", "NORTH"],
-    ["NB", 37, "Ninh Bình", "Tỉnh Ninh Bình", "NORTH"],
-    ["PT", 25, "Phú Thọ", "Tỉnh Phú Thọ", "NORTH"],
-    ["TN", 19, "Thái Nguyên", "Tỉnh Thái Nguyên", "NORTH"],
-    ["TQ", 8, "Tuyên Quang", "Tỉnh Tuyên Quang", "NORTH"],
-    ["LS", 20, "Lạng Sơn", "Tỉnh Lạng Sơn", "NORTH"],
-    ["CB", 4, "Cao Bằng", "Tỉnh Cao Bằng", "NORTH"],
-    ["LC", 15, "Lào Cai", "Tỉnh Lào Cai", "NORTH"],
-    ["SL", 14, "Sơn La", "Tỉnh Sơn La", "NORTH"],
-    ["DB", 11, "Điện Biên", "Tỉnh Điện Biên", "NORTH"],
-    ["LCH", 12, "Lai Châu", "Tỉnh Lai Châu", "NORTH"],
-    ["TH", 38, "Thanh Hóa", "Tỉnh Thanh Hóa", "CENTRAL"],
-    ["NA", 40, "Nghệ An", "Tỉnh Nghệ An", "CENTRAL"],
-    ["HT", 42, "Hà Tĩnh", "Tỉnh Hà Tĩnh", "CENTRAL"],
-    ["QT", 44, "Quảng Trị", "Tỉnh Quảng Trị", "CENTRAL"],
-    ["HUE", 46, "Huế", "Thành phố Huế", "CENTRAL"],
-    ["DN", 48, "Đà Nẵng", "Thành phố Đà Nẵng", "CENTRAL"],
-    ["QNG", 51, "Quảng Ngãi", "Tỉnh Quảng Ngãi", "CENTRAL"],
-    ["GL", 52, "Gia Lai", "Tỉnh Gia Lai", "CENTRAL"],
-    ["KH", 56, "Khánh Hòa", "Tỉnh Khánh Hòa", "CENTRAL"],
-    ["DL", 66, "Đắk Lắk", "Tỉnh Đắk Lắk", "CENTRAL"],
-    ["LD", 68, "Lâm Đồng", "Tỉnh Lâm Đồng", "CENTRAL"],
-    ["HCM", 79, "TP. Hồ Chí Minh", "Thành phố Hồ Chí Minh", "SOUTH"],
-    ["DNA", 75, "Đồng Nai", "Tỉnh Đồng Nai", "SOUTH"],
-    ["TNI", 80, "Tây Ninh", "Tỉnh Tây Ninh", "SOUTH"],
-    ["CT", 92, "Cần Thơ", "Thành phố Cần Thơ", "SOUTH"],
-    ["VL", 86, "Vĩnh Long", "Tỉnh Vĩnh Long", "SOUTH"],
-    ["DT", 82, "Đồng Tháp", "Tỉnh Đồng Tháp", "SOUTH"],
-    ["CM", 96, "Cà Mau", "Tỉnh Cà Mau", "SOUTH"],
-    ["AG", 91, "An Giang", "Tỉnh An Giang", "SOUTH"],
-  ] as const
-).map(([code, apiCode, name, fullName, region]) => ({ code, apiCode, name, fullName, region }));
+export const FALLBACK_PROVINCES: Province[] = VIETNAM_PROVINCES;
 
 export const DEFAULT_STORE_PICKUP: StorePickupConfig = {
   enabled: true,

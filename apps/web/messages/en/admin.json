@@ -5596,7 +5596,7 @@
       "footerSummaryVi": "Footer summary (Vietnamese)",
       "footerSummaryEn": "Footer summary (English)",
       "logoLight": "Light background logo",
-      "logoLightHint": "Transparent PNG / SVG.",
+      "logoLightHint": "A transparent PNG or WebP works best.",
       "logoDark": "Dark background logo",
       "logoDarkHint": "Used when Dark Mode is active.",
       "favicon": "Browser tab icon (Favicon)",

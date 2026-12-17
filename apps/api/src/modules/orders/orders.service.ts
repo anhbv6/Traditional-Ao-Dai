@@ -9,7 +9,9 @@ import {
 import {
   ORDER_CODE_ALPHABET,
   ORDER_CODE_SUFFIX_LENGTH,
+  DEPOSIT_PERCENT_DEFAULT,
   ORDER_MEASUREMENT_KEYS,
+  PAYMENT_METHODS,
   STANDARD_SHIPPING_FEE,
   TRACKING_STEPS,
   buildTransferContent,
@@ -29,16 +31,22 @@ import {
   type ShippingDetail,
 } from '@repo/shared/orders'
 import {
-  computeSalePrice,
   evaluateVoucherForOrder,
   normalizeVoucherCode,
 } from '@repo/shared/promotions'
 import {
+  VIETNAM_PROVINCES,
+  isStoreDeliveryPaused,
   quoteDomesticShipping,
   resolvePaymentOptions,
+  resolveShopDelivery,
+  type OrderQuoteDto,
   type SharedBankAccount,
   type SharedShippingPaymentPolicy,
 } from '@repo/shared/shipping-payment'
+import { type StoreLocation } from '@repo/shared/storefront-settings'
+import { loadShippingPolicy, loadShippingWards, loadStoreLocations, pickupLocations } from '../../core/utils/shippingPolicy'
+import { PUBLIC_PRODUCT_WHERE, readActiveSales, resolveCatalogPrice } from '../../core/utils/catalogPricing'
 import { env } from '../../config/env'
 import { redis } from '../../infra/redis'
 import { mailProvider } from '../../infra/mailer'
@@ -53,6 +61,7 @@ import {
   type OrderLineInput,
   type OrderMeasurementsInput,
   type PlaceOrderInput,
+  type QuoteOrderInput,
   type ShippingInput,
   type UpdateOrderAddressInput,
   type UpdateOrderMeasurementsInput,
@@ -87,15 +96,20 @@ function maskPhone(phone: string): string {
   return `${phone.slice(0, 2)}${'•'.repeat(phone.length - 5)}${phone.slice(-3)}`
 }
 
-function formatAddress(detail: ShippingInput): string {
-  return [detail.addressLine, detail.ward, detail.district, detail.province].join(', ')
+function formatAddress(detail: ShippingDetail): string {
+  return [detail.addressLine, detail.ward, detail.district, detail.province].filter(Boolean).join(', ')
 }
 
 function readShippingDetail(value: Prisma.JsonValue | null): ShippingDetail | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null
-  const { province, district, ward, addressLine } = value as Record<string, unknown>
+  const { province, district, ward, addressLine, pickupLocationId, provinceCode, wardCode } = value as Record<string, unknown>
   if ([province, district, ward, addressLine].every((part) => typeof part === 'string')) {
-    return { province, district, ward, addressLine } as ShippingDetail
+    return {
+      province, district, ward, addressLine,
+      ...(typeof pickupLocationId === 'string' ? { pickupLocationId } : {}),
+      ...(typeof provinceCode === 'string' ? { provinceCode } : {}),
+      ...(typeof wardCode === 'number' ? { wardCode } : {}),
+    } as ShippingDetail
   }
   return null
 }
@@ -115,13 +129,6 @@ function measurementColumns(input: OrderMeasurementsInput | undefined) {
     (typeof ORDER_MEASUREMENT_KEYS)[number],
     number | null
   >
-}
-
-/** Đọc cấu hình vận chuyển & thanh toán từ DB (null khi admin chưa lưu) */
-async function loadShippingPaymentPolicy(): Promise<SharedShippingPaymentPolicy | null> {
-  const row = await prisma.shippingPaymentPolicy.findUnique({ where: { id: 1 }, select: { settings: true } })
-  if (!row?.settings || typeof row.settings !== 'object' || Array.isArray(row.settings)) return null
-  return row.settings as unknown as SharedShippingPaymentPolicy
 }
 
 function buildPaymentInstruction(
@@ -195,6 +202,7 @@ type ResolvedLine = {
   unitPrice: number
   saleEventId: string | null
   saleQuota: number | null
+  stacksWithVoucher?: boolean
   isCustomFit: boolean
   measurements: OrderMeasurementsInput | undefined
   customNote: string | null
@@ -214,28 +222,20 @@ async function resolveLines(lines: OrderLineInput[], now: Date): Promise<Resolve
   const slugs = [...new Set(lines.map((line) => (line.bespoke ? BESPOKE_PRODUCT_SLUG : line.productSlug)))]
   const [products, activeSales] = await Promise.all([
     prisma.product.findMany({
-      where: { slug: { in: slugs }, isActive: true },
+      where: { isActive: true, slug: { in: slugs }, OR: [PUBLIC_PRODUCT_WHERE, { slug: BESPOKE_PRODUCT_SLUG }] },
       include: {
         variants: true,
         category: { select: { id: true, parentId: true } },
         collections: { select: { collectionId: true } },
       },
     }),
-    prisma.saleEvent.findMany({
-      where: {
-        status: 'PUBLISHED',
-        endedEarlyAt: null,
-        startAt: { lte: now },
-        endAt: { gt: now },
-      },
-      include: { productRules: true },
-    }),
+    readActiveSales(now),
   ])
   const bySlug = new Map(products.map((product) => [product.slug, product]))
 
   return lines.map((line) => {
     const product = bySlug.get(line.bespoke ? BESPOKE_PRODUCT_SLUG : line.productSlug)
-    if (!product) throw new AppError(400, 'ORDER_ITEM_UNAVAILABLE')
+    if (!product || (product.slug === BESPOKE_PRODUCT_SLUG && !line.bespoke)) throw new AppError(400, 'ORDER_ITEM_UNAVAILABLE')
 
     if (line.bespoke) {
       const config = line.bespoke
@@ -264,49 +264,15 @@ async function resolveLines(lines: OrderLineInput[], now: Date): Promise<Resolve
     }
 
     const variant = wantsCustomFit
-      ? (product.variants.find((item) => item.size === 'CUSTOM') ?? null)
+      ? (product.variants.find((item) => item.size === 'CUSTOM' && (!line.color || item.color === line.color)) ??
+        product.variants.find((item) => item.size === 'CUSTOM' && !item.color) ?? null)
       : (product.variants.find((item) => item.size === line.size && (!line.color || item.color === line.color)) ??
         (product.variants.length === 0 ? null : undefined))
     if (variant === undefined) throw new AppError(400, 'ORDER_ITEM_UNAVAILABLE')
     if (!wantsCustomFit && variant && variant.stock < line.quantity) throw new AppError(409, 'ORDER_ITEM_OUT_OF_STOCK')
 
     const baseUnitPrice = toVnd(variant?.price ?? product.basePrice)
-    const productCollectionIds = new Set(product.collections.map((c) => c.collectionId))
-    const productCategoryIds = new Set([product.category.id, ...(product.category.parentId ? [product.category.parentId] : [])])
-
-    // Chọn chương trình sale cho giá thấp nhất nếu sản phẩm nằm trong nhiều đợt trùng nhau
-    let bestPrice = baseUnitPrice
-    let winningSaleId: string | null = null
-    let winningSaleQuota: number | null = null
-
-    for (const sale of activeSales) {
-      if (sale.excludeCustom && wantsCustomFit) continue
-      if (sale.perCustomerLimit !== null && line.quantity > sale.perCustomerLimit) continue
-
-      if (sale.excludedProductIds.includes(product.id)) continue
-
-      const override = sale.productRules.find((item) => item.productId === product.id)
-
-      const inScope =
-        sale.scope === 'ALL' ||
-        (sale.scope === 'COLLECTIONS' && sale.scopeIds.some((id) => productCollectionIds.has(id))) ||
-        (sale.scope === 'CATEGORIES' && sale.scopeIds.some((id) => productCategoryIds.has(id))) ||
-        (sale.scope === 'PRODUCTS' && sale.scopeIds.includes(product.id))
-      if (!inScope) continue
-
-      if (override && override.quota !== null && override.quota - override.sold < line.quantity) continue
-
-      const salePrice = computeSalePrice(
-        baseUnitPrice,
-        { discountType: sale.discountType, value: toVnd(sale.value) },
-        override?.overridePrice !== null && override?.overridePrice !== undefined ? toVnd(override.overridePrice) : null
-      )
-      if (salePrice < bestPrice) {
-        bestPrice = salePrice
-        winningSaleId = sale.id
-        winningSaleQuota = override?.quota ?? null
-      }
-    }
+    const sale = resolveCatalogPrice(product, activeSales, baseUnitPrice, line.quantity, wantsCustomFit)
 
     return {
       productId: product.id,
@@ -315,15 +281,161 @@ async function resolveLines(lines: OrderLineInput[], now: Date): Promise<Resolve
       variantName: wantsCustomFit ? 'May đo' : [variant?.color, variant?.size].filter(Boolean).join(' / ') || null,
       sku: variant?.sku ?? null,
       quantity: line.quantity,
-      unitPrice: bestPrice,
-      saleEventId: winningSaleId,
-      saleQuota: winningSaleQuota,
+      unitPrice: sale.price,
+      saleEventId: sale.saleId,
+      saleQuota: sale.quota,
+      stacksWithVoucher: sale.stacksWithVoucher,
       isCustomFit: wantsCustomFit,
       measurements: wantsCustomFit ? line.measurements : undefined,
       customNote: line.customNote ?? null,
       leadTimeDays: product.leadTimeDays ?? 10,
     }
   })
+}
+
+async function resolveDelivery(
+  input: Omit<QuoteOrderInput, 'items' | 'phone'>,
+  policy: SharedShippingPaymentPolicy | null,
+  locations: StoreLocation[],
+  now: Date,
+): Promise<{ shipping: ShippingInput; pickupLocationId: string | null; pickupName: string }> {
+  if (input.pickupLocationId || input.pickup) {
+    const eligible = pickupLocations(policy, locations)
+    const location = input.pickupLocationId ? eligible.find((item) => item.id === input.pickupLocationId) : eligible[0]
+    if (!location) throw new AppError(400, 'ORDER_PICKUP_UNAVAILABLE')
+    return {
+      shipping: { province: location.provinceName, district: '', ward: location.wardName, addressLine: location.streetVi || location.streetEn },
+      pickupLocationId: location.id,
+      pickupName: location.nameVi || location.nameEn,
+    }
+  }
+
+  if (isStoreDeliveryPaused(policy?.deliveryPause ?? null, now)) throw new AppError(409, 'ORDER_DELIVERY_PAUSED')
+  const shipping = input.shipping
+  if (!shipping) throw new AppError(400, 'ADDRESS_LINE_REQUIRED')
+  const province = VIETNAM_PROVINCES.find((item) => shipping.provinceCode
+    ? item.code === shipping.provinceCode
+    : item.name === shipping.province || item.fullName === shipping.province)
+  if ((shipping.provinceCode || shipping.wardCode) && !province) throw new AppError(400, 'ORDER_SHIPPING_AREA_INVALID')
+  if (!province) return { shipping, pickupLocationId: null, pickupName: '' }
+
+  const ward = shipping.wardCode ? (await loadShippingWards(province.code)).find((item) => item.code === shipping.wardCode) : null
+  if (shipping.wardCode && !ward) throw new AppError(400, 'ORDER_SHIPPING_AREA_INVALID')
+  return {
+    shipping: { ...shipping, province: province.name, provinceCode: province.code, ward: ward?.name ?? shipping.ward },
+    pickupLocationId: null,
+    pickupName: '',
+  }
+}
+
+async function prepareCheckout(input: QuoteOrderInput, userId: string | undefined, now: Date) {
+  const [lines, { policy }, user, locations] = await Promise.all([
+    resolveLines(input.items, now),
+    loadShippingPolicy(),
+    userId ? prisma.user.findUnique({ where: { id: userId }, select: { phone: true, phoneVerifiedAt: true } }) : null,
+    loadStoreLocations(),
+  ])
+  const destination = await resolveDelivery(input, policy, locations, now)
+  return {
+    ...destination,
+    policy: policy && { ...policy, shopDelivery: resolveShopDelivery(policy.shopDelivery, locations) },
+    lines,
+    hasTailored: lines.some((line) => line.isCustomFit),
+    subtotal: lines.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0),
+    items: lines.reduce((sum, line) => sum + line.quantity, 0),
+    verifiedPhone: Boolean(user?.phoneVerifiedAt && user.phone && normalizeVietnamPhone(user.phone) === normalizeVietnamPhone(input.phone)),
+  }
+}
+
+function calculateOrderQuote(checkout: Awaited<ReturnType<typeof prepareCheckout>>, discountAmount = 0): OrderQuoteDto {
+  const { policy, subtotal, hasTailored, items, shipping, pickupLocationId, verifiedPhone } = checkout
+  const discountedSubtotal = Math.max(0, subtotal - discountAmount)
+  const delivery = policy ? quoteDomesticShipping(policy, {
+    provinceCode: shipping.provinceCode ?? '',
+    wardCode: shipping.wardCode,
+    subtotal: discountedSubtotal,
+    items,
+    hasTailored,
+    pickup: Boolean(pickupLocationId),
+  }) : null
+  const shippingFee = delivery?.fee ?? STANDARD_SHIPPING_FEE
+  const total = discountedSubtotal + shippingFee
+  const depositThreshold = policy?.deposit.requiredAbove ?? null
+  const methods = policy
+    ? resolvePaymentOptions(policy, { total, hasTailored, verifiedPhone }).filter((option) => !option.block).map((option) => option.method)
+    : PAYMENT_METHODS.filter((method) => isPaymentMethodAllowed(method, hasTailored))
+  const paymentOptions = methods
+    .filter((method) => method !== 'DEPOSIT' || hasTailored || (depositThreshold !== null && total >= depositThreshold))
+    .map((method) => ({ method, customerNote: policy?.methods.find((option) => option.method === method)?.customerNote ?? '' }))
+  return {
+    subtotal,
+    discountAmount,
+    shippingFee,
+    total,
+    hasTailored,
+    delivery: {
+      mode: delivery?.mode === 'PICKUP' || delivery?.mode === 'SHOP_DELIVERY' ? delivery.mode : 'FALLBACK',
+      etaMinDays: delivery?.etaMinDays ?? null,
+      etaMaxDays: delivery?.etaMaxDays ?? null,
+    },
+    paymentOptions,
+    depositPercent: policy?.deposit.percent ?? DEPOSIT_PERCENT_DEFAULT,
+  }
+}
+
+/** Kiểm tra coupon theo cùng điều kiện ở báo giá và tạo đơn. */
+async function resolveCheckoutVoucher(
+  checkout: Awaited<ReturnType<typeof prepareCheckout>>,
+  voucherCode: string | undefined,
+  email: string | undefined,
+  phone: string,
+  userId: string | undefined,
+  now: Date,
+) {
+  if (!voucherCode?.trim()) return { voucherId: null, voucherUsageLimit: null, voucherCustomerLimit: null, customerUses: null, discountAmount: 0 }
+  if (checkout.lines.some((line) => line.stacksWithVoucher === false)) throw new AppError(400, 'VOUCHER_NOT_STACKABLE')
+  const { subtotal: subTotal, hasTailored: isTailored } = checkout
+  const code = normalizeVoucherCode(voucherCode)
+  const voucher = await prisma.voucher.findUnique({ where: { code } })
+  if (!voucher) throw new AppError(400, 'VOUCHER_NOT_FOUND')
+
+  const customerFilters: Prisma.OrderWhereInput[] = [{ customerPhone: phone }]
+  if (email) customerFilters.push({ customerEmail: email })
+  if (userId) customerFilters.unshift({ userId })
+  const customerUses = { voucherId: voucher.id, orderStatus: { notIn: ['CANCELLED', 'REFUNDED'] }, OR: customerFilters } satisfies Prisma.OrderWhereInput
+  const customerUsedCount = voucher.perCustomerLimit !== null ? await prisma.order.count({ where: customerUses }) : 0
+
+  const evaluation = evaluateVoucherForOrder(
+    {
+      code: voucher.code,
+      discountType: voucher.discountType,
+      value: toVnd(voucher.value),
+      minOrderValue: voucher.minOrderValue !== null ? toVnd(voucher.minOrderValue) : null,
+      maxDiscount: voucher.maxDiscount !== null ? toVnd(voucher.maxDiscount) : null,
+      isActive: voucher.isActive,
+      startDate: voucher.startDate.toISOString(),
+      endDate: voucher.endDate.toISOString(),
+      usageLimit: voucher.usageLimit,
+      usedCount: voucher.usedCount,
+      perCustomerLimit: voucher.perCustomerLimit,
+      excludeCustom: voucher.excludeCustom,
+    },
+    { subTotal, shippingFee: calculateOrderQuote(checkout).shippingFee, isTailored, customerUsedCount, now: now.toISOString() }
+  )
+  if (!evaluation.applicable) throw new AppError(400, evaluation.reason)
+
+  return { voucherId: voucher.id, voucherUsageLimit: voucher.usageLimit, voucherCustomerLimit: voucher.perCustomerLimit,
+    customerUses, discountAmount: evaluation.discountAmount }
+}
+
+/** Báo giá theo dữ liệu hiện tại, không tạo đơn hoặc giữ tồn kho. */
+export async function quoteOrder(input: QuoteOrderInput, userId?: string): Promise<OrderQuoteDto> {
+  const now = new Date()
+  const checkout = await prepareCheckout(input, userId, now)
+  const { discountAmount } = await resolveCheckoutVoucher(
+    checkout, input.voucherCode, input.email && normalizeEmail(input.email), normalizeVietnamPhone(input.phone) ?? input.phone, userId, now,
+  )
+  return calculateOrderQuote(checkout, discountAmount)
 }
 
 /**
@@ -354,105 +466,30 @@ async function notifyOrderPlaced(params: { orderCode: string; email: string; pho
  */
 export async function placeOrder(input: PlaceOrderInput, userId?: string): Promise<PlaceOrderResultDto> {
   const now = new Date()
-  const [lines, policy, userRecord] = await Promise.all([
-    resolveLines(input.items, now),
-    loadShippingPaymentPolicy(),
-    userId ? prisma.user.findUnique({ where: { id: userId }, select: { phoneVerifiedAt: true } }) : Promise.resolve(null),
-  ])
-  const isTailored = lines.some((line) => line.isCustomFit)
+  const checkout = await prepareCheckout({ ...input, phone: input.customer.phone }, userId, now)
+  const { lines, subtotal: subTotal, hasTailored: isTailored } = checkout
 
   if (!isPaymentMethodAllowed(input.paymentMethod, isTailored)) {
     throw new AppError(400, 'ORDER_TAILORED_REQUIRES_DEPOSIT')
   }
-  if (input.paymentMethod === 'DEPOSIT' && !isTailored && !policy?.deposit?.requiredAbove) {
-    throw new AppError(400, 'ORDER_PAYMENT_METHOD_INVALID')
-  }
-
-  const subTotal = lines.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0)
-  const totalItems = lines.reduce((sum, line) => sum + line.quantity, 0)
-  const shippingFee = policy
-    ? quoteDomesticShipping(policy, {
-        provinceCode: input.shipping.provinceCode ?? '',
-        wardCode: input.shipping.wardCode ?? null,
-        subtotal: subTotal,
-        items: totalItems,
-        hasTailored: isTailored,
-        pickup: Boolean(input.pickup),
-      }).fee
-    : STANDARD_SHIPPING_FEE
 
   const email = normalizeEmail(input.customer.email)
   const phone = normalizeVietnamPhone(input.customer.phone) ?? input.customer.phone
 
-  // Xác thực & tính giảm giá từ Voucher trong DB (nếu khách có nhập mã)
-  let voucherId: string | null = null
-  let voucherUsageLimit: number | null = null
-  let discountAmount = 0
-  if (input.voucherCode?.trim()) {
-    const code = normalizeVoucherCode(input.voucherCode)
-    const voucher = await prisma.voucher.findUnique({ where: { code } })
-    if (!voucher) throw new AppError(400, 'VOUCHER_NOT_FOUND')
+  const {
+    voucherId, voucherUsageLimit, voucherCustomerLimit, customerUses, discountAmount,
+  } = await resolveCheckoutVoucher(checkout, input.voucherCode, email, phone, userId, now)
 
-    const customerFilters: Prisma.OrderWhereInput[] = [{ customerPhone: phone }, { customerEmail: email }]
-    if (userId) customerFilters.unshift({ userId })
-    const customerUsedCount = await prisma.order.count({
-      where: {
-        voucherId: voucher.id,
-        orderStatus: { notIn: ['CANCELLED', 'REFUNDED'] },
-        OR: customerFilters,
-      },
-    })
+  const { total: totalAmount, shippingFee, paymentOptions, depositPercent } = calculateOrderQuote(checkout, discountAmount)
+  if (input.expectedTotal !== undefined && input.expectedTotal !== totalAmount) throw new AppError(409, 'ORDER_QUOTE_CHANGED')
+  if (!paymentOptions.some((option) => option.method === input.paymentMethod)) throw new AppError(400, 'ORDER_PAYMENT_METHOD_INVALID')
 
-    const evaluation = evaluateVoucherForOrder(
-      {
-        code: voucher.code,
-        discountType: voucher.discountType,
-        value: toVnd(voucher.value),
-        minOrderValue: voucher.minOrderValue !== null ? toVnd(voucher.minOrderValue) : null,
-        maxDiscount: voucher.maxDiscount !== null ? toVnd(voucher.maxDiscount) : null,
-        isActive: voucher.isActive,
-        startDate: voucher.startDate.toISOString(),
-        endDate: voucher.endDate.toISOString(),
-        usageLimit: voucher.usageLimit,
-        usedCount: voucher.usedCount,
-        perCustomerLimit: voucher.perCustomerLimit,
-        excludeCustom: voucher.excludeCustom,
-      },
-      { subTotal, shippingFee, isTailored, customerUsedCount, now: now.toISOString() }
-    )
-    if (!evaluation.applicable) throw new AppError(400, evaluation.reason)
-
-    voucherId = voucher.id
-    voucherUsageLimit = voucher.usageLimit
-    discountAmount = evaluation.discountAmount
-  }
-
-  const totalAmount = Math.max(0, subTotal - discountAmount) + shippingFee
-
-  // Kiểm tra quy tắc phương thức thanh toán từ ShippingPaymentPolicy (nếu đã cấu hình)
-  if (policy) {
-    const paymentOptions = resolvePaymentOptions(policy, {
-      total: totalAmount,
-      hasTailored: isTailored,
-      verifiedPhone: Boolean(userRecord?.phoneVerifiedAt),
-    })
-    const chosenOption = paymentOptions.find((opt) => opt.method === input.paymentMethod)
-    if (chosenOption?.block) {
-      throw new AppError(
-        400,
-        chosenOption.block === 'TAILORED_NO_COD' ? 'ORDER_TAILORED_REQUIRES_DEPOSIT' : 'ORDER_PAYMENT_METHOD_INVALID'
-      )
-    }
-  }
-
-  const effectiveDepositPercent = input.depositPercent ?? policy?.deposit.percent
+  const effectiveDepositPercent = input.depositPercent ?? depositPercent
   const prepay = computePrepayAmount(totalAmount, input.paymentMethod, effectiveDepositPercent)
   const leadDays = isTailored ? Math.max(...lines.filter((line) => line.isCustomFit).map((line) => line.leadTimeDays)) : null
   const shippingDetail: ShippingDetail = {
-    province: input.shipping.province,
-    district: input.shipping.district,
-    ward: input.shipping.ward,
-    addressLine: input.shipping.addressLine,
+    ...checkout.shipping,
+    ...(checkout.pickupLocationId ? { pickupLocationId: checkout.pickupLocationId } : {}),
   }
 
   for (let attempt = 0; attempt < 5; attempt++) {
@@ -479,6 +516,9 @@ export async function placeOrder(input: PlaceOrderInput, userId?: string): Promi
             data: { usedCount: { increment: 1 } },
           })
           if (bumped.count === 0) throw new AppError(409, 'VOUCHER_USAGE_LIMIT_REACHED')
+          if (voucherCustomerLimit !== null && customerUses && await tx.order.count({ where: customerUses }) >= voucherCustomerLimit) {
+            throw new AppError(409, 'VOUCHER_CUSTOMER_LIMIT_REACHED')
+          }
         }
 
         // Cập nhật số suất sale đã bán cho từng dòng áp chương trình sale
@@ -510,7 +550,7 @@ export async function placeOrder(input: PlaceOrderInput, userId?: string): Promi
             customerName: input.customer.fullName,
             customerEmail: email,
             customerPhone: phone,
-            shippingAddress: formatAddress(input.shipping),
+            shippingAddress: [checkout.pickupName, formatAddress(shippingDetail)].filter(Boolean).join(' · '),
             shippingDetail: { ...shippingDetail },
             stockReserved: lines.some((line) => !line.isCustomFit && line.variantId !== null),
             note: input.note || null,
@@ -586,10 +626,10 @@ async function toTimeline(order: TimelineOrder): Promise<OrderTimelineDto> {
   }
   if (progress.currentStep >= 4 && !stepDates[4]) stepDates[4] = order.updatedAt.toISOString()
 
-  const orderEditable = (ADDRESS_EDITABLE_STATUSES as readonly string[]).includes(order.orderStatus)
+  const orderEditable = (ADDRESS_EDITABLE_STATUSES as readonly string[]).includes(order.orderStatus) && !readShippingDetail(order.shippingDetail)?.pickupLocationId
   const measurementsEditable = (MEASUREMENT_EDITABLE_ORDER_STATUSES as readonly string[]).includes(order.orderStatus)
   const prepayDue = outstandingPrepay(order)
-  const policy = prepayDue > 0 ? await loadShippingPaymentPolicy() : null
+  const { policy } = prepayDue > 0 ? await loadShippingPolicy() : { policy: null }
 
   return {
     orderCode: order.orderNumber,
@@ -731,16 +771,40 @@ async function assertEditGrant(token: string, editToken: string): Promise<string
 
 export async function updateOrderAddress(input: UpdateOrderAddressInput): Promise<OrderTimelineDto> {
   const orderId = await assertEditGrant(input.token, input.editToken)
-  const order = await prisma.order.findUnique({ where: { id: orderId }, select: { orderStatus: true } })
+  const [order, { policy }, locations] = await Promise.all([
+    prisma.order.findUnique({ where: { id: orderId }, select: {
+      orderStatus: true, shippingDetail: true, subTotal: true, discountAmount: true, shippingFee: true,
+      isTailored: true, items: { select: { quantity: true } },
+    } }),
+    loadShippingPolicy(),
+    loadStoreLocations(),
+  ])
   if (!order) throw new AppError(404, 'ORDER_LINK_INVALID')
-  if (!(ADDRESS_EDITABLE_STATUSES as readonly string[]).includes(order.orderStatus)) {
+  const prior = readShippingDetail(order.shippingDetail)
+  if (!(ADDRESS_EDITABLE_STATUSES as readonly string[]).includes(order.orderStatus) || prior?.pickupLocationId) {
     throw new AppError(409, 'ORDER_ADDRESS_LOCKED')
   }
 
-  await prisma.order.update({
-    where: { id: orderId },
-    data: { shippingAddress: formatAddress(input.shipping), shippingDetail: { ...input.shipping } },
+  const shipping = input.shipping
+  const province = VIETNAM_PROVINCES.find((item) => item.name === shipping.province || item.fullName === shipping.province)
+  const wardCode = prior?.ward === shipping.ward && province?.code === prior?.provinceCode ? prior?.wardCode : undefined
+  // Giá đã chốt trên đơn. Thay đổi làm lệch cước cần tiệm xử lý.
+  const nextDetail = { province: shipping.province, district: shipping.district, ward: shipping.ward, addressLine: shipping.addressLine,
+    ...(province ? { provinceCode: province.code } : {}), ...(wardCode ? { wardCode } : {}) }
+  if (policy && (shipping.province !== prior?.province || shipping.ward !== prior?.ward)) {
+    const nextFee = quoteDomesticShipping({ ...policy, shopDelivery: resolveShopDelivery(policy.shopDelivery, locations) }, {
+      provinceCode: nextDetail.provinceCode ?? '', wardCode: nextDetail.wardCode,
+      subtotal: Math.max(0, toVnd(order.subTotal) - toVnd(order.discountAmount)),
+      items: order.items.reduce((total, item) => total + item.quantity, 0),
+      hasTailored: order.isTailored, pickup: false,
+    }).fee
+    if (nextFee !== toVnd(order.shippingFee)) throw new AppError(409, 'ORDER_ADDRESS_SHIPPING_CHANGED')
+  }
+  const updatedCount = await prisma.order.updateMany({
+    where: { id: orderId, orderStatus: order.orderStatus },
+    data: { shippingAddress: formatAddress(nextDetail), shippingDetail: nextDetail },
   })
+  if (updatedCount.count === 0) throw new AppError(409, 'ORDER_ADDRESS_LOCKED')
   const updated = await loadTimelineOrder({ id: orderId })
   return toTimeline(updated!)
 }

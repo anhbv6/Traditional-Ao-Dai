@@ -2,28 +2,27 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 import { useLocale } from "next-intl";
+import { localizedSetting, type PublicStorefrontSettings } from "@repo/shared/storefront-settings";
 
-export interface SiteBrandValue {
-  nameVi: string;
-  nameEn: string;
-}
-
-const SiteBrandContext = createContext<SiteBrandValue>({ nameVi: "", nameEn: "" });
+const SiteSettingsContext = createContext<PublicStorefrontSettings["site"] | null>(null);
 
 /**
- * Cung cấp tên thương hiệu đọc từ DB (`StorefrontSettings`) cho mọi component client
- * (menu admin, header, footer, trang đăng nhập).
+ * Cung cấp cấu hình từ API cho những thành phần dùng chung trên trình duyệt.
  */
-export function SiteBrandProvider({ brand, children }: { brand: SiteBrandValue; children: ReactNode }) {
-  return <SiteBrandContext.Provider value={brand}>{children}</SiteBrandContext.Provider>;
+export function SiteBrandProvider({ settings, children }: { settings: PublicStorefrontSettings["site"] | null; children: ReactNode }) {
+  return <SiteSettingsContext.Provider value={settings}>{children}</SiteSettingsContext.Provider>;
+}
+
+/** Đọc cấu hình đã tải cùng layout, hoặc null khi chưa có bản lưu. */
+export function useStorefrontSettings() {
+  return useContext(SiteSettingsContext);
 }
 
 /**
  * Trả về tên thương hiệu theo ngôn ngữ hiện tại; nếu DB chưa lưu thì dùng `fallback`.
  */
 export function useSiteBrandName(fallback = ""): string {
-  const brand = useContext(SiteBrandContext);
+  const brand = useStorefrontSettings()?.brand;
   const locale = useLocale();
-  const resolved = locale === "en" ? brand.nameEn || brand.nameVi : brand.nameVi || brand.nameEn;
-  return resolved.trim() || fallback;
+  return (brand && localizedSetting(brand.nameVi, brand.nameEn, locale)) || fallback;
 }

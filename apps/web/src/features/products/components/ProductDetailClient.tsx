@@ -9,12 +9,15 @@ import RelatedProducts from './detail/RelatedProducts';
 import { useProductDetail } from '../hooks/useProductDetail';
 import { type DisplayProduct, type RelatedProductItem } from '../types/products.types';
 import { type Locale } from '@repo/shared';
+import { type CatalogReview } from '@repo/shared/catalog';
 
 interface ProductDetailClientProps {
   product: DisplayProduct;
   locale: Locale;
   galleryImages: string[];
   relatedProducts: RelatedProductItem[];
+  reviews: CatalogReview[];
+  reviewCount: number;
   customMeasurementFields?: Array<{ field_key: string; label: string; placeholder: string; required: boolean }>;
 }
 
@@ -23,6 +26,8 @@ export function ProductDetailClient({
   locale,
   galleryImages,
   relatedProducts,
+  reviews,
+  reviewCount,
   customMeasurementFields = [],
 }: ProductDetailClientProps) {
   const {
@@ -40,6 +45,8 @@ export function ProductDetailClient({
     onCustomMeasurementChange,
     onAddToCart,
     selectedPrice,
+    canPurchase,
+    selectableSizes,
   } = useProductDetail(product, galleryImages, customMeasurementFields);
   const galleryFrameRef = useRef<HTMLDivElement>(null);
   const [sideTab, setSideTab] = useState<ProductSideTabKey>('info');
@@ -71,6 +78,9 @@ export function ProductDetailClient({
           value={sideTab}
           onValueChange={setSideTab}
           locale={locale}
+          reviews={reviews}
+          reviewCount={reviewCount}
+          rating={product.rating}
           infoPanel={
             <ProductInfo
               product={product}
@@ -89,6 +99,8 @@ export function ProductDetailClient({
               onAddToCart={handleAddToCart}
               currentImageSrc={currentImageSrc}
               selectedPrice={selectedPrice}
+              canPurchase={canPurchase}
+              selectableSizes={selectableSizes}
               onShowReviews={() => setSideTab('reviews')}
             />
           }
@@ -96,7 +108,7 @@ export function ProductDetailClient({
       </div>
 
       {/* Related Products Section */}
-      <RelatedProducts relatedProducts={relatedProducts} title={product.related} />
+      {relatedProducts.length > 0 && <RelatedProducts relatedProducts={relatedProducts} title={product.related} />}
     </>
   );
 }

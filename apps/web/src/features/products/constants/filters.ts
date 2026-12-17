@@ -4,7 +4,7 @@ import type { MockProduct } from '../data/mockProducts';
  * Cấu hình bộ lọc trang Cửa hàng: khoảng giá, danh mục, màu, chất liệu, bộ sưu tập và khóa URL tương ứng.
  * Dùng chung cho FilterSidebar, ProductCard, ProductsCollection và hook useProducts (đọc bộ lọc từ URL).
  */
-export const minPrice = 500000;
+export const minPrice = 0;
 export const maxPrice = 5000000;
 
 export const categoryOptions = ['Áo dài Cưới', 'Áo dài Cách tân', 'Áo dài Lễ/Tết', 'Áo dài Trẻ em', 'Phụ kiện'];
@@ -59,7 +59,8 @@ export const fromKey = (keys: Record<string, string>, key?: string) =>
   key ? Object.keys(keys).find((name) => keys[name] === key) : undefined;
 
 /** Sản phẩm có thuộc bộ sưu tập `colId` hay không (bộ sưu tập là nhóm ảo trên danh mục / chất liệu / tên) */
-export const matchCollection = (product: MockProduct, colId: string) => {
+export const matchCollection = (product: MockProduct & { collectionSlugs?: string[]; categorySlug?: string }, colId: string) => {
+  if (product.collectionSlugs?.includes(colId) || product.categorySlug === colId) return true;
   if (colId === 'wedding') return product.category === 'Áo dài Cưới';
   if (colId === 'modern') return product.category === 'Áo dài Cách tân';
   if (colId === 'silk') return product.material === 'Lụa Tơ Tằm';

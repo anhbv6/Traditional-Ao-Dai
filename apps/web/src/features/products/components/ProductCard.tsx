@@ -41,6 +41,7 @@ type ProductCardProps = {
   productHref?: ProductHref;
   /** Hiện nút yêu thích (tim) — tắt ở trang Yêu thích vì mọi thẻ ở đó đều đã thích */
   showWishlist?: boolean;
+  chooseVariant?: boolean;
 };
 
 const MAX_SWATCHES = 4;
@@ -74,6 +75,7 @@ export function ProductCard({
   objectFit,
   productHref,
   showWishlist = true,
+  chooseVariant = false,
 }: ProductCardProps) {
   const t = useTranslations('Product');
   const { toggleWithUndo } = useWishlistUndo();
@@ -126,7 +128,7 @@ export function ProductCard({
     e.preventDefault();
     e.stopPropagation();
 
-    if (isCustom) {
+    if (isCustom || chooseVariant) {
       router.push(targetHref);
       return;
     }

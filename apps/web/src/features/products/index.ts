@@ -13,4 +13,5 @@ export * from "./store/searchHistoryStore";
 // Dữ liệu mock (tạm thời công khai cho trang chi tiết & trang chủ) — thay bằng API khi có module products
 export { productCatalog, mockProducts } from "./data/mockProducts";
 export { mockDetailProducts } from "./data/detailMockProduct";
-export { loadProductCatalog } from "./data/loadProductCatalog";
+export { fetchPublicCatalog, fetchPublicProduct } from "./api/catalog.api";
+export { toCatalogCard, type CatalogCard } from "./utils/catalogView";

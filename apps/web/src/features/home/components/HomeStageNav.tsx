@@ -8,7 +8,6 @@ import { HOME_STAGES, homeStageElementId } from '../constants/homeStages';
 
 /** Khoảng cách giữa hai mốc (px) */
 const STEP_GAP = 34;
-const TRACK_HEIGHT = STEP_GAP * (HOME_STAGES.length - 1);
 /** "Mắt nhìn" ở 40% chiều cao màn hình: khối nào chạm mốc này thì được coi là đang xem */
 const ANCHOR_RATIO = 0.4;
 /** Nhãn của mốc vừa chuyển tới hiện thoáng trong khoảng này rồi tự ẩn (rê chuột vào thanh thì hiện lại) */
@@ -25,7 +24,8 @@ const pad = (value: number) => String(value).padStart(2, '0');
  * - Đổi khối: tên khối mới hiện thoáng rồi ẩn, không che nội dung lâu.
  * - Tự giảm hiệu ứng khi người dùng bật "giảm chuyển động".
  */
-export function HomeStageNav() {
+export function HomeStageNav({ stages = HOME_STAGES }: { stages?: readonly (typeof HOME_STAGES)[number][] }) {
+  const trackHeight = STEP_GAP * (stages.length - 1);
   const t = useTranslations('HomePage.stages');
   const reduceMotion = useReducedMotion();
   const [active, setActive] = useState(0);
@@ -36,7 +36,7 @@ export function HomeStageNav() {
   /* Tỉ lệ đã đi trên toàn thanh (0 → 1), làm mượt bằng lò xo rồi đổi ra chiều cao phần tô */
   const fill = useMotionValue(0);
   const smoothFill = useSpring(fill, { stiffness: 120, damping: 24, restDelta: 0.0005 });
-  const fillHeight = useTransform(smoothFill, (value) => value * TRACK_HEIGHT);
+  const fillHeight = useTransform(smoothFill, (value) => value * trackHeight);
 
   useEffect(() => {
     let frame = 0;
@@ -45,7 +45,7 @@ export function HomeStageNav() {
     const measure = () => {
       frame = 0;
       const anchor = window.innerHeight * ANCHOR_RATIO;
-      const tops = HOME_STAGES.map(
+      const tops = stages.map(
         (id) => document.getElementById(homeStageElementId(id))?.getBoundingClientRect().top ?? Number.POSITIVE_INFINITY,
       );
 
@@ -58,14 +58,14 @@ export function HomeStageNav() {
       const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
       let position = index;
       if (atBottom) {
-        index = HOME_STAGES.length - 1;
+        index = stages.length - 1;
         position = index;
-      } else if (index < HOME_STAGES.length - 1) {
+      } else if (index < stages.length - 1) {
         const span = tops[index + 1] - tops[index];
         position = index + Math.min(Math.max((anchor - tops[index]) / span, 0), 1);
       }
 
-      fill.set(position / (HOME_STAGES.length - 1));
+      fill.set(position / (stages.length - 1));
 
       if (index !== activeRef.current) {
         activeRef.current = index;
@@ -89,11 +89,11 @@ export function HomeStageNav() {
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
     };
-  }, [fill]);
+  }, [fill, stages]);
 
   const goTo = (index: number) => {
     document
-      .getElementById(homeStageElementId(HOME_STAGES[index]))
+      .getElementById(homeStageElementId(stages[index]))
       ?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
   };
 
@@ -106,7 +106,7 @@ export function HomeStageNav() {
         transition={{ duration: 0.9, delay: 0.5, ease: [0.25, 1, 0.5, 1] }}
         className="fixed right-6 top-1/2 z-40 hidden -translate-y-1/2 lg:block xl:right-8"
       >
-        <ol className="relative w-4" style={{ height: TRACK_HEIGHT }}>
+        <ol className="relative w-4" style={{ height: trackHeight }}>
           {/* Đường nối nền + phần đã đi (vàng kim — đọc rõ trên cả nền kem lẫn nền đỏ đô) */}
           <span aria-hidden="true" className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-[var(--accent-color)]/35" />
           <motion.span
@@ -132,7 +132,7 @@ export function HomeStageNav() {
             />
           </motion.span>
 
-          {HOME_STAGES.map((id, index) => {
+          {stages.map((id, index) => {
             const isActive = index === active;
             const isPassed = index < active;
             const showLabel = isActive && flashLabel;

@@ -27,6 +27,7 @@
     "priceAll": "All"
   },
   "collection": {
+    "noPublishedProducts": "The shop has not published any products yet.",
     "foundCount": "{count} products",
     "showingRange": "{from}–{to} of {total} products",
     "sortByLabel": "Sort",
@@ -47,6 +48,7 @@
     "clearFilters": "Clear filters"
   },
   "events": {
+    "endsOn": "Ends on {date}",
     "label": "Events & offers",
     "prev": "Previous event",
     "next": "Next event",

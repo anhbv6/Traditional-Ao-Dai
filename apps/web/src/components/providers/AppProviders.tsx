@@ -9,9 +9,10 @@ import { rehydrateCart } from '@/features/cart';
 import { rehydrateWishlist } from '@/features/wishlist';
 import { rehydrateMeasurementDraft } from '@/features/bespoke';
 import { hasCustomerSession, refreshBrowserToken, HttpError } from '@/lib/api-client';
-import { rehydrateStoreAppearance } from '@/lib/season-theme';
+import { applySeasonPalette, rehydrateStoreAppearance } from '@/lib/season-theme';
+import { resolveStorefrontSeason, type SiteThemeSettings } from '@repo/shared/storefront-settings';
 
-export function AppProviders({ children }: { children: ReactNode }) {
+export function AppProviders({ children, theme }: { children: ReactNode; theme?: SiteThemeSettings }) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -26,8 +27,15 @@ export function AppProviders({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
-    // Khôi phục giao diện sáng/tối & bảng màu mùa đã chọn, cùng giỏ hàng/yêu thích sau khi hydrate
-    rehydrateStoreAppearance();
+    rehydrateStoreAppearance(theme?.allowDarkMode, !theme);
+    if (!theme) return;
+    const updateSeason = () => applySeasonPalette(resolveStorefrontSeason(theme), false);
+    updateSeason();
+    const timer = window.setInterval(updateSeason, 60_000);
+    return () => window.clearInterval(timer);
+  }, [theme]);
+
+  useEffect(() => {
     rehydrateCart();
     rehydrateWishlist();
     rehydrateMeasurementDraft();
@@ -73,7 +81,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <SmoothScrollProvider>
+      <SmoothScrollProvider clickSparkEnabled={theme?.clickSparkEnabled ?? true}>
         {children}
         <Toaster />
       </SmoothScrollProvider>

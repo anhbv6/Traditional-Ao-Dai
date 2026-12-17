@@ -7,16 +7,19 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./catalog": "./src/catalog.ts",
     "./validation": "./src/validation.ts",
     "./sizing": "./src/sizing.ts",
     "./orders": "./src/orders.ts",
     "./bespoke": "./src/bespoke.ts",
     "./materials": "./src/materials.ts",
     "./promotions": "./src/promotions.ts",
-    "./shipping-payment": "./src/shippingPayment.ts"
+    "./shipping-payment": "./src/shippingPayment.ts",
+    "./storefront-settings": "./src/storefrontSettings.ts"
   },
   "typesVersions": {
     "*": {
+      "catalog": ["./src/catalog.ts"],
       "validation": [
         "./src/validation.ts"
       ],
@@ -37,6 +40,9 @@
       ],
       "shipping-payment": [
         "./src/shippingPayment.ts"
+      ],
+      "storefront-settings": [
+        "./src/storefrontSettings.ts"
       ]
     }
   },

@@ -1,5 +1,14 @@
 {
   "details": {
+    "setItems": "Items in this set",
+    "measurementLabels": {"height": "Height", "weight": "Weight", "bust": "Bust", "waist": "Waist", "hips": "Hips", "shoulder": "Shoulder width", "armLength": "Sleeve length", "armpit": "Armhole", "neck": "Neck", "shirtLength": "Top length", "pantsLength": "Trouser length", "thigh": "Thigh circumference"},
+    "sizeGuide": "Size chart",
+    "verifiedPurchase": "Verified purchase",
+    "guestReviewer": "Customer",
+    "noReviews": "No published reviews yet.",
+    "freeSize": "One size",
+    "customSize": "Made to measure",
+    "outOfStock": "Out of stock",
     "stock": "In Stock",
     "reviewCount": "121 Reviews",
     "color": "Color",

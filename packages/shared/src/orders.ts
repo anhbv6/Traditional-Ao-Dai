@@ -178,6 +178,9 @@ export type OrderMeasurements = Partial<Record<OrderMeasurementKey, number>>
 
 /** Địa chỉ giao hàng dạng cấu trúc (lưu ở Order.shippingDetail) */
 export interface ShippingDetail {
+  provinceCode?: string
+  wardCode?: number
+  pickupLocationId?: string
   province: string
   district: string
   ward: string

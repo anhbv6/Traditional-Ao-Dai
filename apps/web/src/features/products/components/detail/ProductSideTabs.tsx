@@ -5,7 +5,8 @@ import { motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import ProductReviews, { REVIEW_TOTAL } from './ProductReviews';
+import ProductReviews from './ProductReviews';
+import { type CatalogReview } from '@repo/shared/catalog';
 
 export type ProductSideTabKey = 'info' | 'reviews';
 const TAB_KEYS: ProductSideTabKey[] = ['info', 'reviews'];
@@ -15,6 +16,9 @@ interface ProductSideTabsProps {
   value: ProductSideTabKey;
   onValueChange: (value: ProductSideTabKey) => void;
   locale: 'vi' | 'en';
+  reviews: CatalogReview[];
+  reviewCount: number;
+  rating: string;
   /** Nội dung tab "Thông tin sản phẩm" (ProductInfo: tên, giá, màu, size, nút mua...) */
   infoPanel: React.ReactNode;
 }
@@ -24,7 +28,7 @@ interface ProductSideTabsProps {
  * Tab thông tin luôn được giữ trong DOM (`keepMounted`) để không mất trạng thái đang chọn
  * và để thanh mua nhanh trên mobile vẫn theo dõi được hàng nút mua.
  */
-export default function ProductSideTabs({ value, onValueChange, locale, infoPanel }: ProductSideTabsProps) {
+export default function ProductSideTabs({ value, onValueChange, locale, infoPanel, reviews, reviewCount, rating }: ProductSideTabsProps) {
   const t = useTranslations('Product.details');
 
   return (
@@ -41,7 +45,7 @@ export default function ProductSideTabs({ value, onValueChange, locale, infoPane
           >
             {t(key === 'info' ? 'productInfo' : 'reviews')}
             {key === 'reviews' ? (
-              <span className="font-[family-name:var(--font-lora)] text-xs font-normal tabular-nums text-[var(--sale-gold)]">({REVIEW_TOTAL})</span>
+              <span className="font-[family-name:var(--font-lora)] text-xs font-normal tabular-nums text-[var(--sale-gold)]">({reviewCount})</span>
             ) : null}
             {/* Gạch chân đỏ đô trượt theo tab đang chọn */}
             {value === key ? (
@@ -60,7 +64,7 @@ export default function ProductSideTabs({ value, onValueChange, locale, infoPane
       </TabsContent>
       <TabsContent value="reviews" className="w-full pt-5 text-sm text-[var(--text-main)]">
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: EASE }}>
-          <ProductReviews locale={locale} />
+          <ProductReviews locale={locale} reviews={reviews} reviewCount={reviewCount} rating={rating} />
         </motion.div>
       </TabsContent>
     </Tabs>

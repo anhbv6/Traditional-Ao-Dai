@@ -31,9 +31,10 @@ function ScrollToTopOnRouteChange() {
 
 interface SmoothScrollProviderProps {
   children: ReactNode;
+  clickSparkEnabled: boolean;
 }
 
-export function SmoothScrollProvider({ children }: SmoothScrollProviderProps) {
+export function SmoothScrollProvider({ children, clickSparkEnabled }: SmoothScrollProviderProps) {
   const pathname = usePathname();
   const isAdmin = pathname?.includes("/admin");
 
@@ -44,9 +45,11 @@ export function SmoothScrollProvider({ children }: SmoothScrollProviderProps) {
   return (
     <ReactLenis root options={{ lerp: 0.1, duration: 1.5, smoothWheel: true }}>
       <ScrollToTopOnRouteChange />
-      <ClickSpark sparkColor="#E2A79E" sparkSize={9} sparkRadius={22} sparkCount={10}>
-        {children}
-      </ClickSpark>
+      {clickSparkEnabled ? (
+        <ClickSpark sparkColor="#E2A79E" sparkSize={9} sparkRadius={22} sparkCount={10}>
+          {children}
+        </ClickSpark>
+      ) : children}
     </ReactLenis>
   );
 }

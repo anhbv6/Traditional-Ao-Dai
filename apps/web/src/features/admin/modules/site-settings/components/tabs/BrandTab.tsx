@@ -10,7 +10,10 @@ import {
   ADMIN_SECONDARY_BUTTON_CLASS,
   AdminDateRangePicker,
   AdminField,
+  AdminFilterSelect,
+  AdminImageSlot,
   AdminLangSwitch,
+  AdminMediaGroup,
   AdminTextArea,
   AdminTextField,
   AdminTooltip,
@@ -24,12 +27,19 @@ import { FallingSnow } from "@/components/effects/FallingSnow";
 import { SummerSunlight } from "@/components/effects/SummerSunlight";
 import { TetBlossoms } from "@/components/effects/TetBlossoms";
 import {
+  EFFECT_INTENSITIES,
   SEASON_THEMES,
   type LinkedBankSummary,
   type SeasonTheme,
   type SiteBrandSettings,
   type SiteThemeSettings,
 } from "../../types/siteSettings.types";
+
+const BRAND_IMAGES = [
+  { field: "logoLightUrl", label: "logoLight", fallback: "/logo.png" },
+  { field: "logoDarkUrl", label: "logoDark", fallback: "/logo.png" },
+  { field: "faviconUrl", label: "favicon", fallback: "/icon.png" },
+] as const;
 
 /** Bảng màu & icon đại diện của từng chủ đề mùa */
 const SEASON_PREVIEW: Record<
@@ -177,6 +187,22 @@ export function BrandTab({
           placeholder={t(lang === "vi" ? "brand.placeholder.footerSummaryVi" : "brand.placeholder.footerSummaryEn")}
         />
 
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {BRAND_IMAGES.map(({ field, label, fallback }) => (
+            <AdminMediaGroup key={field} title={t(`brand.${label}`)}>
+              <AdminImageSlot
+                value={brand[field] ?? ""}
+                fallback={field === "logoDarkUrl" ? brand.logoLightUrl || fallback : fallback}
+                onChange={(url) => onBrandChange({ [field]: url || null })}
+                aspectClass="h-28"
+                className="[&_img]:object-contain [&_img]:p-3"
+                uploadingText={t("brand.uploading")}
+              />
+              <p className="mt-1.5 text-xs text-[#71717A]">{t(`brand.${label}Hint`)}</p>
+            </AdminMediaGroup>
+          ))}
+        </div>
+
         {/* Chủ đề theo mùa (5 ô trực quan có bảng màu dot, icon mùa & hiệu ứng rơi thật theo từng mùa) */}
         <AdminField label={t("theme.seasonTitle")} hint={t("theme.seasonDescription")}>
           <div role="radiogroup" aria-label={t("theme.seasonTitle")} className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
@@ -286,6 +312,15 @@ export function BrandTab({
             })}
           </div>
         </AdminField>
+
+        <div className="sm:max-w-sm">
+          <AdminFilterSelect
+            label={t("theme.effectIntensity")}
+            value={theme.effectIntensity}
+            options={EFFECT_INTENSITIES.map((value) => ({ value, label: t(`theme.intensities.${value}`) }))}
+            onChange={(effectIntensity) => onThemeChange({ effectIntensity })}
+          />
+        </div>
 
         {/* Khoảng thời gian áp dụng đặt ngay dưới Chủ đề theo mùa */}
         <div className="sm:max-w-sm">

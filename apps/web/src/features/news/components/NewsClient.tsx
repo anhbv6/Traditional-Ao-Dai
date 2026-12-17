@@ -9,8 +9,8 @@ import { PageIntro } from '@/components/shared/PageIntro';
 import { SectionOrnament } from '@/components/shared/SectionOrnament';
 
 import { useNews } from '../hooks/useNews';
-import { categoryKeys } from '../types/news.types';
 import { NewsCard } from './NewsCard';
+import { type MockArticle } from '../types/news.types';
 
 /** Tiêu đề mỗi khối: chữ Playfair thường (không viết hoa đậm), hoạ tiết SectionOrnament bên dưới, link "xem tất cả" */
 function SectionTitle({ title, actionLabel, onAction }: { title: string; actionLabel: string; onAction: () => void }) {
@@ -32,10 +32,11 @@ function SectionTitle({ title, actionLabel, onAction }: { title: string; actionL
   );
 }
 
-export function NewsClient() {
+export function NewsClient({ initialArticles }: { initialArticles?: MockArticle[] }) {
   const t = useTranslations('NewsPage');
   const {
     selectedCategory,
+    articles,
     filteredArticles,
     heroArticle,
     latestNewsArticles,
@@ -45,7 +46,12 @@ export function NewsClient() {
     guidesArticles,
     handleCategoryChange,
     locale,
-  } = useNews();
+  } = useNews(initialArticles);
+  const categories = [
+    { key: 'all', label: t('categories.all') },
+    ...Array.from(new Map(articles.map((article) => [article.categoryCode || 'guide', article.category[locale]])).entries())
+      .map(([key, label]) => ({ key, label })),
+  ];
 
   return (
     <div>
@@ -55,7 +61,7 @@ export function NewsClient() {
       {/* Tab danh mục: vạch đỏ đô chạy ra dưới mục đang chọn */}
       <nav aria-label={t('eyebrow')} className="mb-12 border-y border-[var(--border)]">
         <div className="flex w-full items-center justify-start gap-2 overflow-x-auto px-1 [scrollbar-width:none] md:justify-center md:gap-4 [&::-webkit-scrollbar]:hidden">
-          {categoryKeys.map((key) => {
+          {categories.map(({ key, label }) => {
             const isActive = selectedCategory === key;
             return (
               <button
@@ -68,7 +74,7 @@ export function NewsClient() {
                   isActive ? 'text-[var(--primary-ink)]' : 'text-[var(--text-light)] hover:text-[var(--primary-ink)]',
                 )}
               >
-                {t(`categories.${key}`)}
+                {label}
                 <span
                   aria-hidden="true"
                   className={cn(

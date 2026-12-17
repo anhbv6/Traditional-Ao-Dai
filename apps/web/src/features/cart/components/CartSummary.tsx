@@ -31,7 +31,7 @@ const TRUST_POINTS = [
  */
 export function CartSummary({ totals, activeDiscount, locale, hasCustomItems, promoSlot }: CartSummaryProps) {
   const t = useTranslations("CartPage");
-  const { subtotal, discountAmount, shippingCost, savings, total, totalQuantity } = totals;
+  const { subtotal, discountAmount, savings, total, totalQuantity } = totals;
   const totalSaved = savings + discountAmount;
 
   return (
@@ -68,7 +68,7 @@ export function CartSummary({ totals, activeDiscount, locale, hasCustomItems, pr
             <dt className="text-[var(--text-light)]">{t("summary.items", { count: totalQuantity })}</dt>
             <dd className="tabular-nums text-[var(--text-main)]">{formatVnd(subtotal, locale)}</dd>
           </div>
-          {activeDiscount?.type === "percentage" ? (
+          {activeDiscount && discountAmount > 0 ? (
             <div className="flex items-center justify-between gap-4">
               <dt className="text-[var(--text-light)]">
                 {t("summary.discount")} <span className="text-[11px] font-semibold tracking-[1px] text-[var(--sale-gold)]">{activeDiscount.code}</span>
@@ -79,11 +79,8 @@ export function CartSummary({ totals, activeDiscount, locale, hasCustomItems, pr
           <div className="flex items-start justify-between gap-4">
             <dt className="text-[var(--text-light)]">
               {t("summary.shipping")}
-              {shippingCost > 0 ? <span className="block text-[11px] text-[var(--text-light)]/80">{t("summary.shippingNote")}</span> : null}
             </dt>
-            <dd className={shippingCost === 0 ? "text-[var(--sale-gold)]" : "tabular-nums text-[var(--text-main)]"}>
-              {shippingCost === 0 ? t("summary.free") : formatVnd(shippingCost, locale)}
-            </dd>
+            <dd className="text-right text-[var(--text-light)]">{t("summary.shippingAtCheckout")}</dd>
           </div>
         </dl>
 

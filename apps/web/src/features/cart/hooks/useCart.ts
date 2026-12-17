@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { type Locale } from "@repo/shared";
+import { normalizeVoucherCode, VOUCHER_CODE_REGEX } from "@repo/shared/promotions";
 import { useCartHydrated, useCartStore } from "../store/cartStore";
-import { calculateCartTotals, findDemoDiscount } from "../utils/pricing";
+import { calculateCartTotals } from "../utils/pricing";
 import { useCartUndo } from "./useCartUndo";
 
 export function useCart() {
@@ -34,13 +35,13 @@ export function useCart() {
       return;
     }
 
-    const discount = findDemoDiscount(promoCode);
-    if (!discount) {
+    const code = normalizeVoucherCode(promoCode);
+    if (!VOUCHER_CODE_REGEX.test(code)) {
       setPromoError(t("promo.invalid"));
       return;
     }
 
-    applyDiscount(discount);
+    applyDiscount({ code, type: "pending", value: 0 });
     setPromoCode("");
   };
 
@@ -49,14 +50,9 @@ export function useCart() {
     setPromoError(null);
   };
 
-  // Mô tả mã đang áp dụng suy ra từ store (còn đúng sau khi tải lại trang)
-  const promoDescription = activeDiscount
-    ? activeDiscount.type === "percentage"
-      ? t("promo.percentApplied", { value: activeDiscount.value })
-      : t("promo.freeshipApplied")
-    : null;
-
-  const totals = calculateCartTotals(cartItems, activeDiscount);
+  const promoDescription = activeDiscount ? t("promo.pendingValidation") : null;
+  const estimated = calculateCartTotals(cartItems, null);
+  const totals = { ...estimated, shippingCost: 0, total: estimated.subtotal };
 
   return {
     t,

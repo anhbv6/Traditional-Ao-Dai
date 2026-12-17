@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowUpRight,
@@ -340,7 +341,8 @@ export function SiteSettingsPreview({
   const t = useTranslations("AdminPage.siteSettings");
   const [activeDialog, setActiveDialog] = useState<ActiveDialog>(null);
   const [darkPreview, setDarkPreview] = useState(false);
-  const isDarkStage = darkPreview;
+  const isDarkStage = settings.theme.allowDarkMode && darkPreview;
+  const logoUrl = (isDarkStage ? settings.brand.logoDarkUrl : null) || settings.brand.logoLightUrl || "/logo.png";
   const activeSeasonEvent =
     settings.theme.seasonTheme === "SPRING"
       ? { kind: "tet" as const, config: settings.theme.tetEvent, dialog: "tetEvent" as const, icon: Flower2 }
@@ -363,6 +365,7 @@ export function SiteSettingsPreview({
   const advancedStates = [
     settings.theme.clickSparkEnabled,
     settings.theme.seasonalEffectEnabled,
+    settings.theme.allowDarkMode,
     settings.theme.announcementEnabled,
     settings.social.floatingChatEnabled,
     settings.seo.maintenanceMode,
@@ -561,6 +564,14 @@ export function SiteSettingsPreview({
             {/* Đầu thẻ: Tên thương hiệu + Trạng thái hoạt động + Icon chủ đề (chỉ icon) */}
             <div className="flex items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2">
+                <Image
+                  src={logoUrl}
+                  alt=""
+                  width={32}
+                  height={32}
+                  unoptimized
+                  className="size-8 shrink-0 object-contain"
+                />
                 <span
                   className="truncate font-[family-name:var(--font-playfair)] text-lg font-semibold transition-colors duration-300"
                   style={{ color: settings.brand.nameVi.trim() ? stagePalette.accent : stagePalette.muted }}
@@ -656,22 +667,24 @@ export function SiteSettingsPreview({
                 )}
               </div>
 
-              <AdminTooltip content={t(isDarkStage ? "preview.lightMode" : "preview.darkMode")}>
-                <button
-                  type="button"
-                  onClick={() => setDarkPreview((prev) => !prev)}
-                  aria-label={t(isDarkStage ? "preview.lightMode" : "preview.darkMode")}
-                  aria-pressed={isDarkStage}
-                  className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full border outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-black/15"
-                  style={{
-                    borderColor: stagePalette.border,
-                    backgroundColor: stagePalette.surface,
-                    color: stagePalette.accent,
-                  }}
-                >
-                  {isDarkStage ? <Sun size={14} aria-hidden /> : <Moon size={14} aria-hidden />}
-                </button>
-              </AdminTooltip>
+              {settings.theme.allowDarkMode && (
+                <AdminTooltip content={t(isDarkStage ? "preview.lightMode" : "preview.darkMode")}>
+                  <button
+                    type="button"
+                    onClick={() => setDarkPreview((prev) => !prev)}
+                    aria-label={t(isDarkStage ? "preview.lightMode" : "preview.darkMode")}
+                    aria-pressed={isDarkStage}
+                    className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full border outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-black/15"
+                    style={{
+                      borderColor: stagePalette.border,
+                      backgroundColor: stagePalette.surface,
+                      color: stagePalette.accent,
+                    }}
+                  >
+                    {isDarkStage ? <Sun size={14} aria-hidden /> : <Moon size={14} aria-hidden />}
+                  </button>
+                </AdminTooltip>
+              )}
             </div>
           </div>
         </div>

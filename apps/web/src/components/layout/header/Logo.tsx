@@ -2,7 +2,7 @@
 
 import { Link } from '@/i18n/routing';
 import Image from 'next/image';
-import { useSiteBrandName } from '@/components/providers/SiteBrandContext';
+import { useSiteBrandName, useStorefrontSettings } from '@/components/providers/SiteBrandContext';
 
 import { cn } from '@/lib/utils';
 
@@ -32,6 +32,9 @@ const SIZE_CLASS = {
 export function Logo({ textLogo = false, textClassName, size = 'responsive', className }: LogoProps) {
   const sizes = SIZE_CLASS[size];
   const brandName = useSiteBrandName('Thiên Canh');
+  const brand = useStorefrontSettings()?.brand;
+  const lightLogo = brand?.logoLightUrl || '/logo.png';
+  const darkLogo = brand?.logoDarkUrl;
 
   return (
     <Link
@@ -45,11 +48,20 @@ export function Logo({ textLogo = false, textClassName, size = 'responsive', cla
     >
       <span
         className={cn(
-          'relative flex items-center justify-center overflow-hidden rounded-md transition-colors dark:bg-[#F5EFE6]/88 dark:p-0.5 dark:ring-1 dark:ring-white/15',
+          'relative flex items-center justify-center overflow-hidden rounded-md transition-colors',
+          !darkLogo && 'dark:bg-[#F5EFE6]/88 dark:p-0.5 dark:ring-1 dark:ring-white/15',
           sizes.mark,
         )}
       >
-        <Image src="/logo.png" alt={`${brandName} logo`} width={80} height={80} className="h-full w-full object-contain" priority />
+        <Image
+          src={lightLogo}
+          alt=""
+          width={80}
+          height={80}
+          unoptimized={Boolean(brand?.logoLightUrl)}
+          className={cn('h-full w-full object-contain', darkLogo && 'dark:hidden')}
+        />
+        {darkLogo && <Image src={darkLogo} alt="" width={80} height={80} unoptimized className="hidden h-full w-full object-contain dark:block" />}
       </span>
       {textLogo && <span className={cn('whitespace-nowrap', textClassName)}>{brandName}</span>}
     </Link>

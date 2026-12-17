@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { formatVnd, type Locale } from "@repo/shared";
 import { Link } from "@/i18n/routing";
 import { type CartTotals } from "@/features/cart";
+import { type OrderQuoteDto } from "@repo/shared/shipping-payment";
 import { type CartItem, type PaymentMethod, type ShippingData } from "../types/checkout.types";
 
 /** Vạch kẻ nét đứt kiểu hoá đơn in */
@@ -18,12 +19,11 @@ interface CheckoutOrderSummaryProps {
   cartItems: CartItem[];
   totals: CartTotals;
   locale: Locale;
-  /** Giỏ có mã giảm giá demo → ghi chú mã chưa áp dụng khi đặt online */
-  hasCartDiscount?: boolean;
   /** Có sau bước Giao hàng → in tên khách */
   shipping?: ShippingData | null;
   /** Có sau bước Thanh toán → in phương thức */
   paymentMethod?: PaymentMethod | null;
+  delivery?: OrderQuoteDto["delivery"];
 }
 
 /** Một dòng nhãn — giá trị của phần thông tin đầu hoá đơn */
@@ -47,9 +47,9 @@ export function CheckoutOrderSummary({
   cartItems,
   totals,
   locale,
-  hasCartDiscount,
   shipping,
   paymentMethod,
+  delivery,
 }: CheckoutOrderSummaryProps) {
   const t = useTranslations("CheckoutPage");
   const { subtotal, discountAmount, shippingCost, savings, total, totalQuantity } = totals;
@@ -123,9 +123,15 @@ export function CheckoutOrderSummary({
             <div className="flex items-center justify-between gap-4">
               <dt className="text-[var(--text-light)]">{t("summary.shipping")}</dt>
               <dd className={shippingCost === 0 ? "text-[var(--sale-gold)]" : undefined}>
-                {shippingCost === 0 ? t("summary.free") : formatVnd(shippingCost, locale)}
+                {!delivery ? pending : shippingCost === 0 ? t("summary.free") : formatVnd(shippingCost, locale)}
               </dd>
             </div>
+            {delivery && delivery.etaMinDays !== null && delivery.etaMaxDays !== null && delivery.mode !== "PICKUP" && (
+              <div className="flex items-center justify-between gap-4">
+                <dt className="text-(--text-light)">{t("summary.estimatedDelivery")}</dt>
+                <dd>{t("summary.deliveryDays", { min: delivery.etaMinDays, max: delivery.etaMaxDays })}</dd>
+              </div>
+            )}
           </dl>
 
           {/* Tổng cộng: vạch đôi như hoá đơn in */}
@@ -143,7 +149,7 @@ export function CheckoutOrderSummary({
                     transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
                     className="block font-[family-name:var(--font-playfair)] text-[1.375rem] font-semibold text-[var(--primary-ink)]"
                   >
-                    {formatVnd(total, locale)}
+                    {delivery ? formatVnd(total, locale) : pending}
                   </motion.span>
                 </AnimatePresence>
               </span>
@@ -154,10 +160,6 @@ export function CheckoutOrderSummary({
             <p className="mt-1.5 text-right text-xs text-[var(--sale-gold)]">
               {t("summary.savings")} <span className="font-semibold">{formatVnd(totalSaved, locale)}</span>
             </p>
-          ) : null}
-
-          {hasCartDiscount ? (
-            <p className="mt-2 text-xs leading-5 text-[var(--text-light)]">{t("summary.discountNotApplied")}</p>
           ) : null}
 
           <p className="mt-4 text-center font-[family-name:var(--font-playfair)] text-[13px] italic text-[var(--text-light)]">{t("summary.thanks")}</p>

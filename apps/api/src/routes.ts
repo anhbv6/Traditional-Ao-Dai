@@ -8,6 +8,7 @@ import materialsRouter from './modules/materials/materials.routes'
 import cmsRouter from './modules/cms/cms.routes'
 import assistantRouter from './modules/assistant/assistant.routes'
 import chatRouter from './modules/chat/chat.routes'
+import productsRouter from './modules/products/products.routes'
 
 const router = Router()
 
@@ -22,8 +23,6 @@ router.use('/cms', cmsRouter)
 router.use('/assistant', assistantRouter)
 router.use('/chat', chatRouter)
 
-// Placeholder folders for other modules in the Monolith
-// router.use('/products', productRouter)
-// router.use('/payments', paymentRouter)
+router.use('/products', productsRouter)
 
 export default router
