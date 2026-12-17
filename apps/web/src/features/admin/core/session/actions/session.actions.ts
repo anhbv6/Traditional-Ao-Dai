@@ -5,6 +5,8 @@ import { z } from "zod";
 import { normalizeVietnamPhone } from "@repo/shared";
 import { newPasswordSchema, vietnamPhoneSchema } from "@repo/shared/validation";
 import { prisma } from "../../server/db.server";
+import { parseActionInput } from "../../server/actionInput";
+import { recordAudit } from "../../server/audit.server";
 import {
   ADMIN_SESSION_USER_SELECT,
   authorizeAdminAction,
@@ -34,13 +36,12 @@ export async function updateAdminProfileAction(input: z.input<typeof updateProfi
   const auth = await authorizeAdminAction();
   if (!auth.success) return auth;
 
-  const parsed = updateProfileSchema.safeParse(input);
-  if (!parsed.success) {
-    return { success: false as const, error: parsed.error.issues[0]?.message || "VALIDATION_ERROR" };
-  }
+  const parsed = parseActionInput(updateProfileSchema, input);
+  if (!parsed.success) return parsed;
 
   try {
     const phone = normalizeVietnamPhone(parsed.data.phone) || null;
+    const phoneChanged = phone !== (auth.user.phone ?? null);
     if (phone) {
       const phoneOwner = await prisma.user.findUnique({ where: { phone }, select: { id: true } });
       if (phoneOwner && phoneOwner.id !== auth.user.id) {
@@ -53,9 +54,19 @@ export async function updateAdminProfileAction(input: z.input<typeof updateProfi
       data: {
         name: parsed.data.name,
         phone,
+        // Đổi SĐT trực tiếp ở hồ sơ admin không qua OTP -> xóa trạng thái xác minh SĐT cũ
+        ...(phoneChanged ? { phoneVerifiedAt: null } : {}),
         avatarUrl: parsed.data.avatarUrl || null,
       },
       select: ADMIN_SESSION_USER_SELECT,
+    });
+
+    await recordAudit({
+      actorId: auth.user.id,
+      action: "ADMIN_PROFILE_UPDATED",
+      targetType: "USER",
+      targetId: auth.user.id,
+      metadata: { phoneChanged },
     });
 
     return { success: true as const, data: updated };
@@ -77,10 +88,8 @@ export async function changeAdminPasswordAction(input: z.input<typeof changePass
   const auth = await authorizeAdminAction();
   if (!auth.success) return auth;
 
-  const parsed = changePasswordSchema.safeParse(input);
-  if (!parsed.success) {
-    return { success: false as const, error: parsed.error.issues[0]?.message || "VALIDATION_ERROR" };
-  }
+  const parsed = parseActionInput(changePasswordSchema, input);
+  if (!parsed.success) return parsed;
 
   try {
     const user = await prisma.user.findUnique({
@@ -103,9 +112,31 @@ export async function changeAdminPasswordAction(input: z.input<typeof changePass
       }),
     ]);
 
+    await recordAudit({
+      actorId: auth.user.id,
+      action: "ADMIN_PASSWORD_CHANGED",
+      targetType: "USER",
+      targetId: auth.user.id,
+    });
+
     return { success: true as const };
   } catch (error) {
     console.error("Lỗi changeAdminPasswordAction:", error);
     return { success: false as const, error: "CHANGE_PASSWORD_FAILED" };
+  }
+}
+
+/**
+ * Server Action: Đếm số hội thoại "Chat với cửa hàng" đang có tin chưa đọc để hiển thị badge trên sidebar.
+ */
+export async function getUnreadSupportChatCountAction(): Promise<number> {
+  const auth = await authorizeAdminAction({ permission: "MANAGE_ORDERS" });
+  if (!auth.success) return 0;
+  try {
+    return await prisma.supportConversation.count({
+      where: { unreadByAdmin: { gt: 0 } },
+    });
+  } catch {
+    return 0;
   }
 }

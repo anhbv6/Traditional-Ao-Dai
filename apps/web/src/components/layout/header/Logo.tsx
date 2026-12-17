@@ -43,7 +43,12 @@ export function Logo({ textLogo = false, textClassName, size = 'responsive', cla
       )}
       aria-label={`${brandName} home`}
     >
-      <span className={cn('relative flex items-center justify-center overflow-hidden rounded-md', sizes.mark)}>
+      <span
+        className={cn(
+          'relative flex items-center justify-center overflow-hidden rounded-md transition-colors dark:bg-[#F5EFE6]/88 dark:p-0.5 dark:ring-1 dark:ring-white/15',
+          sizes.mark,
+        )}
+      >
         <Image src="/logo.png" alt={`${brandName} logo`} width={80} height={80} className="h-full w-full object-contain" priority />
       </span>
       {textLogo && <span className={cn('whitespace-nowrap', textClassName)}>{brandName}</span>}

@@ -80,14 +80,23 @@
   "assistant": {
     "open": "Open AI assistant",
     "title": "Thiên Canh assistant",
-    "subtitle": "Admin AI helper · sample data",
+    "subtitle": "Powered by Gemini",
     "greeting": "Hi, I'm Thiên Canh's AI assistant. I can summarise revenue, check stock, track the workshop or write product descriptions. What do you need?",
+    "greetingStaff": "Hi, I'm Thiên Canh's AI assistant. I can help draft product descriptions, customer messages, or care guides. What do you need?",
     "placeholder": "Please enter a question for the assistant",
     "send": "Send",
     "close": "Close",
     "reset": "New conversation",
+    "history": "Chat history",
+    "historyTitle": "Chat history",
+    "backToChat": "Back to chat",
+    "historyCount": "{count, plural, one {# conversation} other {# conversations}}",
+    "historyEmpty": "No saved conversations yet.",
+    "deleteThread": "Delete conversation",
+    "clearAllHistory": "Clear all",
     "typing": "Assistant is typing",
-    "disclaimer": "Using sample data; answers don't reflect real figures yet."
+    "errorReply": "Sorry, the assistant is temporarily unavailable. Please try again in a moment.",
+    "disclaimer": "Powered by Gemini AI — please review important details before acting on them."
   },
   "datePicker": {
     "open": "Open calendar",
@@ -120,6 +129,7 @@
     "tailoring": "In the workshop",
     "orders": "Orders",
     "returns": "Warranty & returns",
+    "supportChat": "Customer inbox",
     "articleComments": "Article comments",
     "productReviews": "Product reviews",
     "storeReviews": "Store reviews",
@@ -747,6 +757,11 @@
       "title": "Warranty & returns",
       "description": "Alteration, exchange, return and warranty tickets: where each garment is and what's next."
     },
+    "supportChat": {
+      "eyebrow": "Orders",
+      "title": "Customer inbox",
+      "description": "Reply to messages from Chat with the shop alongside each customer's measurements and recent orders."
+    },
     "saleEvents": {
       "title": "Sale campaigns",
       "description": "Time-boxed discounts: how much, on which items, until when, and how they sell."
@@ -790,23 +805,23 @@
     "currentPasswordPlaceholder": "Please enter your current password",
     "newPasswordPlaceholder": "Please enter a new password (at least 6 characters)",
     "confirmPasswordPlaceholder": "Please re-enter the new password",
-    "roleAdmin": "Super Admin",
-    "roleStaff": "Operations staff",
+    "roleAdmin": "Admin",
+    "roleStaff": "Staff",
     "emailReadonly": "Email is the system identifier and cannot be changed here.",
-    "subtitle": "Update your personal details and account security",
+    "subtitle": "Manage your personal info and password",
     "avatarHint": "PNG, JPG or WEBP (max 5MB)",
-    "title": "Admin account profile",
-    "phone": "Contact phone",
+    "title": "Account profile",
+    "phone": "Phone number",
     "role": "Role",
     "tabProfile": "Personal info",
     "currentPassword": "Current password",
-    "updatePassword": "Update password",
+    "updatePassword": "Change password",
     "updating": "Updating...",
     "loginEmail": "Login email",
     "tabPassword": "Change password",
     "avatar": "Avatar",
-    "chooseAvatar": "Choose new photo",
-    "removeAvatar": "Remove photo",
+    "chooseAvatar": "Change photo",
+    "removeAvatar": "Remove",
     "save": "Save changes",
     "saving": "Saving...",
     "cancel": "Cancel"
@@ -4919,6 +4934,47 @@
     "empty": "No stock movements yet.",
     "noResults": "No movements match the filters."
   },
+  "supportChat": {
+    "tabs": {
+      "OPEN": "Needs reply",
+      "MINE": "Mine",
+      "ACTIVE": "Open",
+      "RESOLVED": "Resolved"
+    },
+    "status": {
+      "OPEN": "Needs reply",
+      "WAITING_CUSTOMER": "Waiting customer",
+      "RESOLVED": "Resolved"
+    },
+    "searchPlaceholder": "Search customer, phone or message...",
+    "emptyQueue": "No conversations in this queue.",
+    "selectHint": "Select a conversation on the left to view and reply.",
+    "guestTag": "Guest",
+    "unassigned": "Unassigned",
+    "assignedTo": "Assigned to: {name}",
+    "assignToMe": "Assign to me",
+    "unassign": "Unassign",
+    "markResolved": "Mark resolved",
+    "reopen": "Reopen",
+    "backToList": "Back to list",
+    "replyPlaceholder": "Write a reply (Enter to send, Shift+Enter for new line)...",
+    "send": "Send",
+    "attachImage": "Attach photo",
+    "removeAttachment": "Remove photo",
+    "contextTitle": "Customer context",
+    "guestContextNote": "This visitor is chatting as a guest. Once they sign in, this conversation will automatically link to their profile.",
+    "measurements": "Default measurements",
+    "noMeasurements": "No measurement profile yet.",
+    "recentOrders": "Recent orders",
+    "noOrders": "No orders yet.",
+    "tailoringSheet": "Tailoring sheet",
+    "quickReplies": {
+      "hours": "Opening hours",
+      "measure": "Measurement guide",
+      "deposit": "Deposit policy",
+      "fitting": "Confirm fitting"
+    }
+  },
   "returns": {
     "searchPlaceholder": "Search ticket, order code, customer, phone, product…",
     "cancel": "Cancel",
@@ -5506,7 +5562,7 @@
       "effectsTitle": "Visual effects",
       "effectsDescription": "Control decorative motion layers on the customer storefront.",
       "seasonalEffect": "Seasonal falling particles",
-      "seasonalEffectHint": "Peach blossoms (Spring), drifting seeds (Summer), falling leaves (Autumn), or snowfall (Winter).",
+      "seasonalEffectHint": "Show a subtle ambient falling effect matching the active seasonal theme.",
       "effectIntensity": "Effect intensity",
       "effectIntensityHint": "Choose Low to preserve battery and smoothness on mobile devices.",
       "intensities": {

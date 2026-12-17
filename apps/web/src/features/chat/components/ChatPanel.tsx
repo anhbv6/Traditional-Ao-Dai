@@ -4,9 +4,11 @@ import React, { useEffect, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
 import { motion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowLeftRight, SendHorizontal, Sparkles, X } from "lucide-react";
+import { ArrowLeftRight, SendHorizontal, Sparkles, Trash2, X } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
-import { CHAT_AGENTS, CHAT_GREETINGS, CHAT_SUGGESTIONS, CHAT_TYPING_DELAY, pickMockReply } from "../data/chatMock";
+import { getShopConversationApi, sendShopMessageApi } from "../api/chat.api";
+import { CHAT_AGENTS, CHAT_GREETINGS, CHAT_SUGGESTIONS } from "../data/chatMock";
 import { useChatStore } from "../store/chatStore";
 import { type ChatChannel, type ChatMessage } from "../types/chat.types";
 
@@ -28,10 +30,39 @@ interface ChatPanelProps {
  */
 export function ChatPanel({ channel, raised }: ChatPanelProps) {
   const t = useTranslations("Chat");
+  const queryClient = useQueryClient();
   const loc: "vi" | "en" = useLocale() === "en" ? "en" : "vi";
-  const messages = useChatStore((state) => state.messages[channel]);
-  const isTyping = useChatStore((state) => state.typing[channel]);
-  const { open, close, send } = useChatStore.getState();
+  const aiMessages = useChatStore((state) => state.messages.ai);
+  const aiTyping = useChatStore((state) => state.typing.ai);
+  const { open, close, clearChannel, sendAi } = useChatStore.getState();
+
+  const shopQuery = useQuery({
+    queryKey: ["storefront-shop-chat"],
+    queryFn: () => getShopConversationApi(true),
+    enabled: channel === "shop",
+    refetchInterval: channel === "shop" ? 4000 : false,
+    refetchIntervalInBackground: false,
+  });
+
+  const shopSendMutation = useMutation({
+    mutationFn: (content: string) => sendShopMessageApi({ content, locale: loc }),
+    onSuccess: (data) => {
+      queryClient.setQueryData(["storefront-shop-chat"], (prev: { id: string | null; status: string; unreadByCustomer: number; messages: ChatMessage[] } | undefined) => {
+        const existing = prev?.messages ?? [];
+        const existingIds = new Set(existing.map((m) => m.id));
+        const merged = [...existing, ...data.messages.filter((m) => !existingIds.has(m.id))];
+        return {
+          id: data.conversationId,
+          status: "OPEN",
+          unreadByCustomer: 0,
+          messages: merged,
+        };
+      });
+    },
+  });
+
+  const messages = channel === "shop" ? (shopQuery.data?.messages ?? []) : aiMessages;
+  const isTyping = channel === "shop" ? shopSendMutation.isPending : aiTyping;
   const [draft, setDraft] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -55,6 +86,10 @@ export function ChatPanel({ channel, raised }: ChatPanelProps) {
   }, [messages.length, isTyping, channel]);
 
   useEffect(() => {
+    void useChatStore.persist.rehydrate();
+  }, []);
+
+  useEffect(() => {
     inputRef.current?.focus();
   }, [channel]);
 
@@ -69,7 +104,11 @@ export function ChatPanel({ channel, raised }: ChatPanelProps) {
   const submit = (text: string) => {
     const content = text.trim();
     if (!content || isTyping) return;
-    send(channel, content, pickMockReply(channel, content, loc), CHAT_TYPING_DELAY[channel]);
+    if (channel === "ai") {
+      void sendAi(content, loc, t("ai.errorReply"), t("ai.rateLimitReply"));
+    } else {
+      shopSendMutation.mutate(content);
+    }
     setDraft("");
   };
 
@@ -112,6 +151,17 @@ export function ChatPanel({ channel, raised }: ChatPanelProps) {
           </p>
           <p className="truncate text-[11px] text-[var(--text-light)]">{t(`${channel}.status`, { name: agent.name })}</p>
         </div>
+        {channel === "ai" && messages.length > 0 ? (
+          <button
+            type="button"
+            onClick={() => clearChannel(channel)}
+            aria-label={t("clearHistory")}
+            title={t("clearHistory")}
+            className="grid size-8 shrink-0 cursor-pointer place-items-center text-[var(--text-light)] transition-colors hover:bg-[var(--bg-secondary)] hover:text-rose-600"
+          >
+            <Trash2 size={15} strokeWidth={1.7} />
+          </button>
+        ) : null}
         <button
           type="button"
           onClick={() => open(otherChannel)}
@@ -213,6 +263,14 @@ export function ChatPanel({ channel, raised }: ChatPanelProps) {
 }
 
 function MessageBubble({ message, time }: { message: ChatMessage; time: string | null }) {
+  if (message.sender === "system") {
+    return (
+      <div className="my-1 rounded-md border border-dashed border-[var(--border)] bg-[var(--bg-card)]/70 px-3 py-2 text-center text-[11px] leading-4 text-[var(--text-light)]">
+        {message.content}
+      </div>
+    );
+  }
+
   const isMine = message.sender === "me";
   return (
     <motion.div
@@ -221,16 +279,26 @@ function MessageBubble({ message, time }: { message: ChatMessage; time: string |
       transition={{ duration: 0.25, ease: "easeOut" }}
       className={cn("flex flex-col", isMine ? "items-end" : "items-start")}
     >
-      <p
+      <div
         className={cn(
-          "max-w-[85%] whitespace-pre-line break-words px-3.5 py-2.5 text-[13px] leading-5",
+          "max-w-[85%] space-y-2 px-3.5 py-2.5 text-[13px] leading-5",
           isMine
             ? "bg-[var(--primary-color)] text-white"
             : "bg-[var(--bg-card)] text-[var(--text-main)] ring-1 ring-[var(--border)]"
         )}
       >
-        {message.content}
-      </p>
+        {message.content ? <p className="whitespace-pre-line break-words">{message.content}</p> : null}
+        {message.attachments && message.attachments.length > 0 ? (
+          <div className="flex flex-wrap gap-1.5">
+            {message.attachments.map((src) => (
+              <a key={src} href={src} target="_blank" rel="noreferrer" className="block overflow-hidden border border-black/10">
+                {/* eslint-disable-next-line @next/next/no-img-element -- ảnh đính kèm URL Cloudinary tùy ý trong tin nhắn */}
+                <img src={src} alt="" className="h-24 w-24 object-cover" />
+              </a>
+            ))}
+          </div>
+        ) : null}
+      </div>
       {time ? <time className="mt-1 px-0.5 text-[10px] text-[var(--text-light)]">{time}</time> : null}
     </motion.div>
   );

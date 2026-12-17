@@ -2,6 +2,7 @@
 
 import { type z } from "zod";
 import { revalidatePath } from "next/cache";
+import { type Prisma } from "@repo/db";
 import { prisma } from "../../../core/server/db.server";
 import { authorizeAdminAction } from "../../../core/server/adminAuth.server";
 import { recordAudit } from "../../../core/server/audit.server";
@@ -53,8 +54,8 @@ async function resolveUniqueSlug(base: string, excludeId?: string) {
 }
 
 /** Trang chủ còn chỗ không — chỉ tính bộ sưu tập chưa lưu trữ đang bật hiện trang chủ */
-async function isHomepageFull(excludeId: string) {
-  const count = await prisma.collection.count({
+async function isHomepageFull(excludeId: string, db: Prisma.TransactionClient | typeof prisma = prisma) {
+  const count = await db.collection.count({
     where: { showOnHomepage: true, status: { not: "ARCHIVED" }, deletedAt: null, id: { not: excludeId } },
   });
   return count >= HOMEPAGE_COLLECTION_LIMIT;
@@ -137,11 +138,9 @@ export async function saveCollectionAction(raw: z.input<typeof saveCollectionSch
       return { success: false as const, error: "COLLECTION_PRODUCTS_REQUIRED" };
     }
 
-    // Bộ sưu tập lưu trữ không hiện trang chủ; bật mới thì phải còn chỗ
+    // Bộ sưu tập lưu trữ không hiện trang chủ; kiểm tra giới hạn trong transaction để chống race condition
     const showOnHomepage = existing.status === "ARCHIVED" ? false : values.showOnHomepage;
-    if (showOnHomepage && !existing.showOnHomepage && (await isHomepageFull(collectionId))) {
-      return { success: false as const, error: "COLLECTION_HOMEPAGE_LIMIT" };
-    }
+    const enablingHomepage = showOnHomepage && !existing.showOnHomepage;
 
     const productIds = products.map((p) => p.productId);
     const found = await prisma.product.count({ where: { id: { in: productIds } } });
@@ -153,7 +152,13 @@ export async function saveCollectionAction(raw: z.input<typeof saveCollectionSch
     }
     const slug = values.slug === existing.slug ? existing.slug : await resolveUniqueSlug(values.slug, collectionId);
 
-    await prisma.$transaction(async (tx) => {
+    const txError = await prisma.$transaction(async (tx) => {
+      if (enablingHomepage) {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(71042002)`;
+        if (await isHomepageFull(collectionId, tx)) {
+          return "COLLECTION_HOMEPAGE_LIMIT" as const;
+        }
+      }
       await tx.collection.update({
         where: { id: collectionId },
         data: {
@@ -197,7 +202,9 @@ export async function saveCollectionAction(raw: z.input<typeof saveCollectionSch
           update: { position, isHighlighted: item.isHighlighted },
         });
       }
+      return null;
     });
+    if (txError) return { success: false as const, error: txError };
 
     await recordAudit({
       actorId: auth.user.id,
@@ -346,10 +353,17 @@ export async function setCollectionHomepageAction(raw: z.input<typeof setCollect
     if (!existing) return { success: false as const, error: "COLLECTION_NOT_FOUND" };
     if (showOnHomepage && existing.status === "ARCHIVED")
       return { success: false as const, error: "COLLECTION_TRANSITION_INVALID" };
-    if (showOnHomepage && (await isHomepageFull(collectionId)))
-      return { success: false as const, error: "COLLECTION_HOMEPAGE_LIMIT" };
-
-    await prisma.collection.update({ where: { id: collectionId }, data: { showOnHomepage } });
+    const txError = await prisma.$transaction(async (tx) => {
+      if (showOnHomepage) {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(71042002)`;
+        if (await isHomepageFull(collectionId, tx)) {
+          return "COLLECTION_HOMEPAGE_LIMIT" as const;
+        }
+      }
+      await tx.collection.update({ where: { id: collectionId }, data: { showOnHomepage } });
+      return null;
+    });
+    if (txError) return { success: false as const, error: txError };
     await recordAudit({
       actorId: auth.user.id,
       action: "COLLECTION_HOMEPAGE_UPDATED",

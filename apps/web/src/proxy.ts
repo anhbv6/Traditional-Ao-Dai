@@ -78,15 +78,21 @@ export default function proxy(request: NextRequest) {
       );
     }
 
-    // Kiểm tra quyền Super Admin đối với các route đặc thù (Nhân sự & Voucher)
+    // Chặn sớm các route chỉ dành cho Super Admin (đồng bộ với ADMIN_MODULE_ACCESS)
+    // Lưu ý: `/admin/approvals/mine` là màn riêng cho STAFF nên không nằm trong danh sách chặn này.
+    const isUnder = (prefix: string) =>
+      pathWithoutLocale === prefix || pathWithoutLocale.startsWith(`${prefix}/`);
     const isSuperAdminRoute =
-      pathWithoutLocale === '/admin/staff' ||
-      pathWithoutLocale.startsWith('/admin/staff/') ||
-      pathWithoutLocale === '/admin/vouchers' ||
-      pathWithoutLocale.startsWith('/admin/vouchers/');
+      isUnder('/admin/staff') ||
+      isUnder('/admin/vouchers') ||
+      isUnder('/admin/sale-events') ||
+      isUnder('/admin/settings/general') ||
+      isUnder('/admin/settings/shipping-payment') ||
+      isUnder('/admin/settings/permissions') ||
+      (isUnder('/admin/approvals') && !isUnder('/admin/approvals/mine'));
 
     if (isSuperAdminRoute && adminRole !== 'ADMIN') {
-      // Nhân viên Staff không có quyền vào Nhân sự & Voucher -> redirect về dashboard
+      // Nhân viên Staff không có quyền vào các màn chỉ dành cho Super Admin -> redirect về dashboard
       return NextResponse.redirect(
         new URL(`/${currentLocale}/admin/dashboard`, request.url)
       );

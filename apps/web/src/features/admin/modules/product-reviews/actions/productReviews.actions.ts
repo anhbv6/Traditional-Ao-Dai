@@ -273,8 +273,10 @@ export async function deleteProductReviewAction(raw: z.input<typeof deleteProduc
     if (!existing) return { success: false as const, error: "PRODUCT_REVIEW_NOT_FOUND" };
 
     const now = new Date();
-    await prisma.$transaction(async (tx) => {
+    const deleted = await prisma.$transaction(async (tx) => {
       await lockProductRating(tx, existing.productId);
+      // Khóa luôn dòng Review để tránh race với replyProductReviewAction đang thêm phản hồi cùng lúc
+      if (!(await lockActiveReview(tx, existing.id))) return false;
       await tx.review.update({
         where: { id: existing.id, deletedAt: null },
         data: { deletedAt: now, deletedById: auth.user.id, replyCount: 0 },
@@ -284,7 +286,9 @@ export async function deleteProductReviewAction(raw: z.input<typeof deleteProduc
         data: { deletedAt: now, deletedById: auth.user.id },
       });
       await syncProductRating(tx, existing.productId);
+      return true;
     });
+    if (!deleted) return { success: false as const, error: "PRODUCT_REVIEW_NOT_FOUND" };
 
     await recordAudit({
       actorId: auth.user.id,

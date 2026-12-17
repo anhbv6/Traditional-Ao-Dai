@@ -16,11 +16,11 @@ import {
   Search,
   SlidersHorizontal,
   Snowflake,
-  Sparkles,
   Sun,
   type LucideIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { AdminSwitch, AdminTooltip } from "@/features/admin/core/ui";
 import { ChristmasSnow } from "@/components/effects/ChristmasSnow";
 import { DriftingSeeds } from "@/components/effects/DriftingSeeds";
 import { SummerSunlight } from "@/components/effects/SummerSunlight";
@@ -76,72 +76,72 @@ const PREVIEW_PALETTE: Record<SeasonTheme, PreviewPalette> = {
   },
   SPRING: {
     icon: Flower2,
-    bg: "#FDF4F5",
+    bg: "#FCF9F8",
     surface: "rgba(255, 255, 255, 0.78)",
-    bar: "#9D2847",
-    accent: "#B83254",
-    text: "#351923",
-    muted: "#7A5260",
-    border: "#F0D5DC",
-    badgeBg: "rgba(184, 50, 84, 0.1)",
+    bar: "#9E3B52",
+    accent: "#8E3047",
+    text: "#33262A",
+    muted: "#766268",
+    border: "#E9DADE",
+    badgeBg: "rgba(158, 59, 82, 0.1)",
   },
   SUMMER: {
     icon: Sun,
-    bg: "#FBF9F3",
+    bg: "#FCFBF8",
     surface: "rgba(255, 255, 255, 0.8)",
-    bar: "#8C6226",
-    accent: "#9A6B27",
-    text: "#2E2417",
-    muted: "#6E614E",
-    border: "#E7DEC9",
-    badgeBg: "rgba(154, 107, 39, 0.1)",
+    bar: "#AD5314",
+    accent: "#9C4911",
+    text: "#2B2118",
+    muted: "#6E6053",
+    border: "#E8DFD3",
+    badgeBg: "rgba(173, 83, 20, 0.1)",
   },
   AUTUMN: {
     icon: Leaf,
     bg: "#FAF5EE",
     surface: "rgba(255, 255, 255, 0.76)",
-    bar: "#7C2D12",
-    accent: "#9A3412",
-    text: "#3B2214",
-    muted: "#7A5844",
+    bar: "#9A3412",
+    accent: "#7C2D12",
+    text: "#33231A",
+    muted: "#785B4A",
     border: "#E9D9C8",
     badgeBg: "rgba(154, 52, 18, 0.1)",
   },
   WINTER: {
     icon: Snowflake,
-    bg: "#F5F6FA",
+    bg: "#FAF9F6",
     surface: "rgba(255, 255, 255, 0.82)",
-    bar: "#2B3A67",
-    accent: "#374B82",
-    text: "#1C2236",
-    muted: "#5B6582",
-    border: "#D8DFEE",
-    badgeBg: "rgba(55, 75, 130, 0.11)",
+    bar: "#25344F",
+    accent: "#1F2C44",
+    text: "#232326",
+    muted: "#69686D",
+    border: "#E2DFD7",
+    badgeBg: "rgba(37, 52, 79, 0.1)",
   },
 };
 
-/** Bảng màu riêng khi bật sự kiện lễ hội (Tết đỏ son ấm, Giáng Sinh xanh thông + đỏ nhung ấm) */
+/** Bảng màu riêng khi bật sự kiện lễ hội (Tết đỏ son tươi + vàng kim, Giáng Sinh xanh thông + nút đỏ nhung) */
 const EVENT_PREVIEW_PALETTE: Record<"tet" | "christmas", PreviewPalette> = {
   tet: {
-    icon: Sparkles,
-    bg: "#FDF6EE",
+    icon: Flower2,
+    bg: "#FFFBF4",
     surface: "rgba(255, 255, 255, 0.8)",
-    bar: "#9E1B1B",
-    accent: "#B91C1C",
-    text: "#2E1412",
-    muted: "#7A4E48",
-    border: "#EED5C8",
-    badgeBg: "rgba(185, 28, 28, 0.11)",
+    bar: "#C8102E",
+    accent: "#B3121E",
+    text: "#2D1914",
+    muted: "#785B50",
+    border: "#ECD9BC",
+    badgeBg: "rgba(200, 16, 46, 0.11)",
   },
   christmas: {
     icon: Gift,
-    bg: "#FAF7F2",
-    surface: "rgba(255, 255, 255, 0.82)",
-    bar: "#1B4D3E",
-    accent: "#C41E3A",
-    text: "#1E2B24",
-    muted: "#5C6960",
-    border: "#DDD9CE",
+    bg: "#F2F7F4",
+    surface: "rgba(255, 255, 255, 0.84)",
+    bar: "#C41E3A",
+    accent: "#165B40",
+    text: "#182E23",
+    muted: "#4D6B5B",
+    border: "#C8DDD0",
     badgeBg: "rgba(196, 30, 58, 0.1)",
   },
 };
@@ -150,83 +150,83 @@ const EVENT_PREVIEW_PALETTE: Record<"tet" | "christmas", PreviewPalette> = {
 const PREVIEW_DARK_PALETTE: Record<SeasonTheme, PreviewPalette> = {
   DEFAULT: {
     icon: Palette,
-    bg: "#141112",
-    surface: "rgba(31, 26, 28, 0.86)",
-    bar: "#94293E",
-    accent: "#EBC5C8",
-    text: "#F2ECE9",
-    muted: "#A89A9E",
-    border: "#382E31",
-    badgeBg: "rgba(148, 41, 62, 0.28)",
+    bg: "#191718",
+    surface: "rgba(35, 32, 33, 0.86)",
+    bar: "#A62644",
+    accent: "#F2D3D6",
+    text: "#F4EFEA",
+    muted: "#B2A8AA",
+    border: "#3B3537",
+    badgeBg: "rgba(166, 38, 68, 0.28)",
   },
   SPRING: {
     icon: Flower2,
-    bg: "#161013",
-    surface: "rgba(33, 24, 28, 0.86)",
-    bar: "#C44264",
-    accent: "#F6CBD5",
-    text: "#F6ECEF",
-    muted: "#B298A1",
-    border: "#3C2B32",
-    badgeBg: "rgba(196, 66, 100, 0.26)",
+    bg: "#1A1618",
+    surface: "rgba(36, 31, 33, 0.86)",
+    bar: "#B54360",
+    accent: "#F7D4DC",
+    text: "#F5EFF1",
+    muted: "#B5A3A9",
+    border: "#3E3438",
+    badgeBg: "rgba(181, 67, 96, 0.26)",
   },
   SUMMER: {
     icon: Sun,
-    bg: "#15130E",
-    surface: "rgba(32, 28, 21, 0.86)",
-    bar: "#9A6B27",
-    accent: "#F3DFB4",
-    text: "#F4EFE6",
-    muted: "#ABA08E",
-    border: "#3A3327",
-    badgeBg: "rgba(154, 107, 39, 0.28)",
+    bg: "#181715",
+    surface: "rgba(34, 32, 29, 0.86)",
+    bar: "#B85E17",
+    accent: "#F5DCAC",
+    text: "#F5F1EB",
+    muted: "#B0A89E",
+    border: "#3A3630",
+    badgeBg: "rgba(184, 94, 23, 0.28)",
   },
   AUTUMN: {
     icon: Leaf,
-    bg: "#16120F",
-    surface: "rgba(34, 27, 23, 0.86)",
+    bg: "#1A1512",
+    surface: "rgba(37, 30, 26, 0.86)",
     bar: "#B44822",
     accent: "#F4CEB2",
     text: "#F5EFE9",
-    muted: "#B09B8D",
-    border: "#3D3129",
+    muted: "#B39F91",
+    border: "#40342C",
     badgeBg: "rgba(180, 72, 34, 0.28)",
   },
   WINTER: {
     icon: Snowflake,
-    bg: "#10121B",
-    surface: "rgba(25, 29, 43, 0.86)",
-    bar: "#3B528C",
-    accent: "#D7E2F7",
-    text: "#EEF1F8",
-    muted: "#9AA4BC",
-    border: "#2D364D",
-    badgeBg: "rgba(59, 82, 140, 0.3)",
+    bg: "#16171A",
+    surface: "rgba(32, 34, 39, 0.86)",
+    bar: "#3B527A",
+    accent: "#F3E8D6",
+    text: "#F7F4EE",
+    muted: "#B5B0A8",
+    border: "#3A3D45",
+    badgeBg: "rgba(59, 82, 122, 0.3)",
   },
 };
 
 const EVENT_PREVIEW_DARK_PALETTE: Record<"tet" | "christmas", PreviewPalette> = {
   tet: {
-    icon: Sparkles,
-    bg: "#1A100E",
-    surface: "rgba(38, 22, 19, 0.86)",
-    bar: "#B91C1C",
-    accent: "#F8C8A4",
-    text: "#FAF0E8",
-    muted: "#B8988C",
-    border: "#442822",
-    badgeBg: "rgba(185, 28, 28, 0.3)",
+    icon: Flower2,
+    bg: "#1E1012",
+    surface: "rgba(40, 22, 25, 0.86)",
+    bar: "#BC2432",
+    accent: "#F6ECD8",
+    text: "#F6F1EA",
+    muted: "#BAA8A6",
+    border: "#4A2C31",
+    badgeBg: "rgba(188, 36, 50, 0.28)",
   },
   christmas: {
     icon: Gift,
-    bg: "#101714",
-    surface: "rgba(22, 34, 28, 0.86)",
-    bar: "#1F5E4B",
-    accent: "#F4B4BF",
-    text: "#EEF4F0",
-    muted: "#96A89E",
-    border: "#2A3E35",
-    badgeBg: "rgba(196, 30, 58, 0.26)",
+    bg: "#11241B",
+    surface: "rgba(24, 50, 38, 0.86)",
+    bar: "#D12640",
+    accent: "#F7F2E7",
+    text: "#F4F8F5",
+    muted: "#A7C2B3",
+    border: "#2F5744",
+    badgeBg: "rgba(209, 38, 64, 0.28)",
   },
 };
 
@@ -327,21 +327,23 @@ export function SiteSettingsPreview({
   savedSettings,
   provinces,
   savingDialog,
+  onThemeChange,
   onSaveDialog,
 }: {
   settings: SiteSettingsValue;
   savedSettings: SiteSettingsValue;
   provinces: SiteProvinceOption[];
   savingDialog: boolean;
+  onThemeChange: (patch: Partial<SiteThemeSettings>) => void;
   onSaveDialog: (updater: (base: SiteSettingsValue) => SiteSettingsValue) => Promise<boolean>;
 }) {
   const t = useTranslations("AdminPage.siteSettings");
   const [activeDialog, setActiveDialog] = useState<ActiveDialog>(null);
   const [darkPreview, setDarkPreview] = useState(false);
-  const isDarkStage = settings.theme.allowDarkMode && darkPreview;
+  const isDarkStage = darkPreview;
   const activeSeasonEvent =
     settings.theme.seasonTheme === "SPRING"
-      ? { kind: "tet" as const, config: settings.theme.tetEvent, dialog: "tetEvent" as const, icon: Sparkles }
+      ? { kind: "tet" as const, config: settings.theme.tetEvent, dialog: "tetEvent" as const, icon: Flower2 }
       : settings.theme.seasonTheme === "WINTER"
         ? { kind: "christmas" as const, config: settings.theme.christmasEvent, dialog: "christmasEvent" as const, icon: Gift }
         : null;
@@ -358,13 +360,15 @@ export function SiteSettingsPreview({
   const effectDensity = INTENSITY_DENSITY[settings.theme.effectIntensity];
   const showSeasonalEffect = settings.theme.seasonalEffectEnabled;
 
-  const activeAdvancedCount = [
+  const advancedStates = [
     settings.theme.clickSparkEnabled,
     settings.theme.seasonalEffectEnabled,
-    settings.theme.allowDarkMode,
+    settings.theme.announcementEnabled,
     settings.social.floatingChatEnabled,
     settings.seo.maintenanceMode,
-  ].filter(Boolean).length;
+  ];
+  const activeAdvancedCount = advancedStates.filter(Boolean).length;
+  const advancedTotal = advancedStates.length;
 
   const socialUrls = [
     settings.social.facebookUrl,
@@ -409,14 +413,13 @@ export function SiteSettingsPreview({
 
   const showAnnouncementRibbon = settings.theme.announcementEnabled;
   const showEventRibbon = Boolean(activeSeasonEvent?.config.enabled);
-  const EventRibbonIcon = activeSeasonEvent?.icon ?? Sparkles;
 
   const scheduleRangeLabel =
     settings.theme.scheduleStart || settings.theme.scheduleEnd
       ? `${formatIsoVi(settings.theme.scheduleStart) || "…"} → ${formatIsoVi(settings.theme.scheduleEnd) || "…"}`
       : null;
 
-  const stageSwatches = [stagePalette.bg, stagePalette.bar, stagePalette.accent, stagePalette.text];
+  const eventBadgeText = activeSeasonEvent?.config.enabled ? activeSeasonEvent.config.badgeVi.trim() : "";
 
   return (
     <>
@@ -491,13 +494,10 @@ export function SiteSettingsPreview({
                     }}
                   />
                   <RibbonEndOrnament variant={activeSeasonEvent.kind} side="left" />
-                  <span className="relative z-10 flex min-w-0 flex-1 items-center justify-center gap-1.5">
-                    <EventRibbonIcon size={11} className="shrink-0 text-[#FDE68A]" />
-                    <span className="truncate">
-                      {activeSeasonEvent.config.bannerVi.trim() ||
-                        activeSeasonEvent.config.badgeVi.trim() ||
-                        t(`events.${activeSeasonEvent.kind}.title`)}
-                    </span>
+                  <span className="relative z-10 min-w-0 flex-1 truncate text-center">
+                    {activeSeasonEvent.config.bannerVi.trim() ||
+                      activeSeasonEvent.config.badgeVi.trim() ||
+                      t(`events.${activeSeasonEvent.kind}.title`)}
                   </span>
                   <RibbonEndOrnament variant={activeSeasonEvent.kind} side="right" />
                 </div>
@@ -558,7 +558,7 @@ export function SiteSettingsPreview({
             ))}
 
           <div className="relative z-20 space-y-4">
-            {/* Đầu thẻ: Tên thương hiệu + Trạng thái hoạt động + Tag chủ đề / sự kiện */}
+            {/* Đầu thẻ: Tên thương hiệu + Trạng thái hoạt động + Icon chủ đề (chỉ icon) */}
             <div className="flex items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2">
                 <span
@@ -590,18 +590,18 @@ export function SiteSettingsPreview({
                   {t(settings.seo.maintenanceMode ? "preview.stateMaintenance" : "preview.stateOnline")}
                 </span>
               </div>
-              <span
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-0.5 text-2xs font-medium transition-colors duration-300"
-                style={{ backgroundColor: stagePalette.badgeBg, color: stagePalette.accent }}
-              >
-                <SeasonIcon size={12} aria-hidden />
-                {activeSeasonEvent?.config.enabled && activeSeasonEvent.config.badgeVi.trim()
-                  ? activeSeasonEvent.config.badgeVi
-                  : t(`theme.seasons.${settings.theme.seasonTheme}.name`)}
-              </span>
+              <AdminTooltip content={t(`theme.seasons.${settings.theme.seasonTheme}.name`)}>
+                <span
+                  aria-label={t(`theme.seasons.${settings.theme.seasonTheme}.name`)}
+                  className="grid size-7 shrink-0 place-items-center rounded-full transition-colors duration-300"
+                  style={{ backgroundColor: stagePalette.badgeBg, color: stagePalette.accent }}
+                >
+                  <SeasonIcon size={14} aria-hidden />
+                </span>
+              </AdminTooltip>
             </div>
 
-            {/* Mini-hero mô phỏng khẩu hiệu & nút bấm theo màu chủ đạo của mùa */}
+            {/* Mini-hero: Khẩu hiệu + Nhãn dán sự kiện (tối đa 2 dòng) + Khoảng thời gian áp dụng */}
             <div className="space-y-2.5 pt-1">
               {settings.brand.taglineVi.trim() && (
                 <p
@@ -612,87 +612,66 @@ export function SiteSettingsPreview({
                 </p>
               )}
 
-              <div className="flex flex-wrap items-center gap-2">
-                <span
-                  aria-hidden
-                  className="inline-flex items-center rounded-full px-3 py-1 text-2xs font-medium text-white shadow-2xs transition-colors duration-300"
-                  style={{ backgroundColor: stagePalette.bar }}
+              {eventBadgeText && (
+                <p
+                  className="line-clamp-2 break-words text-xs font-medium leading-snug transition-colors duration-300"
+                  style={{ color: stagePalette.accent }}
                 >
-                  {t("preview.sampleCta")}
-                </span>
-                {scheduleRangeLabel && (
-                  <span
-                    className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-2xs font-medium tabular-nums transition-colors duration-300"
-                    style={{
-                      borderColor: stagePalette.border,
-                      backgroundColor: stagePalette.surface,
-                      color: stagePalette.muted,
-                    }}
-                  >
-                    <CalendarRange size={11} aria-hidden />
-                    {scheduleRangeLabel}
-                  </span>
-                )}
-              </div>
+                  {eventBadgeText}
+                </p>
+              )}
+
+              {scheduleRangeLabel && (
+                <p
+                  className="inline-flex items-center gap-1.5 text-2xs font-medium tabular-nums transition-colors duration-300"
+                  style={{ color: stagePalette.muted }}
+                >
+                  <CalendarRange size={11} aria-hidden />
+                  {scheduleRangeLabel}
+                </p>
+              )}
             </div>
 
-            {/* Chân vùng xem trước: Dải 4 chấm màu chủ đề + Công tắc xem thử Sáng / Tối */}
-            <div className="flex items-center justify-between gap-2 pt-2">
-              <div
-                aria-hidden
-                className="inline-flex items-center gap-1.5 rounded-full border px-2 py-1 transition-colors duration-300"
-                style={{
-                  borderColor: stagePalette.border,
-                  backgroundColor: stagePalette.surface,
-                }}
-              >
-                {stageSwatches.map((hex, index) => (
-                  <span
-                    key={`${hex}-${index}`}
-                    className="size-3 rounded-full ring-1 ring-black/15"
-                    style={{ backgroundColor: hex }}
-                  />
-                ))}
+            {/* Chân vùng xem trước: Công tắc bật/tắt sự kiện (khi đúng mùa Xuân/Đông) bên trái + Nút đổi Sáng/Tối bên phải */}
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <div>
+                {activeSeasonEvent && (
+                  <label className="inline-flex cursor-pointer items-center gap-2">
+                    <AdminSwitch
+                      checked={activeSeasonEvent.config.enabled}
+                      onChange={(enabled) =>
+                        activeSeasonEvent.kind === "tet"
+                          ? onThemeChange({ tetEvent: { ...settings.theme.tetEvent, enabled } })
+                          : onThemeChange({ christmasEvent: { ...settings.theme.christmasEvent, enabled } })
+                      }
+                      label={t(`events.${activeSeasonEvent.kind}.enable`)}
+                    />
+                    <span
+                      className="text-xs font-medium transition-colors duration-300"
+                      style={{ color: activeSeasonEvent.config.enabled ? stagePalette.text : stagePalette.muted }}
+                    >
+                      {t(`events.${activeSeasonEvent.kind}.title`)}
+                    </span>
+                  </label>
+                )}
               </div>
 
-              {settings.theme.allowDarkMode && (
-                <div
-                  className="inline-flex items-center rounded-full border p-0.5 transition-colors duration-300"
+              <AdminTooltip content={t(isDarkStage ? "preview.lightMode" : "preview.darkMode")}>
+                <button
+                  type="button"
+                  onClick={() => setDarkPreview((prev) => !prev)}
+                  aria-label={t(isDarkStage ? "preview.lightMode" : "preview.darkMode")}
+                  aria-pressed={isDarkStage}
+                  className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full border outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-black/15"
                   style={{
                     borderColor: stagePalette.border,
                     backgroundColor: stagePalette.surface,
+                    color: stagePalette.accent,
                   }}
                 >
-                  <button
-                    type="button"
-                    onClick={() => setDarkPreview(false)}
-                    aria-label={t("preview.lightMode")}
-                    aria-pressed={!isDarkStage}
-                    className="grid size-6 cursor-pointer place-items-center rounded-full transition-colors"
-                    style={
-                      !isDarkStage
-                        ? { backgroundColor: stagePalette.bar, color: "#FFFFFF" }
-                        : { color: stagePalette.muted }
-                    }
-                  >
-                    <Sun size={12} aria-hidden />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDarkPreview(true)}
-                    aria-label={t("preview.darkMode")}
-                    aria-pressed={isDarkStage}
-                    className="grid size-6 cursor-pointer place-items-center rounded-full transition-colors"
-                    style={
-                      isDarkStage
-                        ? { backgroundColor: stagePalette.bar, color: "#FFFFFF" }
-                        : { color: stagePalette.muted }
-                    }
-                  >
-                    <Moon size={12} aria-hidden />
-                  </button>
-                </div>
-              )}
+                  {isDarkStage ? <Sun size={14} aria-hidden /> : <Moon size={14} aria-hidden />}
+                </button>
+              </AdminTooltip>
             </div>
           </div>
         </div>
@@ -755,7 +734,7 @@ export function SiteSettingsPreview({
               <PreviewOptionRow
                 icon={SlidersHorizontal}
                 label={t("options.advancedTitle")}
-                description={t("options.advancedSummary", { count: activeAdvancedCount, total: 5 })}
+                description={t("options.advancedSummary", { count: activeAdvancedCount, total: advancedTotal })}
                 borderColor={palette.border}
                 mutedColor={palette.muted}
                 onClick={() => setActiveDialog("advanced")}

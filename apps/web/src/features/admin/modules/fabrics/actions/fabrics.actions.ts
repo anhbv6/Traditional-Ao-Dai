@@ -6,6 +6,7 @@ import { prisma } from "../../../core/server/db.server";
 import { authorizeAdminAction } from "../../../core/server/adminAuth.server";
 import { recordAudit } from "../../../core/server/audit.server";
 import { parseActionInput } from "@/features/admin/core/server/actionInput";
+import { isProductReadyToActivate } from "@/features/admin/modules/products";
 import {
   recordFabricMovementSchema,
   upsertFabricRollSchema,
@@ -26,35 +27,37 @@ export async function recordFabricMovementAction(raw: z.input<typeof recordFabri
   const { fabricId, type, meters, orderCode, note } = input.data;
 
   try {
-    const fabric = await prisma.fabric.findUnique({
-      where: { id: fabricId },
-      select: { id: true, name: true, code: true, remainingMeters: true, receivedMeters: true },
-    });
-    if (!fabric) {
-      return { success: false as const, error: "FABRIC_NOT_FOUND" };
-    }
+    // Khóa dòng cây vải trong transaction để chống race condition khi nhiều người cùng ghi biến động
+    const txResult = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Fabric" WHERE "id" = ${fabricId} FOR UPDATE`;
+      const fabric = await tx.fabric.findUnique({
+        where: { id: fabricId },
+        select: { id: true, name: true, code: true, remainingMeters: true, receivedMeters: true },
+      });
+      if (!fabric) {
+        return { error: "FABRIC_NOT_FOUND" as const };
+      }
 
-    const currentRemaining = Number(fabric.remainingMeters);
-    const balanceAfter = applyMovement(currentRemaining, type, meters);
+      const currentRemaining = Number(fabric.remainingMeters);
+      const balanceAfter = applyMovement(currentRemaining, type, meters);
 
-    if (balanceAfter < 0) {
-      return { success: false as const, error: "FABRIC_INSUFFICIENT_STOCK" };
-    }
+      if (balanceAfter < 0) {
+        return { error: "FABRIC_INSUFFICIENT_STOCK" as const };
+      }
 
-    const delta = roundMeters(balanceAfter - currentRemaining);
-    const currentReceived = Number(fabric.receivedMeters ?? currentRemaining);
-    const newReceived = type === "RESTOCK" ? Math.max(currentReceived, balanceAfter) : undefined;
+      const delta = roundMeters(balanceAfter - currentRemaining);
+      const currentReceived = Number(fabric.receivedMeters ?? currentRemaining);
+      const newReceived = type === "RESTOCK" ? Math.max(currentReceived, balanceAfter) : undefined;
 
-    const [updatedFabric, movement] = await prisma.$transaction([
-      prisma.fabric.update({
+      const updatedFabric = await tx.fabric.update({
         where: { id: fabricId },
         data: {
           remainingMeters: balanceAfter,
           ...(newReceived !== undefined ? { receivedMeters: newReceived } : {}),
         },
         select: { id: true, remainingMeters: true, receivedMeters: true, updatedAt: true },
-      }),
-      prisma.fabricMovement.create({
+      });
+      const movement = await tx.fabricMovement.create({
         data: {
           fabricId,
           type,
@@ -73,8 +76,15 @@ export async function recordFabricMovementAction(raw: z.input<typeof recordFabri
           note: true,
           createdAt: true,
         },
-      }),
-    ]);
+      });
+
+      return { fabric, updatedFabric, movement, delta, balanceAfter };
+    });
+
+    if ("error" in txResult) {
+      return { success: false as const, error: txResult.error };
+    }
+    const { fabric, updatedFabric, movement, delta, balanceAfter } = txResult;
 
     await recordAudit({
       actorId: auth.user.id,
@@ -303,10 +313,34 @@ export async function toggleFabricProductVisibilityAction(raw: z.input<typeof to
   try {
     const product = await prisma.product.findUnique({
       where: { id: productId },
-      select: { id: true, name: true, code: true, isActive: true },
+      select: {
+        id: true,
+        name: true,
+        code: true,
+        isActive: true,
+        images: true,
+        basePrice: true,
+        saleMode: true,
+        setItems: true,
+        variants: { select: { size: true, color: true } },
+      },
     });
     if (!product) {
       return { success: false as const, error: "PRODUCT_NOT_FOUND" };
+    }
+
+    // Khi mở bán lại sản phẩm từ màn kho vải, vẫn phải đủ điều kiện mở bán chuẩn
+    if (
+      !product.isActive &&
+      !isProductReadyToActivate({
+        images: product.images,
+        basePrice: Number(product.basePrice),
+        variants: product.variants,
+        saleMode: product.saleMode,
+        setItemCount: Array.isArray(product.setItems) ? product.setItems.length : 0,
+      })
+    ) {
+      return { success: false as const, error: "PRODUCT_NOT_READY_TO_ACTIVATE" };
     }
 
     const updated = await prisma.product.update({

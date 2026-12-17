@@ -1,5 +1,6 @@
 {
   "close": "Đóng khung chat",
+  "clearHistory": "Xóa lịch sử trò chuyện",
   "send": "Gửi tin nhắn",
   "switchTo": "Chuyển sang {channel}",
   "typing": "{name} đang soạn tin",
@@ -14,6 +15,8 @@
     "title": "Thợ phụ Thiên Canh",
     "status": "Trợ lý AI · Trả lời tức thì",
     "placeholder": "Hỏi về chất lụa, số đo, mẫu áo...",
+    "errorReply": "Xin lỗi, trợ lý AI đang tạm gián đoạn. Bạn vui lòng thử lại sau ít phút nhé.",
+    "rateLimitReply": "Bạn vừa gửi khá nhiều câu hỏi liên tiếp. Bạn chờ một lát rồi hỏi tiếp, hoặc chuyển sang kênh Chat với cửa hàng để được tư vấn trực tiếp nhé.",
     "disclaimer": "Câu trả lời do AI tạo, chỉ mang tính tham khảo. Cần tư vấn chính xác, hãy chuyển sang chat với cửa hàng."
   }
 }

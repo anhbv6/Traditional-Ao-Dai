@@ -282,6 +282,7 @@ model User {
 
   socialAccounts     SocialAccount[]
   sessions           UserSession[]
+  assistantThreads   AssistantThread[]
   addresses          UserAddress[]
   measurements       UserMeasurement[]
   reviews            Review[]          @relation("ProductReviewAuthor")
@@ -319,6 +320,9 @@ model User {
   fabricMovements    FabricMovement[]  @relation("FabricMovementActor")
   createdSaleEvents  SaleEvent[]       @relation("SaleEventCreatedBy")
   returnTicketEvents ReturnTicketEvent[] @relation("ReturnTicketEventActor")
+  customerConversations SupportConversation[] @relation("SupportCustomer")
+  assignedConversations SupportConversation[] @relation("SupportAssignedStaff")
+  sentSupportMessages   SupportMessage[]      @relation("SupportMessageSender")
 
   createdAt          DateTime     @default(now())
   updatedAt          DateTime     @updatedAt
@@ -561,6 +565,7 @@ model SizeChart {
   measurementGuideEn    String?           @db.Text
   guideImage            String?           // Hình minh họa vị trí đo
   isActive              Boolean           @default(true)
+  isCustom              Boolean           @default(false) // true = bảng size riêng tạo từ loại/sản phẩm (tự dọn khi không còn nơi nào dùng)
 
   // Phụ phí khi số đo may đo vượt ngưỡng bigsize (SizeChartColumn.bigsizeFrom) ở BẤT KỲ cột nào
   bigsizeSurchargeType  SurchargeType?
@@ -1653,4 +1658,83 @@ model StorefrontSettings {
   settings  Json
   updatedBy String
   updatedAt DateTime @updatedAt
+}
+
+/// Phiên trò chuyện với Trợ lý AI khu quản trị (gắn theo từng tài khoản ADMIN / STAFF).
+model AssistantThread {
+  id            String             @id @default(uuid())
+  userId        String
+  user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title         String
+  interactionId String?            // Mã phiên Interactions API của Gemini để nối ngữ cảnh nhiều lượt
+  messages      AssistantMessage[]
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  @@index([userId, updatedAt])
+}
+
+/// Từng tin nhắn trong một phiên trò chuyện với Trợ lý AI khu quản trị.
+model AssistantMessage {
+  id        String          @id @default(uuid())
+  threadId  String
+  thread    AssistantThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  role      String          // "user" | "assistant"
+  content   String          @db.Text
+  createdAt DateTime        @default(now())
+
+  @@index([threadId, createdAt])
+}
+
+enum SupportConversationStatus {
+  OPEN
+  WAITING_CUSTOMER
+  RESOLVED
+}
+
+enum SupportMessageSender {
+  CUSTOMER
+  STAFF
+  SYSTEM
+}
+
+/// Hội thoại "Chat với cửa hàng" giữa khách hàng (đã đăng nhập hoặc vãng lai) và nhân viên tiệm.
+model SupportConversation {
+  id                   String                    @id @default(uuid())
+  customerId           String?
+  customer             User?                     @relation("SupportCustomer", fields: [customerId], references: [id], onDelete: SetNull)
+  guestTokenHash       String?                   @unique // SHA-256 của cookie httpOnly `chat_guest_token`
+  guestName            String?
+  guestPhone           String?
+  status               SupportConversationStatus @default(OPEN)
+  assignedStaffId      String?
+  assignedStaff        User?                     @relation("SupportAssignedStaff", fields: [assignedStaffId], references: [id], onDelete: SetNull)
+  unreadByAdmin        Int                       @default(0)
+  unreadByCustomer     Int                       @default(0)
+  lastMessagePreview   String?
+  lastMessageAt        DateTime                  @default(now())
+  outOfHoursNotifiedAt DateTime?                 // Tránh gửi lặp tin nhắn tự động ngoài giờ làm việc
+  messages             SupportMessage[]
+  createdAt            DateTime                  @default(now())
+  updatedAt            DateTime                  @updatedAt
+
+  @@index([customerId, lastMessageAt])
+  @@index([status, lastMessageAt])
+  @@index([assignedStaffId, status])
+}
+
+/// Tin nhắn trong hội thoại chăm sóc khách hàng.
+model SupportMessage {
+  id             String               @id @default(uuid())
+  conversationId String
+  conversation   SupportConversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderType     SupportMessageSender
+  senderId       String?
+  sender         User?                @relation("SupportMessageSender", fields: [senderId], references: [id], onDelete: SetNull)
+  senderName     String?
+  content        String               @db.Text
+  attachments    String[]             @default([])
+  createdAt      DateTime             @default(now())
+
+  @@index([conversationId, createdAt])
 }

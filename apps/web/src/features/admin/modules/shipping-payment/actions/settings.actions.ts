@@ -151,6 +151,7 @@ export async function saveShippingPaymentSettings(raw: unknown) {
       });
     });
     revalidatePath("/admin/settings/shipping-payment");
+    revalidatePath("/admin/settings/general");
     return {
       success: true as const,
       data: {

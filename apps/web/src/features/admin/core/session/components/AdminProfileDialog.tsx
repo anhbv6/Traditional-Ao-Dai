@@ -1,23 +1,21 @@
 "use client";
 
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { Camera, Loader2, Lock, Phone, ShieldCheck, User, UserCog } from "lucide-react";
+import { User } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { MAX_IMAGE_BYTES } from "@repo/shared";
-import { vietnamPhoneSchema } from "@repo/shared/validation";
+import { newPasswordSchema, vietnamPhoneSchema } from "@repo/shared/validation";
 import { useNotify } from "@/hooks/useNotify";
 import { useRouter } from "@/i18n/routing";
 import { uploadImageApi } from "@/features/upload";
 import {
-  ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
-  ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
+  AdminButton,
   AdminDialog,
   AdminInfoTip,
   AdminTabs,
   AdminTabsList,
   AdminTabsTrigger,
   AdminTextField,
-  AdminTooltip,
 } from "../../ui";
 import { changeAdminPasswordAction, updateAdminProfileAction } from "../actions/session.actions";
 import { useAdminSession, useAdminSessionCache } from "../hooks/useAdminSession";
@@ -27,6 +25,9 @@ interface AdminProfileDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
+/**
+ * Dialog hồ sơ tài khoản khu quản trị: cập nhật thông tin cá nhân và đổi mật khẩu.
+ */
 export function AdminProfileDialog({ open, onOpenChange }: AdminProfileDialogProps) {
   const { user, isAdmin } = useAdminSession({ force: true });
   const sessionCache = useAdminSessionCache();
@@ -81,10 +82,11 @@ export function AdminProfileDialog({ open, onOpenChange }: AdminProfileDialogPro
     phone.trim() && !vietnamPhoneSchema.safeParse(phone.trim()).success ? tErr("INVALID_PHONE_NUMBER") : undefined;
 
   const currentPasswordError = !currentPassword ? tErr("CURRENT_PASSWORD_REQUIRED") : undefined;
+  const parsedNewPassword = newPassword ? newPasswordSchema.safeParse(newPassword) : null;
   const newPasswordError = !newPassword
     ? tToast("newPasswordRequired")
-    : newPassword.length < 6
-      ? tErr("PASSWORD_MIN_LENGTH")
+    : parsedNewPassword && !parsedNewPassword.success
+      ? tErr(parsedNewPassword.error.issues[0]?.message || "PASSWORD_MIN_LENGTH")
       : undefined;
   const confirmPasswordError =
     newPassword !== confirmPassword ? tToast("passwordMismatch") : undefined;
@@ -176,14 +178,14 @@ export function AdminProfileDialog({ open, onOpenChange }: AdminProfileDialogPro
     <AdminDialog
       open={open}
       onOpenChange={onOpenChange}
-      icon={UserCog}
+      icon={User}
       title={t("title")}
       description={t("subtitle")}
       size="md"
       onSubmit={activeTab === "info" ? handleSaveInfo : handleSaveSecurity}
       toolbar={
         <AdminTabs
-          variant="pill"
+          variant="line"
           value={activeTab}
           onValueChange={(next) => {
             setActiveTab(next as "info" | "security");
@@ -191,96 +193,65 @@ export function AdminProfileDialog({ open, onOpenChange }: AdminProfileDialogPro
             setShowSecurityErrors(false);
           }}
         >
-          <AdminTabsList className="grid w-full grid-cols-2">
-            <AdminTabsTrigger value="info">
-              <User size={14} aria-hidden />
+          <AdminTabsList className="border-b-0">
+            <AdminTabsTrigger value="info" className="px-0 py-2 text-sm sm:px-0 mr-5">
               {t("tabProfile")}
             </AdminTabsTrigger>
-            <AdminTabsTrigger value="security">
-              <Lock size={14} aria-hidden />
+            <AdminTabsTrigger value="security" className="px-0 py-2 text-sm sm:px-0">
               {t("tabPassword")}
             </AdminTabsTrigger>
           </AdminTabsList>
         </AdminTabs>
       }
       footer={
-        activeTab === "info" ? (
-          <>
-            <button type="button" onClick={() => onOpenChange(false)} className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}>
-              {t("cancel")}
-            </button>
-            <button
+        <>
+          <AdminButton variant="secondary" size="md" onClick={() => onOpenChange(false)}>
+            {t("cancel")}
+          </AdminButton>
+          {activeTab === "info" ? (
+            <AdminButton
               type="submit"
-              disabled={isSavingInfo || isUploadingAvatar || !infoDirty}
-              className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}
+              variant="primary"
+              size="md"
+              loading={isSavingInfo}
+              loadingText={t("saving")}
+              disabled={isUploadingAvatar || !infoDirty}
             >
-              {isSavingInfo ? (
-                <>
-                  <Loader2 size={14} className="animate-spin" aria-hidden />
-                  <span>{t("saving")}</span>
-                </>
-              ) : (
-                <span>{t("save")}</span>
-              )}
-            </button>
-          </>
-        ) : (
-          <>
-            <button type="button" onClick={() => onOpenChange(false)} className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}>
-              {t("cancel")}
-            </button>
-            <button type="submit" disabled={isSavingSecurity} className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}>
-              {isSavingSecurity ? (
-                <>
-                  <Loader2 size={14} className="animate-spin" aria-hidden />
-                  <span>{t("updating")}</span>
-                </>
-              ) : (
-                <span>{t("updatePassword")}</span>
-              )}
-            </button>
-          </>
-        )
+              {t("save")}
+            </AdminButton>
+          ) : (
+            <AdminButton
+              type="submit"
+              variant="primary"
+              size="md"
+              loading={isSavingSecurity}
+              loadingText={t("updating")}
+            >
+              {t("updatePassword")}
+            </AdminButton>
+          )}
+        </>
       }
     >
       {activeTab === "info" ? (
         <div className="space-y-4">
-          <div className="flex items-center gap-4 rounded-xl border border-[#E4E4E7] bg-[#FAFAFA]/80 p-3.5">
-            <div className="relative shrink-0">
-              <div className="grid size-16 place-items-center overflow-hidden rounded-full bg-[#18181B] text-lg font-semibold text-white ring-1 ring-[#E4E4E7]">
-                {avatarUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- avatar URL tùy ý (Cloudinary), không tối ưu qua next/image
-                  <img src={avatarUrl} alt={displayName} className="size-full object-cover" />
-                ) : (
-                  <span>{initial}</span>
-                )}
-              </div>
-
-              <AdminTooltip content={t("changeAvatar")}>
-                <button
-                  type="button"
-                  disabled={isUploadingAvatar}
-                  onClick={() => fileInputRef.current?.click()}
-                  aria-label={t("changeAvatar")}
-                  className="absolute -bottom-0.5 -right-0.5 grid size-7 cursor-pointer place-items-center rounded-full border border-white bg-[#18181B] text-white shadow-sm transition-colors hover:bg-[#09090B] disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {isUploadingAvatar ? <Loader2 size={12} className="animate-spin" /> : <Camera size={12} />}
-                </button>
-              </AdminTooltip>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handleAvatarChange}
-                className="hidden"
-              />
+          <div className="flex items-center gap-3.5 border-b border-dashed border-[#E4E4E7] pb-4">
+            <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-full border border-[#E4E4E7] bg-[#F4F4F5] text-base font-semibold text-[#18181B]">
+              {avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element -- avatar URL tùy ý (Cloudinary), không tối ưu qua next/image
+                <img src={avatarUrl} alt={displayName} className="size-full object-cover" />
+              ) : (
+                <span>{initial}</span>
+              )}
             </div>
 
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5">
-                <p className="truncate text-sm font-semibold text-[#09090B]">{displayName}</p>
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-white px-2 py-0.5 text-2xs font-medium text-[#3F3F46] ring-1 ring-[#E4E4E7]">
-                  <ShieldCheck size={11} className="text-[#52525B]" aria-hidden />
+              <div className="flex items-center gap-1.5 text-sm">
+                <span className="truncate font-semibold text-[#09090B]">{displayName}</span>
+                <span className="text-[#D4D4D8]" aria-hidden>
+                  ·
+                </span>
+                <span className="shrink-0 text-xs text-[#71717A]">
                   {isAdmin ? t("roleAdmin") : t("roleStaff")}
                 </span>
               </div>
@@ -290,36 +261,42 @@ export function AdminProfileDialog({ open, onOpenChange }: AdminProfileDialogPro
                 <AdminInfoTip content={t("emailReadonly")} />
               </div>
 
-              <div className="mt-2 flex flex-wrap items-center gap-2.5 text-xs">
-                <span className="inline-flex items-center gap-1">
-                  <button
-                    type="button"
-                    disabled={isUploadingAvatar}
-                    onClick={() => fileInputRef.current?.click()}
-                    className="cursor-pointer font-medium text-[#09090B] underline-offset-2 hover:underline disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {t("chooseAvatar")}
-                  </button>
-                  <AdminInfoTip content={t("avatarHint")} />
-                </span>
+              <div className="mt-2 flex items-center gap-1.5">
+                <AdminButton
+                  variant="secondary"
+                  size="xs"
+                  loading={isUploadingAvatar}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  {t("chooseAvatar")}
+                </AdminButton>
                 {avatarUrl && (
-                  <button
-                    type="button"
+                  <AdminButton
+                    variant="ghost"
+                    size="xs"
                     disabled={isUploadingAvatar}
                     onClick={() => setAvatarUrl("")}
-                    className="cursor-pointer text-[#71717A] transition-colors hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="hover:text-rose-600"
                   >
                     {t("removeAvatar")}
-                  </button>
+                  </AdminButton>
                 )}
+                <AdminInfoTip content={t("avatarHint")} />
               </div>
             </div>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleAvatarChange}
+              className="hidden"
+            />
           </div>
 
           <AdminTextField
             required
             label={t("fullName")}
-            prefix={<User size={15} />}
             value={name}
             onValueChange={setName}
             placeholder={t("fullNamePlaceholder")}
@@ -329,7 +306,6 @@ export function AdminProfileDialog({ open, onOpenChange }: AdminProfileDialogPro
           <AdminTextField
             type="tel"
             label={t("phone")}
-            prefix={<Phone size={15} />}
             value={phone}
             onValueChange={setPhone}
             placeholder={t("phonePlaceholder")}
@@ -343,7 +319,6 @@ export function AdminProfileDialog({ open, onOpenChange }: AdminProfileDialogPro
             type="password"
             passwordToggle
             label={t("currentPassword")}
-            prefix={<Lock size={15} />}
             value={currentPassword}
             onValueChange={setCurrentPassword}
             placeholder={t("currentPasswordPlaceholder")}
@@ -356,7 +331,6 @@ export function AdminProfileDialog({ open, onOpenChange }: AdminProfileDialogPro
             passwordToggle
             label={t("newPassword")}
             hint={t("newPasswordPlaceholder")}
-            prefix={<Lock size={15} />}
             value={newPassword}
             onValueChange={setNewPassword}
             placeholder={t("newPasswordPlaceholder")}
@@ -368,7 +342,6 @@ export function AdminProfileDialog({ open, onOpenChange }: AdminProfileDialogPro
             type="password"
             passwordToggle
             label={t("confirmPassword")}
-            prefix={<Lock size={15} />}
             value={confirmPassword}
             onValueChange={setConfirmPassword}
             placeholder={t("confirmPasswordPlaceholder")}

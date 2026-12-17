@@ -392,5 +392,12 @@
   "SITE_SETTINGS_DATE_INVALID": "Invalid date format (expected YYYY-MM-DD).",
   "SITE_SETTINGS_SCHEDULE_INVALID": "End date must be on or after the start date.",
   "SITE_SETTINGS_CONFLICT": "Settings were updated by another admin. Please reload before saving.",
-  "SITE_SETTINGS_SAVE_FAILED": "Could not save general settings."
+  "SITE_SETTINGS_SAVE_FAILED": "Could not save general settings.",
+  "ASSISTANT_NOT_CONFIGURED": "The AI assistant is not configured on the server.",
+  "ASSISTANT_REQUEST_FAILED": "The AI assistant is temporarily unavailable. Please try again later.",
+  "CHAT_MESSAGE_REQUIRED": "Please enter a message or attach at least one photo.",
+  "SUPPORT_CHAT_NOT_FOUND": "Customer conversation not found.",
+  "SUPPORT_CHAT_LOAD_FAILED": "Could not load customer inbox.",
+  "SUPPORT_CHAT_REPLY_FAILED": "Could not send reply to customer.",
+  "SUPPORT_CHAT_UPDATE_FAILED": "Could not update conversation status."
 }

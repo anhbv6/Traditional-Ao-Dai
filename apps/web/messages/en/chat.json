@@ -1,5 +1,6 @@
 {
   "close": "Close chat",
+  "clearHistory": "Clear chat history",
   "send": "Send message",
   "switchTo": "Switch to {channel}",
   "typing": "{name} is typing",
@@ -14,6 +15,8 @@
     "title": "Thợ phụ Thiên Canh",
     "status": "AI assistant · Instant replies",
     "placeholder": "Ask about silk, measurements, designs...",
+    "errorReply": "Sorry, the AI advisor is temporarily unavailable. Please try again in a moment.",
+    "rateLimitReply": "You've reached the temporary message limit. Please wait a moment or switch to Chat with the shop for direct assistance.",
     "disclaimer": "Answers are AI-generated and for reference only. For precise advice, switch to the shop chat."
   }
 }

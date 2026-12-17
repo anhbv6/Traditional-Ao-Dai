@@ -148,29 +148,29 @@
   color-scheme: dark;
 
   /* Thương hiệu */
-  --primary-color: #94293E;
-  --primary-ink: #DFA8AF;       /* Hồng đất pha kem nhẹ nhàng */
-  --accent-color: #B87B72;
-  --accent-foreground: #161213;
-  --accent-on-primary: #F6D5CE; /* Hồng phấn — chữ nhấn trên nền đỏ đô (hồng đất trầm sẽ chìm) */
+  --primary-color: #A62644;
+  --primary-ink: #E8B4BC;       /* Hồng đất pha kem sáng thoáng */
+  --accent-color: #D49A90;
+  --accent-foreground: #191718;
+  --accent-on-primary: #F8DDD8; /* Hồng phấn — chữ nhấn trên nền đỏ đô */
   --sale-gold: #E6C77A;         /* Vàng nhạt — đọc rõ trên nền tối */
 
   /* Nền */
-  --bg-main: #141112;
-  --bg-card: #1F1A1C;           /* Nâng sáng card lên 1 tông so với bản cũ */
-  --bg-secondary: #2B2427;      /* Làm sáng nền menu active bên trái */
-  --bg-popover: #241E20;
-  --bg-inverse: #3D3235;
-  --bg-wine: #2A0A12;
+  --bg-main: #191718;           /* Than chì ấm thoáng, tránh cảm giác bí */
+  --bg-card: #232021;
+  --bg-secondary: #2D292B;
+  --bg-popover: #262224;
+  --bg-inverse: #423A3D;
+  --bg-wine: #2E0E17;
 
   /* Chữ */
-  --text-main: #F2ECE9;
-  --text-light: #A89A9E;
-  --heading-color: #EBC5C8;     /* Hồng ngọc trai trầm (bớt sắc cam/san hô) */
+  --text-main: #F4EFEA;
+  --text-light: #B2A8AA;
+  --heading-color: #F2D3D6;     /* Hồng ngọc trai dịu */
 
   /* Viền & trạng thái */
-  --border: #382E31;
-  --ring: #DFA8AF;
+  --border: #3B3537;
+  --ring: #E8B4BC;
   --destructive: #E5635B;
 }
 
@@ -183,94 +183,94 @@
  * - Luôn kèm `:not(:has(.admin-shell))` để khu quản trị giữ tông đơn sắc sáng.
  * ============================================================================ */
 
-/* --- Mùa Xuân (SPRING) --- */
+/* --- Mùa Xuân (SPRING — Hương đào phai & sương sớm, dịu mắt thanh tao) --- */
 :root[data-season="SPRING"]:not(.dark):not(:has(.admin-shell)) {
-  --primary-color: #B83254;
-  --primary-ink: #B83254;
-  --accent-color: #E5989B;
-  --accent-foreground: #351923;
-  --accent-on-primary: #FCD5DC;
+  --primary-color: #9E3B52;
+  --primary-ink: #9E3B52;
+  --accent-color: #DFA1A8;
+  --accent-foreground: #33262A;
+  --accent-on-primary: #FCE2E7;
 
-  --bg-main: #FDF4F5;
-  --bg-secondary: #F8E8EB;
+  --bg-main: #FCF9F8;
+  --bg-secondary: #F5ECEC;
   --bg-card: #FFFFFF;
-  --bg-popover: #FDF4F5;
-  --bg-inverse: #351923;
-  --bg-wine: #3B1220;
+  --bg-popover: #FCF9F8;
+  --bg-inverse: #33262A;
+  --bg-wine: #3D1824;
 
-  --text-main: #351923;
-  --text-light: #7A5260;
-  --heading-color: #B83254;
+  --text-main: #33262A;
+  --text-light: #766268;
+  --heading-color: #8E3047;
 
-  --border: #F0D5DC;
-  --ring: #E5989B;
+  --border: #E9DADE;
+  --ring: #DFA1A8;
 }
 
 :root.dark[data-season="SPRING"]:not(:has(.admin-shell)) {
-  --primary-color: #C44264;
-  --primary-ink: #F2B2C2;
-  --accent-color: #C77D84;
-  --accent-foreground: #191114;
-  --accent-on-primary: #FFE0E6;
+  --primary-color: #B54360;
+  --primary-ink: #F2BCC8;
+  --accent-color: #CF8893;
+  --accent-foreground: #1A1618;
+  --accent-on-primary: #FFE4EA;
 
-  --bg-main: #161013;
-  --bg-card: #21181C;
-  --bg-secondary: #2D2126;
-  --bg-popover: #261C20;
-  --bg-inverse: #3F2F36;
-  --bg-wine: #36101D;
+  --bg-main: #1A1618;
+  --bg-card: #241F21;
+  --bg-secondary: #2F282B;
+  --bg-popover: #282225;
+  --bg-inverse: #44393E;
+  --bg-wine: #381420;
 
-  --text-main: #F6ECEF;
-  --text-light: #B298A1;
-  --heading-color: #F6CBD5;
+  --text-main: #F5EFF1;
+  --text-light: #B5A3A9;
+  --heading-color: #F7D4DC;
 
-  --border: #3C2B32;
-  --ring: #F2B2C2;
+  --border: #3E3438;
+  --ring: #F2BCC8;
 }
 
-/* --- Mùa Hạ (SUMMER — Vàng mật nắng dịu) --- */
+/* --- Mùa Hạ (SUMMER — Nắng hổ phách tươi trên nền trắng sứ sáng; Dark than trung tính ấm) --- */
 :root[data-season="SUMMER"]:not(.dark):not(:has(.admin-shell)) {
-  --primary-color: #8C6226;
-  --primary-ink: #9A6B27;
-  --accent-color: #D9B36C;
-  --accent-foreground: #2E2417;
-  --accent-on-primary: #FDF0CE;
+  --primary-color: #AD5314;
+  --primary-ink: #AD5314;
+  --accent-color: #E0A84B;
+  --accent-foreground: #2B2118;
+  --accent-on-primary: #FFF3D6;
 
-  --bg-main: #FBF9F3;
-  --bg-secondary: #F3EDE0;
+  --bg-main: #FCFBF8;
+  --bg-secondary: #F4EFE6;
   --bg-card: #FFFFFF;
-  --bg-popover: #FBF9F3;
-  --bg-inverse: #2E2417;
-  --bg-wine: #33240F;
+  --bg-popover: #FCFBF8;
+  --bg-inverse: #2B2118;
+  --bg-wine: #42220B;
 
-  --text-main: #2E2417;
-  --text-light: #6E614E;
-  --heading-color: #8C6226;
+  --text-main: #2B2118;
+  --text-light: #6E6053;
+  --heading-color: #9C4911;
 
-  --border: #E7DEC9;
-  --ring: #D9B36C;
+  --border: #E8DFD3;
+  --ring: #E0A84B;
 }
 
 :root.dark[data-season="SUMMER"]:not(:has(.admin-shell)) {
-  --primary-color: #9A6B27;
-  --primary-ink: #E5C585;
-  --accent-color: #C49A52;
-  --accent-foreground: #15130E;
-  --accent-on-primary: #FDF0CE;
+  --primary-color: #B85E17;
+  --primary-ink: #F2C48D;
+  --accent-color: #E3B35B;
+  --accent-foreground: #181715;
+  --accent-on-primary: #FFF3D6;
 
-  --bg-main: #15130E;
-  --bg-card: #201C15;
-  --bg-secondary: #2B261D;
-  --bg-popover: #252018;
-  --bg-inverse: #3D3629;
-  --bg-wine: #2C210E;
+  --bg-main: #181715;
+  --bg-card: #22201D;
+  --bg-secondary: #2C2925;
+  --bg-popover: #262320;
+  --bg-inverse: #3E3933;
+  --bg-wine: #381D0A;
 
-  --text-main: #F4EFE6;
-  --text-light: #ABA08E;
-  --heading-color: #F3DFB4;
+  --text-main: #F5F1EB;
+  --text-light: #B0A89E;
+  --heading-color: #F5DCAC;
 
-  --border: #3A3327;
-  --ring: #E5C585;
+  --border: #3A3630;
+  --ring: #F2C48D;
 }
 
 /* --- Mùa Thu (AUTUMN) --- */
@@ -278,18 +278,18 @@
   --primary-color: #9A3412;
   --primary-ink: #9A3412;
   --accent-color: #D9A066;
-  --accent-foreground: #3B2214;
+  --accent-foreground: #33231A;
   --accent-on-primary: #FED7AA;
 
   --bg-main: #FAF5EE;
   --bg-secondary: #F2E8DC;
   --bg-card: #FFFFFF;
   --bg-popover: #FAF5EE;
-  --bg-inverse: #3B2214;
+  --bg-inverse: #33231A;
   --bg-wine: #34160A;
 
-  --text-main: #3B2214;
-  --text-light: #7A5844;
+  --text-main: #33231A;
+  --text-light: #785B4A;
   --heading-color: #7C2D12;
 
   --border: #E9D9C8;
@@ -300,161 +300,162 @@
   --primary-color: #B44822;
   --primary-ink: #EAB38B;
   --accent-color: #C48A52;
-  --accent-foreground: #19120E;
+  --accent-foreground: #1A1512;
   --accent-on-primary: #FFE4C9;
 
-  --bg-main: #16120F;
-  --bg-card: #221B17;
-  --bg-secondary: #2E251F;
-  --bg-popover: #271F1A;
-  --bg-inverse: #40332A;
+  --bg-main: #1A1512;
+  --bg-card: #251E1A;
+  --bg-secondary: #312822;
+  --bg-popover: #2A221D;
+  --bg-inverse: #44362D;
   --bg-wine: #30140A;
 
   --text-main: #F5EFE9;
-  --text-light: #B09B8D;
+  --text-light: #B39F91;
   --heading-color: #F4CEB2;
 
-  --border: #3D3129;
+  --border: #40342C;
   --ring: #EAB38B;
 }
 
-/* --- Mùa Đông (WINTER — Xanh chàm đêm + ánh champagne ấm) --- */
+/* --- Mùa Đông (WINTER — Kem tuyết ấm + Xanh đêm nhung; Dark chữ trắng kem rõ nét) --- */
 :root[data-season="WINTER"]:not(.dark):not(:has(.admin-shell)) {
-  --primary-color: #2B3A67;
-  --primary-ink: #374B82;
-  --accent-color: #C6A87D;
-  --accent-foreground: #1C2236;
-  --accent-on-primary: #E4EAF7;
+  --primary-color: #25344F;
+  --primary-ink: #25344F;
+  --accent-color: #C8B08A;
+  --accent-foreground: #232326;
+  --accent-on-primary: #F7F1E5;
 
-  --bg-main: #F5F6FA;
-  --bg-secondary: #E9ECF4;
+  --bg-main: #FAF9F6;
+  --bg-secondary: #F1EFEA;
   --bg-card: #FFFFFF;
-  --bg-popover: #F5F6FA;
-  --bg-inverse: #1C2236;
-  --bg-wine: #161D36;
+  --bg-popover: #FAF9F6;
+  --bg-inverse: #232326;
+  --bg-wine: #1B2538;
 
-  --text-main: #1C2236;
-  --text-light: #5B6582;
-  --heading-color: #2B3A67;
+  --text-main: #232326;
+  --text-light: #69686D;
+  --heading-color: #1F2C44;
 
-  --border: #D8DFEE;
-  --ring: #C6A87D;
+  --border: #E2DFD7;
+  --ring: #C8B08A;
 }
 
 :root.dark[data-season="WINTER"]:not(:has(.admin-shell)) {
-  --primary-color: #3B528C;
-  --primary-ink: #B3C5EB;
-  --accent-color: #C6A87D;
-  --accent-foreground: #10121B;
-  --accent-on-primary: #E8EEF9;
+  --primary-color: #3B527A;
+  --primary-ink: #DEC69B;
+  --accent-color: #D4BA8C;
+  --accent-foreground: #16171A;
+  --accent-on-primary: #FAF5EC;
 
-  --bg-main: #10121B;
-  --bg-card: #191D2B;
-  --bg-secondary: #23293B;
-  --bg-popover: #1E2333;
-  --bg-inverse: #323B54;
-  --bg-wine: #161D36;
+  --bg-main: #16171A;
+  --bg-card: #202227;
+  --bg-secondary: #2A2D34;
+  --bg-popover: #24272E;
+  --bg-inverse: #3A3D46;
+  --bg-wine: #1B2538;
 
-  --text-main: #EEF1F8;
-  --text-light: #9AA4BC;
-  --heading-color: #D7E2F7;
+  --text-main: #F7F4EE;
+  --text-light: #B5B0A8;
+  --heading-color: #F3E8D6;
 
-  --border: #2F364D;
-  --ring: #B3C5EB;
+  --border: #3A3D45;
+  --ring: #DEC69B;
 }
 
-/* --- Sự kiện Tết Nguyên Đán (TET — Đỏ son lễ hội + Vàng kim) --- */
+/* --- Sự kiện Tết Nguyên Đán (TET — Đỏ son Á Đông tươi mạnh + Vàng kim óng) --- */
 :root[data-season="TET"]:not(.dark):not(:has(.admin-shell)),
 :root[data-season="SPRING"][data-season-event="TET"]:not(.dark):not(:has(.admin-shell)) {
-  --primary-color: #9E1B1B;
-  --primary-ink: #B91C1C;
-  --accent-color: #D9A043;
-  --accent-foreground: #2E1412;
-  --accent-on-primary: #FDE7C2;
+  --primary-color: #C8102E;
+  --primary-ink: #B91322;
+  --accent-color: #E2AE3B;
+  --accent-foreground: #2D1914;
+  --accent-on-primary: #FFE8A3;
+  --sale-gold: #C28A14;
 
-  --bg-main: #FDF6EE;
-  --bg-secondary: #F6E9DC;
+  --bg-main: #FFFBF4;
+  --bg-secondary: #F8EFE0;
   --bg-card: #FFFFFF;
-  --bg-popover: #FDF6EE;
-  --bg-inverse: #2E1412;
-  --bg-wine: #3B1010;
+  --bg-popover: #FFFBF4;
+  --bg-inverse: #2D1914;
+  --bg-wine: #5C0B12;
 
-  --text-main: #2E1412;
-  --text-light: #7A4E48;
-  --heading-color: #9E1B1B;
+  --text-main: #2D1914;
+  --text-light: #785B50;
+  --heading-color: #B3121E;
 
-  --border: #EED5C8;
-  --ring: #D9A043;
+  --border: #ECD9BC;
+  --ring: #E2AE3B;
 }
 
 :root.dark[data-season="TET"]:not(:has(.admin-shell)),
 :root.dark[data-season="SPRING"][data-season-event="TET"]:not(:has(.admin-shell)) {
-  --primary-color: #B91C1C;
-  --primary-ink: #F2A09B;
-  --accent-color: #D4A138;
-  --accent-foreground: #160F0F;
-  --accent-on-primary: #FDE7C2;
+  --primary-color: #BC2432;
+  --primary-ink: #E2C38B;
+  --accent-color: #CFA762;
+  --accent-foreground: #1E1012;
+  --accent-on-primary: #FBF0D9;
 
-  --bg-main: #160F0F;
-  --bg-card: #221716;
-  --bg-secondary: #2F201E;
-  --bg-popover: #281B1A;
-  --bg-inverse: #422B28;
-  --bg-wine: #3B1010;
+  --bg-main: #1E1012;
+  --bg-card: #281619;
+  --bg-secondary: #331D21;
+  --bg-popover: #2D191C;
+  --bg-inverse: #48292E;
+  --bg-wine: #330C12;
 
-  --text-main: #F7EFEA;
-  --text-light: #B59B95;
-  --heading-color: #F7D89C;
+  --text-main: #F6F1EA;
+  --text-light: #BAA8A6;
+  --heading-color: #F6ECD8;
 
-  --border: #422C29;
-  --ring: #F2A09B;
+  --border: #4A2C31;
+  --ring: #CFA762;
 }
 
-/* --- Sự kiện Giáng Sinh (CHRISTMAS — Xanh thông trầm + Đỏ tươi ấm + Vàng champagne) --- */
+/* --- Sự kiện Giáng Sinh (CHRISTMAS — Châu Âu: Nền xanh thông tươi đồng đều + Nút Đỏ nhung) --- */
 :root[data-season="CHRISTMAS"]:not(.dark):not(:has(.admin-shell)),
 :root[data-season="WINTER"][data-season-event="CHRISTMAS"]:not(.dark):not(:has(.admin-shell)) {
-  --primary-color: #1B4D3E;
-  --primary-ink: #C41E3A;
-  --accent-color: #C41E3A;
+  --primary-color: #C41E3A;
+  --primary-ink: #165B40;
+  --accent-color: #1E7A56;
   --accent-foreground: #FFFFFF;
-  --accent-on-primary: #F5E6C4;
+  --accent-on-primary: #FFF4DC;
 
-  --bg-main: #FAF7F2;
-  --bg-secondary: #F0ECE3;
+  --bg-main: #F2F7F4;
+  --bg-secondary: #E4EFE8;
   --bg-card: #FFFFFF;
-  --bg-popover: #FAF7F2;
-  --bg-inverse: #1E2B24;
-  --bg-wine: #14362B;
+  --bg-popover: #F2F7F4;
+  --bg-inverse: #182E23;
+  --bg-wine: #124732;
 
-  --text-main: #1E2B24;
-  --text-light: #5C6960;
-  --heading-color: #C41E3A;
+  --text-main: #182E23;
+  --text-light: #4D6B5B;
+  --heading-color: #165B40;
 
-  --border: #DDD9CE;
+  --border: #C8DDD0;
   --ring: #C41E3A;
 }
 
 :root.dark[data-season="CHRISTMAS"]:not(:has(.admin-shell)),
 :root.dark[data-season="WINTER"][data-season-event="CHRISTMAS"]:not(:has(.admin-shell)) {
-  --primary-color: #C41E3A;
-  --primary-ink: #F298A6;
-  --accent-color: #2E7D5B;
-  --accent-foreground: #EFF5F1;
-  --accent-on-primary: #F5E6C4;
+  --primary-color: #D12640;
+  --primary-ink: #EBD29B;
+  --accent-color: #2A8A62;
+  --accent-foreground: #FFFFFF;
+  --accent-on-primary: #FFF4DC;
 
-  --bg-main: #0F1613;
-  --bg-card: #17221D;
-  --bg-secondary: #203029;
-  --bg-popover: #1C2923;
-  --bg-inverse: #2E4239;
-  --bg-wine: #14362B;
+  --bg-main: #11241B;
+  --bg-card: #183226;
+  --bg-secondary: #204031;
+  --bg-popover: #1C382B;
+  --bg-inverse: #2E5744;
+  --bg-wine: #0E3323;
 
-  --text-main: #EFF5F1;
-  --text-light: #97ABA0;
-  --heading-color: #F3DFB4;
+  --text-main: #F4F8F5;
+  --text-light: #A7C2B3;
+  --heading-color: #F7F2E7;
 
-  --border: #2B3F36;
-  --ring: #F298A6;
+  --border: #2F5744;
+  --ring: #D12640;
 }
 
 

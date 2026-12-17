@@ -1,7 +1,8 @@
+import { LOW_STOCK_UNITS } from "@/features/admin/modules/inventory";
 import { type AdminProductItem } from "../types/products.types";
 
-/** SKU còn từ ngần này trở xuống được coi là sắp hết — trùng ngưỡng màn Tồn kho */
-export const LOW_STOCK_THRESHOLD = 3;
+/** SKU còn từ ngần này trở xuống được coi là sắp hết — dùng chung ngưỡng màn Tồn kho */
+export const LOW_STOCK_THRESHOLD = LOW_STOCK_UNITS;
 
 /** Điều kiện mở bán: 1 ảnh đại diện + ít nhất 1 ảnh mô tả */
 export const MIN_IMAGES_TO_ACTIVATE = 2;

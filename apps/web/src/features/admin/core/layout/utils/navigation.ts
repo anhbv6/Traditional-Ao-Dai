@@ -54,6 +54,7 @@ export const ADMIN_NAV_CONFIG: NavConfig[] = [
       { key: "tailoring", href: "/admin/tailoring" },
       { key: "orders", href: "/admin/orders" },
       { key: "returns", href: "/admin/returns" },
+      { key: "supportChat", href: "/admin/support-chat" },
     ],
   },
   {

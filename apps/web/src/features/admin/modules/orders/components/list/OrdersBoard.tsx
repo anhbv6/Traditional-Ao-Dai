@@ -36,7 +36,13 @@ export function OrdersBoard({ data }: { data: AdminOrdersData }) {
   const t = useTranslations("AdminPage.orders");
   const tPage = useTranslations("AdminPage.pages.orders");
   const format = useFormatter();
+  const [prevOrders, setPrevOrders] = useState(data.orders);
   const [orders, setOrders] = useState(data.orders);
+  // Đồng bộ lại danh sách khi server component tải mới (vd. sau router.refresh() khi duyệt approval)
+  if (prevOrders !== data.orders) {
+    setPrevOrders(data.orders);
+    setOrders(data.orders);
+  }
   const [tab, setTab] = useState<OrderTab>("ALL");
   const [kind, setKind] = useState<KindFilter>("ALL");
   const [payment, setPayment] = useState<PaymentFilter>("ALL");

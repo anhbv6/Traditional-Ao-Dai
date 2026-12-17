@@ -392,5 +392,12 @@
   "SITE_SETTINGS_DATE_INVALID": "Ngày áp dụng không hợp lệ (định dạng YYYY-MM-DD).",
   "SITE_SETTINGS_SCHEDULE_INVALID": "Ngày kết thúc phải sau hoặc bằng ngày bắt đầu.",
   "SITE_SETTINGS_CONFLICT": "Thiết lập vừa được quản trị viên khác cập nhật. Vui lòng tải lại trang trước khi lưu.",
-  "SITE_SETTINGS_SAVE_FAILED": "Không thể lưu thiết lập chung."
+  "SITE_SETTINGS_SAVE_FAILED": "Không thể lưu thiết lập chung.",
+  "ASSISTANT_NOT_CONFIGURED": "Trợ lý AI chưa được cấu hình trên máy chủ.",
+  "ASSISTANT_REQUEST_FAILED": "Trợ lý AI đang tạm gián đoạn, vui lòng thử lại sau.",
+  "CHAT_MESSAGE_REQUIRED": "Vui lòng nhập nội dung hoặc đính kèm ít nhất 1 ảnh.",
+  "SUPPORT_CHAT_NOT_FOUND": "Không tìm thấy hội thoại khách hàng.",
+  "SUPPORT_CHAT_LOAD_FAILED": "Không tải được dữ liệu hộp thư khách hàng.",
+  "SUPPORT_CHAT_REPLY_FAILED": "Không gửi được phản hồi cho khách hàng.",
+  "SUPPORT_CHAT_UPDATE_FAILED": "Không cập nhật được trạng thái hội thoại."
 }

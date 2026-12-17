@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowUpRight, Check, Flower2, Gift, Landmark, Leaf, Palette, Snowflake, Sparkles, Sun, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, Check, Flower2, Gift, Landmark, Leaf, Palette, Snowflake, Sun, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
@@ -11,7 +11,6 @@ import {
   AdminDateRangePicker,
   AdminField,
   AdminLangSwitch,
-  AdminSwitch,
   AdminTextArea,
   AdminTextField,
   AdminTooltip,
@@ -35,21 +34,70 @@ import {
 /** Bảng màu & icon đại diện của từng chủ đề mùa */
 const SEASON_PREVIEW: Record<
   SeasonTheme,
-  { icon: LucideIcon; bg: string; glow: string; accent: string; soft: string }
+  { icon: LucideIcon; bg: string; glow: string; accent: string; soft: string; swatches: [string, string, string, string] }
 > = {
-  DEFAULT: { icon: Palette, bg: "#FAF7F5", glow: "rgba(128, 0, 32, 0.12)", accent: "#800020", soft: "#E2A79E" },
-  SPRING: { icon: Flower2, bg: "#FDF4F5", glow: "rgba(184, 50, 84, 0.14)", accent: "#B83254", soft: "#F0C4CF" },
-  SUMMER: { icon: Sun, bg: "#FBF9F3", glow: "rgba(154, 107, 39, 0.14)", accent: "#9A6B27", soft: "#E4CA96" },
-  AUTUMN: { icon: Leaf, bg: "#FAF5EE", glow: "rgba(154, 52, 18, 0.14)", accent: "#9A3412", soft: "#DFB28F" },
-  WINTER: { icon: Snowflake, bg: "#F5F6FA", glow: "rgba(43, 58, 103, 0.14)", accent: "#2B3A67", soft: "#C2CEE6" },
+  DEFAULT: {
+    icon: Palette,
+    bg: "#FAF7F5",
+    glow: "rgba(128, 0, 32, 0.12)",
+    accent: "#800020",
+    soft: "#E2A79E",
+    swatches: ["#FAF7F5", "#800020", "#E2A79E", "#2A2525"],
+  },
+  SPRING: {
+    icon: Flower2,
+    bg: "#FCF9F8",
+    glow: "rgba(158, 59, 82, 0.14)",
+    accent: "#9E3B52",
+    soft: "#DFA1A8",
+    swatches: ["#FCF9F8", "#9E3B52", "#DFA1A8", "#33262A"],
+  },
+  SUMMER: {
+    icon: Sun,
+    bg: "#FCFBF8",
+    glow: "rgba(173, 83, 20, 0.14)",
+    accent: "#AD5314",
+    soft: "#E0A84B",
+    swatches: ["#FCFBF8", "#AD5314", "#E0A84B", "#2B2118"],
+  },
+  AUTUMN: {
+    icon: Leaf,
+    bg: "#FAF5EE",
+    glow: "rgba(154, 52, 18, 0.14)",
+    accent: "#9A3412",
+    soft: "#D9A066",
+    swatches: ["#FAF5EE", "#7C2D12", "#9A3412", "#33231A"],
+  },
+  WINTER: {
+    icon: Snowflake,
+    bg: "#FAF9F6",
+    glow: "rgba(37, 52, 79, 0.14)",
+    accent: "#25344F",
+    soft: "#C8B08A",
+    swatches: ["#FAF9F6", "#25344F", "#C8B08A", "#232326"],
+  },
 };
 
 const EVENT_PREVIEW: Record<
   "tet" | "christmas",
-  { icon: LucideIcon; bg: string; glow: string; accent: string; soft: string }
+  { icon: LucideIcon; bg: string; glow: string; accent: string; soft: string; swatches: [string, string, string, string] }
 > = {
-  tet: { icon: Sparkles, bg: "#FDF6EE", glow: "rgba(158, 27, 27, 0.16)", accent: "#9E1B1B", soft: "#E7A76B" },
-  christmas: { icon: Gift, bg: "#FAF7F2", glow: "rgba(27, 77, 62, 0.15)", accent: "#1B4D3E", soft: "#C41E3A" },
+  tet: {
+    icon: Flower2,
+    bg: "#FFFBF4",
+    glow: "rgba(200, 16, 46, 0.16)",
+    accent: "#C8102E",
+    soft: "#E2AE3B",
+    swatches: ["#FFFBF4", "#C8102E", "#E2AE3B", "#2D1914"],
+  },
+  christmas: {
+    icon: Gift,
+    bg: "#F2F7F4",
+    glow: "rgba(22, 91, 64, 0.16)",
+    accent: "#C41E3A",
+    soft: "#165B40",
+    swatches: ["#F2F7F4", "#C41E3A", "#165B40", "#182E23"],
+  },
 };
 
 /**
@@ -97,24 +145,26 @@ export function BrandTab({
 
       {/* 1. Nhận diện thương hiệu */}
       <div className="space-y-4 p-5">
-        <AdminTextField
-          clearable
-          required={lang === "vi"}
-          label={t(lang === "vi" ? "brand.nameVi" : "brand.nameEn")}
-          value={lang === "vi" ? brand.nameVi : brand.nameEn}
-          onValueChange={(next) => onBrandChange(lang === "vi" ? { nameVi: next } : { nameEn: next })}
-          placeholder={t(lang === "vi" ? "brand.placeholder.nameVi" : "brand.placeholder.nameEn")}
-          maxLength={80}
-        />
+        <div className="flex gap-4">
+          <AdminTextField
+            clearable
+            required={lang === "vi"}
+            label={t(lang === "vi" ? "brand.nameVi" : "brand.nameEn")}
+            value={lang === "vi" ? brand.nameVi : brand.nameEn}
+            onValueChange={(next) => onBrandChange(lang === "vi" ? { nameVi: next } : { nameEn: next })}
+            placeholder={t(lang === "vi" ? "brand.placeholder.nameVi" : "brand.placeholder.nameEn")}
+            maxLength={80}
+          />
 
-        <AdminTextField
-          clearable
-          label={t(lang === "vi" ? "brand.taglineVi" : "brand.taglineEn")}
-          value={lang === "vi" ? brand.taglineVi : brand.taglineEn}
-          onValueChange={(next) => onBrandChange(lang === "vi" ? { taglineVi: next } : { taglineEn: next })}
-          placeholder={t(lang === "vi" ? "brand.placeholder.taglineVi" : "brand.placeholder.taglineEn")}
-          maxLength={160}
-        />
+          <AdminTextField
+            clearable
+            label={t(lang === "vi" ? "brand.taglineVi" : "brand.taglineEn")}
+            value={lang === "vi" ? brand.taglineVi : brand.taglineEn}
+            onValueChange={(next) => onBrandChange(lang === "vi" ? { taglineVi: next } : { taglineEn: next })}
+            placeholder={t(lang === "vi" ? "brand.placeholder.taglineVi" : "brand.placeholder.taglineEn")}
+            maxLength={160}
+          />
+        </div>
 
         <AdminTextArea
           label={t(lang === "vi" ? "brand.footerSummaryVi" : "brand.footerSummaryEn")}
@@ -127,72 +177,7 @@ export function BrandTab({
           placeholder={t(lang === "vi" ? "brand.placeholder.footerSummaryVi" : "brand.placeholder.footerSummaryEn")}
         />
 
-        {/* Hàng Khoảng thời gian áp dụng (1/2) + Switch bật/tắt Sự kiện theo mùa (1/2) đặt trên Chủ đề theo mùa */}
-        <div className="grid gap-4 sm:grid-cols-2">
-          <AdminField
-            label={t("theme.scheduleRange")}
-            hint={t("theme.scheduleHint")}
-            error={scheduleInvalid ? t("theme.scheduleError") : undefined}
-          >
-            <AdminDateRangePicker
-              start={theme.scheduleStart}
-              end={theme.scheduleEnd}
-              invalid={scheduleInvalid}
-              placeholder={t("theme.schedulePlaceholder")}
-              onChange={({ start, end }) => onThemeChange({ scheduleStart: start, scheduleEnd: end })}
-              className="h-10"
-            />
-          </AdminField>
-
-          {/* Hai ô công tắc chia đôi cố định, đồng bộ chiều cao & nhãn với Khoảng thời gian áp dụng */}
-          <div className="grid grid-cols-2 gap-3">
-            <AdminField label={t("theme.announcementTitle")} hint={t("theme.announcementEnableHint")}>
-              <label className="flex h-10 cursor-pointer items-center gap-2.5">
-                <AdminSwitch
-                  checked={theme.announcementEnabled}
-                  onChange={(announcementEnabled) => onThemeChange({ announcementEnabled })}
-                  label={t("theme.announcementEnable")}
-                />
-                <span
-                  className={cn(
-                    "truncate text-xs font-medium",
-                    theme.announcementEnabled ? "text-[#09090B]" : "text-[#71717A]"
-                  )}
-                >
-                  {t(theme.announcementEnabled ? "events.switchOn" : "events.switchOff")}
-                </span>
-              </label>
-            </AdminField>
-
-            {(theme.seasonTheme === "SPRING" || theme.seasonTheme === "WINTER") && (() => {
-              const isSpring = theme.seasonTheme === "SPRING";
-              const checked = isSpring ? theme.tetEvent.enabled : theme.christmasEvent.enabled;
-              return (
-                <AdminField
-                  label={t(isSpring ? "events.tet.title" : "events.christmas.title")}
-                  hint={t(isSpring ? "events.tet.description" : "events.christmas.description")}
-                >
-                  <label className="flex h-10 cursor-pointer items-center gap-2.5">
-                    <AdminSwitch
-                      checked={checked}
-                      onChange={(enabled) =>
-                        isSpring
-                          ? onThemeChange({ tetEvent: { ...theme.tetEvent, enabled } })
-                          : onThemeChange({ christmasEvent: { ...theme.christmasEvent, enabled } })
-                      }
-                      label={t(isSpring ? "events.tet.enable" : "events.christmas.enable")}
-                    />
-                    <span className={cn("truncate text-xs font-medium", checked ? "text-[#09090B]" : "text-[#71717A]")}>
-                      {t(checked ? "events.switchOn" : "events.switchOff")}
-                    </span>
-                  </label>
-                </AdminField>
-              );
-            })()}
-          </div>
-        </div>
-
-        {/* Chủ đề theo mùa (5 ô trực quan có icon mùa & hiệu ứng rơi thật theo từng mùa) */}
+        {/* Chủ đề theo mùa (5 ô trực quan có bảng màu dot, icon mùa & hiệu ứng rơi thật theo từng mùa) */}
         <AdminField label={t("theme.seasonTitle")} hint={t("theme.seasonDescription")}>
           <div role="radiogroup" aria-label={t("theme.seasonTitle")} className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
             {SEASON_THEMES.map((season) => {
@@ -262,15 +247,20 @@ export function BrandTab({
                         )}
                       </div>
 
-                      {/* Icon mùa ở góc dưới phải */}
-                      <div className="relative z-10 flex items-end justify-between">
-                        <div className="space-y-1">
-                          <span className="block h-1 w-9 rounded-full opacity-75" style={{ backgroundColor: meta.soft }} />
-                          <span className="block h-1 w-6 rounded-full opacity-55" style={{ backgroundColor: meta.soft }} />
+                      {/* 4 chấm bảng màu ở góc dưới trái + Icon mùa ở góc dưới phải */}
+                      <div className="relative z-10 flex items-end justify-between gap-1.5">
+                        <div className="inline-flex items-center gap-1">
+                          {meta.swatches.map((hex, index) => (
+                            <span
+                              key={`${hex}-${index}`}
+                              className="size-2.5 rounded-full ring-1 ring-black/15"
+                              style={{ backgroundColor: hex }}
+                            />
+                          ))}
                         </div>
                         <span
                           className={cn(
-                            "grid size-7 place-items-center rounded-full backdrop-blur-[1px] transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6",
+                            "grid size-7 shrink-0 place-items-center rounded-full backdrop-blur-[1px] transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6",
                             selected && "scale-105"
                           )}
                           style={{ backgroundColor: meta.glow, color: meta.accent }}
@@ -296,6 +286,24 @@ export function BrandTab({
             })}
           </div>
         </AdminField>
+
+        {/* Khoảng thời gian áp dụng đặt ngay dưới Chủ đề theo mùa */}
+        <div className="sm:max-w-sm">
+          <AdminField
+            label={t("theme.scheduleRange")}
+            hint={t("theme.scheduleHint")}
+            error={scheduleInvalid ? t("theme.scheduleError") : undefined}
+          >
+            <AdminDateRangePicker
+              start={theme.scheduleStart}
+              end={theme.scheduleEnd}
+              invalid={scheduleInvalid}
+              placeholder={t("theme.schedulePlaceholder")}
+              onChange={({ start, end }) => onThemeChange({ scheduleStart: start, scheduleEnd: end })}
+              className="h-10"
+            />
+          </AdminField>
+        </div>
       </div>
 
       {/* 2. Tài khoản ngân hàng nhận tiền (Single Source of Truth tại Vận chuyển & thanh toán) */}

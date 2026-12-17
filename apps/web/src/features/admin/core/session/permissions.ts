@@ -48,6 +48,7 @@ export type AdminModule =
   | "tailoring"
   | "orders"
   | "returns"
+  | "supportChat"
   // Bình luận & đánh giá
   | "articleComments"
   | "productReviews"
@@ -85,6 +86,7 @@ export const ADMIN_MODULE_ACCESS: Record<AdminModule, AdminAccessRule> = {
   tailoring: { permission: "UPDATE_TAILORING" },
   orders: { permission: "MANAGE_ORDERS" },
   returns: { permission: "MANAGE_ORDERS" },
+  supportChat: { permission: "MANAGE_ORDERS" },
   articleComments: { permission: "MANAGE_CONTENT" },
   productReviews: { anyOf: ["MANAGE_ORDERS", "MANAGE_CONTENT"] },
   storeReviews: { anyOf: ["MANAGE_ORDERS", "MANAGE_CONTENT"] },

@@ -40,12 +40,12 @@ const SEASON_PALETTE_OPTIONS: ReadonlyArray<{
   swatches: readonly [string, string, string];
 }> = [
   { key: 'DEFAULT', icon: Palette, swatches: ['#FAF7F5', '#800020', '#E2A79E'] },
-  { key: 'SPRING', icon: Flower2, swatches: ['#FDF4F5', '#B83254', '#E5989B'] },
-  { key: 'TET', icon: Sparkles, swatches: ['#FDF6EE', '#9E1B1B', '#D9A043'] },
-  { key: 'SUMMER', icon: Sun, swatches: ['#FBF9F3', '#9A6B27', '#D9B36C'] },
+  { key: 'SPRING', icon: Flower2, swatches: ['#FCF9F8', '#9E3B52', '#DFA1A8'] },
+  { key: 'TET', icon: Sparkles, swatches: ['#FFFBF4', '#C8102E', '#E2AE3B'] },
+  { key: 'SUMMER', icon: Sun, swatches: ['#FCFBF8', '#AD5314', '#E0A84B'] },
   { key: 'AUTUMN', icon: Leaf, swatches: ['#FAF5EE', '#9A3412', '#D9A066'] },
-  { key: 'WINTER', icon: Snowflake, swatches: ['#F5F6FA', '#2B3A67', '#C6A87D'] },
-  { key: 'CHRISTMAS', icon: Gift, swatches: ['#FAF7F2', '#1B4D3E', '#C41E3A'] },
+  { key: 'WINTER', icon: Snowflake, swatches: ['#FAF9F6', '#25344F', '#C8B08A'] },
+  { key: 'CHRISTMAS', icon: Gift, swatches: ['#F2F7F4', '#C41E3A', '#165B40'] },
 ];
 
 type UserMenuProps = {

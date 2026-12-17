@@ -53,7 +53,8 @@ const setItemSchema = z.object({
 
 export const productColorImageSchema = z.object({
   colorId: z.string().uuid(),
-  images: z.array(z.string().regex(/^(https:\/\/|\/|blob:)/)).max(2),
+  // Chặn URL tạm blob: — chỉ chấp nhận ảnh đã tải lên (https hoặc đường dẫn trong site)
+  images: z.array(z.string().regex(/^(https:\/\/|\/)/)).max(2),
 });
 
 const productFields = z.object({

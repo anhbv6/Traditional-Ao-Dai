@@ -1,5 +1,6 @@
 import { type OrderStatus, type TailoringStatus } from "@repo/db";
 import { toVnd } from "@repo/shared";
+import { LOW_STOCK_UNITS } from "@/features/admin/modules/inventory";
 import { prisma } from "../../../core/server/db.server";
 import {
   type DashboardActionQueue,
@@ -316,7 +317,7 @@ interface ActionQueueAccess {
   reviews: boolean;
 }
 
-const LOW_STOCK_SKU_THRESHOLD = 3;
+const LOW_STOCK_SKU_THRESHOLD = LOW_STOCK_UNITS;
 
 /**
  * Hàng đợi "Việc cần xử lý ngay" theo đúng quyền của người dùng (mục nào không có quyền trả null).

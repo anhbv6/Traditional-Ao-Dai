@@ -8,10 +8,18 @@ import {
 } from "../types/shippingPayment.types";
 
 const CIPHER_PREFIX = "enc:v1:";
+let warnedFallbackSecret = false;
 
 /** Dẫn xuất khóa AES-256 chỉ tồn tại ở server (không gửi xuống client) */
 function deriveSecretKey(): Buffer {
-  const seed = process.env.SHIPPING_TOKEN_SECRET || process.env.DATABASE_URL || "thiencanh-local-dev-key";
+  const configured = process.env.SHIPPING_TOKEN_SECRET?.trim();
+  if (!configured && process.env.NODE_ENV === "production" && !warnedFallbackSecret) {
+    warnedFallbackSecret = true;
+    console.warn(
+      "[shipping-payment] Thiếu biến môi trường SHIPPING_TOKEN_SECRET — đang tạm dẫn xuất khóa từ DATABASE_URL. Nên cấu hình SHIPPING_TOKEN_SECRET cố định để tránh mất giải mã token khi đổi chuỗi kết nối DB."
+    );
+  }
+  const seed = configured || process.env.DATABASE_URL || "thiencanh-local-dev-key";
   return createHash("sha256").update(`thiencanh:shipping-partner:${seed}`).digest();
 }
 

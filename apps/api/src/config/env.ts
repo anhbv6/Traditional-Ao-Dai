@@ -52,6 +52,9 @@ const envSchema = z.object({
   // Bắt buộc cấu hình giá trị cố định giống nhau giữa apps/web và apps/api ở production để không bị hỏng khi đổi DATABASE_URL.
   SHIPPING_TOKEN_SECRET: z.string().optional(),
 
+  // Khóa API Gemini cho trợ lý tư vấn sản phẩm phía khách hàng (Storefront)
+  GEMINI_API_KEY: z.string().optional(),
+
   CLOUDINARY_CLOUD_NAME: z.string().min(1, 'CLOUDINARY_CLOUD_NAME is required'),
   CLOUDINARY_API_KEY: z.string().min(1, 'CLOUDINARY_API_KEY is required'),
   CLOUDINARY_API_SECRET: z.string().min(1, 'CLOUDINARY_API_SECRET is required'),

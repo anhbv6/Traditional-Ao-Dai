@@ -212,9 +212,6 @@ export async function updateProductAction(raw: z.input<typeof updateProductSchem
     };
     const ruleError = checkInheritedRules(normalized, category.group);
     if (ruleError) return { success: false as const, error: ruleError };
-    if (normalized.isActive && !isProductReadyToActivate({ ...normalized, setItemCount: normalized.setItems.length })) {
-      return { success: false as const, error: "PRODUCT_NOT_READY_TO_ACTIVATE" };
-    }
 
     // Tham chiếu từ client phải đúng loại: bảng size cùng nhóm hàng, màu là thuộc tính màu, đặc tính là thuộc tính thiết kế
     const materialIds = [normalized.materialId, ...normalized.setItems.map((item) => item.materialId)].filter(
@@ -260,7 +257,32 @@ export async function updateProductAction(raw: z.input<typeof updateProductSchem
       new Map(colors.map((c) => [c.id, c.code]))
     );
 
-    await prisma.$transaction(async (tx) => {
+    // Kiểm tra điều kiện mở bán SAU khi đã ánh xạ colorId → tên màu để không báo nhầm trùng SKU
+    const variantsWithColor = variants.map((variant) => ({
+      ...variant,
+      color: variant.colorId ? (colorById.get(variant.colorId)?.name ?? null) : variant.color || null,
+    }));
+    if (
+      normalized.isActive &&
+      !isProductReadyToActivate({ ...normalized, variants: variantsWithColor, setItemCount: normalized.setItems.length })
+    ) {
+      return { success: false as const, error: "PRODUCT_NOT_READY_TO_ACTIVATE" };
+    }
+
+    // Gom các biến động tồn kho SKU may sẵn để ghi nhật ký INVENTORY_ADJUSTED đồng bộ với màn Lịch sử kho
+    const existingVariantById = new Map(existing.variants.map((v) => [v.id, v]));
+    const stockChanges: { sku: string; from: number; to: number }[] = [];
+    for (const variant of variantsWithColor) {
+      if (variant.size === "CUSTOM") continue;
+      const previous = variant.id ? existingVariantById.get(variant.id) : undefined;
+      const fromStock = previous ? previous.stock : 0;
+      if (variant.stock !== fromStock) {
+        stockChanges.push({ sku: variant.sku, from: fromStock, to: variant.stock });
+      }
+    }
+
+    const nextSizeChartId = normalized.sizeChartId || null;
+    const cleanedOrphanChart = await prisma.$transaction(async (tx) => {
       await tx.product.update({
         where: { id: productId },
         data: {
@@ -273,7 +295,7 @@ export async function updateProductAction(raw: z.input<typeof updateProductSchem
           setItems: normalized.setItems,
           leadTimeDays: normalized.leadTimeDays,
           materialId: normalized.materialId,
-          sizeChartId: normalized.sizeChartId || null,
+          sizeChartId: nextSizeChartId,
           basePrice: normalized.basePrice,
           images: normalized.images,
           primaryColorId: normalized.primaryColorId || null,
@@ -290,21 +312,33 @@ export async function updateProductAction(raw: z.input<typeof updateProductSchem
         });
       }
       await tx.productVariant.deleteMany({ where: { id: { in: removed.map((v) => v.id) } } });
-      for (const variant of variants) {
+      for (const variant of variantsWithColor) {
         // Tên màu lưu kèm để SKU vẫn đọc được nếu thuộc tính màu bị xóa
-        const colorName = variant.colorId ? (colorById.get(variant.colorId)?.name ?? null) : variant.color || null;
         const data = {
           sku: variant.sku,
           size: variant.size,
           colorId: variant.colorId,
-          color: colorName,
+          color: variant.color,
           price: variant.price,
           stock: variant.stock,
         };
         if (variant.id) await tx.productVariant.update({ where: { id: variant.id }, data });
         else await tx.productVariant.create({ data: { ...data, productId } });
       }
+      // Nếu đổi/gỡ bảng size riêng cũ mà không còn nơi nào dùng thì tự động dọn
+      if (existing.sizeChartId && existing.sizeChartId !== nextSizeChartId) {
+        const oldChart = await tx.sizeChart.findUnique({
+          where: { id: existing.sizeChartId },
+          select: { isCustom: true, _count: { select: { categories: true, products: true } } },
+        });
+        if (oldChart?.isCustom && oldChart._count.categories === 0 && oldChart._count.products === 0) {
+          await tx.sizeChart.delete({ where: { id: existing.sizeChartId } });
+          return true;
+        }
+      }
+      return false;
     });
+    if (cleanedOrphanChart) revalidatePath("/admin/catalog/size-charts");
 
     await recordAudit({
       actorId: auth.user.id,
@@ -329,6 +363,20 @@ export async function updateProductAction(raw: z.input<typeof updateProductSchem
         removedSkus: removed.map((v) => v.sku),
       },
     });
+    if (stockChanges.length > 0) {
+      await recordAudit({
+        actorId: auth.user.id,
+        action: "INVENTORY_ADJUSTED",
+        targetType: "PRODUCT",
+        targetId: productId,
+        metadata: {
+          reason: "STOCKTAKE",
+          note: "Cập nhật tồn kho từ màn chi tiết sản phẩm",
+          changes: stockChanges,
+        },
+      });
+      revalidatePath("/admin/inventory/history");
+    }
     revalidateProducts(productId);
 
     const detail = await getAdminProductDetailQuery(productId);
@@ -485,6 +533,7 @@ export async function createProductSizeChartAction(raw: z.input<typeof createPro
         nameEn: nameEn?.trim() || null,
         group,
         isActive: true,
+        isCustom: true,
         columns: { create: columns },
         rows: { create: rows },
       },

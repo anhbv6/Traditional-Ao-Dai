@@ -1,12 +1,14 @@
 /** Kênh chat: với cửa hàng (admin / nhân viên) hoặc trợ lý AI */
 export type ChatChannel = "shop" | "ai";
 
-export type ChatSender = "me" | "agent";
+export type ChatSender = "me" | "agent" | "system";
 
 export interface ChatMessage {
   id: string;
   sender: ChatSender;
+  senderName?: string | null;
   content: string;
+  attachments?: string[];
   /** Thời điểm gửi (ISO) — tin mẫu ban đầu không có */
   sentAt?: string;
 }

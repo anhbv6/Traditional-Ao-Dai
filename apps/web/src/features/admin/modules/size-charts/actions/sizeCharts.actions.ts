@@ -126,11 +126,11 @@ export async function updateSizeChartInfoAction(raw: z.input<typeof updateSizeCh
   try {
     const existing = await prisma.sizeChart.findUnique({
       where: { id: sizeChartId },
-      select: { group: true, _count: { select: { rows: true, categories: true } } },
+      select: { group: true, _count: { select: { rows: true, categories: true, products: true } } },
     });
     if (!existing) return { success: false as const, error: "SIZE_CHART_NOT_FOUND" };
-    // Bảng đang gắn cho loại sản phẩm thì không đổi nhóm hàng — tránh áp bảng áo dài cho quần/guốc
-    if (values.group !== existing.group && existing._count.categories > 0) {
+    // Bảng đang gắn cho loại sản phẩm hoặc trực tiếp cho sản phẩm thì không đổi nhóm hàng — tránh áp bảng áo dài cho quần/guốc
+    if (values.group !== existing.group && (existing._count.categories > 0 || existing._count.products > 0)) {
       return { success: false as const, error: "SIZE_CHART_GROUP_LOCKED" };
     }
     if (isActive && existing._count.rows === 0) return { success: false as const, error: "SIZE_CHART_EMPTY" };

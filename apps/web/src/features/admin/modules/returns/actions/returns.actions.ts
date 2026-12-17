@@ -34,6 +34,7 @@ export async function performReturnTicketAction(raw: z.input<typeof performRetur
           code: true,
           service: true,
           status: true,
+          isCustomFit: true,
           orderId: true,
           orderCode: true,
           itemPrice: true,
@@ -41,6 +42,12 @@ export async function performReturnTicketAction(raw: z.input<typeof performRetur
         },
       });
       if (!ticket) return { success: false as const, error: "RETURN_TICKET_NOT_FOUND" };
+
+      // Áo may đo không thuộc phạm vi đổi / trả hàng (chỉ nhận bảo hành / chỉnh sửa)
+      const customFitBlocked = ticket.isCustomFit && (ticket.service === "EXCHANGE" || ticket.service === "RETURN");
+      if (customFitBlocked && (action.kind === "ACCEPT" || action.kind === "REQUEST_REFUND")) {
+        return { success: false as const, error: "RETURN_TICKET_INVALID_TRANSITION" };
+      }
 
       // Kiểm tra hợp lệ chuyển trạng thái ở server
       const valid =
@@ -137,7 +144,7 @@ export async function performReturnTicketAction(raw: z.input<typeof performRetur
       metadata: { code: result.data.code, status: result.data.status },
     });
 
-    revalidatePath("/admin/returns");
+    revalidatePath("/[locale]/admin/returns", "page");
     if (result.createdApproval) {
       revalidatePath("/[locale]/admin/approvals", "layout");
       revalidatePath("/[locale]/admin/orders", "page");

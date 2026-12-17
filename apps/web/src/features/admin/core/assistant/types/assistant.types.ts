@@ -1,4 +1,4 @@
-/** Văn bản mock theo hai ngôn ngữ (dữ liệu trả lời mẫu chưa đi qua next-intl) */
+/** Văn bản hai ngôn ngữ cho gợi ý bấm nhanh */
 export interface LocalizedText {
   vi: string;
   en: string;
@@ -10,8 +10,9 @@ export interface AssistantMessage {
   content: string;
 }
 
-/** Luật trả lời mẫu: tin người dùng chứa một trong các từ khóa thì dùng câu trả lời tương ứng */
-export interface AssistantReplyRule {
-  keywords: string[];
-  reply: LocalizedText;
+export interface AssistantThreadSummary {
+  id: string;
+  title: string;
+  updatedAt: string;
+  messageCount: number;
 }

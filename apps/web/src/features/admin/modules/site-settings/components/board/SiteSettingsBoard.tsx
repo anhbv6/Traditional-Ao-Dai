@@ -19,7 +19,7 @@ import { type SiteSettingsPageData, type SiteSettingsValue } from "../../types/s
 import { SiteSettingsPreview } from "../preview/SiteSettingsPreview";
 import { BrandTab } from "../tabs/BrandTab";
 
-/** Tách riêng các trường thuộc màn chính (BrandTab) để tính dirty & lưu độc lập với các dialog */
+/** Tách riêng các trường thuộc màn chính (BrandTab + công tắc sự kiện trên Preview) để tính dirty & lưu độc lập */
 function pickMainFields(s: SiteSettingsValue) {
   return {
     nameVi: s.brand.nameVi,
@@ -31,7 +31,6 @@ function pickMainFields(s: SiteSettingsValue) {
     seasonTheme: s.theme.seasonTheme,
     scheduleStart: s.theme.scheduleStart,
     scheduleEnd: s.theme.scheduleEnd,
-    announcementEnabled: s.theme.announcementEnabled,
     tetEnabled: s.theme.tetEvent.enabled,
     christmasEnabled: s.theme.christmasEvent.enabled,
   };
@@ -54,7 +53,6 @@ function mergeMainFields(base: SiteSettingsValue, source: SiteSettingsValue): Si
       seasonTheme: source.theme.seasonTheme,
       scheduleStart: source.theme.scheduleStart,
       scheduleEnd: source.theme.scheduleEnd,
-      announcementEnabled: source.theme.announcementEnabled,
       tetEvent: { ...base.theme.tetEvent, enabled: source.theme.tetEvent.enabled },
       christmasEvent: { ...base.theme.christmasEvent, enabled: source.theme.christmasEvent.enabled },
     },
@@ -187,6 +185,7 @@ export function SiteSettingsBoard({ data }: { data: SiteSettingsPageData }) {
               savedSettings={saved}
               provinces={data.provinces}
               savingDialog={savingDialog}
+              onThemeChange={(patch) => patchSection("theme", patch)}
               onSaveDialog={handleSaveDialog}
             />
           </aside>

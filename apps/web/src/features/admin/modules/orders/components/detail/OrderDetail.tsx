@@ -59,7 +59,13 @@ export function OrderDetail({ data }: { data: AdminOrderDetail }) {
   const tTailoring = useTranslations("AdminPage.tailoring");
   const format = useFormatter();
   const vnd = useVnd();
+  const [prevData, setPrevData] = useState(data);
   const [order, setOrder] = useState(data);
+  // Đồng bộ lại đơn hàng khi server component tải mới sau router.refresh()
+  if (prevData !== data) {
+    setPrevData(data);
+    setOrder(data);
+  }
   const [dialog, setDialog] = useState<"payment" | "cancel" | "refund" | "discount" | null>(null);
   const { advance, recordPayment, requestCancel, requestRefund, requestManualDiscount } = useOrderActions((patch) => {
     setOrder((prev) => applyOrderPatch(prev, patch));

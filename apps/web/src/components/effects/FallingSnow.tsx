@@ -82,11 +82,11 @@ function createFlake(width: number, height: number, depth: 'all' | 'back' | 'fro
   }
 
   const r =
-    tier === 0 ? 0.9 + Math.random() * 0.7 : tier === 1 ? 1.5 + Math.random() * 1.0 : 2.3 + Math.random() * 1.2;
+    tier === 0 ? 0.9 + Math.random() * 0.7 : tier === 1 ? 1.5 + Math.random() * 0.9 : 1.8 + Math.random() * 1.0;
   const vy =
-    tier === 0 ? 22 + Math.random() * 16 : tier === 1 ? 38 + Math.random() * 24 : 58 + Math.random() * 32;
+    tier === 0 ? 22 + Math.random() * 16 : tier === 1 ? 38 + Math.random() * 24 : 54 + Math.random() * 28;
   const opacity =
-    tier === 0 ? 0.42 + Math.random() * 0.25 : tier === 1 ? 0.72 + Math.random() * 0.2 : 0.88 + Math.random() * 0.12;
+    tier === 0 ? 0.36 + Math.random() * 0.22 : tier === 1 ? 0.56 + Math.random() * 0.2 : 0.42 + Math.random() * 0.22;
 
   return {
     x: Math.random() * width,
@@ -244,13 +244,13 @@ export function FallingSnow({
       }
       pileRef.current = nextPile;
 
-      /* Tính số hạt theo diện tích banner (mobile giảm bớt cho mượt) */
+      /* Tính số hạt theo diện tích banner (lớp front giữ thưa thoáng để không đè chữ/nút) */
       const isMobile = width < 640;
       const baseCount = Math.round(((width * height) / 4800) * density);
-      const targetCount = Math.max(
-        isMobile ? 45 : 110,
-        Math.min(isMobile ? 100 : 260, depth === 'front' ? Math.round(baseCount * 0.45) : baseCount),
-      );
+      const minCount = depth === 'front' ? (isMobile ? 10 : 24) : isMobile ? 45 : 100;
+      const maxCount = depth === 'front' ? (isMobile ? 22 : 48) : isMobile ? 95 : 220;
+      const scaledCount = depth === 'front' ? Math.round(baseCount * 0.22) : baseCount;
+      const targetCount = Math.max(minCount, Math.min(maxCount, scaledCount));
 
       if (flakes.length === 0) {
         flakes = Array.from({ length: targetCount }, () => createFlake(width, height, depth, true));

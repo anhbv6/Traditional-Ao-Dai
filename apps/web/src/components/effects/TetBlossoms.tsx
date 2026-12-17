@@ -42,6 +42,68 @@ interface TetParticle {
   spriteIndex: number;
 }
 
+interface TetSparkle {
+  x: number;
+  y: number;
+  size: number;
+  vy: number;
+  vx: number;
+  twinkleFreq: number;
+  twinklePhase: number;
+  baseOpacity: number;
+}
+
+/** Quầng đèn lồng vàng-đỏ ấm ở tầng nền (tạo chiều sâu không khí lễ hội Tết, đặc biệt lung linh ở Dark Mode) */
+const TET_BOKEH_SPOTS = [
+  { rx: 0.14, ry: 0.18, radius: 170, driftAmpX: 18, driftAmpY: 14, driftFreqX: 0.14, driftFreqY: 0.11, phase: 0.4, pulseFreq: 0.42, pulsePhase: 0.2, baseAlpha: 0.22, tone: 'gold' as const },
+  { rx: 0.44, ry: 0.15, radius: 145, driftAmpX: 16, driftAmpY: 12, driftFreqX: 0.12, driftFreqY: 0.16, phase: 2.1, pulseFreq: 0.36, pulsePhase: 1.8, baseAlpha: 0.16, tone: 'crimson' as const },
+  { rx: 0.84, ry: 0.24, radius: 185, driftAmpX: 20, driftAmpY: 14, driftFreqX: 0.11, driftFreqY: 0.13, phase: 3.9, pulseFreq: 0.38, pulsePhase: 3.1, baseAlpha: 0.2, tone: 'gold' as const },
+  { rx: 0.24, ry: 0.74, radius: 160, driftAmpX: 16, driftAmpY: 12, driftFreqX: 0.15, driftFreqY: 0.12, phase: 1.5, pulseFreq: 0.34, pulsePhase: 4.5, baseAlpha: 0.17, tone: 'crimson' as const },
+  { rx: 0.72, ry: 0.8, radius: 175, driftAmpX: 18, driftAmpY: 12, driftFreqX: 0.13, driftFreqY: 0.15, phase: 5.0, pulseFreq: 0.4, pulsePhase: 2.4, baseAlpha: 0.19, tone: 'gold' as const },
+] as const;
+
+/** Vẽ sẵn sprite tia sao 4 cánh ánh vàng champagne dịu (tương đồng phong cách tinh tế của Giáng Sinh) */
+function createTetSparkleSprite(coreColor: string, haloColor: string): HTMLCanvasElement {
+  const size = 32;
+  const half = size / 2;
+  const offscreen = document.createElement('canvas');
+  offscreen.width = size;
+  offscreen.height = size;
+  const ctx = offscreen.getContext('2d');
+  if (!ctx) return offscreen;
+
+  const halo = ctx.createRadialGradient(half, half, 0.5, half, half, half);
+  halo.addColorStop(0, haloColor);
+  halo.addColorStop(1, 'rgba(255, 240, 200, 0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(0, 0, size, size);
+
+  ctx.fillStyle = coreColor;
+  ctx.beginPath();
+  ctx.moveTo(half, 3);
+  ctx.quadraticCurveTo(half + 1.1, half - 1.1, size - 3, half);
+  ctx.quadraticCurveTo(half + 1.1, half + 1.1, half, size - 3);
+  ctx.quadraticCurveTo(half - 1.1, half + 1.1, 3, half);
+  ctx.quadraticCurveTo(half - 1.1, half - 1.1, half, 3);
+  ctx.closePath();
+  ctx.fill();
+
+  return offscreen;
+}
+
+function createTetSparkle(width: number, height: number): TetSparkle {
+  return {
+    x: Math.random() * width,
+    y: Math.random() * height,
+    size: 8 + Math.random() * 8,
+    vy: 5 + Math.random() * 8,
+    vx: -2 + Math.random() * 5,
+    twinkleFreq: 0.95 + Math.random() * 1.15,
+    twinklePhase: Math.random() * Math.PI * 2,
+    baseOpacity: 0.5 + Math.random() * 0.35,
+  };
+}
+
 /** Bảng màu đào thắm Tết (đậm và rực ấm hơn đào phai mùa xuân) */
 const PEACH_PALETTES = [
   { base: '#A81F44', mid: '#DF587B', tip: '#FCD5E0', vein: 'rgba(148, 28, 60, 0.2)', edge: 'rgba(255, 232, 238, 0.65)' },
@@ -321,6 +383,8 @@ export function TetBlossoms({ depth = 'back', density = 1, className }: TetBloss
     const peachSprites = createFlowerSprites('peach');
     const apricotSprites = createFlowerSprites('apricot');
     const goldSprites = createGoldLeafSprites();
+    const darkSparkle = createTetSparkleSprite('rgba(255, 240, 196, 0.92)', 'rgba(242, 198, 108, 0.42)');
+    const lightSparkle = createTetSparkleSprite('rgba(218, 158, 42, 0.75)', 'rgba(232, 182, 74, 0.28)');
     const counts = {
       peach: peachSprites.length,
       apricot: apricotSprites.length,
@@ -331,6 +395,7 @@ export function TetBlossoms({ depth = 'back', density = 1, className }: TetBloss
     let height = 0;
     let dpr = 1;
     let particles: TetParticle[] = [];
+    let sparkles: TetSparkle[] = [];
     let rafId = 0;
     let isVisible = true;
     let lastTime = performance.now();
@@ -366,6 +431,18 @@ export function TetBlossoms({ depth = 'back', density = 1, className }: TetBloss
       } else {
         particles.length = targetCount;
       }
+
+      /* Tia sao vàng lấp lánh dịu ở tầng nền (không vẽ ở lớp front để tránh đè chữ) */
+      const targetSparkles = depth === 'front' ? 0 : Math.max(isMobile ? 8 : 16, Math.min(isMobile ? 16 : 28, Math.round(targetCount * 0.65)));
+      if (sparkles.length === 0) {
+        sparkles = Array.from({ length: targetSparkles }, () => createTetSparkle(width, height));
+      } else if (sparkles.length < targetSparkles) {
+        while (sparkles.length < targetSparkles) {
+          sparkles.push(createTetSparkle(width, height));
+        }
+      } else {
+        sparkles.length = targetSparkles;
+      }
     };
 
     syncSize();
@@ -391,6 +468,57 @@ export function TetBlossoms({ depth = 'back', density = 1, className }: TetBloss
       elapsed += dt;
 
       ctx.clearRect(0, 0, width, height);
+
+      /* 1. Quầng ánh đèn lồng vàng kim & đỏ son dịu ở tầng nền (không vẽ ở front để giữ chữ sắc nét) */
+      const isDark = document.documentElement.classList.contains('dark');
+      if (depth !== 'front') {
+        const prevComp = ctx.globalCompositeOperation;
+        if (isDark) ctx.globalCompositeOperation = 'lighter';
+
+        const toneScale = isDark ? 1 : 0.42;
+        for (const spot of TET_BOKEH_SPOTS) {
+          const bx = width * spot.rx + Math.sin(elapsed * spot.driftFreqX + spot.phase) * spot.driftAmpX;
+          const by = height * spot.ry + Math.cos(elapsed * spot.driftFreqY + spot.phase) * spot.driftAmpY;
+          const pulse = 0.76 + 0.24 * Math.sin(elapsed * spot.pulseFreq + spot.pulsePhase);
+          const alpha = spot.baseAlpha * pulse * toneScale;
+
+          const grad = ctx.createRadialGradient(bx, by, 0, bx, by, spot.radius);
+          if (spot.tone === 'gold') {
+            grad.addColorStop(0, `rgba(255, 224, 148, ${alpha.toFixed(4)})`);
+            grad.addColorStop(0.42, `rgba(226, 168, 72, ${(alpha * 0.45).toFixed(4)})`);
+            grad.addColorStop(1, 'rgba(226, 168, 72, 0)');
+          } else {
+            grad.addColorStop(0, `rgba(218, 68, 78, ${alpha.toFixed(4)})`);
+            grad.addColorStop(0.45, `rgba(176, 36, 48, ${(alpha * 0.42).toFixed(4)})`);
+            grad.addColorStop(1, 'rgba(176, 36, 48, 0)');
+          }
+
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(bx, by, spot.radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        /* 2. Tia sao ánh vàng lấp lánh nhẹ ở tầng nền */
+        const activeSparkle = isDark ? darkSparkle : lightSparkle;
+        for (const sp of sparkles) {
+          sp.y += sp.vy * dt;
+          sp.x += sp.vx * dt;
+          if (sp.y > height + sp.size) {
+            sp.y = -sp.size;
+            sp.x = Math.random() * width;
+          }
+          if (sp.x < -sp.size) sp.x = width + sp.size;
+          else if (sp.x > width + sp.size) sp.x = -sp.size;
+
+          const twinkle = 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(elapsed * sp.twinkleFreq + sp.twinklePhase), 2);
+          ctx.globalAlpha = sp.baseOpacity * twinkle * (isDark ? 0.92 : 0.65);
+          ctx.drawImage(activeSparkle, sp.x - sp.size / 2, sp.y - sp.size / 2, sp.size, sp.size);
+        }
+
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = prevComp;
+      }
 
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];

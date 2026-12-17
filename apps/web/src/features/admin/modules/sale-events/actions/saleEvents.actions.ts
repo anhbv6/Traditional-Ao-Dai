@@ -52,6 +52,8 @@ async function clearOverlappingHomeFeatured(
   tx: Prisma.TransactionClient,
   params: { excludeId?: string; startAt: Date; endAt: Date }
 ) {
+  // Khóa tư vấn mức transaction chống 2 lần công bố đồng thời cùng giữ featuredOnHome = true
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(71042001)`;
   await tx.saleEvent.updateMany({
     where: {
       ...(params.excludeId ? { id: { not: params.excludeId } } : {}),
@@ -265,6 +267,11 @@ export async function setSaleEventStatusAction(raw: z.input<typeof setSaleEventS
     );
     if (currentState === "ENDED") return { success: false as const, error: "SALE_EVENT_ALREADY_ENDED" };
 
+    // Không cho tạm dừng bản nháp chưa công bố
+    if (existing.status === "DRAFT" && status === "PAUSED") {
+      return { success: false as const, error: "SALE_EVENT_INVALID" };
+    }
+
     // Công bố bản nháp từ màn danh sách → kiểm tra đủ điều kiện công bố như màn chi tiết
     if (existing.status === "DRAFT" && status === "PUBLISHED") {
       if (
@@ -320,10 +327,13 @@ export async function endSaleEventEarlyAction(raw: z.input<typeof saleEventIdSch
   try {
     const existing = await prisma.saleEvent.findUnique({
       where: { id: saleEventId },
-      select: { id: true, name: true, status: true, endedEarlyAt: true },
+      select: { id: true, name: true, status: true, endAt: true, endedEarlyAt: true },
     });
     if (!existing) return { success: false as const, error: "SALE_EVENT_NOT_FOUND" };
-    if (existing.endedEarlyAt) return { success: false as const, error: "SALE_EVENT_ALREADY_ENDED" };
+    if (existing.status === "DRAFT") return { success: false as const, error: "SALE_EVENT_INVALID" };
+    if (existing.endedEarlyAt || existing.endAt <= new Date()) {
+      return { success: false as const, error: "SALE_EVENT_ALREADY_ENDED" };
+    }
 
     const updated = await prisma.saleEvent.update({
       where: { id: saleEventId },

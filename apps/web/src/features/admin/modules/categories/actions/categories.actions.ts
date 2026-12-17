@@ -101,11 +101,24 @@ async function createOwnSizeChart(
       nameEn: values.nameEn || null,
       group,
       isActive: true,
+      isCustom: true,
       columns: { create: columns },
       rows: { create: rows },
     },
     select: { id: true },
   });
+}
+
+/** Dọn bảng size riêng (`isCustom = true`) nếu không còn loại sản phẩm hay sản phẩm nào sử dụng */
+async function cleanupOrphanCustomSizeChart(tx: Prisma.TransactionClient, sizeChartId: string | null) {
+  if (!sizeChartId) return false;
+  const chart = await tx.sizeChart.findUnique({
+    where: { id: sizeChartId },
+    select: { isCustom: true, _count: { select: { categories: true, products: true } } },
+  });
+  if (!chart?.isCustom || chart._count.categories > 0 || chart._count.products > 0) return false;
+  await tx.sizeChart.delete({ where: { id: sizeChartId } });
+  return true;
 }
 
 /**
@@ -272,7 +285,7 @@ export async function updateCategoryAction(raw: z.input<typeof updateCategorySch
           1
         : undefined;
 
-    const sizeChartId = await prisma.$transaction(async (tx) => {
+    const { sizeChartId, cleanedOrphan } = await prisma.$transaction(async (tx) => {
       let chartId = values.defaultSizeChartId;
       if (ownChart?.replaceId) {
         // Bảng riêng của loại này: thay toàn bộ cột / hàng bằng lưới vừa nhập
@@ -295,7 +308,12 @@ export async function updateCategoryAction(raw: z.input<typeof updateCategorySch
           ...(movedPosition !== undefined ? { position: movedPosition } : {}),
         },
       });
-      return chartId || null;
+      const nextChartId = chartId || null;
+      const cleaned =
+        existing.defaultSizeChartId && existing.defaultSizeChartId !== nextChartId
+          ? await cleanupOrphanCustomSizeChart(tx, existing.defaultSizeChartId)
+          : false;
+      return { sizeChartId: nextChartId, cleanedOrphan: cleaned };
     });
 
     await recordAudit({
@@ -310,7 +328,7 @@ export async function updateCategoryAction(raw: z.input<typeof updateCategorySch
       },
     });
     revalidateCategories();
-    if (ownChart) revalidatePath("/admin/catalog/size-charts");
+    if (ownChart || cleanedOrphan) revalidatePath("/admin/catalog/size-charts");
 
     return { success: true as const, data: { tree: await getCategoryTreeQuery() } };
   } catch (error) {
@@ -362,7 +380,13 @@ export async function deleteCategoryAction(categoryId: string) {
   try {
     const existing = await prisma.category.findUnique({
       where: { id: categoryId },
-      select: { name: true, slug: true, parentId: true, _count: { select: { products: true, children: true } } },
+      select: {
+        name: true,
+        slug: true,
+        parentId: true,
+        defaultSizeChartId: true,
+        _count: { select: { products: true, children: true } },
+      },
     });
     if (!existing) return { success: false as const, error: "CATEGORY_NOT_FOUND" };
     // Nhóm gốc cố định theo nhóm hàng — không xóa, chỉ ẩn
@@ -370,7 +394,10 @@ export async function deleteCategoryAction(categoryId: string) {
     if (existing._count.children > 0) return { success: false as const, error: "CATEGORY_HAS_CHILDREN" };
     if (existing._count.products > 0) return { success: false as const, error: "CATEGORY_IN_USE" };
 
-    await prisma.category.delete({ where: { id: categoryId } });
+    const cleanedOrphan = await prisma.$transaction(async (tx) => {
+      await tx.category.delete({ where: { id: categoryId } });
+      return cleanupOrphanCustomSizeChart(tx, existing.defaultSizeChartId);
+    });
     await recordAudit({
       actorId: auth.user.id,
       action: "CATEGORY_DELETED",
@@ -379,6 +406,7 @@ export async function deleteCategoryAction(categoryId: string) {
       metadata: { name: existing.name, slug: existing.slug },
     });
     revalidateCategories();
+    if (cleanedOrphan) revalidatePath("/admin/catalog/size-charts");
 
     return { success: true as const, data: { tree: await getCategoryTreeQuery() } };
   } catch (error) {
