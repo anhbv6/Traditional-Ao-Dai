@@ -833,12 +833,14 @@ model Order {
   paymentMethod   String         // COD (trả hết khi nhận) · BANK_TRANSFER (chuyển khoản 100%) · DEPOSIT (chuyển khoản cọc, còn lại COD)
   // Số tiền phải chuyển khoản trước (cọc hoặc toàn bộ) — server tính; 0 với COD. Đơn may đo luôn > 0
   depositAmount   Decimal        @default(0) @db.Decimal(12, 2)
+  depositPercent  Int?
   // Đơn có ít nhất một món may đo (saleMode CUSTOM hoặc có số đo) → bắt buộc cọc, có timeline xưởng
   isTailored      Boolean        @default(false)
   // Địa chỉ dạng cấu trúc { province, district, ward, addressLine } — để sửa địa chỉ / tạo UserAddress khi khách tạo tài khoản
   shippingDetail  Json?
   stockReserved   Boolean        @default(false)
   stockReleasedAt DateTime?
+  reservationExpiresAt DateTime?
 
   items           OrderItem[]
   paymentEntries  OrderPaymentEntry[]
@@ -856,6 +858,7 @@ model Order {
   @@index([userId])
   @@index([orderStatus])
   @@index([dueDate])
+  @@index([orderStatus, reservationExpiresAt])
 }
 
 enum OrderPaymentEntryKind {
@@ -925,6 +928,10 @@ model OrderItem {
   // Tiến độ may đo riêng cho từng chiếc áo
   isCustomFit     Boolean         @default(false)
   tailoringStatus TailoringStatus @default(NOT_APPLICABLE)
+  materialSnapshot Json?
+  leadTimeDays     Int?
+  bespokeConfig    Json?
+  sizePricingSnapshot Json?
   tailoringLogs   TailoringLog[]
   review          Review?
   returnTickets   ReturnTicket[]
@@ -1259,6 +1266,7 @@ model ApprovalRequest {
   reviewedById  String?
   reviewedBy    User?          @relation("ReviewedBy", fields: [reviewedById], references: [id])
   reviewedAt    DateTime?
+  executedAt    DateTime?
   rejectReason  String?
 
   createdAt     DateTime       @default(now())
@@ -1539,9 +1547,17 @@ model FabricMovement {
 
 // Chất liệu vải (định nghĩa loại vải: lụa tơ tằm, đũi, gấm...) — khác Fabric là từng cây vải cụ thể trong kho.
 // Thanh đo vật lý 1–5 chuẩn hóa để so sánh các chất liệu với nhau và tư vấn cho khách.
+enum MaterialStatus {
+  DRAFT
+  READY
+  PUBLISHED
+  PAUSED
+  DISCONTINUED
+}
+
 model Material {
   id             String   @id @default(uuid())
-  code           String   @unique // VD: "LUA-TO-TAM"
+  code           String   @unique // Mã cố định được cấp tự động, VD: "VL-000001"
   name           String
   nameEn         String?
   origin         String?  // Xuất xứ, VD: "Bảo Lộc, Lâm Đồng"
@@ -1572,7 +1588,8 @@ model Material {
   metersPerTop   Decimal? @db.Decimal(5, 2) // Mét vải cho một thân áo dài
   metersPerPants Decimal? @db.Decimal(5, 2) // Mét vải cho một quần
 
-  isActive       Boolean  @default(true)
+  status         MaterialStatus @default(DRAFT)
+  isActive       Boolean  @default(false) // Tương thích các màn dùng chất liệu; đồng bộ từ status
   position       Int      @default(0)
 
   fabrics        Fabric[]
@@ -1582,6 +1599,7 @@ model Material {
   updatedAt      DateTime @updatedAt
 
   @@index([isActive, position])
+  @@index([status, position])
 }
 
 // Giá trị thuộc tính theo nhóm (màu, size, kiểu cổ...). Màu có mã hex + họ màu để lọc trên cửa hàng.

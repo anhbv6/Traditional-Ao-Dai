@@ -45,6 +45,65 @@ export type CareCode = (typeof CARE_CODES)[number]
 
 export type CompositionItem = { fiber: Fiber; percent: number }
 
+export const MATERIAL_STATUSES = ['DRAFT', 'READY', 'PUBLISHED', 'PAUSED', 'DISCONTINUED'] as const
+export type MaterialStatus = (typeof MATERIAL_STATUSES)[number]
+
+/** Hồ sơ hoàn thiện hoặc đã công khai có thể được chọn cho nghiệp vụ mới. */
+export function canUseMaterial(status: MaterialStatus): boolean {
+  return status === 'READY' || status === 'PUBLISHED'
+}
+
+/** Các chất liệu đã gắn cho sản phẩm, gồm các món trong bộ. */
+export function productMaterialIds(materialId: string | null, setItems: unknown): string[] {
+  const ids = new Set<string>()
+  if (materialId) ids.add(materialId)
+  if (Array.isArray(setItems)) {
+    for (const item of setItems as unknown[]) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) continue
+      const id = (item as Record<string, unknown>).materialId
+      if (typeof id === 'string' && id) ids.add(id)
+    }
+  }
+  return [...ids]
+}
+
+export type MaterialReadinessIssue = 'composition' | 'width' | 'yield' | 'nameEn' | 'description' | 'descriptionEn' | 'image' | 'care'
+
+/** Kiểm tra điều kiện vận hành và công khai từ dữ liệu chất liệu đã lưu. */
+export function materialReadinessIssues(material: {
+  composition: unknown
+  widthCm: number | null
+  metersPerTop: number | null
+  metersPerPants: number | null
+  nameEn: string | null
+  description: string | null
+  descriptionEn: string | null
+  closeupImages: readonly string[]
+  careCodes: readonly string[]
+  careNote: string | null
+  careNoteEn: string | null
+}, status: MaterialStatus): MaterialReadinessIssue[] {
+  if (!canUseMaterial(status)) return []
+  const issues: MaterialReadinessIssue[] = []
+  const validComposition = Array.isArray(material.composition) && material.composition.length > 0 && material.composition.every((item: unknown) => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return false
+    const raw = item as Record<string, unknown>
+    return isFiber(raw.fiber) && typeof raw.percent === 'number' && Number.isInteger(raw.percent) && raw.percent >= 1 && raw.percent <= 100
+  })
+  const composition = validComposition ? material.composition as CompositionItem[] : []
+  if (!composition.length || composition.reduce((total, item) => total + item.percent, 0) !== 100 || new Set(composition.map((item) => item.fiber)).size !== composition.length) issues.push('composition')
+  if (!(material.widthCm !== null && material.widthCm >= 30 && material.widthCm <= 400)) issues.push('width')
+  if (![material.metersPerTop, material.metersPerPants].some((quota) => quota !== null && quota >= 0.1 && quota <= 20)) issues.push('yield')
+  if (status === 'PUBLISHED') {
+    if (!material.nameEn?.trim()) issues.push('nameEn')
+    if (!material.description?.trim()) issues.push('description')
+    if (!material.descriptionEn?.trim()) issues.push('descriptionEn')
+    if (!material.closeupImages.some((url) => url.trim())) issues.push('image')
+    if (!material.careCodes.some(isCareCode) && !(material.careNote?.trim() && material.careNoteEn?.trim())) issues.push('care')
+  }
+  return issues
+}
+
 export function isFiber(value: unknown): value is Fiber {
   return typeof value === 'string' && (FIBERS as readonly string[]).includes(value)
 }

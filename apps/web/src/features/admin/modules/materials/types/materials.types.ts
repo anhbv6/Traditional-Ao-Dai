@@ -1,4 +1,5 @@
 import { type CareCode, type Fiber, type MaterialMetric, type Season } from "../utils/materialMeta";
+import type { MaterialStatus } from "@repo/shared/materials";
 
 export interface CompositionItem {
   fiber: Fiber;
@@ -35,6 +36,7 @@ export interface AdminMaterialListItem {
   seasons: Season[];
   metersPerTop: number | null;
   isActive: boolean;
+  status: MaterialStatus;
   rollCount: number;
   remainingMeters: number;
   /** Số thân áo còn may được từ kho; null khi chưa có định mức */
@@ -79,6 +81,8 @@ export interface AdminMaterialDetail {
   metersPerTop: number | null;
   metersPerPants: number | null;
   isActive: boolean;
+  status: MaterialStatus;
   rolls: MaterialFabricRoll[];
+  canDelete: boolean;
   updatedAt: string;
 }

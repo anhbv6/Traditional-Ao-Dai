@@ -4,6 +4,7 @@ import { useState } from "react";
 import dynamic from "next/dynamic";
 import { Grid2x2, Layers, Rows3 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { MATERIAL_STATUSES, type MaterialStatus } from "@repo/shared/materials";
 import { cn } from "@/lib/utils";
 import { AdminButton, AdminFilterSelect, AdminListPanel } from "@/features/admin/core/ui";
 import { type AdminMaterialListItem } from "../../types/materials.types";
@@ -14,7 +15,7 @@ import { MaterialMatrix } from "./MaterialMatrix";
 const CreateMaterialDialog = dynamic(() => import("../dialog/CreateMaterialDialog").then((m) => m.CreateMaterialDialog));
 
 type View = "cards" | "matrix";
-type StatusFilter = "ALL" | "ACTIVE" | "INACTIVE";
+type StatusFilter = "ALL" | MaterialStatus;
 
 /** Màn chất liệu vải: lọc theo mùa / trạng thái, xem dạng thẻ vải mẫu hoặc ma trận so sánh thanh đo */
 export function MaterialsBoard({ materials }: { materials: AdminMaterialListItem[] }) {
@@ -31,7 +32,7 @@ export function MaterialsBoard({ materials }: { materials: AdminMaterialListItem
     (material) =>
       (!keyword || `${material.name} ${material.code} ${material.origin ?? ""}`.toLowerCase().includes(keyword)) &&
       (season === "ALL" || material.seasons.includes(season)) &&
-      (status === "ALL" || material.isActive === (status === "ACTIVE"))
+      (status === "ALL" || material.status === status)
   );
 
   return (
@@ -41,31 +42,39 @@ export function MaterialsBoard({ materials }: { materials: AdminMaterialListItem
         title={tPage("title")}
         description={tPage("description")}
         search={{ value: search, onChange: setSearch, placeholder: t("searchPlaceholder") }}
+        keepActionsInHeader
         actions={<AdminButton variant="primary" onClick={() => setIsCreating(true)}>{t("create.open")}</AdminButton>}
         filters={
-          <>
-            <AdminFilterSelect
-              label={t("filterSeason")}
-              value={season}
-              onChange={setSeason}
-              options={[
-                { value: "ALL" as const, label: t("filterAll") },
-                ...SEASONS.map((value) => ({ value, label: t(`season.${value}`) })),
-              ]}
-              className="w-full sm:w-44"
-            />
-            <AdminFilterSelect
-              label={t("filterStatus")}
-              value={status}
-              onChange={setStatus}
-              options={[
-                { value: "ALL" as const, label: t("filterAll") },
-                { value: "ACTIVE" as const, label: t("status.active") },
-                { value: "INACTIVE" as const, label: t("status.inactive") },
-              ]}
-              className="w-full sm:w-52"
-            />
-          </>
+          <div className="grid w-full grid-cols-2 gap-2 sm:min-w-72">
+            <div className="min-w-0 space-y-1">
+              <p className="text-xs font-medium text-[#71717A]">{t("filterSeason")}</p>
+              <AdminFilterSelect
+                value={season}
+                onChange={setSeason}
+                options={[
+                  { value: "ALL" as const, label: t("filterAll"), text: `${t("filterSeason")}: ${t("filterAll")}` },
+                  ...SEASONS.map((value) => ({
+                    value,
+                    label: t(`season.${value}`),
+                    text: `${t("filterSeason")}: ${t(`season.${value}`)}`,
+                  })),
+                ]}
+                className="w-full"
+              />
+            </div>
+            <div className="min-w-0 space-y-1">
+              <p className="text-xs font-medium text-[#71717A]">{t("filterStatus")}</p>
+              <AdminFilterSelect
+                value={status}
+                onChange={setStatus}
+                options={[
+                  { value: "ALL" as const, label: t("filterAll"), text: `${t("filterStatus")}: ${t("filterAll")}` },
+                  ...MATERIAL_STATUSES.map((value) => ({ value, label: t(`status.${value}`), text: `${t("filterStatus")}: ${t(`status.${value}`)}` })),
+                ]}
+                className="w-full"
+              />
+            </div>
+          </div>
         }
       />
 

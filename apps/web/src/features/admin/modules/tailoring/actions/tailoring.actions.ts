@@ -2,12 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { type z } from "zod";
+import { OPEN_APPROVAL_WHERE } from "@repo/db";
+import { toVnd } from "@repo/shared";
+import { tailoringTransitionError } from "@repo/shared/orders";
 import { prisma } from "../../../core/server/db.server";
 import { authorizeAdminAction } from "../../../core/server/adminAuth.server";
 import { parseActionInput } from "@/features/admin/core/server/actionInput";
 import { updateTailoringStatusSchema } from "../schemas/tailoring.schemas";
-
-const POST_WORKSHOP_STATUSES = new Set(["READY_TO_SHIP", "SHIPPING", "DELIVERED"]);
 
 /**
  * Chuyển công đoạn một món may đo và ghi TailoringLog (thợ = người đang đăng nhập).
@@ -24,37 +25,32 @@ export async function updateTailoringStatusAction(raw: z.input<typeof updateTail
   const { orderItemId, status, note, images } = parsed.data;
 
   try {
-    const item = await prisma.orderItem.findUnique({
+    const reference = await prisma.orderItem.findUnique({
       where: { id: orderItemId },
-      select: { id: true, isCustomFit: true, orderId: true, order: { select: { orderStatus: true, paidAmount: true, depositAmount: true } } },
+      select: { orderId: true },
     });
-    if (!item || !item.isCustomFit) return { success: false as const, error: "TAILORING_ITEM_NOT_FOUND" };
-
-    const { orderStatus } = item.order;
-    const cancelled = orderStatus === "CANCELLED" || orderStatus === "REFUNDED";
-    if (cancelled && status !== "WAITING_FABRIC") {
-      return { success: false as const, error: "TAILORING_ORDER_CANCELLED" };
-    }
-    if (orderStatus === "PENDING") {
-      return { success: false as const, error: "TAILORING_ORDER_UNCONFIRMED" };
-    }
-    if (POST_WORKSHOP_STATUSES.has(orderStatus)) {
-      return { success: false as const, error: "TAILORING_ORDER_SHIPPED" };
-    }
-    if (status !== "WAITING_FABRIC" && item.order.paidAmount.lt(item.order.depositAmount)) {
-      return { success: false as const, error: "ORDER_PREPAYMENT_REQUIRED" };
-    }
-
-    const startsProduction = status !== "WAITING_FABRIC" && orderStatus === "CONFIRMED";
+    if (!reference) return { success: false as const, error: "TAILORING_ITEM_NOT_FOUND" };
     const cleanImages = images ?? [];
-
-    const log = await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Order" WHERE "id" = ${reference.orderId} FOR UPDATE`;
+      const item = await tx.orderItem.findUnique({
+        where: { id: orderItemId },
+        select: { id: true, isCustomFit: true, orderId: true, tailoringStatus: true, order: { select: { orderStatus: true, paidAmount: true, depositAmount: true } } },
+      });
+      if (!item || !item.isCustomFit) return { success: false as const, error: "TAILORING_ITEM_NOT_FOUND" };
+      const { orderStatus, paidAmount, depositAmount } = item.order;
+      const error = tailoringTransitionError(orderStatus, toVnd(paidAmount), toVnd(depositAmount), item.tailoringStatus, status, note);
+      if (error) return { success: false as const, error };
+      const pendingCancellation = await tx.approvalRequest.findFirst({ where: { targetId: item.orderId, ...OPEN_APPROVAL_WHERE, actionType: { in: ["CANCEL_ORDER", "REFUND"] } }, select: { id: true } });
+      if (pendingCancellation) return { success: false as const, error: "APPROVAL_ALREADY_PENDING" };
+      const startsProduction = status !== "WAITING_FABRIC" && orderStatus === "CONFIRMED";
+      const nextOrderStatus = startsProduction ? "IN_PRODUCTION" : orderStatus;
       await tx.order.update({
-        where: { id: item.orderId, orderStatus, paidAmount: item.order.paidAmount, depositAmount: item.order.depositAmount },
-        data: { orderStatus: startsProduction ? "IN_PRODUCTION" : orderStatus },
+        where: { id: item.orderId },
+        data: { orderStatus: nextOrderStatus },
       });
       await tx.orderItem.update({ where: { id: orderItemId }, data: { tailoringStatus: status } });
-      return tx.tailoringLog.create({
+      const log = await tx.tailoringLog.create({
         data: {
           orderId: item.orderId,
           orderItemId,
@@ -65,21 +61,23 @@ export async function updateTailoringStatusAction(raw: z.input<typeof updateTail
         },
         select: { id: true, createdAt: true },
       });
+      return { success: true as const, log, orderStatus: nextOrderStatus };
     });
+    if (!result.success) return result;
 
     revalidatePath("/admin/tailoring");
-    revalidatePath(`/admin/tailoring/${item.orderId}`);
+    revalidatePath(`/admin/tailoring/${reference.orderId}`);
     revalidatePath("/admin/orders");
     revalidatePath("/admin/dashboard");
 
     return {
       success: true as const,
       data: {
-        logId: log.id,
-        createdAt: log.createdAt.toISOString(),
+        logId: result.log.id,
+        createdAt: result.log.createdAt.toISOString(),
         staffName: auth.user.name ?? auth.user.email ?? null,
         images: cleanImages,
-        orderStatus: startsProduction ? ("IN_PRODUCTION" as const) : orderStatus,
+        orderStatus: result.orderStatus,
       },
     };
   } catch (error) {

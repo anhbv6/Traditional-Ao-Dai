@@ -1,9 +1,12 @@
 "use server";
 
-import { type OrderStatus, type TailoringStatus } from "@repo/db";
+import { OPEN_APPROVAL_WHERE, type OrderStatus, type TailoringStatus } from "@repo/db";
+import { toVnd } from "@repo/shared";
+import { TAILORING_STATUSES, tailoringTransitionError } from "@repo/shared/orders";
 import { revalidatePath } from "next/cache";
 import { prisma } from "../../../core/server/db.server";
 import { authorizeAdminAction } from "../../../core/server/adminAuth.server";
+import { recordAudit } from "../../../core/server/audit.server";
 import { ADMIN_ACTION_ACCESS, canAccess } from "../../../core/session/permissions";
 import { type PipelineStage } from "../types/dashboard.types";
 import { PIPELINE_STAGE_PERMISSION } from "../utils/pipeline";
@@ -18,12 +21,11 @@ import { parseActionInput } from "@/features/admin/core/server/actionInput";
 import { hideFabricProductSchema, moveOrderStageSchema } from "../schemas/dashboard.schemas";
 
 /** Trạng thái đơn + công đoạn áo khi chuyển đơn sang một cột (bỏ trống tailoringStatus = giữ công đoạn hiện tại) */
-const STAGE_TRANSITIONS: Record<PipelineStage, { orderStatus: OrderStatus; tailoringStatus?: TailoringStatus }> = {
-  review: { orderStatus: "PENDING" },
-  cutting: { orderStatus: "CONFIRMED", tailoringStatus: "WAITING_FABRIC" },
-  sewing: { orderStatus: "IN_PRODUCTION", tailoringStatus: "SEWING" },
+const STAGE_TRANSITIONS: Partial<Record<PipelineStage, { orderStatus: OrderStatus; tailoringStatus?: TailoringStatus }>> = {
+  cutting: { orderStatus: "CONFIRMED" },
+  sewing: { orderStatus: "IN_PRODUCTION", tailoringStatus: "FABRIC_CUTTING" },
   fitting: { orderStatus: "IN_PRODUCTION", tailoringStatus: "FITTING_IRONING" },
-  delivery: { orderStatus: "READY_TO_SHIP", tailoringStatus: "COMPLETED" },
+  delivery: { orderStatus: "IN_PRODUCTION", tailoringStatus: "COMPLETED" },
 };
 
 /**
@@ -71,38 +73,43 @@ export async function moveOrderStageAction(orderId: string, stage: PipelineStage
   if (!auth.success) return auth;
 
   try {
-    const order = await prisma.order.findUnique({ where: { id: orderId }, select: { orderStatus: true } });
-    if (!order) return { success: false as const, error: "ORDER_NOT_FOUND" };
-    if (order.orderStatus === "CANCELLED" || order.orderStatus === "REFUNDED") {
-      return { success: false as const, error: "ORDER_CLOSED" };
-    }
-
     const target = STAGE_TRANSITIONS[stage];
-    const items = await prisma.orderItem.findMany({
-      where: { orderId, isCustomFit: true },
-      select: { id: true, tailoringStatus: true },
+    if (!target) return { success: false as const, error: "ORDER_STATUS_TRANSITION_INVALID" };
+    const result = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Order" WHERE "id" = ${orderId} FOR UPDATE`;
+      const order = await tx.order.findUnique({
+        where: { id: orderId },
+        select: { orderStatus: true, paidAmount: true, depositAmount: true, items: { where: { isCustomFit: true }, select: { id: true, tailoringStatus: true } } },
+      });
+      if (!order) return { success: false as const, error: "ORDER_NOT_FOUND" };
+      if (!order.items.length) return { success: false as const, error: "ORDER_STATUS_TRANSITION_INVALID" };
+      const pendingCancellation = await tx.approvalRequest.findFirst({ where: { targetId: orderId, ...OPEN_APPROVAL_WHERE, actionType: { in: ["CANCEL_ORDER", "REFUND"] } }, select: { id: true } });
+      if (pendingCancellation) return { success: false as const, error: "APPROVAL_ALREADY_PENDING" };
+      const paid = toVnd(order.paidAmount);
+      const deposit = toVnd(order.depositAmount);
+      if (paid < deposit) return { success: false as const, error: "ORDER_PREPAYMENT_REQUIRED" };
+      const nextStatus = target.tailoringStatus;
+      if (!nextStatus && order.orderStatus !== "PENDING") return { success: false as const, error: "ORDER_STATUS_TRANSITION_INVALID" };
+      if (nextStatus && order.orderStatus !== "CONFIRMED" && order.orderStatus !== "IN_PRODUCTION") return { success: false as const, error: "ORDER_STATUS_TRANSITION_INVALID" };
+      const changedItems = nextStatus ? order.items.filter((item) => TAILORING_STATUSES.indexOf(item.tailoringStatus) < TAILORING_STATUSES.indexOf(nextStatus)) : [];
+      if (nextStatus && !changedItems.length) return { success: false as const, error: "ORDER_STATUS_TRANSITION_INVALID" };
+      if (nextStatus) {
+        for (const item of changedItems) {
+          const error = tailoringTransitionError(order.orderStatus, paid, deposit, item.tailoringStatus, nextStatus);
+          if (error) return { success: false as const, error };
+        }
+        for (const item of changedItems) {
+          await tx.orderItem.update({ where: { id: item.id }, data: { tailoringStatus: nextStatus } });
+          await tx.tailoringLog.create({ data: { orderId, orderItemId: item.id, status: nextStatus, staffId: auth.user.id } });
+        }
+      }
+      await tx.order.update({ where: { id: orderId }, data: { orderStatus: target.orderStatus, ...(target.orderStatus === "CONFIRMED" ? { reservationExpiresAt: null } : {}) } });
+      return { success: true as const, previousStatus: order.orderStatus };
     });
-    const nextStatus = target.tailoringStatus;
-    // Vào cột "Đang may" mà áo đã ở cắt / may / thêu thì giữ nguyên công đoạn đó
-    const changedItems = nextStatus
-      ? items.filter((item) =>
-          stage === "sewing"
-            ? !["FABRIC_CUTTING", "SEWING", "EMBROIDERY_BEADING"].includes(item.tailoringStatus)
-            : item.tailoringStatus !== nextStatus
-        )
-      : [];
-
-    await prisma.$transaction([
-      prisma.order.update({ where: { id: orderId }, data: { orderStatus: target.orderStatus } }),
-      ...(nextStatus
-        ? changedItems.flatMap((item) => [
-            prisma.orderItem.update({ where: { id: item.id }, data: { tailoringStatus: nextStatus } }),
-            prisma.tailoringLog.create({
-              data: { orderId, orderItemId: item.id, status: nextStatus, staffId: auth.user.id },
-            }),
-          ])
-        : []),
-    ]);
+    if (!result.success) return result;
+    if (result.previousStatus !== target.orderStatus) {
+      await recordAudit({ actorId: auth.user.id, action: "ORDER_STATUS_CHANGED", targetType: "ORDER", targetId: orderId, metadata: { from: result.previousStatus, to: target.orderStatus } });
+    }
 
     revalidatePath("/admin/orders");
     revalidatePath("/admin/tailoring");

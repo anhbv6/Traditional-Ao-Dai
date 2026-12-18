@@ -227,7 +227,7 @@ export function SupportChatDesk({ initialData }: { initialData: SupportChatDeskD
   };
 
   const statusTone = (status: SupportConversationListItem["status"]) =>
-    status === "OPEN" ? "amber" : status === "WAITING_CUSTOMER" ? "emerald" : "neutral";
+    status === "OPEN" ? "warning" : status === "WAITING_CUSTOMER" ? "success" : "neutral";
 
   return (
     <div className="space-y-4">
@@ -357,7 +357,7 @@ export function SupportChatDesk({ initialData }: { initialData: SupportChatDeskD
                 </button>
               ))}
             </div>
-            <AdminSearchInput value={search} onValueChange={setSearch} placeholder={t("searchPlaceholder")} />
+            <AdminSearchInput value={search} onChange={setSearch} placeholder={t("searchPlaceholder")} />
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto divide-y divide-dashed divide-[#E4E4E7]">
@@ -393,7 +393,7 @@ export function SupportChatDesk({ initialData }: { initialData: SupportChatDeskD
                   </div>
                   <p className="truncate text-xs text-[#71717A]">{conv.lastMessagePreview || "—"}</p>
                   <div className="flex items-center justify-between gap-2 pt-0.5">
-                    <AdminStatusText tone={statusTone(conv.status)} label={t(`status.${conv.status}`)} />
+                    <AdminStatusText tone={statusTone(conv.status)}>{t(`status.${conv.status}`)}</AdminStatusText>
                     <span className="truncate text-2xs text-[#A1A1AA]">
                       {conv.assignedStaffName || (conv.isGuest ? t("guestTag") : t("unassigned"))}
                     </span>
@@ -425,7 +425,7 @@ export function SupportChatDesk({ initialData }: { initialData: SupportChatDeskD
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <h2 className="truncate text-sm font-semibold text-[#09090B]">{detail.displayName}</h2>
-                      <AdminStatusText tone={statusTone(detail.status)} label={t(`status.${detail.status}`)} />
+                      <AdminStatusText tone={statusTone(detail.status)}>{t(`status.${detail.status}`)}</AdminStatusText>
                     </div>
                     <p className="truncate text-xs text-[#71717A]">
                       {detail.assignedStaffName

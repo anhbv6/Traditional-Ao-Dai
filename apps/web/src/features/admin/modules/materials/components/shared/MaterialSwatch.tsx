@@ -32,7 +32,7 @@ export function MaterialSwatch({
     >
       {src && (
         // eslint-disable-next-line @next/next/no-img-element -- ảnh do admin tải lên (Cloudinary/URL tùy ý), không qua next/image
-        <img src={src} alt="" className="absolute inset-0 size-full object-cover" />
+        <img src={src} alt="" draggable={false} className="absolute inset-0 size-full object-cover" />
       )}
       {children}
     </div>

@@ -201,6 +201,9 @@ export function SkuStockBoard({ data }: { data: AdminSkuStockData }) {
         {format.number(totalStock(product))}
       </span>
       <span className="ml-1 text-xs text-[#71717A]">{t(`unit.${unitOf(product)}`)}</span>
+      <span className="mt-0.5 block text-2xs text-[#71717A]">
+        {t("stockBreakdown", { held: product.variants.reduce((sum, variant) => sum + variant.reservedStock, 0), physical: product.variants.reduce((sum, variant) => sum + variant.stock + variant.reservedStock, 0) })}
+      </span>
     </span>
   );
 
@@ -261,6 +264,7 @@ export function SkuStockBoard({ data }: { data: AdminSkuStockData }) {
           {format.number(variant.stock)}
         </span>
         <span className="ml-1 text-xs text-[#71717A]">{t(`unit.${unitOf(product)}`)}</span>
+        <span className="mt-0.5 block text-2xs text-[#71717A]">{t("stockBreakdown", { held: variant.reservedStock, physical: variant.stock + variant.reservedStock })}</span>
       </span>
     );
   };

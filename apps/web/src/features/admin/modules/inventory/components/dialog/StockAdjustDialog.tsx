@@ -66,20 +66,22 @@ export function StockAdjustDialog({ product, sizeOrder, initialReason, onOpenCha
   const colors = colorRows(product);
   const variantAt = (key: string, size: string) =>
     product.variants.find((variant) => colorKey(variant) === key && variant.size === size);
+  const currentStock = (variant: AdminSkuProduct["variants"][number]) => mode === "SET" ? variant.stock + variant.reservedStock : variant.stock;
 
   const changes = product.variants.flatMap((variant) => {
     const raw = values[variant.id] ?? "";
     const parsed = parseUnits(raw);
-    const next = applyStockInput(variant.stock, reason, parsed);
-    return parsed === null || next === null || next === variant.stock
+    const current = currentStock(variant);
+    const next = applyStockInput(current, reason, parsed);
+    return parsed === null || next === null || next === current
       ? []
-      : [{ variant, units: parsed, next, negative: next < 0, tooLarge: next > MAX_SKU_STOCK }];
+      : [{ variant, units: parsed, next, negative: next < (mode === "SET" ? variant.reservedStock : 0), tooLarge: next > MAX_SKU_STOCK }];
   });
   const invalidCells = product.variants.filter((variant) => (values[variant.id] ?? "").trim() && parseUnits(values[variant.id]) === null);
   const hasTooLarge = changes.some((change) => change.tooLarge);
   const hasNegative = invalidCells.length > 0 || changes.some((change) => change.negative);
   const hasError = hasNegative || hasTooLarge;
-  const netDelta = changes.reduce((sum, change) => sum + change.next - change.variant.stock, 0);
+  const netDelta = changes.reduce((sum, change) => sum + change.next - currentStock(change.variant), 0);
 
   const mutation = useMutation({
     mutationFn: () =>
@@ -90,7 +92,7 @@ export function StockAdjustDialog({ product, sizeOrder, initialReason, onOpenCha
         changes: changes.map((change) => ({
           variantId: change.variant.id,
           units: change.units,
-          ...(mode === "SET" ? { expectedStock: change.variant.stock } : {}),
+          ...(mode === "SET" ? { expectedStock: change.variant.stock, expectedReservedStock: change.variant.reservedStock } : {}),
         })),
       }),
     onSuccess: (res) => {
@@ -113,9 +115,9 @@ export function StockAdjustDialog({ product, sizeOrder, initialReason, onOpenCha
 
   const stepCell = (variant: AdminSkuProduct["variants"][number], delta: -1 | 1) => {
     const parsed = parseUnits(values[variant.id] ?? "");
-    const base = mode === "SET" ? (parsed ?? variant.stock) : (parsed ?? 0);
+    const base = mode === "SET" ? (parsed ?? currentStock(variant)) : (parsed ?? 0);
     const nextVal = Math.max(0, base + delta);
-    const nextRaw = mode === "SET" ? (nextVal === variant.stock ? "" : String(nextVal)) : nextVal === 0 ? "" : String(nextVal);
+    const nextRaw = mode === "SET" ? (nextVal === currentStock(variant) ? "" : String(nextVal)) : nextVal === 0 ? "" : String(nextVal);
     setValues((prev) => ({ ...prev, [variant.id]: nextRaw }));
   };
 
@@ -244,11 +246,12 @@ export function StockAdjustDialog({ product, sizeOrder, initialReason, onOpenCha
                     }
                     const raw = values[variant.id] ?? "";
                     const parsed = parseUnits(raw);
-                    const next = applyStockInput(variant.stock, reason, parsed);
+                    const current = currentStock(variant);
+                    const next = applyStockInput(current, reason, parsed);
                     const invalid =
                       (raw.trim() !== "" && parsed === null) ||
-                      (next !== null && (next < 0 || next > MAX_SKU_STOCK));
-                    const currentInput = mode === "SET" ? (parsed ?? variant.stock) : (parsed ?? 0);
+                      (next !== null && (next < (mode === "SET" ? variant.reservedStock : 0) || next > MAX_SKU_STOCK));
+                    const currentInput = mode === "SET" ? (parsed ?? current) : (parsed ?? 0);
                     const canDecrease = currentInput > 0;
                     const canIncrease =
                       mode === "SUBTRACT"
@@ -285,7 +288,7 @@ export function StockAdjustDialog({ product, sizeOrder, initialReason, onOpenCha
                             inputMode="numeric"
                             aria-label={t("adjust.cellLabel", { sku: variant.sku })}
                             aria-invalid={invalid || undefined}
-                            placeholder={mode === "SET" ? String(variant.stock) : "0"}
+                            placeholder={mode === "SET" ? String(current) : "0"}
                             className="h-full min-w-0 flex-1 bg-transparent px-0 text-center font-mono text-xs tabular-nums text-[#09090B] outline-none placeholder:text-[#A1A1AA]"
                           />
                           <button
@@ -302,11 +305,11 @@ export function StockAdjustDialog({ product, sizeOrder, initialReason, onOpenCha
                         <p
                           className={cn(
                             "mt-1 whitespace-nowrap font-mono text-2xs leading-none tabular-nums",
-                            invalid ? "text-rose-600" : next !== null && next !== variant.stock ? "text-[#09090B]" : "text-[#A1A1AA]"
+                            invalid ? "text-rose-600" : next !== null && next !== current ? "text-[#09090B]" : "text-[#A1A1AA]"
                           )}
                         >
-                          {variant.stock}
-                          {next !== null && next !== variant.stock && ` → ${next}`}
+                          {current}
+                          {next !== null && next !== current && ` → ${next}`}
                         </p>
                       </td>
                     );

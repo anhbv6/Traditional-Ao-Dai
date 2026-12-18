@@ -48,6 +48,9 @@ const orderSelect = {
       quantity: true,
       isCustomFit: true,
       tailoringStatus: true,
+      materialSnapshot: true,
+      leadTimeDays: true,
+      sizePricingSnapshot: true,
       customNote: true,
       height: true,
       weight: true,
@@ -94,7 +97,14 @@ function toTailoringOrder(order: OrderRow, locale: Locale): TailoringOrder {
         if (value !== null) measurements[key] = value;
       }
       const localizedProduct = pickLocalized(item.product, "name", locale) || item.productName;
-      const localizedMaterial = item.product.material ? pickLocalized(item.product.material, "name", locale) : null;
+      const snapshot = Array.isArray(item.materialSnapshot) ? item.materialSnapshot : null;
+      const snapshotNames = snapshot?.flatMap((material) => {
+        if (!material || typeof material !== "object" || Array.isArray(material) || typeof material.name !== "string") return [];
+        return [locale === "en" && typeof material.nameEn === "string" ? material.nameEn : material.name];
+      });
+      const localizedMaterial = snapshotNames ? snapshotNames.join(" · ") || null : item.product.material ? pickLocalized(item.product.material, "name", locale) : null;
+      const pricing = item.sizePricingSnapshot;
+      const extraFabric = pricing && typeof pricing === "object" && !Array.isArray(pricing) && typeof pricing.extraFabricMeters === "number" ? pricing.extraFabricMeters : 0;
       return {
         id: item.id,
         productId: item.productId,
@@ -105,7 +115,8 @@ function toTailoringOrder(order: OrderRow, locale: Locale): TailoringOrder {
         quantity: item.quantity,
         // Món may đo chưa vào xưởng (NOT_APPLICABLE) coi như đang chờ vải
         status: isTailoringStage(item.tailoringStatus) ? item.tailoringStatus : "WAITING_FABRIC",
-        leadTimeDays: item.product.leadTimeDays ?? DEFAULT_LEAD_TIME_DAYS,
+        leadTimeDays: item.leadTimeDays ?? item.product.leadTimeDays ?? DEFAULT_LEAD_TIME_DAYS,
+        bigsizeExtraFabric: extraFabric,
         measurements,
         customNote: item.customNote,
         stageSince: lastLog?.createdAt ?? order.createdAt.toISOString(),
@@ -114,6 +125,7 @@ function toTailoringOrder(order: OrderRow, locale: Locale): TailoringOrder {
           item.productName,
           item.product.name,
           item.product.nameEn ?? "",
+          ...(snapshotNames ?? []),
           item.product.material?.name ?? "",
           item.product.material?.nameEn ?? "",
         ].filter(Boolean),

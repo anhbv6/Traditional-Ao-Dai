@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { ArrowRight, ChevronDown, OctagonX, Phone, Printer } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { formatVnd, type Locale } from "@repo/shared";
+import { tailoringTransitionError } from "@repo/shared/orders";
 import { AppMenu } from "@/components/shared/AppMenu";
 import { cn } from "@/lib/utils";
 import { AdminRightRailSlot } from "@/features/admin/core/layout";
@@ -142,6 +143,7 @@ export function TailoringOrderDetail({ data }: { data: TailoringOrderDetailData 
         <div className="min-w-0 space-y-5">
           {order.items.map((item, index) => {
             const next = nextStage(item.status);
+            const canMoveTo = (stage: TailoringStage) => !tailoringTransitionError(order.orderStatus, order.paidAmount, order.depositAmount, item.status, stage, notes[item.id]);
             const current = stageIndex(item.status);
             const measured = TAILORING_MEASUREMENT_KEYS.filter((key) => item.measurements[key] !== undefined);
             return (
@@ -157,6 +159,7 @@ export function TailoringOrderDetail({ data }: { data: TailoringOrderDetailData 
                     {item.variantName && <InfoRow label={t("detail.variant")}>{item.variantName}</InfoRow>}
                     <InfoRow label={t("detail.quantity")}>{item.quantity}</InfoRow>
                     <InfoRow label={t("detail.leadTime")}>{t("detail.days", { count: item.leadTimeDays })}</InfoRow>
+                    {item.bigsizeExtraFabric > 0 && <InfoRow label={t("detail.extraFabric")}>{format.number(item.bigsizeExtraFabric * item.quantity)} m</InfoRow>}
                   </div>
                 </div>
 
@@ -228,7 +231,7 @@ export function TailoringOrderDetail({ data }: { data: TailoringOrderDetailData 
                             if (isTailoringStage(value) && value !== item.status) moveTo(item, value);
                           },
                         }}
-                        items={TAILORING_STAGES.map((stage) => ({ key: stage, label: t(`stage.${stage}`), icon: STAGE_ICONS[stage] }))}
+                        items={TAILORING_STAGES.filter((stage) => stage === item.status || canMoveTo(stage)).map((stage) => ({ key: stage, label: t(`stage.${stage}`), icon: STAGE_ICONS[stage] }))}
                         trigger={
                           <button type="button" disabled={pendingItemId === item.id} className={ADMIN_SECONDARY_BUTTON_CLASS}>
                             {t("detail.otherStage")} <ChevronDown size={14} aria-hidden />
@@ -238,7 +241,7 @@ export function TailoringOrderDetail({ data }: { data: TailoringOrderDetailData 
                       {next && (
                         <button
                           type="button"
-                          disabled={pendingItemId === item.id}
+                          disabled={pendingItemId === item.id || !canMoveTo(next)}
                           onClick={() => moveTo(item, next)}
                           className={ADMIN_PRIMARY_BUTTON_CLASS}
                         >

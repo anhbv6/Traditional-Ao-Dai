@@ -1,6 +1,6 @@
 import { toVnd } from "@repo/shared";
 import { TAILORING_STATUSES, type TailoringStatus } from "@repo/shared/orders";
-import { type Prisma } from "@repo/db";
+import { OPEN_APPROVAL_WHERE, type Prisma } from "@repo/db";
 import { prisma } from "../../../core/server/db.server";
 import { type AdminOrderDetail, type AdminOrderRow, type AdminOrdersData } from "../types/orders.types";
 
@@ -65,7 +65,7 @@ function toRow(order: RowPayload, pendingApproval: PendingApproval): AdminOrderR
 async function pendingApprovalsFor(orderIds: string[]): Promise<Map<string, PendingApproval>> {
   if (orderIds.length === 0) return new Map();
   const approvals = await prisma.approvalRequest.findMany({
-    where: { status: "PENDING", targetId: { in: orderIds }, actionType: { in: ["CANCEL_ORDER", "REFUND", "MANUAL_DISCOUNT"] } },
+    where: { ...OPEN_APPROVAL_WHERE, targetId: { in: orderIds }, actionType: { in: ["CANCEL_ORDER", "REFUND", "MANUAL_DISCOUNT"] } },
     select: { targetId: true, actionType: true },
     orderBy: { createdAt: "desc" },
   });

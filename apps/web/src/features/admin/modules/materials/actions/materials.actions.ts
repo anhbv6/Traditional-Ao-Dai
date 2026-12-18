@@ -3,6 +3,7 @@
 import { type z } from "zod";
 import { revalidatePath } from "next/cache";
 import { Prisma } from "@repo/db";
+import { canUseMaterial, materialReadinessIssues } from "@repo/shared/materials";
 import { prisma } from "../../../core/server/db.server";
 import { authorizeAdminAction } from "../../../core/server/adminAuth.server";
 import { recordAudit } from "../../../core/server/audit.server";
@@ -31,7 +32,6 @@ const isUniqueViolation = (error: unknown) =>
 function toMaterialData(values: MaterialFormValues) {
   const decimal = (value: number | null) => (value === null ? null : new Prisma.Decimal(value));
   return {
-    code: values.code,
     name: values.name,
     nameEn: values.nameEn || null,
     origin: values.origin || null,
@@ -52,12 +52,13 @@ function toMaterialData(values: MaterialFormValues) {
     widthCm: values.widthCm,
     metersPerTop: decimal(values.metersPerTop),
     metersPerPants: decimal(values.metersPerPants),
-    isActive: values.isActive,
+    status: values.status,
+    isActive: canUseMaterial(values.status),
   };
 }
 
 /**
- * Server Action: tạo nhanh chất liệu (mã + tên), xếp cuối danh sách — các thông tin còn lại nhập ở màn chi tiết
+ * Server Action: tạo nhanh chất liệu với mã tự sinh, xếp cuối danh sách.
  */
 export async function createMaterialAction(raw: z.input<typeof createMaterialSchema>) {
   const auth = await authorizeAdminAction(ACCESS);
@@ -66,17 +67,38 @@ export async function createMaterialAction(raw: z.input<typeof createMaterialSch
   if (!input.success) return input;
 
   try {
-    const last = await prisma.material.findFirst({ orderBy: { position: "desc" }, select: { position: true } });
-    const created = await prisma.material.create({
-      data: { ...input.data, position: (last?.position ?? -1) + 1 },
-      select: { id: true },
+    const created = await prisma.$transaction(async (tx) => {
+      // Serialize allocation so concurrent creates cannot receive the same code.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(71042003)`;
+      const last = await tx.material.findFirst({ orderBy: { position: "desc" }, select: { position: true } });
+      const codes = await tx.material.findMany({ where: { code: { startsWith: "VL-" } }, select: { code: true } });
+      const history = await tx.auditLog.findMany({
+        where: { targetType: "MATERIAL", action: { in: ["MATERIAL_CREATED", "MATERIAL_DELETED"] } },
+        select: { metadata: true },
+      });
+      const historicalCodes = history.flatMap(({ metadata }) => {
+        if (metadata && typeof metadata === "object" && !Array.isArray(metadata) && typeof metadata.code === "string") {
+          return [{ code: metadata.code }];
+        }
+        return [];
+      });
+      const highest = [...codes, ...historicalCodes].reduce((max, { code }) => {
+        const match = /^VL-(\d+)$/.exec(code);
+        const number = match ? Number(match[1]) : 0;
+        return Number.isSafeInteger(number) ? Math.max(max, number) : max;
+      }, 0);
+      const code = `VL-${String(highest + 1).padStart(6, "0")}`;
+      return tx.material.create({
+        data: { ...input.data, code, nameEn: input.data.nameEn || null, status: "DRAFT", isActive: false, position: (last?.position ?? -1) + 1 },
+        select: { id: true, code: true },
+      });
     });
     await recordAudit({
       actorId: auth.user.id,
       action: "MATERIAL_CREATED",
       targetType: "MATERIAL",
       targetId: created.id,
-      metadata: { code: input.data.code, name: input.data.name },
+      metadata: { code: created.code, name: input.data.name },
     });
     revalidateMaterials();
     return { success: true as const, data: { id: created.id } };
@@ -93,19 +115,46 @@ export async function updateMaterialAction(raw: z.input<typeof updateMaterialSch
   if (!auth.success) return auth;
   const input = parseActionInput(updateMaterialSchema, raw);
   if (!input.success) return input;
-  const { materialId, ...values } = input.data;
+  const { materialId, section, ...values } = input.data;
 
   try {
-    const existing = await prisma.material.findUnique({ where: { id: materialId }, select: { id: true } });
-    if (!existing) return { success: false as const, error: "MATERIAL_NOT_FOUND" };
-
-    await prisma.material.update({ where: { id: materialId }, data: toMaterialData(values) });
+    const data = toMaterialData(values);
+    const sectionData = {
+      main: {
+        name: data.name, nameEn: data.nameEn, origin: data.origin, originEn: data.originEn,
+        description: data.description, descriptionEn: data.descriptionEn, composition: data.composition,
+        processSteps: data.processSteps, closeupImages: data.closeupImages,
+      },
+      colors: { colorIds: data.colorIds, colorImages: data.colorImages },
+      yield: { widthCm: data.widthCm, metersPerTop: data.metersPerTop, metersPerPants: data.metersPerPants },
+      care: { careCodes: data.careCodes, careNote: data.careNote, careNoteEn: data.careNoteEn },
+      metrics: { ...values.metrics, seasons: data.seasons },
+      advanced: { status: data.status, isActive: data.isActive },
+      video: { videoUrl: data.videoUrl },
+    };
+    const result = await prisma.$transaction(async (tx) => {
+      // Serialize changes so partial edits cannot invalidate a concurrent publication.
+      await tx.$queryRaw`SELECT "id" FROM "Material" WHERE "id" = ${materialId} FOR UPDATE`;
+      const existing = await tx.material.findUnique({ where: { id: materialId } });
+      if (!existing) return { success: false as const, error: "MATERIAL_NOT_FOUND" };
+      const patch = section ? sectionData[section] : data;
+      const next = { ...existing, ...patch };
+      const issues = materialReadinessIssues({
+        ...next,
+        metersPerTop: next.metersPerTop === null ? null : Number(next.metersPerTop),
+        metersPerPants: next.metersPerPants === null ? null : Number(next.metersPerPants),
+      }, next.status);
+      if (issues.length) return { success: false as const, error: next.status === "PUBLISHED" ? "MATERIAL_PUBLIC_INCOMPLETE" : "MATERIAL_NOT_READY", issues };
+      await tx.material.update({ where: { id: materialId }, data: { ...patch, isActive: canUseMaterial(next.status) } });
+      return { success: true as const, code: existing.code, previousStatus: existing.status, status: next.status };
+    });
+    if (!result.success) return result;
     await recordAudit({
       actorId: auth.user.id,
       action: "MATERIAL_UPDATED",
       targetType: "MATERIAL",
       targetId: materialId,
-      metadata: { code: values.code, isActive: values.isActive },
+      metadata: { code: result.code, ...(section ? { section } : {}), previousStatus: result.previousStatus, status: result.status },
     });
     revalidateMaterials(materialId);
 
@@ -128,20 +177,24 @@ export async function deleteMaterialAction(raw: z.input<typeof materialIdSchema>
   const { materialId } = input.data;
 
   try {
-    const existing = await prisma.material.findUnique({
-      where: { id: materialId },
-      select: { code: true, name: true, _count: { select: { fabrics: true } } },
+    const result = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Material" WHERE "id" = ${materialId} FOR UPDATE`;
+      const [existing, setReferences] = await Promise.all([
+        tx.material.findUnique({ where: { id: materialId }, select: { code: true, name: true, _count: { select: { fabrics: true, products: true } } } }),
+        tx.product.count({ where: { setItems: { array_contains: [{ materialId }] } } }),
+      ]);
+      if (!existing) return { success: false as const, error: "MATERIAL_NOT_FOUND" };
+      if (existing._count.fabrics > 0 || existing._count.products > 0 || setReferences > 0) return { success: false as const, error: "MATERIAL_IN_USE" };
+      await tx.material.delete({ where: { id: materialId } });
+      return { success: true as const, existing };
     });
-    if (!existing) return { success: false as const, error: "MATERIAL_NOT_FOUND" };
-    if (existing._count.fabrics > 0) return { success: false as const, error: "MATERIAL_IN_USE" };
-
-    await prisma.material.delete({ where: { id: materialId } });
+    if (!result.success) return result;
     await recordAudit({
       actorId: auth.user.id,
       action: "MATERIAL_DELETED",
       targetType: "MATERIAL",
       targetId: materialId,
-      metadata: { code: existing.code, name: existing.name },
+      metadata: { code: result.existing.code, name: result.existing.name },
     });
     revalidateMaterials();
     return { success: true as const, data: { id: materialId } };

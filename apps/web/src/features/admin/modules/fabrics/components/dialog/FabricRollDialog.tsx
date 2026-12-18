@@ -60,7 +60,7 @@ export function FabricRollDialog({
   const locale = useLocale();
   const format = useFormatter();
   const [contentLang, setContentLang] = useState<AdminContentLang>("vi");
-  const [materialId, setMaterialId] = useState(roll?.materialId ?? defaultMaterialId ?? "");
+  const [materialId, setMaterialId] = useState(roll?.materialId ?? (materials.some((material) => material.id === defaultMaterialId && material.isActive) ? defaultMaterialId ?? "" : ""));
   const [colorId, setColorId] = useState(roll?.colorId ?? "");
   const [name, setName] = useState(roll?.name ?? "");
   const [nameEn, setNameEn] = useState(roll?.nameEn ?? "");
@@ -203,7 +203,7 @@ export function FabricRollDialog({
             }}
             placeholder={t("rollDialog.placeholder.material")}
             invalid={Boolean(shown("material"))}
-            options={materials.map((item) => ({ value: item.id, label: localized(item) }))}
+            options={materials.filter((item) => item.isActive || item.id === roll?.materialId).map((item) => ({ value: item.id, label: localized(item) }))}
             className="h-10 w-full"
           />
         </AdminField>

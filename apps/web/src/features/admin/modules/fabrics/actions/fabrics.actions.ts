@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { type z } from "zod";
+import { canUseMaterial } from "@repo/shared/materials";
 import { prisma } from "../../../core/server/db.server";
 import { authorizeAdminAction } from "../../../core/server/adminAuth.server";
 import { recordAudit } from "../../../core/server/audit.server";
@@ -32,10 +33,13 @@ export async function recordFabricMovementAction(raw: z.input<typeof recordFabri
       await tx.$queryRaw`SELECT "id" FROM "Fabric" WHERE "id" = ${fabricId} FOR UPDATE`;
       const fabric = await tx.fabric.findUnique({
         where: { id: fabricId },
-        select: { id: true, name: true, code: true, remainingMeters: true, receivedMeters: true },
+        select: { id: true, name: true, code: true, remainingMeters: true, receivedMeters: true, material: { select: { status: true } } },
       });
       if (!fabric) {
         return { error: "FABRIC_NOT_FOUND" as const };
+      }
+      if (type === "RESTOCK" && fabric.material && !canUseMaterial(fabric.material.status)) {
+        return { error: "MATERIAL_UNAVAILABLE" as const };
       }
 
       const currentRemaining = Number(fabric.remainingMeters);
@@ -144,6 +148,14 @@ export async function upsertFabricRollAction(raw: z.input<typeof upsertFabricRol
   const { id, materialId, colorId, name, nameEn, code, receivedMeters, lowStockThreshold, productId, widthCm, metersPerTop, image } = input.data;
 
   try {
+    const [material, currentRoll] = await Promise.all([
+      prisma.material.findUnique({ where: { id: materialId }, select: { status: true } }),
+      id ? prisma.fabric.findUnique({ where: { id }, select: { materialId: true } }) : null,
+    ]);
+    if (!material) return { success: false as const, error: "MATERIAL_NOT_FOUND" };
+    if (currentRoll?.materialId !== materialId && !canUseMaterial(material.status)) {
+      return { success: false as const, error: "MATERIAL_UNAVAILABLE" };
+    }
     // Lấy thông tin màu sắc (snapshot tên màu)
     const colorValue = colorId
       ? await prisma.attributeValue.findUnique({
@@ -162,9 +174,15 @@ export async function upsertFabricRollAction(raw: z.input<typeof upsertFabricRol
         return { success: false as const, error: "FABRIC_CODE_ALREADY_EXISTS" };
       }
 
-      const updated = await prisma.fabric.update({
-        where: { id },
-        data: {
+      const updated = await prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT "id" FROM "Material" WHERE "id" = ${materialId} FOR SHARE`;
+        const [selectedMaterial, roll] = await Promise.all([
+          tx.material.findUnique({ where: { id: materialId }, select: { status: true } }),
+          tx.fabric.findUnique({ where: { id }, select: { materialId: true } }),
+        ]);
+        if (!selectedMaterial) throw new Error("MATERIAL_NOT_FOUND");
+        if (roll?.materialId !== materialId && !canUseMaterial(selectedMaterial.status)) throw new Error("MATERIAL_UNAVAILABLE");
+        return tx.fabric.update({ where: { id }, data: {
           materialId,
           colorId: colorId || null,
           color: colorValue?.name ?? null,
@@ -176,7 +194,7 @@ export async function upsertFabricRollAction(raw: z.input<typeof upsertFabricRol
           widthCm: widthCm ?? null,
           metersPerTop: metersPerTop ?? null,
           image: image ?? null,
-        },
+        } });
       });
 
       await recordAudit({
@@ -204,6 +222,10 @@ export async function upsertFabricRollAction(raw: z.input<typeof upsertFabricRol
     }
 
     const created = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Material" WHERE "id" = ${materialId} FOR SHARE`;
+      const selectedMaterial = await tx.material.findUnique({ where: { id: materialId }, select: { status: true } });
+      if (!selectedMaterial) throw new Error("MATERIAL_NOT_FOUND");
+      if (!canUseMaterial(selectedMaterial.status)) throw new Error("MATERIAL_UNAVAILABLE");
       const roll = await tx.fabric.create({
         data: {
           materialId,
@@ -252,6 +274,9 @@ export async function upsertFabricRollAction(raw: z.input<typeof upsertFabricRol
 
     return { success: true as const, data: { id: created.id } };
   } catch (error) {
+    if (error instanceof Error && ["MATERIAL_NOT_FOUND", "MATERIAL_UNAVAILABLE"].includes(error.message)) {
+      return { success: false as const, error: error.message };
+    }
     console.error("Lỗi upsertFabricRollAction:", error);
     return { success: false as const, error: "FABRIC_ROLL_SAVE_FAILED" };
   }

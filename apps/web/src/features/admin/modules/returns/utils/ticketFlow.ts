@@ -55,7 +55,7 @@ export function primaryStep(ticket: AfterSalesTicket): PrimaryStep {
       // Trả hàng: kiểm tra áo xong thì gửi duyệt hoàn tiền; còn lại là sửa / đổi xong
       return ticket.service === "RETURN" ? "REQUEST_REFUND" : "READY";
     case "READY":
-      return "DONE";
+      return ticket.service === "RETURN" ? null : "DONE";
     default:
       return null;
   }

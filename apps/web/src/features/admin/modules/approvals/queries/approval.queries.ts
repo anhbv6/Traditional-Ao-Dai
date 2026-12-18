@@ -1,5 +1,5 @@
 import { prisma } from "../../../core/server/db.server";
-import { type ApprovalStatus } from "@repo/db";
+import { OPEN_APPROVAL_WHERE, type ApprovalStatus } from "@repo/db";
 import { type ApprovalRequestItem } from "../types/approval.types";
 
 /**
@@ -7,12 +7,13 @@ import { type ApprovalRequestItem } from "../types/approval.types";
  */
 export async function getApprovalRequestsQuery(
   statuses?: ApprovalStatus[],
-  requestedById?: string
+  requestedById?: string,
+  openOnly = false,
 ): Promise<ApprovalRequestItem[]> {
   try {
     const requests = await prisma.approvalRequest.findMany({
       where: {
-        ...(statuses ? { status: { in: statuses } } : {}),
+        ...(openOnly ? OPEN_APPROVAL_WHERE : statuses ? { status: { in: statuses } } : {}),
         // Giới hạn theo người gửi (STAFF chỉ xem yêu cầu của chính mình)
         ...(requestedById ? { requestedById } : {}),
       },

@@ -827,6 +827,10 @@
     "cancel": "Cancel"
   },
   "approvals": {
+    "awaitingRefund": "Awaiting refund payment",
+    "confirmRefund": "Confirm refund paid",
+    "confirmRefundDescription": "Confirm only after actually paying {amount} back to the customer. The refund will be recorded on the order.",
+    "refundExecuted": "Refund payment recorded.",
     "requestedBy": "Requested by:",
     "reviewedBy": "Reviewed by:",
     "rejectReason": "Rejection reason:",
@@ -1549,14 +1553,15 @@
     },
     "column": {
       "product": "Product",
-      "sizes": "Stock by size",
-      "total": "Total",
+      "sizes": "Available by size",
+      "total": "Available",
       "status": "Status",
       "sku": "SKU",
-      "stock": "Stock",
+      "stock": "Available",
       "updated": "Updated",
       "actions": "Actions"
     },
+    "stockBreakdown": "Held {held} · On hand {physical}",
     "notice": {
       "text": "<b>{out, plural, one {# SKU} other {# SKUs}}</b> out, <b>{low, plural, one {# SKU} other {# SKUs}}</b> running low (≤ {threshold} left).",
       "show": "Show these SKUs"
@@ -1586,7 +1591,7 @@
       "mode": {
         "ADD": "Enter the quantity to add in each cell. Empty cells stay unchanged.",
         "SUBTRACT": "Enter the quantity to subtract in each cell. Empty cells stay unchanged.",
-        "SET": "Count the actual stock and enter it. Empty cells stay unchanged."
+        "SET": "Enter the physical count, including stock held for orders. Empty cells stay unchanged."
       },
       "color": "Color",
       "cellLabel": "Quantity for {sku}",
@@ -1730,12 +1735,12 @@
       "description": "The request goes to Super Admin; once approved the order is cancelled automatically.",
       "reason": "Reason",
       "reasonPlaceholder": "Please enter the cancellation reason",
-      "paidWarning": "This order has payments. The customer will need a refund after cancelling.",
+      "paidWarning": "Record the customer's refund before cancelling this paid order.",
       "submit": "Send request"
     },
     "refundDialog": {
       "title": "Request refund for {code}",
-      "description": "The request goes to Super Admin; once approved, the refund entry is recorded automatically.",
+      "description": "Super Admin reviews the request. Confirm the refund in Approvals after paying the customer back.",
       "paidLabel": "Amount paid by customer",
       "amount": "Refund amount",
       "amountPlaceholder": "Please enter refund amount",
@@ -2278,6 +2283,7 @@
       "variant": "Variant",
       "quantity": "Quantity",
       "leadTime": "Lead time",
+      "extraFabric": "Bigsize extra fabric",
       "days": "{count, plural, one {# day} other {# days}}",
       "noteLabel": "Note for this move",
       "noteHint": "Saved to the workshop log; customers see it on the order tracking page.",
@@ -4228,7 +4234,31 @@
     },
     "status": {
       "active": "In use",
-      "inactive": "Discontinued"
+      "inactive": "Discontinued",
+      "DRAFT": "Draft",
+      "READY": "Ready",
+      "PUBLISHED": "Published",
+      "PAUSED": "Paused",
+      "DISCONTINUED": "Discontinued"
+    },
+    "lifecycle": {
+      "DRAFT": "The record is being prepared and is unavailable for new operations or the storefront.",
+      "READY": "Ready for stock and product use. Hidden from the public fabric library.",
+      "PUBLISHED": "Complete and available for internal use and the public fabric library.",
+      "PAUSED": "Temporarily hidden and unavailable for new operations. Existing records are retained.",
+      "DISCONTINUED": "Discontinued for new use. Existing stock and product history are retained.",
+      "missing": "Complete the following information before changing status",
+      "saveFirst": "Complete and save the missing information before changing status.",
+      "requirements": {
+        "composition": "Valid fiber composition totaling 100%",
+        "width": "Fabric width",
+        "yield": "Fabric yield for tops or pants",
+        "nameEn": "English material name",
+        "description": "Vietnamese description",
+        "descriptionEn": "English description",
+        "image": "At least one swatch image",
+        "care": "Care symbols or bilingual care notes"
+      }
     },
     "card": {
       "noOrigin": "Origin not set",
@@ -4252,7 +4282,8 @@
     "create": {
       "open": "Add material",
       "title": "Add fabric material",
-      "description": "Enter a name and code; fill in the details on the next screen.",
+      "description": "Enter the material name. The code is assigned automatically; fill in the remaining details on the next screen.",
+      "autoCode": "Assigned on save (e.g. VL-000001)",
       "submit": "Create and add details",
       "success": "Material added"
     },
@@ -4262,6 +4293,8 @@
       "saving": "Saving…",
       "discard": "Discard",
       "saved": "Material saved",
+      "confirmSaveTitle": "Save material changes?",
+      "confirmSaveDescription": "Your changes will be saved and you will return to the material list.",
       "unsaved": "Unsaved",
       "langLabel": "Content language",
       "langHint": "Applies to name, origin, description, process and care note."
@@ -4270,9 +4303,20 @@
       "open": "Delete",
       "title": "Delete material?",
       "description": "\"{name}\" will be permanently deleted.",
-      "body": "Only possible while no fabric roll in stock belongs to this material.",
+      "body": "Only possible while the material is not linked to any fabric roll or product.",
       "confirm": "Delete material",
       "success": "Material deleted"
+    },
+    "options": {
+      "title": "Options",
+      "colors": "Fabric colors",
+      "yield": "Fabric yield and stock",
+      "care": "Care information",
+      "metrics": "Physical properties",
+      "advanced": "Advanced options",
+      "careSummary": "{count} care symbols",
+      "metricsSummary": "{count}/5 properties assessed",
+      "confirmSave": "Confirm saving the changes in this option."
     },
     "colors": {
       "placeholder": "Select colors for this material...",
@@ -4280,6 +4324,7 @@
       "createButton": "New color",
       "remove": "Remove {name}",
       "dialogTitle": "Add new color to system",
+      "confirmCreateTitle": "Confirm adding this color?",
       "dialogDescription": "The new color will be saved to color attributes and automatically assigned to this material.",
       "nameLabel": "Color name",
       "namePlaceholder": "Please enter colour name (Vietnamese)",
@@ -4306,7 +4351,8 @@
       "descriptionPlaceholderEn": "Please enter colour description (English)"
     },
     "sections": {
-      "identity": "Fabric information",
+      "identity": "General information",
+      "identityDescription": "Material name, origin and description shown in the store.",
       "metrics": "Physical scales",
       "media": "Close-ups & video",
       "process": "Making process",
@@ -4329,7 +4375,7 @@
       "isActive": "In use"
     },
     "hints": {
-      "code": "Short code printed on stock slips and roll tags: unaccented letters, digits and hyphens.",
+      "code": "The identifier is assigned automatically and fixed after creation, independently of the material name.",
       "colors": "Color palette this material can be dyed or sourced in. Used when receiving fabric rolls and designing products.",
       "composition": "Components must add up to 100%.",
       "metrics": "A shared 1–5 scale for every material, used to compare and advise customers. Click the selected step again to clear it.",
@@ -4370,6 +4416,7 @@
       "total": "Total {total}%",
       "notFull": "Composition does not add up to 100%.",
       "quickPresets": "Quick presets:",
+      "presetPlaceholder": "Choose a preset",
       "addMore": "Add fiber:",
       "autoBalance": "Auto balance",
       "remaining": "(missing {count}%)",
@@ -4432,10 +4479,17 @@
     "media": {
       "cover": "Swatch",
       "add": "Add images ({count})",
+      "preview": "Material image preview",
+      "copyCode": "Copy code {code}",
+      "codeCopied": "Material code copied",
+      "copyFailed": "Could not copy material code",
+      "slide": "Image {index} of {total}",
+      "limitReached": "Maximum of {count} images reached",
+      "imageError": "Image could not be loaded",
+      "confirmRemoveTitle": "Remove material image?",
+      "confirmRemoveDescription": "The image will be removed from this material after you confirm saving the changes.",
       "uploading": "Uploading...",
       "remove": "Remove image",
-      "moveLeft": "Move earlier",
-      "moveRight": "Move later",
       "openVideo": "Open video",
       "hint": "Close-up weave and texture (first image is swatch cover)",
       "replace": "Change photo"

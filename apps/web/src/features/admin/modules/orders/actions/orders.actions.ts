@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { type z } from "zod";
+import { OPEN_APPROVAL_WHERE, Prisma } from "@repo/db";
 import { toVnd } from "@repo/shared";
 import { prisma } from "../../../core/server/db.server";
 import { authorizeAdminAction } from "../../../core/server/adminAuth.server";
@@ -28,9 +29,11 @@ export async function advanceOrderAction(raw: z.input<typeof advanceOrderSchema>
   const { orderId, status } = input.data;
 
   try {
-    const order = await prisma.order.findUnique({
+    const result = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Order" WHERE "id" = ${orderId} FOR UPDATE`;
+      const order = await tx.order.findUnique({
       where: { id: orderId },
-      select: { orderStatus: true, updatedAt: true, paidAmount: true, depositAmount: true, items: { select: { isCustomFit: true, tailoringStatus: true } } },
+      select: { orderStatus: true, updatedAt: true, paidAmount: true, depositAmount: true, items: { select: { isCustomFit: true, tailoringStatus: true, variantId: true } } },
     });
     if (!order) return { success: false as const, error: "ORDER_NOT_FOUND" };
     const workshopDone = canPack(order.items.filter((item) => item.isCustomFit).map((item) => item.tailoringStatus));
@@ -42,17 +45,26 @@ export async function advanceOrderAction(raw: z.input<typeof advanceOrderSchema>
     if (status !== "DELIVERED" && order.paidAmount.lt(order.depositAmount)) {
       return { success: false as const, error: "ORDER_PREPAYMENT_REQUIRED" };
     }
-    const updated = await prisma.order.updateMany({
+    const pendingCancellation = await tx.approvalRequest.findFirst({ where: { targetId: orderId, ...OPEN_APPROVAL_WHERE, actionType: { in: ["CANCEL_ORDER", "REFUND"] } }, select: { id: true } });
+    if (pendingCancellation) return { success: false as const, error: "APPROVAL_ALREADY_PENDING" };
+    if (status === "SHIPPING") {
+      const variantIds = order.items.flatMap((item) => item.variantId && !item.isCustomFit ? [item.variantId] : []);
+      if (variantIds.length) await tx.$queryRaw`SELECT "id" FROM "ProductVariant" WHERE "id" IN (${Prisma.join(variantIds)}) ORDER BY "id" FOR UPDATE`;
+    }
+    const updated = await tx.order.updateMany({
       where: { id: orderId, orderStatus: order.orderStatus, updatedAt: order.updatedAt },
-      data: { orderStatus: status },
+      data: { orderStatus: status, ...(status === "CONFIRMED" ? { reservationExpiresAt: null } : {}), ...(status === "SHIPPING" ? { stockReserved: false } : {}) },
     });
     if (updated.count !== 1) return { success: false as const, error: "ORDER_CHANGED_RETRY" };
+    return { success: true as const, previousStatus: order.orderStatus };
+    });
+    if (!result.success) return result;
     await recordAudit({
       actorId: auth.user.id,
       action: "ORDER_STATUS_CHANGED",
       targetType: "ORDER",
       targetId: orderId,
-      metadata: { from: order.orderStatus, to: status },
+      metadata: { from: result.previousStatus, to: status },
     });
     revalidateOrder(orderId);
     return { success: true as const, data: { orderStatus: status } };
@@ -76,6 +88,7 @@ export async function recordOrderPaymentAction(raw: z.input<typeof recordOrderPa
   try {
     const entryKey = { source: "MANUAL", reference: requestId };
     const result = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Order" WHERE "id" = ${orderId} FOR UPDATE`;
       const order = await tx.order.findUnique({
         where: { id: orderId },
         select: { totalAmount: true, paidAmount: true, paymentStatus: true, orderStatus: true },
@@ -99,7 +112,7 @@ export async function recordOrderPaymentAction(raw: z.input<typeof recordOrderPa
       const paymentStatus = resolvePaymentStatus(paid, total, order.paymentStatus);
       const updated = await tx.order.updateMany({
         where: { id: orderId, paidAmount: order.paidAmount, totalAmount: order.totalAmount, orderStatus: order.orderStatus },
-        data: { paidAmount: paid, paymentStatus },
+        data: { paidAmount: paid, paymentStatus, reservationExpiresAt: null },
       });
       if (updated.count !== 1) return { success: false as const, error: "ORDER_CHANGED_RETRY" };
       await tx.orderPaymentEntry.create({
@@ -137,31 +150,38 @@ export async function requestOrderApprovalAction(raw: z.input<typeof requestOrde
   const params = parsed.data;
 
   try {
-    const order = await prisma.order.findUnique({ where: { id: params.orderId }, select: { orderStatus: true } });
-    if (!order) return { success: false as const, error: "ORDER_NOT_FOUND" };
-    if (order.orderStatus === "CANCELLED" || order.orderStatus === "REFUNDED") {
-      return { success: false as const, error: "ORDER_CLOSED" };
-    }
-    const duplicate = await prisma.approvalRequest.findFirst({
-      where: { status: "PENDING", targetId: params.orderId, actionType: params.actionType },
-      select: { id: true },
+    const result = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Order" WHERE "id" = ${params.orderId} FOR UPDATE`;
+      const order = await tx.order.findUnique({ where: { id: params.orderId }, select: { orderStatus: true, paidAmount: true, totalAmount: true, orderNumber: true } });
+      if (!order) return { success: false as const, error: "ORDER_NOT_FOUND" };
+      if (order.orderStatus === "CANCELLED" || order.orderStatus === "REFUNDED") return { success: false as const, error: "ORDER_CLOSED" };
+      if (params.actionType === "CANCEL_ORDER") {
+        if (["SHIPPING", "DELIVERED"].includes(order.orderStatus)) return { success: false as const, error: "ORDER_STATUS_TRANSITION_INVALID" };
+        if (order.paidAmount.gt(0)) return { success: false as const, error: "ORDER_CANCEL_REQUIRES_REFUND" };
+      } else if (params.actionType === "REFUND" && order.paidAmount.lt(params.payload.amount)) {
+        return { success: false as const, error: "REFUND_EXCEEDS_PAID" };
+      } else if (params.actionType === "MANUAL_DISCOUNT" && order.totalAmount.minus(order.paidAmount).lt(params.payload.amount)) {
+        return { success: false as const, error: "MANUAL_DISCOUNT_EXCEEDS_REMAINING" };
+      }
+      const duplicate = await tx.approvalRequest.findFirst({ where: { ...OPEN_APPROVAL_WHERE, targetId: params.orderId }, select: { id: true } });
+      if (duplicate) return { success: false as const, error: "APPROVAL_ALREADY_PENDING" };
+      const approval = await tx.approvalRequest.create({
+        data: {
+          actionType: params.actionType,
+          targetId: params.orderId,
+          description: params.description,
+          payload: { orderId: params.orderId, orderNumber: order.orderNumber, ...(params.actionType !== "CANCEL_ORDER" ? { amount: params.payload.amount } : {}) },
+          requestedById: auth.user.id,
+        },
+        select: { id: true },
+      });
+      return { success: true as const, data: { approvalId: approval.id } };
     });
-    if (duplicate) return { success: false as const, error: "APPROVAL_ALREADY_PENDING" };
-
-    const approval = await prisma.approvalRequest.create({
-      data: {
-        actionType: params.actionType,
-        targetId: params.orderId,
-        description: params.description,
-        payload: { orderId: params.orderId, ...(params.payload || {}) },
-        requestedById: auth.user.id,
-      },
-      select: { id: true },
-    });
+    if (!result.success) return result;
 
     revalidatePath("/admin/approvals");
     revalidateOrder(params.orderId);
-    return { success: true as const, data: { approvalId: approval.id } };
+    return result;
   } catch (error) {
     console.error("Lỗi requestOrderApprovalAction:", error);
     return { success: false as const, error: "APPROVAL_CREATE_FAILED" };

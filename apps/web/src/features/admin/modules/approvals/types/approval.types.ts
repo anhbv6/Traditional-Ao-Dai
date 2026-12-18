@@ -12,6 +12,7 @@ export interface ApprovalRequestItem {
   reviewedById: string | null;
   rejectReason: string | null;
   reviewedAt: Date | null;
+  executedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
   requestedBy: {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MATERIAL_STATUSES } from "@repo/shared/materials";
 import {
   CARE_CODES,
   FIBERS,
@@ -19,8 +20,8 @@ export const materialCodeSchema = z
   .max(40);
 
 export const createMaterialSchema = z.object({
-  code: materialCodeSchema,
   name: z.string().trim().min(1, "MATERIAL_NAME_REQUIRED").max(120),
+  nameEn: optionalText(120).optional(),
 });
 
 export const materialFormSchema = z.object({
@@ -70,10 +71,13 @@ export const materialFormSchema = z.object({
   widthCm: z.number().int().min(30).max(400).nullable(),
   metersPerTop: z.number().min(0.1).max(20).nullable(),
   metersPerPants: z.number().min(0.1).max(20).nullable(),
-  isActive: z.boolean(),
+  status: z.enum(MATERIAL_STATUSES),
 });
 
-export const updateMaterialSchema = materialFormSchema.extend({ materialId: z.uuid() });
+export const updateMaterialSchema = materialFormSchema.extend({
+  materialId: z.uuid(),
+  section: z.enum(["main", "colors", "yield", "care", "metrics", "advanced", "video"]).optional(),
+});
 export const materialIdSchema = z.object({ materialId: z.uuid() });
 
 export const createMaterialColorSchema = z.object({

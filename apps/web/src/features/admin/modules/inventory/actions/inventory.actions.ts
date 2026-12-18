@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { type z } from "zod";
+import { Prisma } from "@repo/db";
 import { prisma } from "../../../core/server/db.server";
 import { authorizeAdminAction } from "../../../core/server/adminAuth.server";
 import { recordAudit } from "../../../core/server/audit.server";
@@ -9,6 +10,7 @@ import { parseActionInput } from "@/features/admin/core/server/actionInput";
 import { adjustProductStockSchema } from "../schemas/inventory.schemas";
 import { MAX_SKU_STOCK } from "../types/inventory.types";
 import { REASON_MODE } from "../utils/skuStock";
+import { getReservedSkuQuantities } from "../queries/inventory.queries";
 
 class StockConflictError extends Error {
   constructor(readonly code: string) {
@@ -38,8 +40,9 @@ export async function adjustProductStockAction(raw: z.input<typeof adjustProduct
 
   try {
     const result = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "ProductVariant" WHERE "id" IN (${Prisma.join(variantIds)}) ORDER BY "id" FOR UPDATE`;
       const variants = await tx.productVariant.findMany({
-        where: { productId, id: { in: variantIds } },
+        where: { productId, id: { in: variantIds }, size: { not: "CUSTOM" } },
         select: { id: true, sku: true, stock: true },
       });
       if (variants.length !== variantIds.length) {
@@ -47,6 +50,7 @@ export async function adjustProductStockAction(raw: z.input<typeof adjustProduct
       }
 
       const existingMap = new Map(variants.map((variant) => [variant.id, variant]));
+      const reserved = mode === "SET" ? await getReservedSkuQuantities(tx, variantIds) : new Map<string, number>();
       const updatedRows: { id: string; stock: number; updatedAt: string }[] = [];
       const auditChanges: { sku: string; from: number; to: number }[] = [];
 
@@ -82,11 +86,15 @@ export async function adjustProductStockAction(raw: z.input<typeof adjustProduct
           updatedRows.push({ id: after.id, stock: after.stock, updatedAt: after.updatedAt.toISOString() });
           auditChanges.push({ sku: existing.sku, from: after.stock + change.units, to: after.stock });
         } else {
-          const expected = change.expectedStock ?? existing.stock;
-          if (change.units === expected) continue;
+          const expected = change.expectedStock;
+          const held = reserved.get(change.variantId) ?? 0;
+          if (expected === undefined || change.expectedReservedStock !== held || existing.stock !== expected) throw new StockConflictError("INVENTORY_STOCK_CONFLICT");
+          const availableAfter = change.units - held;
+          if (availableAfter < 0) throw new StockConflictError("INVENTORY_INSUFFICIENT_STOCK");
+          if (availableAfter === expected) continue;
           const res = await tx.productVariant.updateMany({
             where: { id: change.variantId, productId, stock: expected },
-            data: { stock: change.units },
+            data: { stock: availableAfter },
           });
           if (res.count === 0) throw new StockConflictError("INVENTORY_STOCK_CONFLICT");
 

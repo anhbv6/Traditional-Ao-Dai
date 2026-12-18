@@ -2,9 +2,10 @@
 
 import { type z } from "zod";
 import { revalidatePath } from "next/cache";
-import { type Prisma } from "@repo/db";
+import { Prisma } from "@repo/db";
 import { formatVnd, toVnd, type Locale } from "@repo/shared";
 import { PRODUCT_GROUP_TRAITS, type ProductGroup } from "@repo/shared/sizing";
+import { canUseMaterial, productMaterialIds } from "@repo/shared/materials";
 import { type DisplayProduct } from "@/features/products";
 import { prisma } from "../../../core/server/db.server";
 import { authorizeAdminAction } from "../../../core/server/adminAuth.server";
@@ -214,15 +215,14 @@ export async function updateProductAction(raw: z.input<typeof updateProductSchem
     if (ruleError) return { success: false as const, error: ruleError };
 
     // Tham chiếu từ client phải đúng loại: bảng size cùng nhóm hàng, màu là thuộc tính màu, đặc tính là thuộc tính thiết kế
-    const materialIds = [normalized.materialId, ...normalized.setItems.map((item) => item.materialId)].filter(
-      (id): id is string => Boolean(id)
-    );
+    const materialIds = productMaterialIds(normalized.materialId, normalized.setItems);
     const colorIds = [...new Set(normalized.variants.flatMap((v) => (v.colorId ? [v.colorId] : [])))];
-    const [chart, materialCount, colors, designCount] = await Promise.all([
+    const previousMaterialIds = new Set(productMaterialIds(existing.materialId, existing.setItems));
+    const [chart, materials, colors, designCount] = await Promise.all([
       normalized.sizeChartId
         ? prisma.sizeChart.findUnique({ where: { id: normalized.sizeChartId }, select: { group: true } })
         : null,
-      prisma.material.count({ where: { id: { in: [...new Set(materialIds)] } } }),
+      prisma.material.findMany({ where: { id: { in: materialIds } }, select: { id: true, status: true } }),
       prisma.attributeValue.findMany({
         where: { id: { in: colorIds }, group: { code: "COLOR" } },
         select: { id: true, code: true, name: true },
@@ -234,7 +234,10 @@ export async function updateProductAction(raw: z.input<typeof updateProductSchem
     if (normalized.sizeChartId && (!chart || chart.group !== category.group)) {
       return { success: false as const, error: "PRODUCT_SIZE_CHART_GROUP_MISMATCH" };
     }
-    if (materialCount !== new Set(materialIds).size) return { success: false as const, error: "MATERIAL_NOT_FOUND" };
+    if (materials.length !== materialIds.length) return { success: false as const, error: "MATERIAL_NOT_FOUND" };
+    if (materials.some((material) => !previousMaterialIds.has(material.id) && !canUseMaterial(material.status))) {
+      return { success: false as const, error: "MATERIAL_UNAVAILABLE" };
+    }
     if (colors.length !== colorIds.length || designCount !== normalized.attributeIds.length) {
       return { success: false as const, error: "ATTRIBUTE_NOT_FOUND" };
     }
@@ -270,19 +273,25 @@ export async function updateProductAction(raw: z.input<typeof updateProductSchem
     }
 
     // Gom các biến động tồn kho SKU may sẵn để ghi nhật ký INVENTORY_ADJUSTED đồng bộ với màn Lịch sử kho
-    const existingVariantById = new Map(existing.variants.map((v) => [v.id, v]));
     const stockChanges: { sku: string; from: number; to: number }[] = [];
-    for (const variant of variantsWithColor) {
-      if (variant.size === "CUSTOM") continue;
-      const previous = variant.id ? existingVariantById.get(variant.id) : undefined;
-      const fromStock = previous ? previous.stock : 0;
-      if (variant.stock !== fromStock) {
-        stockChanges.push({ sku: variant.sku, from: fromStock, to: variant.stock });
-      }
-    }
 
     const nextSizeChartId = normalized.sizeChartId || null;
     const cleanedOrphanChart = await prisma.$transaction(async (tx) => {
+      if (materialIds.length) {
+        await tx.$queryRaw`SELECT "id" FROM "Material" WHERE "id" IN (${Prisma.join(materialIds)}) ORDER BY "id" FOR SHARE`;
+        const currentMaterials = await tx.material.findMany({ where: { id: { in: materialIds } }, select: { id: true, status: true } });
+        if (currentMaterials.length !== materialIds.length) throw new Error("MATERIAL_NOT_FOUND");
+        if (currentMaterials.some((material) => !previousMaterialIds.has(material.id) && !canUseMaterial(material.status))) {
+          throw new Error("MATERIAL_UNAVAILABLE");
+        }
+      }
+      await tx.$queryRaw`SELECT "id" FROM "ProductVariant" WHERE "productId" = ${productId} ORDER BY "id" FOR UPDATE`;
+      const currentVariants = await tx.productVariant.findMany({ where: { productId }, select: { id: true, stock: true, _count: { select: { orderItems: true, cartItems: true } } } });
+      const currentById = new Map(currentVariants.map((variant) => [variant.id, variant]));
+      if (currentVariants.length !== existing.variants.length || removed.some((variant) => {
+        const current = currentById.get(variant.id);
+        return !current || current.stock > 0 || current._count.orderItems > 0 || current._count.cartItems > 0;
+      })) throw new Error("INVENTORY_STOCK_CONFLICT");
       await tx.product.update({
         where: { id: productId },
         data: {
@@ -320,10 +329,18 @@ export async function updateProductAction(raw: z.input<typeof updateProductSchem
           colorId: variant.colorId,
           color: variant.color,
           price: variant.price,
-          stock: variant.stock,
         };
-        if (variant.id) await tx.productVariant.update({ where: { id: variant.id }, data });
-        else await tx.productVariant.create({ data: { ...data, productId } });
+        if (variant.id) {
+          const current = currentById.get(variant.id);
+          if (!current || (variant.expectedStock !== undefined && variant.expectedStock !== current.stock)) throw new Error("INVENTORY_STOCK_CONFLICT");
+          const stock = variant.expectedStock !== undefined ? variant.stock : current.stock;
+          if (variant.size === "CUSTOM" && stock > 0) throw new Error("INVENTORY_STOCK_CONFLICT");
+          if (stock !== current.stock) stockChanges.push({ sku: variant.sku, from: current.stock, to: stock });
+          await tx.productVariant.update({ where: { id: variant.id }, data: { ...data, stock } });
+        } else {
+          if (variant.stock > 0) stockChanges.push({ sku: variant.sku, from: 0, to: variant.stock });
+          await tx.productVariant.create({ data: { ...data, stock: variant.stock, productId } });
+        }
       }
       // Nếu đổi/gỡ bảng size riêng cũ mà không còn nơi nào dùng thì tự động dọn
       if (existing.sizeChartId && existing.sizeChartId !== nextSizeChartId) {
@@ -383,6 +400,9 @@ export async function updateProductAction(raw: z.input<typeof updateProductSchem
     if (!detail) return { success: false as const, error: "PRODUCT_NOT_FOUND" };
     return { success: true as const, data: detail };
   } catch (error) {
+    if (error instanceof Error && ["MATERIAL_NOT_FOUND", "MATERIAL_UNAVAILABLE", "INVENTORY_STOCK_CONFLICT"].includes(error.message)) {
+      return { success: false as const, error: error.message };
+    }
     if (isUniqueViolation(error)) return { success: false as const, error: "PRODUCT_SKU_DUPLICATE" };
     console.error("Lỗi updateProductAction:", error);
     return { success: false as const, error: "PRODUCT_UPDATE_FAILED" };

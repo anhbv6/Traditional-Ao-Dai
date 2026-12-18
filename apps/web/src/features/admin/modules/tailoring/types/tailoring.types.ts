@@ -69,6 +69,7 @@ export interface TailoringItem {
   status: TailoringStage;
   /** Số ngày may dự kiến của mẫu — để ước lượng còn kịp hẹn không */
   leadTimeDays: number;
+  bigsizeExtraFabric: number;
   measurements: Partial<Record<TailoringMeasurementKey, number>>;
   customNote: string | null;
   /** Lần cập nhật công đoạn gần nhất (hoặc ngày đặt nếu chưa có) — để biết món đứng yên bao lâu */

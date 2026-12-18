@@ -16,6 +16,7 @@ export interface FabricMaterialOption {
   code: string;
   name: string;
   nameEn: string | null;
+  isActive: boolean;
   widthCm: number | null;
   /** Định mức mét cho một thân áo — null = chất liệu chưa có định mức */
   metersPerTop: number | null;

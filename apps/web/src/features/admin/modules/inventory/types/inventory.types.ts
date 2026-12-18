@@ -22,6 +22,7 @@ export interface AdminSkuVariant {
   colorName: string | null;
   hex: string | null;
   stock: number;
+  reservedStock: number;
   updatedAt: string;
 }
 

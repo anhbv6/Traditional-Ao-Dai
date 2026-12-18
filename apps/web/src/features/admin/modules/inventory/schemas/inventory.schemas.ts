@@ -16,6 +16,7 @@ export const adjustProductStockSchema = z.object({
         variantId: z.uuid(),
         units: z.number().int().min(0).max(MAX_SKU_STOCK),
         expectedStock: z.number().int().min(0).max(MAX_SKU_STOCK).optional(),
+        expectedReservedStock: z.number().int().min(0).optional(),
       })
     )
     .min(1)

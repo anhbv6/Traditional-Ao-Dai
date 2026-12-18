@@ -72,7 +72,7 @@ const byBody = (name: string, field: string, max: number, windowSec: number) =>
  *       400:
  *         description: VALIDATION_ERROR, ORDER_ITEM_UNAVAILABLE, ORDER_ITEM_NOT_CUSTOMIZABLE, MEASUREMENT_REQUIRED, ORDER_TAILORED_REQUIRES_DEPOSIT, ORDER_PAYMENT_METHOD_INVALID, ORDER_PICKUP_UNAVAILABLE, ORDER_SHIPPING_AREA_INVALID
  *       409:
- *         description: ORDER_ITEM_OUT_OF_STOCK, ORDER_DELIVERY_PAUSED, ORDER_QUOTE_CHANGED
+ *         description: ORDER_ITEM_OUT_OF_STOCK, ORDER_DELIVERY_PAUSED, ORDER_QUOTE_CHANGED, MATERIAL_UNAVAILABLE
  *       429:
  *         description: TOO_MANY_REQUESTS
  *       500:
@@ -105,7 +105,7 @@ router.post('/', validate(placeOrderSchema), byIp('order-place-ip', 15, 60 * MIN
  *     responses:
  *       200: { description: ORDER_QUOTED }
  *       400: { description: 'VALIDATION_ERROR, ORDER_SHIPPING_AREA_INVALID, ORDER_PICKUP_UNAVAILABLE, ORDER_ITEM_UNAVAILABLE, ORDER_ITEM_NOT_CUSTOMIZABLE, MEASUREMENT_REQUIRED' }
- *       409: { description: 'ORDER_DELIVERY_PAUSED, ORDER_ITEM_OUT_OF_STOCK' }
+ *       409: { description: 'ORDER_DELIVERY_PAUSED, ORDER_ITEM_OUT_OF_STOCK, MATERIAL_UNAVAILABLE' }
  *       429: { description: TOO_MANY_REQUESTS }
  *       503: { description: ORDER_SHIPPING_WARDS_UNAVAILABLE }
  */
@@ -284,7 +284,7 @@ router.patch('/track/address', validate(updateOrderAddressSchema), byIp('order-e
  *       404:
  *         description: ORDER_LINK_INVALID, ORDER_ITEM_NOT_FOUND
  *       409:
- *         description: ORDER_MEASUREMENTS_LOCKED
+ *         description: ORDER_MEASUREMENTS_LOCKED, ORDER_MEASUREMENTS_PRICE_CHANGED
  */
 router.patch(
   '/track/measurements',

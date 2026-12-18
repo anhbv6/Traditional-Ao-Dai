@@ -19,6 +19,8 @@ export interface AdminListPanelProps {
   meta?: ReactNode;
   /** Nút thao tác ở phần header (tự động chuyển sang thẻ cột phải khi dùng `toolbarPlacement="rail"`) */
   actions?: ReactNode;
+  /** Giữ nút thao tác cạnh tiêu đề khi thanh công cụ nằm ở cột phải. */
+  keepActionsInHeader?: boolean;
   /** Bộ lọc (thường là các AdminFilterSelect) */
   filters?: ReactNode;
   search?: { value: string; onChange: (value: string) => void; placeholder: string };
@@ -46,6 +48,7 @@ export function AdminListPanel({
   description,
   meta,
   actions,
+  keepActionsInHeader = false,
   filters,
   search,
   action,
@@ -67,7 +70,8 @@ export function AdminListPanel({
   }
 
   const hasToolbar = Boolean(filters || search || action);
-  const hasRailControls = Boolean(hasToolbar || actions);
+  const railActions = keepActionsInHeader ? undefined : actions;
+  const hasRailControls = Boolean(hasToolbar || railActions);
   const renderInRail = toolbarPlacement === "rail" && isRailActive && hasRailControls;
 
   return (
@@ -78,13 +82,13 @@ export function AdminListPanel({
         title={title}
         description={description}
         meta={meta}
-        actions={renderInRail ? undefined : actions}
+        actions={renderInRail && !keepActionsInHeader ? undefined : actions}
       />
 
       {renderInRail ? (
         <AdminRightRailSlot>
           <aside className="w-full divide-y divide-dashed divide-[#E4E4E7] rounded-2xl border border-[#E4E4E7] bg-white shadow-2xs">
-            {(action || actions) && (
+            {(action || railActions) && (
               <div className="flex flex-col gap-2 p-4 [&>a]:w-full [&>a]:justify-center [&>button]:w-full [&>button]:justify-center">
                 {action && (
                   <button
@@ -96,7 +100,7 @@ export function AdminListPanel({
                     {action.label}
                   </button>
                 )}
-                {actions}
+                {railActions}
               </div>
             )}
 
@@ -114,7 +118,7 @@ export function AdminListPanel({
 
             {filters && (
               <div className="p-4">
-                <p className="mb-2.5 text-xs font-medium text-[#71717A]">{tList("filters")}</p>
+                {/* <p className="mb-2.5 text-xs font-medium text-[#71717A]">{tList("filters")}</p> */}
                 <div className="flex flex-col gap-2.5 [&>*]:w-full!">{filters}</div>
               </div>
             )}

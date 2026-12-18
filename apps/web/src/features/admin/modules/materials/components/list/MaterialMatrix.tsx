@@ -9,6 +9,7 @@ import { AdminDataTable, AdminTooltip, type AdminTableColumn } from "@/features/
 import { type AdminMaterialListItem } from "../../types/materials.types";
 import { MATERIAL_METRICS, SEASONS, SEASON_ICONS, type MaterialMetric } from "../../utils/materialMeta";
 import { MaterialSwatch } from "../shared/MaterialSwatch";
+import { MaterialStatusBadge } from "../shared/MaterialStatusBadge";
 
 type Sort = { key: MaterialMetric; dir: "desc" | "asc" } | null;
 
@@ -61,11 +62,7 @@ export function MaterialMatrix({ materials }: { materials: AdminMaterialListItem
               >
                 {material.name}
               </Link>
-              {!material.isActive && (
-                <span className="shrink-0 rounded bg-[#F4F4F5] px-1.5 py-0.5 text-2xs font-medium text-[#71717A]">
-                  {t("status.inactive")}
-                </span>
-              )}
+              <MaterialStatusBadge status={material.status} />
             </div>
             <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#71717A]">
               <span className="font-mono text-2xs text-[#71717A]">{material.code}</span>

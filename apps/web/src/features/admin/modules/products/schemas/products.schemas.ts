@@ -42,6 +42,7 @@ const productVariantSchema = z.object({
   /** null = dùng giá bán chung của sản phẩm */
   price: z.number("PRODUCT_PRICE_INVALID").int("PRODUCT_PRICE_INVALID").positive("PRODUCT_PRICE_INVALID").nullable(),
   stock: z.number("PRODUCT_STOCK_INVALID").int("PRODUCT_STOCK_INVALID").min(0, "PRODUCT_STOCK_INVALID"),
+  expectedStock: z.number().int().min(0).optional(),
 });
 
 const setItemSchema = z.object({

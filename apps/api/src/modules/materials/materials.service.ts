@@ -38,20 +38,24 @@ function parseSteps(value: Prisma.JsonValue, locale: Locale): PublicMaterialDto[
  */
 export async function listPublicMaterials(locale: Locale): Promise<PublicMaterialDto[]> {
   const materials = await prisma.material.findMany({
-    where: { isActive: true },
+    where: { status: 'PUBLISHED' },
     orderBy: [{ position: 'asc' }, { name: 'asc' }],
     include: {
       fabrics: {
         where: { isActive: true },
         orderBy: { remainingMeters: 'desc' },
-        select: { color: true, remainingMeters: true },
+        select: { color: true, remainingMeters: true, metersPerTop: true },
       },
     },
   })
 
   return materials.map((material) => {
     const rolls = material.fabrics
-      .map((fabric) => ({ color: fabric.color, remainingMeters: Number(fabric.remainingMeters) }))
+      .map((fabric) => ({
+        color: fabric.color,
+        remainingMeters: Number(fabric.remainingMeters),
+        metersPerTop: fabric.metersPerTop === null ? null : Number(fabric.metersPerTop),
+      }))
       .filter((roll) => roll.remainingMeters > 0)
     const metersPerTop = material.metersPerTop === null ? null : Number(material.metersPerTop)
     const tops = topsFromRolls(rolls, metersPerTop)

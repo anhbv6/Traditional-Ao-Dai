@@ -36,6 +36,7 @@ Mã dùng lại từ nơi khác: `VALIDATION_ERROR`, `TOO_MANY_REQUESTS`, `AUTHE
 | `ORDER_PAYMENT_METHOD_INVALID` | 400 | Phương thức thanh toán không hợp lệ cho đơn này. | This payment method is not valid for the order. | Sai giá trị / cọc cho đơn không may đo |
 | `ORDER_DEPOSIT_PERCENT_INVALID` | 400 | Tiền cọc phải từ 30% đến 50% giá trị đơn. | The deposit must be 30–50% of the order total. | depositPercent ngoài 30–50 |
 | `ORDER_QUOTE_CHANGED` | 409 | Báo giá đã thay đổi. | The order quote changed. | Tổng tiền lúc tạo đơn khác tổng đã xác nhận |
+| `ORDER_MEASUREMENTS_PRICE_CHANGED` | 409 | Số đo mới làm thay đổi phụ phí hoặc định mức. Vui lòng liên hệ tiệm. | The new measurements change the surcharge or fabric requirement. Please contact the atelier. | Sửa số đo ảnh hưởng báo giá đã chốt |
 | `ORDER_DELIVERY_PAUSED` | 409 | Tiệm đang tạm ngưng giao hàng. | Delivery is temporarily paused. | Địa chỉ giao trong kỳ tạm ngưng |
 | `ORDER_PICKUP_UNAVAILABLE` | 400 | Điểm nhận không khả dụng. | Pickup location is unavailable. | Địa điểm đã tắt hoặc chưa được cấu hình |
 | `ORDER_SHIPPING_AREA_INVALID` | 400 | Tỉnh hoặc phường/xã không hợp lệ. | Invalid province or ward. | Mã địa giới không thuộc địa chỉ giao |
@@ -44,6 +45,7 @@ Mã dùng lại từ nơi khác: `VALIDATION_ERROR`, `TOO_MANY_REQUESTS`, `AUTHE
 | `ORDER_ITEM_UNAVAILABLE` | 400 | Có sản phẩm trong giỏ hiện chưa thể đặt online. Vui lòng xóa khỏi giỏ hoặc liên hệ tiệm. | Some items in your bag cannot be ordered online yet. Please remove them or contact the atelier. | Sản phẩm không có trong DB (dữ liệu mock) / ngừng bán / sai biến thể |
 | `ORDER_ITEM_NOT_CUSTOMIZABLE` | 400 | Sản phẩm này không nhận may theo số đo. | This item cannot be made to measure. | Gửi số đo cho sản phẩm không may đo |
 | `ORDER_ITEM_OUT_OF_STOCK` | 409 | Có sản phẩm vừa hết hàng. Vui lòng kiểm tra lại giỏ. | An item just sold out. Please review your bag. | Tồn kho không đủ khi trừ kho |
+| `MATERIAL_UNAVAILABLE` | 409 | Chất liệu chưa sẵn sàng cho nghiệp vụ mới. | This material is unavailable for new operations. | Chất liệu của đơn may đo chưa hoàn thiện hoặc đã tạm đóng / ngừng sử dụng |
 | `ORDER_TAILORED_REQUIRES_DEPOSIT` | 400 | Đơn may đo cần đặt cọc 30–50% hoặc chuyển khoản toàn bộ — không nhận COD 100%. | Tailored orders need a 30–50% deposit or full bank transfer — 100% cash on delivery is not available. | Đơn có món may đo chọn COD |
 | `ORDER_CREATE_FAILED` | 500 | Chưa tạo được đơn, vui lòng thử lại. | Could not create the order, please try again. | Sinh mã đơn trùng liên tiếp |
 | `ORDER_ALREADY_LINKED` | 409 | Đơn này đã thuộc một tài khoản. | This order already belongs to an account. | Tạo tài khoản từ đơn đã gắn tài khoản |

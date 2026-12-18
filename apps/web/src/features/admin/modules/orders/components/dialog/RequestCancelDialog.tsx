@@ -28,7 +28,7 @@ export function RequestCancelDialog({
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!reason.trim()) return;
+    if (!reason.trim() || order.paidAmount > 0) return;
     onSubmit(reason.trim());
   };
 
@@ -46,7 +46,7 @@ export function RequestCancelDialog({
           <button type="button" onClick={() => onOpenChange(false)} className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}>
             {t("cancel")}
           </button>
-          <button type="submit" disabled={pending || !reason.trim()} className={ADMIN_DIALOG_DANGER_BUTTON_CLASS}>
+          <button type="submit" disabled={pending || !reason.trim() || order.paidAmount > 0} className={ADMIN_DIALOG_DANGER_BUTTON_CLASS}>
             {pending ? t("processing") : t("cancelDialog.submit")}
           </button>
         </>

@@ -1,4 +1,5 @@
 import { toVnd } from "@repo/shared";
+import { canUseMaterial } from "@repo/shared/materials";
 import { prisma } from "../../../core/server/db.server";
 import { type AdminFabricRollDetailData, type AdminFabricStockData } from "../types/fabrics.types";
 
@@ -30,6 +31,7 @@ export async function getFabricStockDataQuery(): Promise<AdminFabricStockData> {
         name: true,
         nameEn: true,
         widthCm: true,
+        status: true,
         metersPerTop: true,
         metersPerPants: true,
         colorIds: true,
@@ -102,6 +104,7 @@ export async function getFabricStockDataQuery(): Promise<AdminFabricStockData> {
       code: m.code,
       name: m.name,
       nameEn: m.nameEn,
+      isActive: canUseMaterial(m.status),
       widthCm: m.widthCm,
       metersPerTop: m.metersPerTop ? Number(m.metersPerTop) : null,
       metersPerPants: m.metersPerPants ? Number(m.metersPerPants) : null,
@@ -154,6 +157,7 @@ export async function getAdminFabricRollDetailQuery(id: string): Promise<AdminFa
         name: true,
         nameEn: true,
         widthCm: true,
+        status: true,
         metersPerTop: true,
         metersPerPants: true,
         colorIds: true,
@@ -228,6 +232,7 @@ export async function getAdminFabricRollDetailQuery(id: string): Promise<AdminFa
       code: m.code,
       name: m.name,
       nameEn: m.nameEn,
+      isActive: canUseMaterial(m.status),
       widthCm: m.widthCm,
       metersPerTop: m.metersPerTop ? Number(m.metersPerTop) : null,
       metersPerPants: m.metersPerPants ? Number(m.metersPerPants) : null,

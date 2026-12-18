@@ -1,4 +1,5 @@
 import { type Prisma } from "@repo/db";
+import { canUseMaterial } from "@repo/shared/materials";
 import { prisma } from "../../../core/server/db.server";
 import {
   type AdminMaterialDetail,
@@ -91,7 +92,8 @@ export async function getAdminMaterialsQuery(): Promise<AdminMaterialListItem[]>
       metrics: toMetrics(material),
       seasons: material.seasons as Season[],
       metersPerTop,
-      isActive: material.isActive,
+      isActive: canUseMaterial(material.status),
+      status: material.status,
       rollCount: rolls.length,
       remainingMeters: Math.round(rolls.reduce((sum, roll) => sum + roll.remainingMeters, 0) * 100) / 100,
       topsAvailable: topsFromRolls(rolls, metersPerTop),
@@ -101,10 +103,11 @@ export async function getAdminMaterialsQuery(): Promise<AdminMaterialListItem[]>
 
 /** Query: chi tiết một chất liệu kèm các cây vải trong kho */
 export async function getAdminMaterialDetailQuery(id: string): Promise<AdminMaterialDetail | null> {
-  const [material, colors] = await Promise.all([
+  const [material, colors, setReferences] = await Promise.all([
     prisma.material.findUnique({
       where: { id },
       include: {
+        _count: { select: { fabrics: true, products: true } },
         fabrics: {
           where: { isActive: true },
           orderBy: { remainingMeters: "desc" },
@@ -125,6 +128,7 @@ export async function getAdminMaterialDetailQuery(id: string): Promise<AdminMate
       },
       orderBy: { position: "asc" },
     }),
+    prisma.product.count({ where: { setItems: { array_contains: [{ materialId: id }] } } }),
   ]);
 
   if (!material) return null;
@@ -159,7 +163,9 @@ export async function getAdminMaterialDetailQuery(id: string): Promise<AdminMate
     widthCm: material.widthCm,
     metersPerTop: decimalToNumber(material.metersPerTop),
     metersPerPants: decimalToNumber(material.metersPerPants),
-    isActive: material.isActive,
+    isActive: canUseMaterial(material.status),
+    status: material.status,
+    canDelete: material._count.fabrics === 0 && material._count.products === 0 && setReferences === 0,
     rolls: material.fabrics.map((fabric) => ({
       id: fabric.id,
       code: fabric.code,

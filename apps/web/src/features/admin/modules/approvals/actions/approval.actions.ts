@@ -2,15 +2,16 @@
 
 import { revalidatePath } from "next/cache";
 import { type z } from "zod";
-import { type ApprovalStatus, type PaymentStatus, type Prisma } from "@repo/db";
+import { cancelUnpaidOrder, type ApprovalStatus, type PaymentStatus, type Prisma } from "@repo/db";
 import { toVnd } from "@repo/shared";
+import { computePrepayAmount, type PaymentMethod } from "@repo/shared/orders";
 import { parseActionInput } from "@/features/admin/core/server/actionInput";
 import { prisma } from "../../../core/server/db.server";
 import { authorizeAdminAction } from "../../../core/server/adminAuth.server";
 import { recordAudit } from "../../../core/server/audit.server";
 import { ADMIN_ACTION_ACCESS, canAccess } from "../../../core/session/permissions";
 import { getApprovalRequestsQuery } from "../queries/approval.queries";
-import { listApprovalsSchema, reviewApprovalSchema } from "../schemas/approval.schemas";
+import { executeRefundSchema, listApprovalsSchema, reviewApprovalSchema } from "../schemas/approval.schemas";
 
 function readPayloadRecord(payload: Prisma.JsonValue | null): Record<string, unknown> {
   return payload && typeof payload === "object" && !Array.isArray(payload) ? (payload as Record<string, unknown>) : {};
@@ -30,6 +31,7 @@ function readPayloadString(payload: Prisma.JsonValue | null, key: string): strin
 
 function resolvePaymentStatus(paid: number, total: number, refundedFull: boolean): PaymentStatus {
   if (refundedFull) return "REFUNDED";
+  if (total === 0) return "PAID";
   if (paid <= 0) return "UNPAID";
   if (paid < total) return "PARTIALLY_PAID";
   return "PAID";
@@ -64,7 +66,7 @@ export async function getApprovalRequestsAction(raw: z.input<typeof listApproval
           : undefined;
 
   try {
-    const data = await getApprovalRequestsQuery(statuses, view === "mine" ? auth.user.id : undefined);
+    const data = await getApprovalRequestsQuery(statuses, view === "mine" ? auth.user.id : undefined, view === "queue");
     return {
       success: true,
       data,
@@ -113,6 +115,10 @@ export async function reviewApprovalRequestAction(raw: z.input<typeof reviewAppr
           ? existing.actionType
           : null;
 
+      if (orderAction && existing.targetId) {
+        await tx.$queryRaw`SELECT "id" FROM "Order" WHERE "id" = ${existing.targetId} FOR UPDATE`;
+      }
+
       const order =
         orderAction && existing.targetId
           ? await tx.order.findUnique({
@@ -124,6 +130,9 @@ export async function reviewApprovalRequestAction(raw: z.input<typeof reviewAppr
                 paidAmount: true,
                 discountAmount: true,
                 totalAmount: true,
+                paymentMethod: true,
+                depositAmount: true,
+                depositPercent: true,
                 stockReserved: true,
                 voucherId: true,
                 items: {
@@ -160,7 +169,7 @@ export async function reviewApprovalRequestAction(raw: z.input<typeof reviewAppr
         if (paid <= 0) {
           return { success: false as const, error: "REFUND_EXCEEDS_PAID" };
         }
-        refundAmount = readPayloadMoney(existing.payload, "amount") ?? paid;
+        refundAmount = readPayloadMoney(existing.payload, "amount") ?? 0;
         if (refundAmount <= 0 || refundAmount > paid) {
           return { success: false as const, error: "REFUND_EXCEEDS_PAID" };
         }
@@ -190,6 +199,7 @@ export async function reviewApprovalRequestAction(raw: z.input<typeof reviewAppr
           status: input.status,
           reviewedById: auth.user.id,
           reviewedAt: new Date(),
+          executedAt: isApproving && orderAction !== "REFUND" ? new Date() : null,
           rejectReason: input.status === "REJECTED" ? input.rejectReason : null,
         },
       });
@@ -200,102 +210,16 @@ export async function reviewApprovalRequestAction(raw: z.input<typeof reviewAppr
 
       // ─── 1. Thực thi Hủy đơn ──────────────────────────────────────────────
       if (orderAction === "CANCEL_ORDER" && order) {
-        await tx.order.update({
-          where: { id: order.id, orderStatus: order.orderStatus, paidAmount: order.paidAmount },
-          data: {
-            orderStatus: "CANCELLED",
-            stockReserved: false,
-            stockReleasedAt: order.stockReserved ? new Date() : null,
-          },
-        });
-
-        // Hoàn tồn kho SKU may sẵn
-        if (order.stockReserved) {
-          for (const item of order.items) {
-            if (item.isCustomFit || !item.variantId) continue;
-            await tx.productVariant.update({
-              where: { id: item.variantId },
-              data: { stock: { increment: item.quantity } },
-            });
-          }
-        }
-
-        // Hoàn lại 1 lượt sử dụng coupon (nếu đơn có gắn voucher)
-        if (order.voucherId) {
-          await tx.voucher.updateMany({
-            where: { id: order.voucherId, usedCount: { gt: 0 } },
-            data: { usedCount: { decrement: 1 } },
-          });
-          touchedPromotions = true;
-        }
-
-        // Hoàn lại suất sale đã bán cho từng sản phẩm (nếu có gắn SaleEvent)
-        for (const item of order.items) {
-          if (!item.saleEventId) continue;
-          await tx.saleEventProduct.updateMany({
-            where: {
-              saleEventId: item.saleEventId,
-              productId: item.productId,
-              sold: { gte: item.quantity },
-            },
-            data: { sold: { decrement: item.quantity } },
-          });
-          touchedPromotions = true;
-        }
+        if (!(await cancelUnpaidOrder(tx, order.id, new Date()))) throw new Error("ORDER_CHANGED_RETRY");
+        touchedPromotions = Boolean(order.voucherId || order.items.some((item) => item.saleEventId));
       }
 
-      // ─── 2. Thực thi Hoàn tiền ────────────────────────────────────────────
-      if (orderAction === "REFUND" && order && refundAmount > 0) {
-        const paid = toVnd(order.paidAmount);
-        const total = toVnd(order.totalAmount);
-        const nextPaid = Math.max(0, paid - refundAmount);
-        const refundedFull = nextPaid === 0;
-
-        await tx.orderPaymentEntry.create({
-          data: {
-            orderId: order.id,
-            kind: "REFUND",
-            amount: refundAmount,
-            source: "APPROVAL_REFUND",
-            reference: existing.id,
-            note: existing.description,
-            recordedById: auth.user.id,
-          },
-        });
-
-        await tx.order.update({
-          where: { id: order.id, paidAmount: order.paidAmount },
-          data: {
-            paidAmount: nextPaid,
-            paymentStatus: resolvePaymentStatus(nextPaid, total, refundedFull),
-            ...(refundedFull && order.orderStatus !== "CANCELLED" ? { orderStatus: "REFUNDED" } : {}),
-          },
-        });
-
-        // Nếu yêu cầu hoàn tiền xuất phát từ phiếu Bảo hành & hoàn trả → tự động chốt phiếu sang DONE
-        const returnTicketId = readPayloadString(existing.payload, "returnTicketId");
-        if (returnTicketId) {
-          const ticket = await tx.returnTicket.findUnique({
-            where: { id: returnTicketId },
-            select: { id: true, status: true },
-          });
-          if (ticket && ticket.status !== "DONE" && ticket.status !== "REJECTED") {
-            await tx.returnTicket.update({
-              where: { id: ticket.id },
-              data: {
-                status: "DONE",
-                events: {
-                  create: {
-                    kind: "DONE",
-                    note: existing.description,
-                    actorId: auth.user.id,
-                    actorName: auth.user.name || auth.user.email || "Admin",
-                  },
-                },
-              },
-            });
-            touchedReturnTicket = true;
-          }
+      // Hoàn tiền được phê duyệt trước, kế toán ghi nhận thực chi ở action riêng.
+      if (!isApproving && existing.actionType === "REFUND") {
+        const ticketId = readPayloadString(existing.payload, "returnTicketId");
+        if (ticketId && existing.targetId) {
+          const ticket = await tx.returnTicket.updateMany({ where: { id: ticketId, orderId: existing.targetId, status: "READY" }, data: { status: "RECEIVED" } });
+          touchedReturnTicket = ticket.count > 0;
         }
       }
 
@@ -304,12 +228,18 @@ export async function reviewApprovalRequestAction(raw: z.input<typeof reviewAppr
         const paid = toVnd(order.paidAmount);
         const nextDiscount = toVnd(order.discountAmount) + manualDiscountAmount;
         const nextTotal = toVnd(order.totalAmount) - manualDiscountAmount;
+        const originalTotal = toVnd(order.totalAmount);
+        const originalDeposit = toVnd(order.depositAmount);
+        const percent = order.depositPercent ?? (originalTotal > 0 ? Math.round(originalDeposit * 100 / originalTotal) : 30);
+        const method = order.paymentMethod as PaymentMethod;
+        const depositAmount = ["COD", "BANK_TRANSFER", "DEPOSIT"].includes(method) ? computePrepayAmount(nextTotal, method, percent) : Math.min(originalDeposit, nextTotal);
 
         await tx.order.update({
           where: { id: order.id, totalAmount: order.totalAmount },
           data: {
             discountAmount: nextDiscount,
             totalAmount: nextTotal,
+            depositAmount,
             paymentStatus: resolvePaymentStatus(paid, nextTotal, false),
           },
         });
@@ -360,5 +290,51 @@ export async function reviewApprovalRequestAction(raw: z.input<typeof reviewAppr
   } catch (error) {
     console.error("Lỗi Action reviewApprovalRequestAction:", error);
     return { success: false, error: "APPROVAL_REVIEW_FAILED" };
+  }
+}
+
+/** Ghi nhận khoản hoàn đã thực chi sau khi được phê duyệt. */
+export async function executeApprovedRefundAction(raw: z.input<typeof executeRefundSchema>) {
+  const auth = await authorizeAdminAction(ADMIN_ACTION_ACCESS.reviewApproval);
+  if (!auth.success) return auth;
+  const input = parseActionInput(executeRefundSchema, raw);
+  if (!input.success) return input;
+  try {
+    const result = await prisma.$transaction(async (tx) => {
+      const reference = await tx.approvalRequest.findUnique({ where: { id: input.data.requestId }, select: { targetId: true } });
+      if (!reference?.targetId) return { success: false as const, error: "APPROVAL_NOT_FOUND" };
+      await tx.$queryRaw`SELECT "id" FROM "Order" WHERE "id" = ${reference.targetId} FOR UPDATE`;
+      const request = await tx.approvalRequest.findUnique({ where: { id: input.data.requestId } });
+      if (!request || request.status !== "APPROVED" || request.actionType !== "REFUND" || request.executedAt) return { success: false as const, error: "APPROVAL_ALREADY_PROCESSED" };
+      const order = await tx.order.findUnique({ where: { id: reference.targetId }, select: { id: true, totalAmount: true, paidAmount: true, orderStatus: true } });
+      if (!order) return { success: false as const, error: "ORDER_NOT_FOUND" };
+      const amount = readPayloadMoney(request.payload, "amount");
+      if (!amount || order.paidAmount.lt(amount)) return { success: false as const, error: "REFUND_EXCEEDS_PAID" };
+      const ticketId = readPayloadString(request.payload, "returnTicketId");
+      if (ticketId) {
+        const ticket = await tx.returnTicket.findUnique({ where: { id: ticketId }, select: { orderId: true, status: true } });
+        if (!ticket || ticket.orderId !== order.id || ticket.status !== "READY") return { success: false as const, error: "RETURN_TICKET_INVALID_TRANSITION" };
+      }
+      const updated = await tx.approvalRequest.updateMany({ where: { id: request.id, status: "APPROVED", executedAt: null }, data: { executedAt: new Date() } });
+      if (updated.count !== 1) return { success: false as const, error: "APPROVAL_ALREADY_PROCESSED" };
+      const nextPaid = toVnd(order.paidAmount) - amount;
+      await tx.orderPaymentEntry.create({ data: { orderId: order.id, kind: "REFUND", amount, source: "APPROVAL_REFUND", reference: request.id, note: request.description, recordedById: auth.user.id } });
+      await tx.order.update({ where: { id: order.id }, data: {
+        paidAmount: nextPaid, paymentStatus: resolvePaymentStatus(nextPaid, toVnd(order.totalAmount), nextPaid === 0),
+        ...(nextPaid === 0 && order.orderStatus === "DELIVERED" ? { orderStatus: "REFUNDED" } : {}),
+      } });
+      if (ticketId) await tx.returnTicket.update({ where: { id: ticketId }, data: { status: "DONE", events: { create: { kind: "DONE", note: request.description, actorId: auth.user.id, actorName: auth.user.name || auth.user.email || "Admin" } } } });
+      await tx.auditLog.create({ data: { actorId: auth.user.id, action: "ORDER_REFUND_EXECUTED", targetType: "ORDER", targetId: order.id, metadata: { approvalId: request.id, amount } } });
+      return { success: true as const };
+    });
+    if (!result.success) return result;
+    revalidatePath("/[locale]/admin/orders", "page");
+    revalidatePath("/[locale]/admin/orders/[id]", "page");
+    revalidatePath("/[locale]/admin/approvals", "layout");
+    revalidatePath("/[locale]/admin/returns", "page");
+    return result;
+  } catch (error) {
+    console.error("Lỗi executeApprovedRefundAction:", error);
+    return { success: false as const, error: "APPROVAL_REVIEW_FAILED" };
   }
 }

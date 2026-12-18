@@ -20,3 +20,5 @@ export const reviewApprovalSchema = z
     path: ["rejectReason"],
     message: "APPROVAL_REJECT_REASON_REQUIRED",
   });
+
+export const executeRefundSchema = z.object({ requestId: z.uuid(), confirmed: z.literal(true) });

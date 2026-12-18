@@ -341,6 +341,7 @@ async function runStorefrontTool(
 
     case 'list_public_materials': {
       const materials = await prisma.material.findMany({
+        where: { status: 'PUBLISHED' },
         select: {
           name: true,
           nameEn: true,

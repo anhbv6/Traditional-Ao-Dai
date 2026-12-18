@@ -25,6 +25,7 @@ import {
   TIMELINES,
 } from '@repo/shared/bespoke'
 import { LOCALES } from '@repo/shared'
+import { MEASUREMENT_KEYS } from '@repo/shared/sizing'
 
 const ids = <T extends readonly { id: string }[]>(list: T) => list.map((item) => item.id) as [T[number]['id'], ...T[number]['id'][]]
 
@@ -47,6 +48,19 @@ const measurementsSchema = z
     ) as Record<(typeof ORDER_MEASUREMENT_KEYS)[number], z.ZodOptional<z.ZodNumber>>
   )
   .strict()
+
+/** Đọc chính sách kích thước đã chốt trên đơn, không lấy chính sách mới từ client. */
+export const sizePricingSnapshotSchema = z.object({
+  chartId: z.string(),
+  columns: z.array(z.object({ key: z.enum(MEASUREMENT_KEYS), validMin: z.number().nullable(), validMax: z.number().nullable(), bigsizeFrom: z.number().nullable() })),
+  surchargeType: z.enum(['PERCENTAGE', 'FIXED_AMOUNT']).nullable(),
+  surchargeValue: z.number().nullable(),
+  extraFabric: z.number().nullable(),
+  basePrice: z.number(),
+  surcharge: z.number(),
+  extraFabricMeters: z.number(),
+  bigsizeKeys: z.array(z.string()),
+})
 
 const shippingSchema = z.object({
   province: z.string().trim().min(1, 'PROVINCE_NAME_REQUIRED').max(100),

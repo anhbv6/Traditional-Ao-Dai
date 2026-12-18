@@ -827,6 +827,10 @@
     "cancel": "Hủy"
   },
   "approvals": {
+    "awaitingRefund": "Chờ thực hiện hoàn tiền",
+    "confirmRefund": "Xác nhận đã hoàn tiền",
+    "confirmRefundDescription": "Chỉ xác nhận sau khi đã thực sự hoàn {amount} cho khách. Hệ thống sẽ ghi khoản tiền đã hoàn vào đơn hàng.",
+    "refundExecuted": "Đã ghi nhận khoản hoàn tiền.",
     "requestedBy": "Người yêu cầu:",
     "reviewedBy": "Người duyệt:",
     "rejectReason": "Lý do từ chối:",
@@ -1549,14 +1553,15 @@
     },
     "column": {
       "product": "Sản phẩm",
-      "sizes": "Tồn theo size",
-      "total": "Tổng",
+      "sizes": "Khả dụng theo size",
+      "total": "Khả dụng",
       "status": "Tình trạng",
       "sku": "SKU",
-      "stock": "Tồn",
+      "stock": "Khả dụng",
       "updated": "Cập nhật",
       "actions": "Thao tác"
     },
+    "stockBreakdown": "Giữ {held} · Thực tế {physical}",
     "notice": {
       "text": "<b>{out} SKU</b> đã hết, <b>{low} SKU</b> sắp hết (còn ≤ {threshold}).",
       "show": "Xem các SKU này"
@@ -1586,7 +1591,7 @@
       "mode": {
         "ADD": "Nhập số lượng cộng thêm vào từng ô. Ô để trống giữ nguyên.",
         "SUBTRACT": "Nhập số lượng trừ đi ở từng ô. Ô để trống giữ nguyên.",
-        "SET": "Đếm thực tế rồi nhập số đếm được. Ô để trống giữ nguyên."
+        "SET": "Nhập số hàng thực tế đã đếm, kể cả hàng đã giữ cho đơn. Ô để trống giữ nguyên."
       },
       "color": "Màu",
       "cellLabel": "Số lượng cho {sku}",
@@ -1730,12 +1735,12 @@
       "description": "Yêu cầu chuyển tới Super Admin; duyệt xong hệ thống tự hủy đơn.",
       "reason": "Lý do hủy",
       "reasonPlaceholder": "Vui lòng điền lý do hủy đơn hàng",
-      "paidWarning": "Đơn đã thu tiền. Sau khi hủy cần hoàn tiền cho khách.",
+      "paidWarning": "Cần ghi nhận hoàn tiền trước khi hủy đơn đã thu tiền.",
       "submit": "Gửi yêu cầu"
     },
     "refundDialog": {
       "title": "Yêu cầu hoàn tiền đơn {code}",
-      "description": "Yêu cầu chuyển tới Super Admin; duyệt xong hệ thống tự ghi bút toán hoàn tiền và cập nhật số đã thu.",
+      "description": "Super Admin duyệt yêu cầu. Sau khi thực sự hoàn tiền cho khách, xác nhận khoản hoàn tại màn phê duyệt.",
       "paidLabel": "Số tiền khách đã thanh toán",
       "amount": "Số tiền hoàn",
       "amountPlaceholder": "Vui lòng điền số tiền hoàn",
@@ -2278,6 +2283,7 @@
       "variant": "Phân loại",
       "quantity": "Số lượng",
       "leadTime": "Thời gian may",
+      "extraFabric": "Vải bổ sung bigsize",
       "days": "{count} ngày",
       "noteLabel": "Ghi chú cho lần chuyển",
       "noteHint": "Lưu vào nhật ký xưởng; khách xem được ở trang theo dõi đơn.",
@@ -4228,7 +4234,31 @@
     },
     "status": {
       "active": "Đang dùng",
-      "inactive": "Ngừng dùng"
+      "inactive": "Ngừng dùng",
+      "DRAFT": "Bản nháp",
+      "READY": "Hoàn thiện",
+      "PUBLISHED": "Công khai",
+      "PAUSED": "Tạm đóng",
+      "DISCONTINUED": "Ngừng sử dụng"
+    },
+    "lifecycle": {
+      "DRAFT": "Hồ sơ đang được bổ sung, chưa dùng cho nghiệp vụ mới và chưa hiển thị tại cửa hàng.",
+      "READY": "Đủ thông tin để nhập kho và sử dụng trong sản phẩm, chưa công khai thư mục vải.",
+      "PUBLISHED": "Hồ sơ đầy đủ, được sử dụng nội bộ và hiển thị trong thư mục vải.",
+      "PAUSED": "Tạm ẩn và dừng chọn cho nghiệp vụ mới. Dữ liệu liên kết hiện có được giữ lại.",
+      "DISCONTINUED": "Ngừng sử dụng chất liệu, giữ lịch sử kho và sản phẩm đã liên kết.",
+      "missing": "Thông tin cần hoàn thiện trước khi chuyển trạng thái",
+      "saveFirst": "Hãy bổ sung và lưu các mục còn thiếu trước khi đổi trạng thái.",
+      "requirements": {
+        "composition": "Thành phần sợi hợp lệ, đủ 100%",
+        "width": "Khổ vải",
+        "yield": "Định mức vải cho áo hoặc quần",
+        "nameEn": "Tên chất liệu tiếng Anh",
+        "description": "Mô tả tiếng Việt",
+        "descriptionEn": "Mô tả tiếng Anh",
+        "image": "Ít nhất một ảnh mẫu vải",
+        "care": "Ký hiệu bảo quản hoặc ghi chú song ngữ"
+      }
     },
     "card": {
       "noOrigin": "Chưa ghi xuất xứ",
@@ -4252,7 +4282,8 @@
     "create": {
       "open": "Thêm chất liệu",
       "title": "Thêm chất liệu vải",
-      "description": "Nhập tên và mã, các thông số còn lại điền ở màn chi tiết.",
+      "description": "Nhập tên chất liệu. Mã được cấp tự động, các thông số còn lại điền ở màn chi tiết.",
+      "autoCode": "Tự sinh khi lưu (ví dụ VL-000001)",
       "submit": "Tạo và nhập thông số",
       "success": "Đã thêm chất liệu"
     },
@@ -4262,6 +4293,8 @@
       "saving": "Đang lưu…",
       "discard": "Hoàn tác",
       "saved": "Đã lưu chất liệu",
+      "confirmSaveTitle": "Lưu thay đổi chất liệu?",
+      "confirmSaveDescription": "Các thông tin chỉnh sửa sẽ được lưu và bạn sẽ quay về danh sách chất liệu.",
       "unsaved": "Chưa lưu",
       "langLabel": "Ngôn ngữ nội dung",
       "langHint": "Áp dụng cho tên, xuất xứ, mô tả, quy trình và ghi chú bảo quản."
@@ -4270,9 +4303,20 @@
       "open": "Xóa",
       "title": "Xóa chất liệu?",
       "description": "\"{name}\" sẽ bị xóa vĩnh viễn.",
-      "body": "Chỉ xóa được khi chưa có cây vải nào trong kho thuộc chất liệu này.",
+      "body": "Chỉ xóa được khi chất liệu chưa liên kết với cây vải hoặc sản phẩm.",
       "confirm": "Xóa chất liệu",
       "success": "Đã xóa chất liệu"
+    },
+    "options": {
+      "title": "Tùy chọn",
+      "colors": "Thông tin màu vải",
+      "yield": "Định mức và kho vải",
+      "care": "Thông tin bảo quản",
+      "metrics": "Thanh đo vật lý",
+      "advanced": "Tùy chọn nâng cao",
+      "careSummary": "{count} ký hiệu bảo quản",
+      "metricsSummary": "Đã đánh giá {count}/5 thanh đo",
+      "confirmSave": "Xác nhận lưu các thay đổi trong tùy chọn này."
     },
     "colors": {
       "placeholder": "Chọn màu sắc cho chất liệu...",
@@ -4280,6 +4324,7 @@
       "createButton": "Tạo màu mới",
       "remove": "Bỏ màu {name}",
       "dialogTitle": "Thêm màu mới vào hệ thống",
+      "confirmCreateTitle": "Xác nhận thêm màu mới?",
       "dialogDescription": "Màu mới sẽ được lưu vào danh mục thuộc tính màu sắc và tự động gán cho chất liệu này.",
       "nameLabel": "Tên màu",
       "namePlaceholder": "Vui lòng điền tên màu (tiếng Việt)",
@@ -4306,7 +4351,8 @@
       "descriptionPlaceholderEn": "Vui lòng điền mô tả màu sắc (tiếng Anh)"
     },
     "sections": {
-      "identity": "Thông tin vải",
+      "identity": "Thông tin chung",
+      "identityDescription": "Tên chất liệu, xuất xứ và mô tả hiển thị tại cửa hàng.",
       "metrics": "Thanh đo vật lý",
       "media": "Ảnh cận & video",
       "process": "Quy trình làm vải",
@@ -4329,7 +4375,7 @@
       "isActive": "Đang dùng"
     },
     "hints": {
-      "code": "Mã ngắn in trên phiếu nhập kho và tem cây vải, chỉ gồm chữ không dấu, số và gạch nối.",
+      "code": "Mã định danh được cấp tự động và cố định sau khi tạo, độc lập với tên chất liệu.",
       "colors": "Bảng màu tiệm có thể nhuộm hoặc nhập cho chất liệu này. Dùng để quản lý màu sắc cây vải và thiết kế mẫu áo.",
       "composition": "Tổng các thành phần phải đủ 100%.",
       "metrics": "Thang 1–5 thống nhất cho mọi chất liệu để so sánh và tư vấn khách. Bấm lại nấc đang chọn để bỏ đánh giá.",
@@ -4370,6 +4416,7 @@
       "total": "Tổng {total}%",
       "notFull": "Thành phần chưa đủ 100%.",
       "quickPresets": "Gợi ý nhanh:",
+      "presetPlaceholder": "Chọn tỉ lệ mẫu",
       "addMore": "Thêm sợi:",
       "autoBalance": "Bù đủ 100%",
       "remaining": "(còn thiếu {count}%)",
@@ -4432,10 +4479,17 @@
     "media": {
       "cover": "Ảnh mẫu",
       "add": "Thêm ảnh ({count})",
+      "preview": "Xem trước ảnh chất liệu",
+      "copyCode": "Sao chép mã {code}",
+      "codeCopied": "Đã sao chép mã chất liệu",
+      "copyFailed": "Không thể sao chép mã chất liệu",
+      "slide": "Ảnh {index} trên {total}",
+      "limitReached": "Đã đủ {count} ảnh",
+      "imageError": "Không tải được ảnh",
+      "confirmRemoveTitle": "Gỡ ảnh chất liệu?",
+      "confirmRemoveDescription": "Ảnh sẽ được gỡ khỏi chất liệu sau khi xác nhận lưu thay đổi.",
       "uploading": "Đang tải...",
       "remove": "Gỡ ảnh",
-      "moveLeft": "Chuyển lên trước",
-      "moveRight": "Chuyển ra sau",
       "openVideo": "Mở video",
       "hint": "Ảnh cận sợi và bề mặt dệt (ảnh đầu là ảnh bìa mẫu vải)",
       "replace": "Thay ảnh"

@@ -2,6 +2,7 @@
 
 import { GoogleGenAI, type Interactions } from "@google/genai";
 import { z } from "zod";
+import { OPEN_APPROVAL_WHERE } from "@repo/db";
 import { LOCALES, toVnd } from "@repo/shared";
 import { authorizeAdminAction } from "../../server/adminAuth.server";
 import { parseActionInput } from "../../server/actionInput";
@@ -157,7 +158,7 @@ async function runAdminTool(name: string): Promise<unknown> {
     case "get_action_queue": {
       const [pendingOrders, pendingApprovals, newReturns, lowStockSkus, pendingReviews] = await Promise.all([
         prisma.order.count({ where: { orderStatus: "PENDING" } }),
-        prisma.approvalRequest.count({ where: { status: "PENDING" } }),
+        prisma.approvalRequest.count({ where: OPEN_APPROVAL_WHERE }),
         prisma.returnTicket.count({ where: { status: "NEW" } }),
         prisma.productVariant.count({
           where: {

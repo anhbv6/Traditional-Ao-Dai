@@ -252,7 +252,7 @@ export async function seedMaterials(): Promise<Record<string, string>> {
     const saved = await prisma.material.upsert({
       where: { code: material.code },
       update: data,
-      create: data,
+      create: { ...data, status: 'READY', isActive: true },
       select: { id: true },
     })
     ids[material.code] = saved.id

@@ -52,6 +52,7 @@ export interface PipelineCard {
   daysLeft: number | null;
   totalAmount: number;
   paidAmount: number;
+  depositAmount: number;
   productNames: string[];
   /** Công đoạn chậm nhất trong các áo may đo của đơn (để hiện chi tiết ở cột "Đang may") */
   tailoringStatus: TailoringStatus;

@@ -1,6 +1,6 @@
 import { type Prisma } from "@repo/db";
 import { toVnd } from "@repo/shared";
-import { topsFromRolls } from "@repo/shared/materials";
+import { canUseMaterial, topsFromRolls } from "@repo/shared/materials";
 import { computeSalePrice, discountPercent, saleState } from "@repo/shared/promotions";
 import { prisma } from "../../../core/server/db.server";
 import {
@@ -348,7 +348,7 @@ export async function getAdminProductEditorOptionsQuery(): Promise<AdminProductE
       careCodes: m.careCodes,
       metersPerTop,
       metersPerPants: m.metersPerPants === null ? null : Number(m.metersPerPants),
-      isActive: m.isActive,
+      isActive: canUseMaterial(m.status),
       rollCount: rolls.length,
       remainingMeters,
       topsAvailable,

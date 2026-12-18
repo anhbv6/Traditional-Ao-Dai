@@ -9,6 +9,7 @@ import { type AdminMaterialListItem } from "../../types/materials.types";
 import { SEASONS, SEASON_ICONS } from "../../utils/materialMeta";
 import { CompositionBar } from "../shared/CompositionBar";
 import { MaterialSwatch } from "../shared/MaterialSwatch";
+import { MaterialStatusBadge } from "../shared/MaterialStatusBadge";
 import { MetricBars } from "../shared/MetricBars";
 
 /** Thẻ chất liệu: ô vải mẫu → tên, xuất xứ, thành phần → thanh đo + mùa → định mức & kho */
@@ -29,11 +30,7 @@ export function MaterialCard({ material }: { material: AdminMaterialListItem }) 
         <span className="absolute left-2.5 top-2.5 rounded bg-white/90 px-1.5 py-0.5 font-mono text-2xs font-semibold text-[#09090B] shadow-2xs">
           {material.code}
         </span>
-        {!material.isActive && (
-          <span className="absolute right-2.5 top-2.5 rounded bg-rose-50 px-1.5 py-0.5 text-2xs font-medium text-rose-700">
-            {t("status.inactive")}
-          </span>
-        )}
+        <MaterialStatusBadge status={material.status} className="absolute right-2.5 top-2.5" />
       </MaterialSwatch>
 
       <div className="flex flex-1 flex-col gap-3 px-4 pb-4 pt-2">

@@ -1,13 +1,14 @@
 "use client";
 
 import { useState, type DragEvent } from "react";
-import { ChevronLeft, ChevronRight, GripVertical, Scissors } from "lucide-react";
+import { ChevronRight, GripVertical, Scissors } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { formatVnd, type Locale } from "@repo/shared";
 import { Link } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
 import { ADMIN_CARD_CLASS, AdminTooltip } from "@/features/admin/core/ui";
 import { PIPELINE_STAGES, type PipelineCard, type PipelineStage } from "../types/dashboard.types";
+import { canMovePipelineCard } from "../utils/pipeline";
 
 interface DashboardPipelineBoardProps {
   cards: PipelineCard[];
@@ -53,11 +54,10 @@ function OrderCard({
   const t = useTranslations("AdminPage.dashboard.pipeline");
   const locale = useLocale() as Locale;
   const index = PIPELINE_STAGES.indexOf(card.stage);
-  const prev = PIPELINE_STAGES[index - 1];
   const next = PIPELINE_STAGES[index + 1];
   const debt = Math.max(0, card.totalAmount - card.paidAmount);
   const paidRatio = card.totalAmount > 0 ? Math.min(100, (card.paidAmount / card.totalAmount) * 100) : 0;
-  const draggable = PIPELINE_STAGES.some((stage) => stage !== card.stage && canMoveTo(stage));
+  const draggable = Boolean(next && canMoveTo(next) && canMovePipelineCard(card, next));
 
   return (
     <article
@@ -128,21 +128,8 @@ function OrderCard({
       </div>
 
       <div className="mt-2 flex justify-between gap-1">
-        {prev && canMoveTo(prev) ? (
-          <AdminTooltip content={t("movePrev", { stage: t(`stages.${prev}.title`) })}>
-            <button
-              type="button"
-              onClick={() => onMove(card.orderId, prev)}
-              aria-label={t("movePrev", { stage: t(`stages.${prev}.title`) })}
-              className="grid size-7 cursor-pointer place-items-center rounded-md text-[#71717A] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
-            >
-              <ChevronLeft size={15} />
-            </button>
-          </AdminTooltip>
-        ) : (
-          <span />
-        )}
-        {next && canMoveTo(next) ? (
+        <span />
+        {next && draggable ? (
           <button
             type="button"
             onClick={() => onMove(card.orderId, next)}
@@ -169,7 +156,7 @@ export function DashboardPipelineBoard({ cards, isLoading, canMoveTo, onMove }: 
     setDropTarget(null);
     const orderId = event.dataTransfer.getData(DRAG_TYPE);
     const card = cards.find((c) => c.orderId === orderId);
-    if (card && card.stage !== stage && canMoveTo(stage)) onMove(orderId, stage);
+    if (card && canMoveTo(stage) && canMovePipelineCard(card, stage)) onMove(orderId, stage);
   };
 
   return (

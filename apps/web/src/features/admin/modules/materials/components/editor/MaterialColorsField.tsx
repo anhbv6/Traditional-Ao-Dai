@@ -60,6 +60,7 @@ export function MaterialColorsField({
 
   // State Dialog tạo màu mới
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [confirmCreate, setConfirmCreate] = useState(false);
   const [lang, setLang] = useState<AdminContentLang>("vi");
   const [name, setName] = useState("");
   const [nameEn, setNameEn] = useState("");
@@ -202,6 +203,11 @@ export function MaterialColorsField({
       return;
     }
 
+    setConfirmCreate(true);
+  };
+
+  const handleConfirmCreate = () => {
+    if (isPending) return;
     startTransition(async () => {
       const res = await createMaterialColorAction({
         code: effectiveCode || undefined,
@@ -223,6 +229,7 @@ export function MaterialColorsField({
       onChange([...colorIds, res.data.id]);
 
       resetDialogForm();
+      setConfirmCreate(false);
       setIsCreateOpen(false);
     });
   };
@@ -401,6 +408,7 @@ export function MaterialColorsField({
         <AdminDialog
           open={isCreateOpen}
           onOpenChange={(open) => {
+            if (isPending) return;
             setIsCreateOpen(open);
             if (!open) resetDialogForm();
           }}
@@ -610,6 +618,23 @@ export function MaterialColorsField({
               )}
             </div>
           </div>
+        </AdminDialog>
+      )}
+      {confirmCreate && (
+        <AdminDialog
+          open
+          onOpenChange={(open) => !isPending && setConfirmCreate(open)}
+          title={t("colors.confirmCreateTitle")}
+          description={t("colors.dialogDescription")}
+          size="sm"
+          footer={
+            <>
+              <button type="button" disabled={isPending} onClick={() => setConfirmCreate(false)} className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}>{t("cancel")}</button>
+              <button type="button" disabled={isPending} onClick={handleConfirmCreate} className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}>{isPending ? t("processing") : t("colors.submitCreate")}</button>
+            </>
+          }
+        >
+          <p className="text-sm text-[#52525B]">{name}</p>
         </AdminDialog>
       )}
     </div>

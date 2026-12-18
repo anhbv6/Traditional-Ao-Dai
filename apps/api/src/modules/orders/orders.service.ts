@@ -1,6 +1,9 @@
 import { randomBytes, randomInt } from 'crypto'
 import { prisma, Prisma } from '@repo/db'
 import { normalizeEmail, normalizeVietnamPhone, toVnd } from '@repo/shared'
+import { productMaterialIds } from '@repo/shared/materials'
+import { isMeasurementKey, quoteBigsize, validateMeasurements, type MeasurementInput, type SizeChartColumnData } from '@repo/shared/sizing'
+import { productMaterialsUsable, readUsableProductMaterials } from '../../core/utils/materialAvailability'
 import {
   BESPOKE_PRODUCT_SLUG,
   quoteBespoke,
@@ -14,6 +17,7 @@ import {
   PAYMENT_METHODS,
   STANDARD_SHIPPING_FEE,
   TRACKING_STEPS,
+  UNPAID_RESERVATION_TIMEOUT_MS,
   buildTransferContent,
   computePrepayAmount,
   isPaymentMethodAllowed,
@@ -56,6 +60,7 @@ import { hashToken } from '../../core/security/session'
 import { createOrderAccessToken, resolveOrderAccessToken } from '../../core/security/orderAccess'
 import { deliverOtp, verifyOtp, type SendOtpResult } from '../otp/otp.service'
 import {
+  sizePricingSnapshotSchema,
   type ListMyOrdersQuery,
   type LookupOrderInput,
   type OrderLineInput,
@@ -194,12 +199,15 @@ function asPaymentMethod(value: string): PaymentMethod {
 
 type ResolvedLine = {
   productId: string
+  materialIds: string[]
   variantId: string | null
   productName: string
   variantName: string | null
   sku: string | null
   quantity: number
   unitPrice: number
+  originalUnitPrice: number
+  sizePricingSnapshot?: SizePricingSnapshot
   saleEventId: string | null
   saleQuota: number | null
   stacksWithVoucher?: boolean
@@ -207,6 +215,38 @@ type ResolvedLine = {
   measurements: OrderMeasurementsInput | undefined
   customNote: string | null
   leadTimeDays: number
+  bespokeConfig?: BespokeConfig
+}
+
+type SizePricingSnapshot = {
+  chartId: string
+  columns: SizeChartColumnData[]
+  surchargeType: 'PERCENTAGE' | 'FIXED_AMOUNT' | null
+  surchargeValue: number | null
+  extraFabric: number | null
+  basePrice: number
+  surcharge: number
+  extraFabricMeters: number
+  bigsizeKeys: string[]
+}
+
+const sizePricingSelect = {
+  id: true, isActive: true, bigsizeSurchargeType: true, bigsizeSurchargeValue: true, bigsizeExtraFabric: true,
+  columns: { select: { key: true, validMin: true, validMax: true, bigsizeFrom: true } },
+} satisfies Prisma.SizeChartSelect
+
+function resolveSizePricing(chart: Prisma.SizeChartGetPayload<{ select: typeof sizePricingSelect }> | null, measurements: MeasurementInput | undefined, basePrice: number): SizePricingSnapshot | undefined {
+  if (!chart) return undefined
+  const columns = chart.columns.flatMap((column) => isMeasurementKey(column.key) ? [{ ...column, key: column.key }] : [])
+  const rules = {
+    columns,
+    surchargeType: chart.bigsizeSurchargeType,
+    surchargeValue: chart.bigsizeSurchargeValue === null ? null : Number(chart.bigsizeSurchargeValue),
+    extraFabric: chart.bigsizeExtraFabric === null ? null : Number(chart.bigsizeExtraFabric),
+  }
+  if (validateMeasurements(rules, measurements ?? {}).length) throw new AppError(400, 'MEASUREMENT_OUT_OF_RANGE')
+  const quote = quoteBigsize(rules, measurements ?? {}, basePrice)
+  return { chartId: chart.id, ...rules, basePrice, surcharge: quote.surcharge, extraFabricMeters: quote.extraFabric, bigsizeKeys: quote.keys }
 }
 
 function describeBespoke(config: BespokeConfig): string {
@@ -225,40 +265,50 @@ async function resolveLines(lines: OrderLineInput[], now: Date): Promise<Resolve
       where: { isActive: true, slug: { in: slugs }, OR: [PUBLIC_PRODUCT_WHERE, { slug: BESPOKE_PRODUCT_SLUG }] },
       include: {
         variants: true,
-        category: { select: { id: true, parentId: true } },
+        category: { select: { id: true, parentId: true, defaultSizeChart: { select: sizePricingSelect } } },
+        sizeChart: { select: sizePricingSelect },
         collections: { select: { collectionId: true } },
       },
     }),
     readActiveSales(now),
   ])
   const bySlug = new Map(products.map((product) => [product.slug, product]))
+  const usableIds = await readUsableProductMaterials(products)
 
   return lines.map((line) => {
     const product = bySlug.get(line.bespoke ? BESPOKE_PRODUCT_SLUG : line.productSlug)
     if (!product || (product.slug === BESPOKE_PRODUCT_SLUG && !line.bespoke)) throw new AppError(400, 'ORDER_ITEM_UNAVAILABLE')
+    const chart = product.sizeChart?.isActive ? product.sizeChart : product.category.defaultSizeChart?.isActive ? product.category.defaultSizeChart : null
 
     if (line.bespoke) {
+      if (!productMaterialsUsable(product, usableIds)) throw new AppError(409, 'MATERIAL_UNAVAILABLE')
       const config = line.bespoke
       if (config.measureMode === 'custom' && !line.measurements) throw new AppError(400, 'MEASUREMENT_REQUIRED')
       const quote = quoteBespoke(config)
+      const sizePricing = resolveSizePricing(chart, config.measureMode === 'custom' ? line.measurements : undefined, quote.total)
       return {
         productId: product.id,
+        materialIds: productMaterialIds(product.materialId, product.setItems),
         variantId: null,
         productName: product.name,
         variantName: describeBespoke(config),
         sku: null,
         quantity: line.quantity,
-        unitPrice: quote.total,
+        unitPrice: quote.total + (sizePricing?.surcharge ?? 0),
+        originalUnitPrice: quote.total + (sizePricing?.surcharge ?? 0),
+        sizePricingSnapshot: sizePricing,
         saleEventId: null,
         saleQuota: null,
         isCustomFit: true,
         measurements: config.measureMode === 'custom' ? line.measurements : undefined,
         customNote: line.customNote ?? null,
         leadTimeDays: quote.maxDays,
+        bespokeConfig: config,
       }
     }
 
     const wantsCustomFit = Boolean(line.measurements) || product.saleMode === 'CUSTOM'
+    if (wantsCustomFit && !productMaterialsUsable(product, usableIds)) throw new AppError(409, 'MATERIAL_UNAVAILABLE')
     if (wantsCustomFit && !product.isCustomFit && product.saleMode !== 'CUSTOM') {
       throw new AppError(400, 'ORDER_ITEM_NOT_CUSTOMIZABLE')
     }
@@ -273,15 +323,19 @@ async function resolveLines(lines: OrderLineInput[], now: Date): Promise<Resolve
 
     const baseUnitPrice = toVnd(variant?.price ?? product.basePrice)
     const sale = resolveCatalogPrice(product, activeSales, baseUnitPrice, line.quantity, wantsCustomFit)
+    const sizePricing = wantsCustomFit ? resolveSizePricing(chart, line.measurements, baseUnitPrice) : undefined
 
     return {
       productId: product.id,
+      materialIds: wantsCustomFit ? productMaterialIds(product.materialId, product.setItems) : [],
       variantId: variant?.id ?? null,
       productName: product.name,
       variantName: wantsCustomFit ? 'May đo' : [variant?.color, variant?.size].filter(Boolean).join(' / ') || null,
       sku: variant?.sku ?? null,
       quantity: line.quantity,
-      unitPrice: sale.price,
+      unitPrice: sale.price + (sizePricing?.surcharge ?? 0),
+      originalUnitPrice: baseUnitPrice + (sizePricing?.surcharge ?? 0),
+      sizePricingSnapshot: sizePricing,
       saleEventId: sale.saleId,
       saleQuota: sale.quota,
       stacksWithVoucher: sale.stacksWithVoucher,
@@ -496,8 +550,17 @@ export async function placeOrder(input: PlaceOrderInput, userId?: string): Promi
     const orderCode = generateOrderCode()
     try {
       const token = await prisma.$transaction(async (tx) => {
+        const materialIds = [...new Set(lines.flatMap((line) => line.materialIds))].sort()
+        if (materialIds.length) {
+          await tx.$queryRaw`SELECT "id" FROM "Material" WHERE "id" IN (${Prisma.join(materialIds)}) ORDER BY "id" FOR SHARE`
+        }
+        const availableMaterials = await tx.material.findMany({
+          where: { id: { in: materialIds }, status: { in: ['READY', 'PUBLISHED'] } },
+          select: { id: true, code: true, name: true, nameEn: true, widthCm: true, metersPerTop: true, metersPerPants: true },
+        })
+        if (availableMaterials.length !== materialIds.length) throw new AppError(409, 'MATERIAL_UNAVAILABLE')
         // Trừ tồn kho có điều kiện (stock >= qty) — hai người mua món cuối cùng thì chỉ một người thành công
-        for (const line of lines) {
+        for (const line of [...lines].sort((a, b) => (a.variantId ?? '').localeCompare(b.variantId ?? ''))) {
           if (line.isCustomFit || !line.variantId) continue
           const updated = await tx.productVariant.updateMany({
             where: { id: line.variantId, stock: { gte: line.quantity } },
@@ -553,18 +616,20 @@ export async function placeOrder(input: PlaceOrderInput, userId?: string): Promi
             shippingAddress: [checkout.pickupName, formatAddress(shippingDetail)].filter(Boolean).join(' · '),
             shippingDetail: { ...shippingDetail },
             stockReserved: lines.some((line) => !line.isCustomFit && line.variantId !== null),
+            reservationExpiresAt: input.paymentMethod === 'COD' ? null : new Date(now.getTime() + UNPAID_RESERVATION_TIMEOUT_MS),
             note: input.note || null,
             subTotal,
             discountAmount,
             shippingFee,
             totalAmount,
             depositAmount: prepay,
+            depositPercent: input.paymentMethod === 'DEPOSIT' ? effectiveDepositPercent : null,
             voucherId,
             isTailored,
             paymentMethod: input.paymentMethod,
             dueDate: leadDays ? new Date(Date.now() + leadDays * 24 * 60 * 60 * 1000) : null,
             items: {
-              create: lines.map((line) => ({
+              create: lines.map((line): Prisma.OrderItemUncheckedCreateWithoutOrderInput => ({
                 productId: line.productId,
                 variantId: line.variantId,
                 productName: line.productName,
@@ -572,10 +637,21 @@ export async function placeOrder(input: PlaceOrderInput, userId?: string): Promi
                 sku: line.sku,
                 quantity: line.quantity,
                 unitPrice: line.unitPrice,
+                originalUnitPrice: line.originalUnitPrice,
                 totalPrice: line.unitPrice * line.quantity,
                 saleEventId: line.saleEventId,
                 isCustomFit: line.isCustomFit,
                 tailoringStatus: line.isCustomFit ? 'WAITING_FABRIC' : 'NOT_APPLICABLE',
+                ...(line.isCustomFit ? {
+                  materialSnapshot: availableMaterials.filter((material) => line.materialIds.includes(material.id)).map((material) => ({
+                    ...material,
+                    metersPerTop: material.metersPerTop === null ? null : Number(material.metersPerTop),
+                    metersPerPants: material.metersPerPants === null ? null : Number(material.metersPerPants),
+                  })),
+                  leadTimeDays: line.leadTimeDays,
+                  ...(line.bespokeConfig ? { bespokeConfig: { ...line.bespokeConfig } } : {}),
+                  ...(line.sizePricingSnapshot ? { sizePricingSnapshot: { ...line.sizePricingSnapshot, columns: line.sizePricingSnapshot.columns.map((column) => ({ ...column })) } } : {}),
+                } : {}),
                 customNote: line.customNote,
                 ...measurementColumns(line.measurements),
               })),
@@ -811,19 +887,29 @@ export async function updateOrderAddress(input: UpdateOrderAddressInput): Promis
 
 export async function updateOrderMeasurements(input: UpdateOrderMeasurementsInput): Promise<OrderTimelineDto> {
   const orderId = await assertEditGrant(input.token, input.editToken)
-  const item = await prisma.orderItem.findFirst({
-    where: { id: input.itemId, orderId },
-    select: { id: true, isCustomFit: true, tailoringStatus: true, order: { select: { orderStatus: true } } },
-  })
-  if (!item || !item.isCustomFit) throw new AppError(404, 'ORDER_ITEM_NOT_FOUND')
-  const editable =
-    (MEASUREMENT_EDITABLE_ORDER_STATUSES as readonly string[]).includes(item.order.orderStatus) &&
-    (MEASUREMENT_EDITABLE_TAILORING as readonly string[]).includes(item.tailoringStatus)
-  if (!editable) throw new AppError(409, 'ORDER_MEASUREMENTS_LOCKED')
-
-  await prisma.orderItem.update({
-    where: { id: item.id },
-    data: { ...measurementColumns(input.measurements), customNote: input.customNote ?? null },
+  await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "Order" WHERE "id" = ${orderId} FOR UPDATE`
+    const item = await tx.orderItem.findFirst({
+      where: { id: input.itemId, orderId },
+      select: { id: true, isCustomFit: true, tailoringStatus: true, sizePricingSnapshot: true, order: { select: { orderStatus: true } } },
+    })
+    if (!item || !item.isCustomFit) throw new AppError(404, 'ORDER_ITEM_NOT_FOUND')
+    const editable =
+      (MEASUREMENT_EDITABLE_ORDER_STATUSES as readonly string[]).includes(item.order.orderStatus) &&
+      (MEASUREMENT_EDITABLE_TAILORING as readonly string[]).includes(item.tailoringStatus)
+    if (!editable) throw new AppError(409, 'ORDER_MEASUREMENTS_LOCKED')
+    const snapshot = sizePricingSnapshotSchema.safeParse(item.sizePricingSnapshot)
+    if (item.sizePricingSnapshot !== null && !snapshot.success) throw new AppError(409, 'ORDER_MEASUREMENTS_LOCKED')
+    if (snapshot.success) {
+      if (validateMeasurements(snapshot.data, input.measurements).length) throw new AppError(400, 'MEASUREMENT_OUT_OF_RANGE')
+      const quote = quoteBigsize(snapshot.data, input.measurements, snapshot.data.basePrice)
+      if (quote.surcharge !== snapshot.data.surcharge || quote.extraFabric !== snapshot.data.extraFabricMeters) throw new AppError(409, 'ORDER_MEASUREMENTS_PRICE_CHANGED')
+      await tx.orderItem.update({ where: { id: item.id }, data: { sizePricingSnapshot: { ...snapshot.data, bigsizeKeys: quote.keys } } })
+    }
+    await tx.orderItem.update({
+      where: { id: item.id },
+      data: { ...measurementColumns(input.measurements), customNote: input.customNote ?? null },
+    })
   })
   const updated = await loadTimelineOrder({ id: orderId })
   return toTimeline(updated!)

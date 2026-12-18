@@ -37,12 +37,13 @@ export function isWorkshopDone(order: Pick<AdminOrderRow, "slowestTailoring">): 
 
 /** Đơn may đo chỉ được đóng gói khi mọi món đã xong xưởng */
 export function canPack(tailoringStatuses: TailoringStatus[]): boolean {
-  return tailoringStatuses.every((status) => status === "COMPLETED" || status === "NOT_APPLICABLE");
+  return tailoringStatuses.every((status) => status === "COMPLETED");
 }
 
 /** Trạng thái thanh toán suy ra từ số tiền đã thu */
 export function resolvePaymentStatus(paid: number, total: number, current: PaymentStatus): PaymentStatus {
-  if (current === "REFUNDED") return current;
+  if (current === "REFUNDED" && paid === 0) return current;
+  if (total === 0) return "PAID";
   if (paid <= 0) return "UNPAID";
   if (paid < total) return "PARTIALLY_PAID";
   return "PAID";

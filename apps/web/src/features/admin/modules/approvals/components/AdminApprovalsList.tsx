@@ -24,7 +24,7 @@ import {
   type AdminStatusTone,
   type AdminTableColumn,
 } from "@/features/admin/core/ui";
-import { getApprovalRequestsAction, reviewApprovalRequestAction } from "../actions/approval.actions";
+import { executeApprovedRefundAction, getApprovalRequestsAction, reviewApprovalRequestAction } from "../actions/approval.actions";
 import { type ApprovalView } from "../schemas/approval.schemas";
 import { type ApprovalRequestItem } from "../types/approval.types";
 
@@ -70,6 +70,7 @@ export function AdminApprovalsList({ view }: { view: ApprovalView }) {
   const [page, setPage] = useState(1);
   const [rejectTarget, setRejectTarget] = useState<ApprovalRequestItem | null>(null);
   const [rejectReason, setRejectReason] = useState("");
+  const [refundTarget, setRefundTarget] = useState<ApprovalRequestItem | null>(null);
 
   const {
     data: requests = [],
@@ -103,6 +104,16 @@ export function AdminApprovalsList({ view }: { view: ApprovalView }) {
         setRejectTarget(null);
         setRejectReason("");
       }
+      void refetch();
+    },
+    onError: () => notify.error("APPROVAL_REVIEW_FAILED"),
+  });
+  const refundMutation = useMutation({
+    mutationFn: (requestId: string) => executeApprovedRefundAction({ requestId, confirmed: true }),
+    onSuccess: (res) => {
+      if (!res.success) return notify.error(res.error, "APPROVAL_REVIEW_FAILED");
+      notify.success(t("refundExecuted"));
+      setRefundTarget(null);
       void refetch();
     },
     onError: () => notify.error("APPROVAL_REVIEW_FAILED"),
@@ -200,7 +211,9 @@ export function AdminApprovalsList({ view }: { view: ApprovalView }) {
       key: "status",
       header: t("columns.status"),
       className: "w-36",
-      cell: (req) => <AdminStatusText tone={STATUS_TONE[req.status]}>{t(`filter.${req.status}`)}</AdminStatusText>,
+      cell: (req) => req.actionType === "REFUND" && req.status === "APPROVED" && !req.executedAt
+        ? <AdminStatusText tone="warning">{t("awaitingRefund")}</AdminStatusText>
+        : <AdminStatusText tone={STATUS_TONE[req.status]}>{t(`filter.${req.status}`)}</AdminStatusText>,
     },
     {
       key: "createdAt",
@@ -278,8 +291,9 @@ export function AdminApprovalsList({ view }: { view: ApprovalView }) {
           }
           rowActions={(req) => {
             const showReview = canReview && req.status === "PENDING";
+            const showExecution = canReview && req.status === "APPROVED" && req.actionType === "REFUND" && !req.executedAt;
             const hasOrder = Boolean(req.targetId);
-            if (!showReview && !hasOrder) return null;
+            if (!showReview && !showExecution && !hasOrder) return null;
 
             const items: AppMenuEntry[] = [];
             if (showReview) {
@@ -304,7 +318,8 @@ export function AdminApprovalsList({ view }: { view: ApprovalView }) {
                 }
               );
             }
-            if (showReview && hasOrder) {
+            if (showExecution) items.push({ key: "refund-executed", label: t("confirmRefund"), icon: Check, disabled: refundMutation.isPending, onSelect: () => setRefundTarget(req) });
+            if ((showReview || showExecution) && hasOrder) {
               items.push({ type: "separator", key: "sep-order" });
             }
             if (hasOrder) {
@@ -335,6 +350,18 @@ export function AdminApprovalsList({ view }: { view: ApprovalView }) {
           }}
         />
       )}
+
+      <AdminDialog
+        open={Boolean(refundTarget)}
+        onOpenChange={(open) => { if (!open && !refundMutation.isPending) setRefundTarget(null); }}
+        icon={Check}
+        title={t("confirmRefund")}
+        description={t("confirmRefundDescription", { amount: formatVnd(readPayloadNumber(refundTarget?.payload ?? null, "amount") ?? 0, locale) })}
+        footer={<>
+          <button type="button" disabled={refundMutation.isPending} onClick={() => setRefundTarget(null)} className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}>{t("cancel")}</button>
+          <button type="button" disabled={!refundTarget || refundMutation.isPending} onClick={() => refundTarget && refundMutation.mutate(refundTarget.id)} className={ADMIN_DIALOG_DANGER_BUTTON_CLASS}>{t("confirmRefund")}</button>
+        </>}
+      >{null}</AdminDialog>
 
       <AdminDialog
         open={Boolean(rejectTarget)}

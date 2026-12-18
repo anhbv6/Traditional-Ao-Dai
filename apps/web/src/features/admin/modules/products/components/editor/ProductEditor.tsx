@@ -271,7 +271,7 @@ export function ProductEditor({
       const nextValues = { ...values, images: finalImages, colorImages: finalColorImages };
 
       // 2. Lưu thông tin vào database qua Server Action
-      const res = await updateProductAction({ ...toPayload(nextValues), productId: product.id });
+      const res = await updateProductAction({ ...toPayload(nextValues, baseline), productId: product.id });
       if (!res.success) {
         notify.error(res.error, "PRODUCT_UPDATE_FAILED");
         return;

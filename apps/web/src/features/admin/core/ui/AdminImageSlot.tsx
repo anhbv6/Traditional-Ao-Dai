@@ -7,11 +7,9 @@ import { useNotify } from "@/hooks/useNotify";
 import { cn } from "@/lib/utils";
 import { compressClientImage, uploadImageApi } from "@/features/upload";
 
-export interface AdminImageSlotProps {
+interface AdminImageSlotBaseProps {
   /** Đường dẫn ảnh hiện tại */
   value: string;
-  /** Callback khi ảnh thay đổi (trả về URL ảnh mới hoặc chuỗi rỗng khi xóa) */
-  onChange: (url: string) => void;
   /** Tỉ lệ khung hình (VD: "aspect-square", "aspect-[3/4]", "aspect-[16/7]", "aspect-[4/3]") */
   aspectClass?: string;
   /** Nhãn hiển thị bên dưới ô ảnh (VD: Icon + Text "Bản máy tính", "Bản điện thoại") */
@@ -45,8 +43,15 @@ export interface AdminImageSlotProps {
   disabled?: boolean;
   /** Sử dụng khung nét đứt màu trắng/xám mảnh khi chưa có ảnh (chuẩn phong cách thêm ảnh) */
   dashedPlaceholder?: boolean;
+  /** Dùng lớp tương tác trong một khung ảnh có sẵn. */
+  frameless?: boolean;
   className?: string;
 }
+
+export type AdminImageSlotProps = AdminImageSlotBaseProps & (
+  | { onChange: (url: string) => void; onOpenPicker?: never; uploading?: never }
+  | { onOpenPicker: () => void; uploading?: boolean; onChange?: (url: string) => void }
+);
 
 /**
  * Ô chọn / tải / thay đổi ảnh chuẩn cho toàn bộ khu vực Admin:
@@ -70,14 +75,18 @@ export function AdminImageSlot({
   actions,
   prepareFile,
   onFileSelect,
+  onOpenPicker,
+  uploading = false,
   disabled = false,
   dashedPlaceholder = false,
+  frameless = false,
   className,
 }: AdminImageSlotProps) {
   const t = useTranslations("AdminPage.imageSlot");
   const notify = useNotify();
   const inputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const busy = isUploading || uploading;
   const shown = value || fallback;
 
   const effectivePlaceholder = placeholderText ?? t("upload");
@@ -87,7 +96,7 @@ export function AdminImageSlot({
   const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = "";
-    if (!file) return;
+    if (!file || !onChange) return;
 
     setIsUploading(true);
     try {
@@ -118,10 +127,12 @@ export function AdminImageSlot({
     <div className={cn("min-w-0", className)}>
       <div
         className={cn(
-          "group relative overflow-hidden rounded-xl transition-colors",
-          dashedPlaceholder && !shown
-            ? "border border-dashed border-[#D4D4D8] bg-white hover:border-[#18181B] hover:bg-[#FAFAFA]"
-            : "border border-[#E4E4E7] bg-[#F4F4F5]",
+          "group relative overflow-hidden transition-colors",
+          frameless
+            ? "bg-transparent"
+            : dashedPlaceholder && !shown
+              ? "rounded-xl border border-dashed border-[#D4D4D8] bg-white hover:border-[#18181B] hover:bg-[#FAFAFA]"
+              : "rounded-xl border border-[#E4E4E7] bg-[#F4F4F5]",
           aspectClass
         )}
       >
@@ -138,8 +149,8 @@ export function AdminImageSlot({
         {/* Lớp tương tác: Click để Tải ảnh / Thay ảnh (Hover overlay) */}
         <button
           type="button"
-          disabled={disabled || isUploading}
-          onClick={() => inputRef.current?.click()}
+          disabled={disabled || busy}
+          onClick={onOpenPicker ?? (() => inputRef.current?.click())}
           className={cn(
             "absolute inset-0 flex cursor-pointer flex-col items-center justify-center gap-1.5 text-xs font-medium transition-all duration-200 disabled:cursor-wait",
             value
@@ -149,12 +160,12 @@ export function AdminImageSlot({
                 : "text-[#52525B] hover:border-[#18181B] hover:bg-black/5 hover:text-[#09090B]"
           )}
         >
-          {isUploading ? (
+          {busy ? (
             <Loader2 size={18} className="animate-spin text-[#18181B]" />
           ) : (
             <ImagePlus size={18} className="shrink-0" />
           )}
-          <span>{isUploading ? effectiveUploading : value ? effectiveReplace : effectivePlaceholder}</span>
+          <span>{busy ? effectiveUploading : value ? effectiveReplace : effectivePlaceholder}</span>
         </button>
 
         {/* Badge góc trên bên trái (VD: "Ảnh bìa") */}
@@ -172,7 +183,7 @@ export function AdminImageSlot({
         )}
 
         {/* Nút xóa ảnh góc trên bên phải */}
-        {value && allowRemove && !disabled && (
+        {value && allowRemove && !disabled && onChange && (
           <button
             type="button"
             aria-label={t("remove")}
@@ -202,14 +213,14 @@ export function AdminImageSlot({
       )}
 
       {/* File input ẩn */}
-      <input
+      {!onOpenPicker && <input
         ref={inputRef}
         type="file"
         accept="image/jpeg,image/png,image/webp"
         hidden
-        disabled={disabled || isUploading}
+        disabled={disabled || busy}
         onChange={handleFileChange}
-      />
+      />}
     </div>
   );
 }

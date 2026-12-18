@@ -8,6 +8,7 @@ import {
   type PublicCatalog,
 } from '@repo/shared/catalog'
 import { AppError } from '../../core/http/AppError'
+import { productMaterialsUsable, readUsableProductMaterials } from '../../core/utils/materialAvailability'
 import {
   PUBLIC_PRODUCT_WHERE,
   readActiveSales,
@@ -40,7 +41,9 @@ const catalogSelect = {
   createdAt: true,
   category: { select: { id: true, parentId: true, name: true, nameEn: true, slug: true, defaultSizeChartId: true } },
   sizeChartId: true,
-  material: { select: { name: true, nameEn: true, isActive: true, careNote: true, careNoteEn: true } },
+  materialId: true,
+  setItems: true,
+  material: { select: { name: true, nameEn: true, careNote: true, careNoteEn: true } },
   variants: {
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     select: {
@@ -80,7 +83,8 @@ function colorImages(raw: Prisma.JsonValue) {
   return groups
 }
 
-function productVariants(row: CatalogRow, sales: ActiveSale[]): CatalogVariant[] {
+function productVariants(row: CatalogRow, sales: ActiveSale[], usableIds: ReadonlySet<string>): CatalogVariant[] {
+  const canTailor = productMaterialsUsable(row, usableIds)
   const makeVariant = (size: string, color: string | null, base: number, available: boolean): CatalogVariant => {
     const { price } = resolveCatalogPrice(row, sales, base, 1, size === 'CUSTOM')
     return { size, color, price, originalPrice: price < base ? base : undefined, available }
@@ -92,13 +96,13 @@ function productVariants(row: CatalogRow, sales: ActiveSale[]): CatalogVariant[]
         variant.size,
         variant.color,
         toVnd(variant.price ?? row.basePrice),
-        variant.size === 'CUSTOM' || variant.stock > 0
+        variant.size === 'CUSTOM' ? canTailor : variant.stock > 0
       )
     )
   if (!variants.length && row.saleMode !== 'CUSTOM')
     variants.push(makeVariant('FREE_SIZE', null, toVnd(row.basePrice), true))
   if ((row.saleMode === 'CUSTOM' || row.isCustomFit) && !variants.some(({ size }) => size === 'CUSTOM')) {
-    variants.push(makeVariant('CUSTOM', null, toVnd(row.basePrice), true))
+    variants.push(makeVariant('CUSTOM', null, toVnd(row.basePrice), canTailor))
   }
   return variants
 }
@@ -129,7 +133,7 @@ function toProduct(row: CatalogRow, variants: CatalogVariant[]): CatalogProduct 
     name: text(row.name, row.nameEn),
     description: text(row.description, row.descriptionEn),
     category: { ...text(row.category.name, row.category.nameEn), slug: row.category.slug },
-    material: row.material?.isActive ? text(row.material.name, row.material.nameEn) : text(null, null),
+    material: row.material ? text(row.material.name, row.material.nameEn) : text(null, null),
     collectionSlugs: row.collections
       .filter(({ collection }) => !collection.deletedAt && collection.status === 'ACTIVE')
       .map(({ collection }) => collection.slug),
@@ -139,7 +143,7 @@ function toProduct(row: CatalogRow, variants: CatalogVariant[]): CatalogProduct 
     colors: [...colors.values()],
     sizes: [...new Set(variants.map(({ size }) => size))],
     saleMode: row.saleMode,
-    canTailor: row.saleMode === 'CUSTOM' || row.isCustomFit,
+    canTailor: (row.saleMode === 'CUSTOM' || row.isCustomFit) && variants.some((variant) => variant.size === 'CUSTOM' && variant.available),
     available: variants.some(({ available }) => available),
     soldCount: row.soldCount,
     ratingCount: row.ratingCount,
@@ -176,8 +180,9 @@ export async function getPublicCatalog(): Promise<PublicCatalog> {
     readActiveSales(new Date()),
   ])
   const sale = sales[0]
+  const usableIds = await readUsableProductMaterials(rows)
   return {
-    products: rows.map((row) => toProduct(row, productVariants(row, sales))),
+    products: rows.map((row) => toProduct(row, productVariants(row, sales, usableIds))),
     collections: collections.map((item) => ({
       slug: item.slug,
       name: text(item.name, item.nameEn),
@@ -226,7 +231,6 @@ export async function getPublicProduct(slug: string): Promise<CatalogProductDeta
       where: { ...publicWhere, slug },
       select: {
         ...catalogSelect,
-        setItems: true,
         attributes: {
           where: { attributeValue: { isActive: true } },
           orderBy: [{ attributeValue: { group: { position: 'asc' } } }, { attributeValue: { position: 'asc' } }],
@@ -283,7 +287,8 @@ export async function getPublicProduct(slug: string): Promise<CatalogProductDeta
     }),
   ])
   const chart = sizeChartIds.flatMap((id) => charts.filter((item) => item.id === id))[0]
-  const variants = productVariants(row, sales)
+  const usableIds = await readUsableProductMaterials([row, ...related])
+  const variants = productVariants(row, sales, usableIds)
   return {
     product: toProduct(row, variants),
     variants,
@@ -313,7 +318,7 @@ export async function getPublicProduct(slug: string): Promise<CatalogProductDeta
             ]
           })
         : [],
-    care: row.material?.isActive ? text(row.material.careNote, row.material.careNoteEn) : text(null, null),
+    care: row.material ? text(row.material.careNote, row.material.careNoteEn) : text(null, null),
     guide: text(chart?.measurementGuide ?? null, chart?.measurementGuideEn ?? null),
     sizeGuide: chart
       ? {
@@ -321,7 +326,7 @@ export async function getPublicProduct(slug: string): Promise<CatalogProductDeta
           rows: chart.rows.map((size) => ({ size: size.sizeLabel, ranges: measurementRanges(size.values) })),
         }
       : null,
-    related: related.map((item) => toProduct(item, productVariants(item, sales))),
+    related: related.map((item) => toProduct(item, productVariants(item, sales, usableIds))),
     reviews: reviews.map((review) => ({
       id: review.id,
       author: review.user.name,

@@ -36,6 +36,8 @@ export const DEPOSIT_PERCENT_MAX = 50
 export const DEPOSIT_PERCENT_DEFAULT = 30
 /** Phí giao hàng tiêu chuẩn (VND) — server dùng giá trị này khi tính lại đơn */
 export const STANDARD_SHIPPING_FEE = 30_000
+/** Thời hạn giữ đơn online chưa xác nhận và chưa thu tiền chuyển khoản. */
+export const UNPAID_RESERVATION_TIMEOUT_MS = 24 * 60 * 60 * 1000
 
 /** Đơn may đo không được COD 100%: phải cọc hoặc chuyển khoản toàn bộ */
 export function isPaymentMethodAllowed(method: PaymentMethod, isTailored: boolean): boolean {
@@ -80,6 +82,21 @@ export const TAILORING_STATUSES = [
   'COMPLETED',
 ] as const
 export type TailoringStatus = (typeof TAILORING_STATUSES)[number]
+
+/** Luật chuyển công đoạn chung cho phiếu may, Kanban và các thao tác trên đơn. */
+export function tailoringTransitionError(orderStatus: OrderStatus, paidAmount: number, depositAmount: number, from: TailoringStatus, to: TailoringStatus, note?: string): string | null {
+  if (orderStatus === 'CANCELLED' || orderStatus === 'REFUNDED') {
+    return to === 'WAITING_FABRIC' && from !== 'WAITING_FABRIC' ? null : 'TAILORING_ORDER_CANCELLED'
+  }
+  if (orderStatus === 'PENDING') return 'TAILORING_ORDER_UNCONFIRMED'
+  if (orderStatus !== 'CONFIRMED' && orderStatus !== 'IN_PRODUCTION') return 'TAILORING_ORDER_SHIPPED'
+  if (paidAmount < depositAmount) return 'ORDER_PREPAYMENT_REQUIRED'
+  const current = TAILORING_STATUSES.indexOf(from === 'NOT_APPLICABLE' ? 'WAITING_FABRIC' : from)
+  const next = TAILORING_STATUSES.indexOf(to)
+  if (next === current + 1) return null
+  if (next === current - 1 && next > 0 && note?.trim()) return null
+  return 'ORDER_STATUS_TRANSITION_INVALID'
+}
 
 /** 5 bước khách nhìn thấy: nhận số đo → cắt vải → may → kiểm tra cuối → giao hàng */
 export const TRACKING_STEPS = ['MEASUREMENTS_RECEIVED', 'FABRIC_CUTTING', 'SEWING', 'FINAL_CHECK', 'SHIPPING'] as const

@@ -183,6 +183,17 @@ export function detectBigsize(chart: Pick<SizeChartData, 'columns'>, input: Meas
   })
 }
 
+/** Tính phụ phí một lần cho mỗi món may đo, dù vượt nhiều ngưỡng. */
+export function quoteBigsize(
+  chart: Pick<SizeChartData, 'columns'> & { surchargeType: 'FIXED_AMOUNT' | 'PERCENTAGE' | null; surchargeValue: number | null; extraFabric: number | null },
+  measurements: MeasurementInput,
+  basePrice: number,
+) {
+  const keys = detectBigsize(chart, measurements)
+  const fee = !keys.length || chart.surchargeValue === null ? 0 : chart.surchargeType === 'FIXED_AMOUNT' ? Math.round(chart.surchargeValue) : chart.surchargeType === 'PERCENTAGE' ? Math.round(basePrice * chart.surchargeValue / 100) : 0
+  return { keys, surcharge: fee, extraFabric: keys.length ? chart.extraFabric ?? 0 : 0 }
+}
+
 export interface SizeSuggestion {
   /**
    * FIT: vừa một size · TIGHT: vừa nhưng có vòng sát (nên chọn vải co giãn / size lớn hơn / may đo)

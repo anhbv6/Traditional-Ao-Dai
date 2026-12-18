@@ -43,9 +43,13 @@ export function toFormState(product: AdminProductDetail): ProductFormState {
 }
 
 /** Trạng thái form → tham số Server Action (bỏ trường chỉ dùng ở client) */
-export function toPayload(state: ProductFormState): ProductFormValues {
+export function toPayload(state: ProductFormState, baseline?: ProductFormState): ProductFormValues {
+  const initialStock = new Map(baseline?.variants.map((variant) => [variant.id, variant.stock]));
   return {
     ...state,
-    variants: state.variants.map(({ key: _key, inUse: _inUse, ...variant }) => variant),
+    variants: state.variants.map(({ key: _key, inUse: _inUse, ...variant }) => {
+      const previous = initialStock.get(variant.id);
+      return { ...variant, ...(variant.id && previous !== undefined && variant.stock !== previous ? { expectedStock: previous } : {}) };
+    }),
   };
 }

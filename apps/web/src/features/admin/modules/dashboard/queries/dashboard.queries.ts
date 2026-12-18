@@ -1,4 +1,4 @@
-import { type OrderStatus, type TailoringStatus } from "@repo/db";
+import { OPEN_APPROVAL_WHERE, type OrderStatus, type TailoringStatus } from "@repo/db";
 import { toVnd } from "@repo/shared";
 import { LOW_STOCK_UNITS } from "@/features/admin/modules/inventory";
 import { prisma } from "../../../core/server/db.server";
@@ -176,6 +176,7 @@ export async function getPipelineQuery(): Promise<PipelineCard[]> {
       dueDate: true,
       totalAmount: true,
       paidAmount: true,
+      depositAmount: true,
       orderStatus: true,
       items: { where: { isCustomFit: true }, select: { productName: true, tailoringStatus: true } },
     },
@@ -195,6 +196,7 @@ export async function getPipelineQuery(): Promise<PipelineCard[]> {
       daysLeft: order.dueDate ? vnDaysBetween(now, order.dueDate) : null,
       totalAmount: toVnd(order.totalAmount),
       paidAmount: toVnd(order.paidAmount),
+      depositAmount: toVnd(order.depositAmount),
       productNames: order.items.map((i) => i.productName),
       tailoringStatus: slowest,
       stage: resolveStage(order.orderStatus, slowest),
@@ -325,7 +327,7 @@ const LOW_STOCK_SKU_THRESHOLD = LOW_STOCK_UNITS;
 export async function getDashboardActionQueueQuery(access: ActionQueueAccess): Promise<DashboardActionQueue> {
   const [pendingOrders, pendingApprovals, newReturns, lowStockSkus, pendingReviews] = await Promise.all([
     access.orders ? prisma.order.count({ where: { orderStatus: "PENDING" } }) : null,
-    access.approvals ? prisma.approvalRequest.count({ where: { status: "PENDING" } }) : null,
+    access.approvals ? prisma.approvalRequest.count({ where: OPEN_APPROVAL_WHERE }) : null,
     access.orders ? prisma.returnTicket.count({ where: { status: "NEW" } }) : null,
     access.inventory
       ? prisma.productVariant.count({

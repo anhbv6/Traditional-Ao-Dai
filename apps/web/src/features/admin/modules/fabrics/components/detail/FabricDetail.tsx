@@ -429,7 +429,7 @@ export function FabricDetail({ data }: FabricDetailProps) {
                       }
                     }}
                     placeholder={t("rollDialog.placeholder.material")}
-                    options={data.materials.map((item) => ({ value: item.id, label: localized(item) }))}
+                    options={data.materials.filter((item) => item.isActive || item.id === roll.materialId).map((item) => ({ value: item.id, label: localized(item) }))}
                     className="h-10 w-full"
                   />
                 </AdminField>

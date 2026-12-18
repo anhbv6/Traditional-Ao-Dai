@@ -16,9 +16,13 @@ export const recordOrderPaymentSchema = z.object({
 });
 
 /** Tham số `requestOrderApprovalAction` — người gửi lấy từ phiên ở server, không nhận từ client */
-export const requestOrderApprovalSchema = z.object({
+const approvalBaseSchema = z.object({
   orderId: z.uuid(),
-  actionType: z.enum(["CANCEL_ORDER", "REFUND", "MANUAL_DISCOUNT"]),
   description: z.string().trim().min(1).max(1000),
-  payload: z.record(z.string(), z.unknown()).optional(),
 });
+const approvalMoneySchema = z.object({ amount: z.number().int().positive().max(1_000_000_000), orderNumber: z.string().max(40).optional() });
+export const requestOrderApprovalSchema = z.discriminatedUnion("actionType", [
+  approvalBaseSchema.extend({ actionType: z.literal("CANCEL_ORDER") }),
+  approvalBaseSchema.extend({ actionType: z.literal("REFUND"), payload: approvalMoneySchema }),
+  approvalBaseSchema.extend({ actionType: z.literal("MANUAL_DISCOUNT"), payload: approvalMoneySchema }),
+]);

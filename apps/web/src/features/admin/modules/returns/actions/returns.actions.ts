@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { type z } from "zod";
+import { OPEN_APPROVAL_WHERE } from "@repo/db";
 import { toVnd } from "@repo/shared";
 import { parseActionInput } from "@/features/admin/core/server/actionInput";
 import { prisma } from "../../../core/server/db.server";
@@ -27,6 +28,9 @@ export async function performReturnTicketAction(raw: z.input<typeof performRetur
 
   try {
     const result = await prisma.$transaction(async (tx) => {
+      const reference = await tx.returnTicket.findUnique({ where: { id: ticketId }, select: { orderId: true } });
+      if (reference?.orderId) await tx.$queryRaw`SELECT "id" FROM "Order" WHERE "id" = ${reference.orderId} FOR UPDATE`;
+      await tx.$queryRaw`SELECT "id" FROM "ReturnTicket" WHERE "id" = ${ticketId} FOR UPDATE`;
       const ticket = await tx.returnTicket.findUnique({
         where: { id: ticketId },
         select: {
@@ -56,8 +60,15 @@ export async function performReturnTicketAction(raw: z.input<typeof performRetur
         (action.kind === "RECEIVE" && ticket.status === "ACCEPTED") ||
         (action.kind === "READY" && ticket.status === "RECEIVED" && ticket.service !== "RETURN") ||
         (action.kind === "REQUEST_REFUND" && ticket.status === "RECEIVED" && ticket.service === "RETURN") ||
-        (action.kind === "DONE" && ticket.status === "READY");
+        (action.kind === "DONE" && ticket.status === "READY" && ticket.service !== "RETURN");
       if (!valid) return { success: false as const, error: "RETURN_TICKET_INVALID_TRANSITION" };
+      if (action.kind === "REQUEST_REFUND") {
+        if (!ticket.orderId) return { success: false as const, error: "ORDER_NOT_FOUND" };
+        const duplicate = await tx.approvalRequest.findFirst({ where: { ...OPEN_APPROVAL_WHERE, targetId: ticket.orderId }, select: { id: true } });
+        if (duplicate) return { success: false as const, error: "APPROVAL_ALREADY_PENDING" };
+        const order = await tx.order.findUnique({ where: { id: ticket.orderId }, select: { paidAmount: true } });
+        if (!order || order.paidAmount.lt(ticket.itemPrice)) return { success: false as const, error: "REFUND_EXCEEDS_PAID" };
+      }
 
       const eventKind =
         action.kind === "ACCEPT"
@@ -108,11 +119,6 @@ export async function performReturnTicketAction(raw: z.input<typeof performRetur
 
       let createdApproval = false;
       if (action.kind === "REQUEST_REFUND" && ticket.orderId) {
-        const duplicate = await tx.approvalRequest.findFirst({
-          where: { status: "PENDING", targetId: ticket.orderId, actionType: "REFUND" },
-          select: { id: true },
-        });
-        if (!duplicate) {
           await tx.approvalRequest.create({
             data: {
               actionType: "REFUND",
@@ -128,7 +134,6 @@ export async function performReturnTicketAction(raw: z.input<typeof performRetur
             },
           });
           createdApproval = true;
-        }
       }
 
       return { success: true as const, data: toAfterSalesTicket(updated), createdApproval };
