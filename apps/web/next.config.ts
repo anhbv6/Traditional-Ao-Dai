@@ -16,6 +16,11 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["192.168.1.98"],
   // Các package workspace export thẳng mã nguồn TypeScript
   transpilePackages: ["@repo/shared", "@repo/db"],
+  // Keep the dynamic JSON loader in Node.js and include its data in the shipping page's serverless bundle.
+  serverExternalPackages: ["@countrystatecity/countries"],
+  outputFileTracingIncludes: {
+    "/*/admin/settings/shipping-payment": ["./node_modules/@countrystatecity/countries/dist/data/**/*.json"],
+  },
   images: {
     remotePatterns: [
       {
