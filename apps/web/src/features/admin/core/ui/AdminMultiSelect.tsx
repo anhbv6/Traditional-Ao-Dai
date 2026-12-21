@@ -1,8 +1,8 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import { Popover } from "@base-ui/react/popover";
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAnchorPositionMethod } from "@/hooks/useAnchorPositionMethod";
 import { ADMIN_FIELD_RADIUS_CLASS } from "./AdminTextField";
@@ -31,6 +31,8 @@ export interface AdminMultiSelectProps<T extends string = string> {
   deselectAllText?: string;
   /** Tùy biến text tóm tắt khi chọn nhiều, VD: "{count} màu đã chọn" */
   summaryFormatter?: (count: number) => string;
+  /** Mục hành động cố định ở cuối danh sách xổ xuống (VD: "+ Tạo màu mới") */
+  footerAction?: { label: ReactNode; icon?: LucideIcon; onSelect: () => void };
 }
 
 /**
@@ -51,6 +53,7 @@ export function AdminMultiSelect<T extends string = string>({
   selectAllText = "Chọn tất cả",
   deselectAllText = "Bỏ chọn",
   summaryFormatter,
+  footerAction,
 }: AdminMultiSelectProps<T>) {
   const generatedId = useId();
   const selectId = id ?? generatedId;
@@ -223,6 +226,23 @@ export function AdminMultiSelect<T extends string = string>({
                   );
                 })}
               </div>
+
+              {footerAction && (
+                <>
+                  <div className="my-1 border-t border-dashed border-[#E4E4E7]" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpen(false);
+                      footerAction.onSelect();
+                    }}
+                    className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-[#09090B] transition-colors hover:bg-[#F4F4F5]"
+                  >
+                    {footerAction.icon ? <footerAction.icon size={14} className="shrink-0" aria-hidden /> : null}
+                    <span className="truncate">{footerAction.label}</span>
+                  </button>
+                </>
+              )}
             </Popover.Popup>
           </Popover.Positioner>
         </Popover.Portal>

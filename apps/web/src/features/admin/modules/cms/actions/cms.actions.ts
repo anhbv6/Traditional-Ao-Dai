@@ -8,6 +8,7 @@ import { authorizeAdminAction } from "../../../core/server/adminAuth.server";
 import { recordAudit } from "../../../core/server/audit.server";
 import { ADMIN_MODULE_ACCESS } from "../../../core/session/permissions";
 import { parseActionInput } from "@/features/admin/core/server/actionInput";
+import { computeNextSequentialCode } from "../../../core/server/sequenceCode.server";
 import { toAdminArticle, toAdminArticleCategory, toAdminFaq, toAdminFaqTopic } from "../queries/cms.queries";
 import {
   articleCategoryIdSchema,
@@ -77,13 +78,18 @@ export async function createArticleCategoryAction(raw: z.input<typeof createArti
   const values = input.data;
 
   try {
-    if (await prisma.articleCategory.findUnique({ where: { code: values.code }, select: { id: true } })) {
-      return { success: false as const, error: "ARTICLE_CATEGORY_CODE_TAKEN" };
-    }
-    const last = await prisma.articleCategory.aggregate({ _max: { order: true } });
+    const [last, existingCodes] = await Promise.all([
+      prisma.articleCategory.aggregate({ _max: { order: true } }),
+      prisma.articleCategory.findMany({ where: { code: { startsWith: "ac-" } }, select: { code: true } }),
+    ]);
+    const code = computeNextSequentialCode(
+      existingCodes.map((item) => item.code),
+      "ac",
+      4
+    );
     const created = await prisma.articleCategory.create({
       data: {
-        code: values.code,
+        code,
         name: values.name,
         nameEn: values.nameEn || null,
         order: (last._max.order ?? -1) + 1,
@@ -128,7 +134,7 @@ export async function getArticlePreviewAction(raw: z.input<typeof articleIdSchem
   }
 }
 
-/** Server Action: viết bài mới — tác giả là người đang đăng nhập */
+/** Server Action: viết bài mới — server tự cấp đường dẫn trung lập `art-0001` */
 export async function createArticleAction(raw: z.input<typeof createArticleSchema>) {
   const auth = await authorizeAdminAction(ACCESS);
   if (!auth.success) return auth;
@@ -137,12 +143,21 @@ export async function createArticleAction(raw: z.input<typeof createArticleSchem
 
   try {
     if (!(await canAssignArticleCategory(input.data.category))) return { success: false as const, error: "ARTICLE_CATEGORY_UNAVAILABLE" };
-    if (input.data.isPublished && !canPublish(input.data)) return { success: false as const, error: "ARTICLE_PUBLISH_INCOMPLETE" };
-    if (await prisma.article.findUnique({ where: { slug: input.data.slug }, select: { id: true } })) return { success: false as const, error: "ARTICLE_SLUG_TAKEN" };
+    const existingSlugs = await prisma.article.findMany({
+      where: { slug: { startsWith: "art-" } },
+      select: { slug: true },
+    });
+    const slug = computeNextSequentialCode(
+      existingSlugs.map((item) => item.slug),
+      "art",
+      4
+    );
+    const nextData = { ...input.data, slug };
+    if (nextData.isPublished && !canPublish(nextData)) return { success: false as const, error: "ARTICLE_PUBLISH_INCOMPLETE" };
     const created = await prisma.article.create({
       data: {
-        ...articleData(input.data),
-        publishedAt: input.data.isPublished ? new Date() : null,
+        ...articleData(nextData),
+        publishedAt: nextData.isPublished ? new Date() : null,
         authorId: auth.user.id,
       },
       select: { id: true, slug: true },
@@ -173,13 +188,12 @@ export async function updateArticleAction(raw: z.input<typeof updateArticleSchem
     if ((values.category || null) !== current.category && !(await canAssignArticleCategory(values.category))) {
       return { success: false as const, error: "ARTICLE_CATEGORY_UNAVAILABLE" };
     }
-    if (values.isPublished && !canPublish(values)) return { success: false as const, error: "ARTICLE_PUBLISH_INCOMPLETE" };
-    if (values.slug !== current.slug && (await prisma.article.findUnique({ where: { slug: values.slug }, select: { id: true } })))
-      return { success: false as const, error: "ARTICLE_SLUG_TAKEN" };
+    if (values.isPublished && !canPublish({ ...values, slug: current.slug })) return { success: false as const, error: "ARTICLE_PUBLISH_INCOMPLETE" };
+    // Đường dẫn trung lập giữ cố định sau khi cấp — đổi tiêu đề VI/EN không làm thay đổi URL
     const updated = await prisma.article.update({
       where: { id: articleId },
       data: {
-        ...articleData(values),
+        ...articleData({ ...values, slug: current.slug }),
         publishedAt: values.isPublished && !current.publishedAt ? new Date() : current.publishedAt,
       },
       select: { id: true, slug: true, isPublished: true, publishedAt: true, updatedAt: true },
@@ -189,7 +203,6 @@ export async function updateArticleAction(raw: z.input<typeof updateArticleSchem
       action: current.isPublished !== values.isPublished ? (values.isPublished ? "ARTICLE_PUBLISHED" : "ARTICLE_UNPUBLISHED") : "ARTICLE_UPDATED",
       targetType: "ARTICLE",
       targetId: articleId,
-      metadata: current.slug !== values.slug ? { slugBefore: current.slug, slugAfter: values.slug } : undefined,
     });
     revalidateCms(articleId);
     return { success: true as const, data: { ...updated, publishedAt: updated.publishedAt?.toISOString() ?? null, updatedAt: updated.updatedAt.toISOString() } };
@@ -245,17 +258,16 @@ export async function duplicateArticleAction(raw: z.input<typeof articleIdSchema
     const rawTitle = source.title.replace(/ \(bản sao\)$/, "");
     const nextTitle = `${rawTitle.slice(0, ARTICLE_LIMITS.title - titleSuffix.length)}${titleSuffix}`;
 
-    const rootSlug = source.slug.replace(/-ban-sao(?:-\d+)?$/, "");
-    const buildCopySlug = (suffix: string) => {
-      const head = rootSlug.slice(0, Math.max(1, ARTICLE_LIMITS.slug - suffix.length)).replace(/-+$/, "");
-      return `${head || "bai-viet"}${suffix}`;
-    };
-    const searchPrefix = rootSlug.slice(0, Math.max(1, ARTICLE_LIMITS.slug - "-ban-sao-999".length)).replace(/-+$/, "") || "bai-viet";
-    const taken = new Set(
-      (await prisma.article.findMany({ where: { slug: { startsWith: searchPrefix } }, select: { slug: true } })).map((item) => item.slug)
+    // Đường dẫn bài viết nhân bản dùng mã trung lập tuần tự (art-0001...) — không phụ thuộc ngôn ngữ
+    const existingSlugs = await prisma.article.findMany({
+      where: { slug: { startsWith: "art-" } },
+      select: { slug: true },
+    });
+    const slug = computeNextSequentialCode(
+      existingSlugs.map((item) => item.slug),
+      "art",
+      4
     );
-    let slug = buildCopySlug("-ban-sao");
-    for (let n = 2; taken.has(slug); n++) slug = buildCopySlug(`-ban-sao-${n}`);
 
     const created = await prisma.article.create({
       data: {
@@ -321,13 +333,18 @@ export async function createFaqTopicAction(raw: z.input<typeof createFaqTopicSch
   const values = input.data;
 
   try {
-    if (await prisma.faqTopic.findUnique({ where: { code: values.code }, select: { id: true } })) {
-      return { success: false as const, error: "FAQ_TOPIC_CODE_TAKEN" };
-    }
-    const last = await prisma.faqTopic.aggregate({ _max: { order: true } });
+    const [last, existingCodes] = await Promise.all([
+      prisma.faqTopic.aggregate({ _max: { order: true } }),
+      prisma.faqTopic.findMany({ where: { code: { startsWith: "ft-" } }, select: { code: true } }),
+    ]);
+    const code = computeNextSequentialCode(
+      existingCodes.map((item) => item.code),
+      "ft",
+      4
+    );
     const created = await prisma.faqTopic.create({
       data: {
-        code: values.code,
+        code,
         name: values.name,
         nameEn: values.nameEn || null,
         order: (last._max.order ?? -1) + 1,

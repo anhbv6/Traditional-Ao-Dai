@@ -3,6 +3,7 @@
 import { type z } from "zod";
 import { revalidatePath } from "next/cache";
 import { type Prisma } from "@repo/db";
+import { PRODUCT_GROUP_TRAITS } from "@repo/shared/sizing";
 import { prisma } from "../../../core/server/db.server";
 import { authorizeAdminAction } from "../../../core/server/adminAuth.server";
 import { recordAudit } from "../../../core/server/audit.server";
@@ -15,6 +16,7 @@ import {
 } from "../queries/sizeCharts.queries";
 import {
   createSizeChartSchema,
+  quickCreateSizeAttributeSchema,
   saveSizeChartGridSchema,
   sizeChartIdSchema,
   toggleSizeChartSchema,
@@ -34,16 +36,90 @@ export async function getSizeLabelSuggestionsAction() {
   try {
     const values = await prisma.attributeValue.findMany({
       where: { group: { code: "SIZE" }, isActive: true },
-      select: { code: true },
+      select: { code: true, name: true },
       orderBy: [{ position: "asc" }, { name: "asc" }],
     });
     const labels = values
-      .map((item) => item.code.trim())
+      .map((item) => (item.code || item.name).trim())
       .filter((code) => Boolean(code) && !EXCLUDED_SIZE_CODES.has(code.toUpperCase()));
     return { success: true as const, data: labels };
   } catch (error) {
     console.error("Lỗi getSizeLabelSuggestionsAction:", error);
     return { success: false as const, error: "SIZE_CHART_QUERY_FAILED" };
+  }
+}
+
+/**
+ * Server Action: thêm nhanh một kích thước mới vào nhóm thuộc tính SIZE ngay từ lưới Bảng size mẫu
+ */
+export async function quickCreateSizeAttributeAction(raw: z.input<typeof quickCreateSizeAttributeSchema>) {
+  const auth = await authorizeAdminAction(ACCESS);
+  if (!auth.success) return auth;
+
+  const input = parseActionInput(quickCreateSizeAttributeSchema, raw);
+  if (!input.success) return input;
+
+  const label = input.data.label.trim().toUpperCase();
+  const code = label
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/gi, "d")
+    .replace(/\s+/g, "-")
+    .replace(/[^A-Z0-9_-]/g, "")
+    .replace(/^[-_]+|[-_]+$/g, "")
+    .slice(0, 40);
+
+  if (!code || EXCLUDED_SIZE_CODES.has(code)) {
+    return { success: false as const, error: "ATTRIBUTE_CODE_INVALID" };
+  }
+
+  try {
+    const sizeGroup = await prisma.attributeGroup.findUnique({ where: { code: "SIZE" }, select: { id: true } });
+    if (!sizeGroup) return { success: false as const, error: "ATTRIBUTE_GROUP_NOT_FOUND" };
+
+    const existing = await prisma.attributeValue.findUnique({
+      where: { groupId_code: { groupId: sizeGroup.id, code } },
+      select: { id: true, code: true, isActive: true },
+    });
+    if (existing) {
+      if (!existing.isActive) {
+        await prisma.attributeValue.update({ where: { id: existing.id }, data: { isActive: true, name: label } });
+        revalidatePath("/admin/catalog/attributes");
+      }
+      return { success: true as const, data: { label: existing.code } };
+    }
+
+    const last = await prisma.attributeValue.findFirst({
+      where: { groupId: sizeGroup.id },
+      orderBy: { position: "desc" },
+      select: { position: true },
+    });
+
+    const created = await prisma.attributeValue.create({
+      data: {
+        groupId: sizeGroup.id,
+        code,
+        name: label,
+        isActive: true,
+        position: (last?.position ?? -1) + 1,
+      },
+      select: { id: true, code: true },
+    });
+
+    await recordAudit({
+      actorId: auth.user.id,
+      action: "ATTRIBUTE_CREATED",
+      targetType: "ATTRIBUTE",
+      targetId: created.id,
+      metadata: { group: "SIZE", code: created.code },
+    });
+    revalidatePath("/admin/catalog/attributes");
+    revalidatePath("/admin/products");
+
+    return { success: true as const, data: { label: created.code } };
+  } catch (error) {
+    console.error("Lỗi quickCreateSizeAttributeAction:", error);
+    return { success: false as const, error: "ATTRIBUTE_CREATE_FAILED" };
   }
 }
 
@@ -55,8 +131,9 @@ function revalidateSizeCharts(sizeChartId?: string) {
 
 type SizeChartInfo = z.infer<typeof createSizeChartSchema>;
 
-/** Cột thông tin của bảng size để ghi Prisma (chuỗi rỗng → null, không có phụ phí thì bỏ mức phụ phí) */
+/** Cột thông tin của bảng size để ghi Prisma (chuỗi rỗng → null; nhóm không may đo như Giày guốc bỏ phụ phí & vải cộng thêm) */
 function toSizeChartInfoData(values: SizeChartInfo) {
+  const supportsTailoring = PRODUCT_GROUP_TRAITS[values.group].customMeasurement !== null;
   return {
     name: values.name,
     nameEn: values.nameEn || null,
@@ -66,9 +143,9 @@ function toSizeChartInfoData(values: SizeChartInfo) {
     measurementGuide: values.measurementGuide || null,
     measurementGuideEn: values.measurementGuideEn || null,
     guideImage: values.guideImage || null,
-    bigsizeSurchargeType: values.surchargeType,
-    bigsizeSurchargeValue: values.surchargeType ? values.surchargeValue : null,
-    bigsizeExtraFabric: values.extraFabric,
+    bigsizeSurchargeType: supportsTailoring ? values.surchargeType : null,
+    bigsizeSurchargeValue: supportsTailoring && values.surchargeType ? values.surchargeValue : null,
+    bigsizeExtraFabric: supportsTailoring ? values.extraFabric : null,
   };
 }
 
@@ -166,15 +243,21 @@ export async function saveSizeChartGridAction(raw: z.input<typeof saveSizeChartG
   const { sizeChartId, columns, rows } = input.data;
 
   try {
-    const existing = await prisma.sizeChart.findUnique({ where: { id: sizeChartId }, select: { id: true } });
+    const existing = await prisma.sizeChart.findUnique({ where: { id: sizeChartId }, select: { id: true, group: true } });
     if (!existing) return { success: false as const, error: "SIZE_CHART_NOT_FOUND" };
 
+    const supportsTailoring = PRODUCT_GROUP_TRAITS[existing.group].customMeasurement !== null;
     const columnKeys = new Set<string>(columns.map((column) => column.key));
     await prisma.$transaction([
       prisma.sizeChartColumn.deleteMany({ where: { sizeChartId } }),
       prisma.sizeChartRow.deleteMany({ where: { sizeChartId } }),
       prisma.sizeChartColumn.createMany({
-        data: columns.map((column, position) => ({ ...column, sizeChartId, position })),
+        data: columns.map((column, position) => ({
+          ...column,
+          bigsizeFrom: supportsTailoring ? column.bigsizeFrom : null,
+          sizeChartId,
+          position,
+        })),
       }),
       prisma.sizeChartRow.createMany({
         data: rows.map((row, position) => ({

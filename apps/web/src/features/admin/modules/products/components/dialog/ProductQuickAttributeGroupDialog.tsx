@@ -15,7 +15,6 @@ import {
   type AdminContentLang,
 } from "@/features/admin/core/ui";
 import { createAttributeAction, createAttributeGroupAction } from "@/features/admin/modules/attributes";
-import { toSlug } from "../../utils/products.utils";
 import { type AdminProductAttributeOption, type AdminProductDesignGroup } from "../../types/products.types";
 
 const CREATE_NEW_GROUP_KEY = "__CREATE_NEW_GROUP__";
@@ -67,11 +66,9 @@ export function ProductQuickAttributeGroupDialog({
 
   const [lang, setLang] = useState<AdminContentLang>(locale === "en" ? "en" : "vi");
 
-  // Dữ liệu khi tạo nhóm mới
+  // Dữ liệu khi tạo nhóm mới (mã định danh AG-0001 do server tự cấp)
   const [newGroupName, setNewGroupName] = useState("");
   const [newGroupNameEn, setNewGroupNameEn] = useState("");
-  const [newGroupCode, setNewGroupCode] = useState("");
-  const [newGroupCodeTouched, setNewGroupCodeTouched] = useState(false);
   const [newGroupDescription, setNewGroupDescription] = useState("");
   const [newGroupDescriptionEn, setNewGroupDescriptionEn] = useState("");
 
@@ -81,24 +78,16 @@ export function ProductQuickAttributeGroupDialog({
 
   const [isSaving, setIsSaving] = useState(false);
 
-  const autoNewGroupCode = toSlug(newGroupName).replace(/-/g, "_").toUpperCase();
-  const effectiveNewGroupCode = newGroupCodeTouched
-    ? newGroupCode.trim().toUpperCase()
-    : autoNewGroupCode;
-
   const handleNewGroupNameChange = (val: string) => {
     setNewGroupName(val);
-    if (!newGroupCodeTouched) {
-      setNewGroupCode(toSlug(val).replace(/-/g, "_").toUpperCase());
-    }
   };
 
   const handleAddAttr = () => {
     const trimmed = attrInput.trim();
     if (!trimmed) return;
 
-    const code = toSlug(trimmed).replace(/-/g, "_").toUpperCase();
-    if (pendingAttributes.some((a) => a.code === code)) {
+    const normalizedKey = trimmed.toLocaleLowerCase();
+    if (pendingAttributes.some((a) => a.name.toLocaleLowerCase() === normalizedKey)) {
       setAttrInput("");
       return;
     }
@@ -108,7 +97,7 @@ export function ProductQuickAttributeGroupDialog({
       {
         name: trimmed,
         nameEn: lang === "en" ? trimmed : "",
-        code,
+        code: "",
       },
     ]);
     setAttrInput("");
@@ -125,32 +114,27 @@ export function ProductQuickAttributeGroupDialog({
     const finalAttributes = [...pendingAttributes];
     const currentInput = attrInput.trim();
     if (currentInput) {
-      const code = toSlug(currentInput).replace(/-/g, "_").toUpperCase();
-      if (!finalAttributes.some((a) => a.code === code)) {
+      const normalizedKey = currentInput.toLocaleLowerCase();
+      if (!finalAttributes.some((a) => a.name.toLocaleLowerCase() === normalizedKey)) {
         finalAttributes.push({
           name: currentInput,
           nameEn: lang === "en" ? currentInput : "",
-          code,
+          code: "",
         });
       }
     }
 
     if (isCreatingNewGroup) {
-      // 1. Lưu nhóm mới kèm các thuộc tính con
+      // 1. Lưu nhóm mới kèm các thuộc tính con (server tự cấp mã AG-0001 và AV-0001)
       const trimmedGroupName = newGroupName.trim();
       if (!trimmedGroupName) {
         notify.error(t("field.groupNameRequired"), "ATTRIBUTE_GROUP_NAME_REQUIRED");
-        return;
-      }
-      if (!effectiveNewGroupCode) {
-        notify.error(t("field.groupCodeRequired"), "ATTRIBUTE_GROUP_CODE_INVALID");
         return;
       }
 
       setIsSaving(true);
       try {
         const groupRes = await createAttributeGroupAction({
-          code: effectiveNewGroupCode,
           name: trimmedGroupName,
           nameEn: newGroupNameEn.trim(),
           description: newGroupDescription.trim(),
@@ -163,9 +147,11 @@ export function ProductQuickAttributeGroupDialog({
         }
 
         const newGroupId = groupRes.data.id;
+        const createdGroup = groupRes.data.groups.find((g) => g.id === newGroupId);
+        const createdGroupCode = createdGroup?.code ?? "";
         const newGroupObj: AdminProductDesignGroup = {
           id: newGroupId,
-          code: effectiveNewGroupCode,
+          code: createdGroupCode,
           name: trimmedGroupName,
           nameEn: newGroupNameEn.trim() || null,
           description: newGroupDescription.trim() || null,
@@ -174,12 +160,11 @@ export function ProductQuickAttributeGroupDialog({
 
         onGroupCreated?.(newGroupObj);
 
-        // Tạo các thuộc tính con nếu có
+        // Tạo các thuộc tính con nếu có (server tự cấp mã trung lập AV-0001)
         const createdAttributes: AdminProductAttributeOption[] = [];
         for (const attr of finalAttributes) {
           const attrRes = await createAttributeAction({
             groupId: newGroupId,
-            code: attr.code,
             name: attr.name,
             nameEn: attr.nameEn,
             description: "",
@@ -190,13 +175,13 @@ export function ProductQuickAttributeGroupDialog({
           });
 
           if (attrRes.success) {
-            const match = attrRes.data.values.find(
-              (v) => v.groupId === newGroupId && v.code === attr.code
-            );
+            const match = [...attrRes.data.values]
+              .reverse()
+              .find((v) => v.groupId === newGroupId && v.name === attr.name);
             if (match) {
               createdAttributes.push({
                 id: match.id,
-                group: effectiveNewGroupCode,
+                group: createdGroupCode,
                 code: match.code,
                 name: match.name,
                 hex: null,
@@ -310,7 +295,7 @@ export function ProductQuickAttributeGroupDialog({
         </>
       }
     >
-      <form id="quick-attribute-group-form" onSubmit={handleSave} className="space-y-4">
+      <form id="quick-attribute-group-form" onSubmit={handleSave} noValidate className="space-y-4">
         {/* 1. KHỐI THÔNG TIN NHÓM THUỘC TÍNH */}
         <div className="space-y-3 rounded-xl border border-[#E4E4E7] p-3.5">
           {/* Hàng chọn Tên nhóm thuộc tính: có data cũ và option data mới */}
@@ -365,21 +350,9 @@ export function ProductQuickAttributeGroupDialog({
             </div>
           )}
 
-          {/* Hàng 2 cột: Mã định danh nhóm & Mô tả nhóm */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            {isCreatingNewGroup ? (
-              <AdminTextField
-                required
-                label={t("field.groupCode")}
-                value={newGroupCodeTouched ? newGroupCode : autoNewGroupCode}
-                onValueChange={(val) => {
-                  setNewGroupCodeTouched(true);
-                  setNewGroupCode(val.toUpperCase().replace(/\s+/g, "_"));
-                }}
-                placeholder={t("field.groupCodePlaceholder")}
-                inputClassName="font-mono uppercase"
-              />
-            ) : (
+          {/* Mô tả nhóm (và mã chỉ đọc khi chọn nhóm có sẵn) */}
+          <div className={`grid grid-cols-1 gap-3 pt-1 ${!isCreatingNewGroup ? "sm:grid-cols-2" : ""}`}>
+            {!isCreatingNewGroup && (
               <div className="space-y-1.5">
                 <span className="block text-sm font-medium text-[#3F3F46]">
                   {t("field.groupCode")}

@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { AppMenu, type AppMenuEntry } from "@/components/shared/AppMenu";
 import { useNotify } from "@/hooks/useNotify";
 import { cn } from "@/lib/utils";
+import { AdminRightRailSlot } from "@/features/admin/core/layout";
 import {
   ADMIN_CARD_CLASS,
   ADMIN_ROW_ICON_BUTTON_CLASS,
@@ -197,16 +198,16 @@ export function AttributesBoard({ initialData }: { initialData: AdminAttributeDa
         }
       />
 
-      <div className="grid items-start gap-5 lg:grid-cols-[232px_minmax(0,1fr)]">
-        {/* Màn nhỏ: dải chip cuộn ngang; từ lg: thanh dọc dính khi cuộn */}
-        <nav aria-label={t("groupsLabel")} className={cn(ADMIN_CARD_CLASS, "min-w-0 p-2 lg:sticky lg:top-6")}>
-          <div className="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
+      <AdminRightRailSlot>
+        {/* Màn nhỏ (< xl): dải chip cuộn ngang; từ xl: thẻ dọc trong cột phải AdminRightRail */}
+        <nav aria-label={t("groupsLabel")} className={cn(ADMIN_CARD_CLASS, "w-full min-w-0 p-2 xl:p-3")}>
+          <div className="flex gap-1 overflow-x-auto xl:flex-col xl:overflow-visible">
             {sections.map((section, sectionIndex) => (
-              <div key={section.key} className="flex shrink-0 gap-1 lg:flex-col">
+              <div key={section.key} className="flex shrink-0 gap-1 xl:flex-col">
                 {sectionIndex > 0 && (
-                  <span aria-hidden className="mx-1 my-2 hidden border-t border-dashed border-[#E4E4E7] lg:block" />
+                  <span aria-hidden className="mx-1 my-2 hidden border-t border-dashed border-[#E4E4E7] xl:block" />
                 )}
-                <p className="hidden px-2.5 pb-1 pt-1.5 text-xs font-medium text-[#71717A] lg:block">
+                <p className="hidden px-2.5 pb-1 pt-1.5 text-xs font-medium text-[#71717A] xl:block">
                   {t(`section.${section.key}`)}
                 </p>
                 {section.groups.map((item) => {
@@ -228,7 +229,7 @@ export function AttributesBoard({ initialData }: { initialData: AdminAttributeDa
                         className={active ? "text-[#09090B]" : "text-[#A1A1AA]"}
                         aria-hidden
                       />
-                      <span className="whitespace-nowrap lg:flex-1 lg:truncate lg:text-left">
+                      <span className="whitespace-nowrap xl:flex-1 xl:truncate xl:text-left">
                         {localizedGroup(item, locale).name}
                       </span>
                       <span className="font-mono text-2xs tabular-nums text-[#A1A1AA]">{countOf(item)}</span>
@@ -241,15 +242,16 @@ export function AttributesBoard({ initialData }: { initialData: AdminAttributeDa
             <button
               type="button"
               onClick={() => setEditorTarget({ type: "group", group: null })}
-              className="flex h-9 shrink-0 cursor-pointer items-center gap-2.5 rounded-lg border border-dashed border-[#D4D4D8] px-2.5 text-sm text-[#52525B] transition-colors hover:border-[#A1A1AA] hover:text-[#09090B] lg:mt-1"
+              className="flex h-9 shrink-0 cursor-pointer items-center gap-2.5 rounded-lg border border-dashed border-[#D4D4D8] px-2.5 text-sm text-[#52525B] transition-colors hover:border-[#A1A1AA] hover:text-[#09090B] xl:mt-2"
             >
               <Plus size={15} aria-hidden />
               <span className="whitespace-nowrap">{t("addGroup")}</span>
             </button>
           </div>
         </nav>
+      </AdminRightRailSlot>
 
-        <section className="min-w-0 space-y-4">
+      <section className="min-w-0 space-y-4">
           <header className="flex items-start gap-3">
             <div className="min-w-0">
               <h2 className="text-lg font-semibold text-[#09090B]">{current?.name}</h2>
@@ -287,7 +289,6 @@ export function AttributesBoard({ initialData }: { initialData: AdminAttributeDa
             <TraitGrid {...viewProps} />
           )}
         </section>
-      </div>
 
       {detailValue && group && (
         <AttributeDetailDialog

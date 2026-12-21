@@ -233,7 +233,7 @@ export function SearchOverlay({ label, placeholder }: SearchOverlayProps) {
             >
               <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-col px-5 sm:px-8">
                 {/* Ô nhập */}
-                <form role="search" onSubmit={handleSubmit} className="group/input relative flex items-center gap-3 py-4 sm:py-6">
+                <form role="search" onSubmit={handleSubmit} noValidate className="group/input relative flex items-center gap-3 py-4 sm:py-6">
                   <Search size={20} strokeWidth={1.5} className="shrink-0 text-[var(--primary-ink)]" aria-hidden="true" />
                   <input
                     ref={inputRef}

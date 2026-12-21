@@ -511,7 +511,6 @@ model Product {
   attributes  ProductAttribute[]
   variants    ProductVariant[]
   collections CollectionProduct[]
-  fabrics     Fabric[]
   reviews     Review[]
   orderItems  OrderItem[]
   cartItems   CartItem[]
@@ -1488,39 +1487,26 @@ model Appointment {
   @@index([orderId])
 }
 
-// Kho vải theo cây / cuộn (mét) — nguyên liệu may đo
+// Kho vải theo cây / cuộn (mét) — quản lý số lượng tồn kho, khổ vải (1m20, 1m50...) & biến động.
+// Tên hiển thị VI/EN, ảnh màu và định mức quần áo kế thừa từ Material + AttributeValue (color).
 model Fabric {
-  id                String   @id @default(uuid())
-  code              String   @unique // Mã cây vải, VD: "LUA-HONG-01"
-  name              String   // VD: "Lụa tơ tằm hồng phấn"
-  nameEn            String?  // VD: "Mulberry Silk Powder Pink"
-  color             String?
+  id                String          @id @default(uuid())
+  code              String          @unique // Mã cây vải trung lập, VD: "VL-000001-01"
+  materialId        String
+  material          Material        @relation(fields: [materialId], references: [id], onDelete: Restrict)
   colorId           String?
   colorValue        AttributeValue? @relation(fields: [colorId], references: [id], onDelete: SetNull)
-  receivedMeters    Decimal? @db.Decimal(8, 2) // Số mét lúc nhập cây ban đầu (mốc để tính tỷ lệ hao hụt / vẽ thanh tiến độ)
-  remainingMeters   Decimal  @db.Decimal(8, 2)
-  lowStockThreshold Decimal  @default(3) @db.Decimal(8, 2) // Dưới ngưỡng này thì cảnh báo (≈ 1 bộ áo dài)
-  isActive          Boolean  @default(true)
-
-  // Sản phẩm may từ cây vải này — để ẩn nhanh trên web khi sắp hết vải
-  productId         String?
-  product           Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
-
-  // Cây vải thuộc chất liệu nào — để tính tồn kho theo chất liệu và số áo còn may được
-  materialId        String?
-  material          Material? @relation(fields: [materialId], references: [id], onDelete: SetNull)
-
-  // Khổ vải & định mức riêng của cây vải (null = kế thừa từ Material)
-  widthCm           Int?                       // Khổ vải riêng nếu khác chuẩn của chất liệu (cm)
-  metersPerTop      Decimal? @db.Decimal(5, 2) // Định mức thân áo tương ứng với khổ riêng (m/áo)
-  image             String?                    // Ảnh thực tế của cây vải (null = kế thừa ảnh màu từ Material)
+  widthCm           Int?            // Khổ vải của cây (VD: 120cm, 150cm)
+  receivedMeters    Decimal?        @db.Decimal(8, 2) // Số mét lúc nhập cây ban đầu (mốc vẽ thanh tiến độ)
+  remainingMeters   Decimal         @db.Decimal(8, 2)
+  lowStockThreshold Decimal         @default(3) @db.Decimal(8, 2) // Dưới ngưỡng này thì cảnh báo (≈ 1 bộ áo dài)
+  isActive          Boolean         @default(true)
 
   movements         FabricMovement[]
 
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
 
-  @@index([productId])
   @@index([materialId])
   @@index([colorId])
   @@index([isActive, remainingMeters])
@@ -1583,8 +1569,7 @@ model Material {
   careNote       String?
   careNoteEn     String?
 
-  // Định mức vải
-  widthCm        Int?                  // Khổ vải
+  // Định mức quần áo chuẩn theo chất liệu (khổ vải quản lý riêng trên từng cây Fabric)
   metersPerTop   Decimal? @db.Decimal(5, 2) // Mét vải cho một thân áo dài
   metersPerPants Decimal? @db.Decimal(5, 2) // Mét vải cho một quần
 

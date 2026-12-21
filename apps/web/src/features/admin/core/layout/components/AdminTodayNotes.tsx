@@ -69,7 +69,7 @@ export function AdminTodayNotes({ onClose }: { onClose?: () => void }) {
         )}
       </div>
 
-      <form onSubmit={handleSubmit} className="flex gap-2 px-4 pt-2.5">
+      <form onSubmit={handleSubmit} noValidate className="flex gap-2 px-4 pt-2.5">
         <input
           value={draft}
           onChange={(e) => setDraft(e.target.value)}

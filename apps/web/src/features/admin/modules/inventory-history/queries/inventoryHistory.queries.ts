@@ -99,7 +99,7 @@ export async function getStockHistoryQuery(locale: Locale = "vi"): Promise<Stock
         fabric: {
           include: {
             material: { select: { name: true, nameEn: true, closeupImages: true, colorImages: true } },
-            colorValue: { select: { hex: true } },
+            colorValue: { select: { name: true, nameEn: true, hex: true } },
           },
         },
         actor: { select: { name: true, email: true } },
@@ -223,19 +223,22 @@ export async function getStockHistoryQuery(locale: Locale = "vi"): Promise<Stock
   // ─── Biến động cây vải (cắt may, nhập thêm, hao hụt, kiểm kê từ DB) ────────
   const fabricEvents: StockEvent[] = fabricMovements.map((movement) => {
     const hex = movement.fabric.colorValue?.hex ?? null;
+    const mat = movement.fabric.material;
+    const col = movement.fabric.colorValue;
     const fabricImage =
-      movement.fabric.image ||
-      movement.fabric.material?.closeupImages?.[0] ||
-      parseColorImages(movement.fabric.material?.colorImages).find((ci) => ci.colorId === movement.fabric.colorId)?.image ||
+      parseColorImages(mat.colorImages).find((ci) => ci.colorId === movement.fabric.colorId)?.image ||
+      mat.closeupImages?.[0] ||
       null;
     const delta = Number(movement.delta);
     const balanceAfter = Number(movement.balanceAfter);
     const from = Math.round((balanceAfter - delta) * 100) / 100;
+    const matName = pickLocalized(mat, "name", locale);
+    const colName = col ? pickLocalized(col, "name", locale) : null;
     return {
       id: `fabric-${movement.id}`,
       subject: "FABRIC" as const,
       kind: movement.type,
-      title: pickLocalized(movement.fabric, "name", locale),
+      title: colName ? `${matName} · ${colName}` : matName,
       code: movement.fabric.code,
       image: fabricImage,
       hex,
@@ -260,10 +263,10 @@ export async function getStockHistoryQuery(locale: Locale = "vi"): Promise<Stock
       dayKey: toShopDayKey(movement.createdAt),
       href: `/admin/inventory/fabrics/${movement.fabricId}`,
       searchTerms: [
-        movement.fabric.name,
-        movement.fabric.nameEn ?? "",
-        movement.fabric.material?.name ?? "",
-        movement.fabric.material?.nameEn ?? "",
+        movement.fabric.material.name,
+        movement.fabric.material.nameEn ?? "",
+        movement.fabric.colorValue?.name ?? "",
+        movement.fabric.colorValue?.nameEn ?? "",
       ].filter(Boolean),
     };
   });

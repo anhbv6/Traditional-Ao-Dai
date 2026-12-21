@@ -66,8 +66,11 @@ export function articleIssues(
   const issues: ArticleIssue[] = [];
   const slug = values.slug.trim();
   if (!values.title.trim()) issues.push("TITLE");
-  if (!ARTICLE_SLUG_REGEX.test(slug)) issues.push("SLUG");
-  else if (takenSlugs.includes(slug)) issues.push("SLUG_TAKEN");
+  // Đường dẫn trung lập (art-0001) do server tự cấp khi tạo mới; chỉ kiểm tra khi đã có giá trị
+  if (slug) {
+    if (!ARTICLE_SLUG_REGEX.test(slug)) issues.push("SLUG");
+    else if (takenSlugs.includes(slug)) issues.push("SLUG_TAKEN");
+  }
   if (!values.excerpt.trim()) issues.push("EXCERPT");
   if (!values.thumbnail) issues.push("THUMBNAIL");
   if (countWords(values.content) < ARTICLE_LIMITS.minPublishWords) issues.push("CONTENT_SHORT");

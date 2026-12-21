@@ -20,15 +20,10 @@ export const upsertFabricRollSchema = z.object({
   id: z.string().uuid().optional(),
   materialId: z.string().uuid(),
   colorId: z.string().uuid().nullable().optional(),
-  name: z.string().trim().min(1, "FABRIC_NAME_REQUIRED").max(100),
-  nameEn: z.string().trim().max(100).nullable().optional(),
   code: z.string().trim().min(1, "FABRIC_CODE_REQUIRED").max(50),
+  widthCm: z.number().int().min(30).max(400).nullable().optional(),
   receivedMeters: z.number().positive("FABRIC_METERS_POSITIVE").max(10_000),
   lowStockThreshold: z.number().min(0).max(100),
-  productId: z.string().uuid().nullable().optional(),
-  widthCm: z.number().int().min(30).max(400).nullable().optional(),
-  metersPerTop: z.number().min(0.1).max(20).nullable().optional(),
-  image: z.string().url().nullable().optional(),
 });
 
 export const toggleFabricActiveSchema = z.object({

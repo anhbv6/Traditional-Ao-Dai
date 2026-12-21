@@ -254,7 +254,7 @@ export function AdminDialog({
           )}
 
           {onSubmit ? (
-            <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
+            <form onSubmit={onSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
               {main}
             </form>
           ) : (

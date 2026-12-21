@@ -192,7 +192,13 @@ async function runAdminTool(name: string): Promise<unknown> {
         }),
         prisma.fabric.findMany({
           where: { isActive: true },
-          select: { code: true, name: true, color: true, remainingMeters: true, lowStockThreshold: true },
+          select: {
+            code: true,
+            remainingMeters: true,
+            lowStockThreshold: true,
+            material: { select: { name: true } },
+            colorValue: { select: { name: true } },
+          },
           orderBy: { remainingMeters: "asc" },
           take: 30,
         }),
@@ -203,8 +209,8 @@ async function runAdminTool(name: string): Promise<unknown> {
         .slice(0, 12)
         .map((f) => ({
           code: f.code,
-          name: f.name,
-          color: f.color,
+          name: f.colorValue ? `${f.material.name} · ${f.colorValue.name}` : f.material.name,
+          color: f.colorValue?.name ?? null,
           remainingMeters: Number(f.remainingMeters),
           thresholdMeters: Number(f.lowStockThreshold),
         }));

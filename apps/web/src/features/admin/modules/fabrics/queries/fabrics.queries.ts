@@ -14,6 +14,8 @@ export async function getFabricStockDataQuery(): Promise<AdminFabricStockData> {
   const [fabrics, materials, colors, products] = await Promise.all([
     prisma.fabric.findMany({
       include: {
+        material: { select: { name: true, nameEn: true } },
+        colorValue: { select: { name: true, nameEn: true } },
         movements: {
           include: {
             actor: { select: { name: true } },
@@ -30,7 +32,6 @@ export async function getFabricStockDataQuery(): Promise<AdminFabricStockData> {
         code: true,
         name: true,
         nameEn: true,
-        widthCm: true,
         status: true,
         metersPerTop: true,
         metersPerPants: true,
@@ -74,18 +75,17 @@ export async function getFabricStockDataQuery(): Promise<AdminFabricStockData> {
     rolls: fabrics.map((f) => ({
       id: f.id,
       code: f.code,
-      name: f.name,
-      nameEn: f.nameEn,
-      materialId: f.materialId ?? "",
+      name: f.colorValue ? `${f.material.name} · ${f.colorValue.name}` : f.material.name,
+      nameEn: f.colorValue
+        ? `${f.material.nameEn || f.material.name} · ${f.colorValue.nameEn || f.colorValue.name}`
+        : f.material.nameEn,
+      materialId: f.materialId,
       colorId: f.colorId,
+      widthCm: f.widthCm,
       receivedMeters: Number(f.receivedMeters ?? f.remainingMeters),
       remainingMeters: Number(f.remainingMeters),
       lowStockThreshold: Number(f.lowStockThreshold),
       isActive: f.isActive,
-      productId: f.productId,
-      widthCm: f.widthCm,
-      metersPerTop: f.metersPerTop ? Number(f.metersPerTop) : null,
-      image: f.image,
       receivedAt: f.createdAt.toISOString(),
       updatedAt: f.updatedAt.toISOString(),
       movements: f.movements.map((m) => ({
@@ -105,7 +105,6 @@ export async function getFabricStockDataQuery(): Promise<AdminFabricStockData> {
       name: m.name,
       nameEn: m.nameEn,
       isActive: canUseMaterial(m.status),
-      widthCm: m.widthCm,
       metersPerTop: m.metersPerTop ? Number(m.metersPerTop) : null,
       metersPerPants: m.metersPerPants ? Number(m.metersPerPants) : null,
       colorIds: m.colorIds ?? [],
@@ -142,6 +141,8 @@ export async function getAdminFabricRollDetailQuery(id: string): Promise<AdminFa
     prisma.fabric.findUnique({
       where: { id },
       include: {
+        material: { select: { name: true, nameEn: true } },
+        colorValue: { select: { name: true, nameEn: true } },
         movements: {
           include: {
             actor: { select: { name: true } },
@@ -156,7 +157,6 @@ export async function getAdminFabricRollDetailQuery(id: string): Promise<AdminFa
         code: true,
         name: true,
         nameEn: true,
-        widthCm: true,
         status: true,
         metersPerTop: true,
         metersPerPants: true,
@@ -202,18 +202,17 @@ export async function getAdminFabricRollDetailQuery(id: string): Promise<AdminFa
     roll: {
       id: fabric.id,
       code: fabric.code,
-      name: fabric.name,
-      nameEn: fabric.nameEn,
-      materialId: fabric.materialId ?? "",
+      name: fabric.colorValue ? `${fabric.material.name} · ${fabric.colorValue.name}` : fabric.material.name,
+      nameEn: fabric.colorValue
+        ? `${fabric.material.nameEn || fabric.material.name} · ${fabric.colorValue.nameEn || fabric.colorValue.name}`
+        : fabric.material.nameEn,
+      materialId: fabric.materialId,
       colorId: fabric.colorId,
+      widthCm: fabric.widthCm,
       receivedMeters: Number(fabric.receivedMeters ?? fabric.remainingMeters),
       remainingMeters: Number(fabric.remainingMeters),
       lowStockThreshold: Number(fabric.lowStockThreshold),
       isActive: fabric.isActive,
-      productId: fabric.productId,
-      widthCm: fabric.widthCm,
-      metersPerTop: fabric.metersPerTop ? Number(fabric.metersPerTop) : null,
-      image: fabric.image,
       receivedAt: fabric.createdAt.toISOString(),
       updatedAt: fabric.updatedAt.toISOString(),
       movements: fabric.movements.map((m) => ({
@@ -233,7 +232,6 @@ export async function getAdminFabricRollDetailQuery(id: string): Promise<AdminFa
       name: m.name,
       nameEn: m.nameEn,
       isActive: canUseMaterial(m.status),
-      widthCm: m.widthCm,
       metersPerTop: m.metersPerTop ? Number(m.metersPerTop) : null,
       metersPerPants: m.metersPerPants ? Number(m.metersPerPants) : null,
       colorIds: m.colorIds ?? [],

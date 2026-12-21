@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { AdminRightRailSlot, useIsAdminRightRailActive } from "../layout/components/AdminRightRail";
 import { findAdminNavGroupInfo } from "../layout/utils/navigation";
+import { AdminButton } from "./AdminButton";
+import { AdminFilterLabelModeContext } from "./AdminFilterSelect";
 import { AdminPageHeader } from "./AdminPage";
 import { AdminSearchInput } from "./AdminSearchInput";
 
@@ -19,7 +21,7 @@ export interface AdminListPanelProps {
   meta?: ReactNode;
   /** Nút thao tác ở phần header (tự động chuyển sang thẻ cột phải khi dùng `toolbarPlacement="rail"`) */
   actions?: ReactNode;
-  /** Giữ nút thao tác cạnh tiêu đề khi thanh công cụ nằm ở cột phải. */
+  /** Giữ nút thao tác cạnh tiêu đề (mặc định `true` để nút Thêm luôn nằm bên phải tiêu đề trang). */
   keepActionsInHeader?: boolean;
   /** Bộ lọc (thường là các AdminFilterSelect) */
   filters?: ReactNode;
@@ -48,7 +50,7 @@ export function AdminListPanel({
   description,
   meta,
   actions,
-  keepActionsInHeader = false,
+  keepActionsInHeader = true,
   filters,
   search,
   action,
@@ -69,10 +71,27 @@ export function AdminListPanel({
     }
   }
 
-  const hasToolbar = Boolean(filters || search || action);
+  const headerActionButton = action ? (
+    <AdminButton variant="primary" icon={<Plus size={16} />} onClick={action.onClick}>
+      {action.label}
+    </AdminButton>
+  ) : null;
+  const hasToolbar = Boolean(filters || search || (!keepActionsInHeader && action));
   const railActions = keepActionsInHeader ? undefined : actions;
-  const hasRailControls = Boolean(hasToolbar || railActions);
+  const railAction = keepActionsInHeader ? undefined : action;
+  const hasRailControls = Boolean(filters || search || railAction || railActions);
   const renderInRail = toolbarPlacement === "rail" && isRailActive && hasRailControls;
+  const headerActions =
+    renderInRail && !keepActionsInHeader
+      ? undefined
+      : headerActionButton || actions
+        ? (
+            <>
+              {headerActionButton}
+              {actions}
+            </>
+          )
+        : undefined;
 
   return (
     <>
@@ -82,22 +101,22 @@ export function AdminListPanel({
         title={title}
         description={description}
         meta={meta}
-        actions={renderInRail && !keepActionsInHeader ? undefined : actions}
+        actions={headerActions}
       />
 
       {renderInRail ? (
         <AdminRightRailSlot>
           <aside className="w-full divide-y divide-dashed divide-[#E4E4E7] rounded-2xl border border-[#E4E4E7] bg-white shadow-2xs">
-            {(action || railActions) && (
+            {(railAction || railActions) && (
               <div className="flex flex-col gap-2 p-4 [&>a]:w-full [&>a]:justify-center [&>button]:w-full [&>button]:justify-center">
-                {action && (
+                {railAction && (
                   <button
                     type="button"
-                    onClick={action.onClick}
+                    onClick={railAction.onClick}
                     className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#18181B] px-4 text-sm font-medium text-white transition-colors hover:bg-[#09090B]"
                   >
                     <Plus size={16} aria-hidden />
-                    {action.label}
+                    {railAction.label}
                   </button>
                 )}
                 {railActions}
@@ -118,8 +137,9 @@ export function AdminListPanel({
 
             {filters && (
               <div className="p-4">
-                {/* <p className="mb-2.5 text-xs font-medium text-[#71717A]">{tList("filters")}</p> */}
-                <div className="flex flex-col gap-2.5 [&>*]:w-full!">{filters}</div>
+                <AdminFilterLabelModeContext.Provider value="stacked">
+                  <div className="grid grid-cols-2 gap-2.5 [&>*]:w-full! [&>*:only-child]:col-span-2">{filters}</div>
+                </AdminFilterLabelModeContext.Provider>
               </div>
             )}
           </aside>
@@ -135,8 +155,8 @@ export function AdminListPanel({
                 </div>
               )}
 
-              {/* Cụm tìm kiếm + nút tạo luôn dạt phải; thiếu chỗ thì tự xuống dòng */}
-              {(search || action) && (
+              {/* Cụm tìm kiếm luôn dạt phải; thiếu chỗ thì tự xuống dòng */}
+              {(search || railAction) && (
                 <div className="flex min-w-[280px] flex-1 items-center justify-end gap-2">
                   {search && (
                     <AdminSearchInput
@@ -146,13 +166,13 @@ export function AdminListPanel({
                       className="flex-1 sm:max-w-72"
                     />
                   )}
-                  {action && (
+                  {railAction && (
                     <button
                       type="button"
-                      onClick={action.onClick}
+                      onClick={railAction.onClick}
                       className="inline-flex h-9 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-lg border border-[#E4E4E7] bg-white px-3.5 text-sm font-medium text-[#09090B] transition-colors hover:bg-[#FAFAFA]"
                     >
-                      {action.label}
+                      {railAction.label}
                     </button>
                   )}
                 </div>

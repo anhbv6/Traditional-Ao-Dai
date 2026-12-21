@@ -2,13 +2,13 @@
 
 import { type PointerEvent, type ReactNode } from "react";
 import { AnimatePresence, MotionConfig, Reorder, motion, useDragControls } from "motion/react";
-import { ChevronRight, ChevronsDownUp, ChevronsUpDown, EyeOff, GripVertical, Info, Store } from "lucide-react";
+import { ChevronDown, ChevronsDownUp, ChevronsUpDown, EyeOff, GripVertical, Info } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { ADMIN_CARD_CLASS, ADMIN_SECONDARY_BUTTON_CLASS, AdminTooltip } from "@/features/admin/core/ui";
 import { type AdminCategoryNode } from "../../types/categories.types";
 import { categoryName } from "../../utils/categoryName";
-import { PRODUCT_GROUP_COLORS, PRODUCT_GROUP_ICONS } from "../../utils/productGroupMeta";
+import { PRODUCT_GROUP_CODES, PRODUCT_GROUP_COLORS } from "../../utils/productGroupMeta";
 
 interface CategoryTreeDiagramProps {
   tree: AdminCategoryNode[];
@@ -32,77 +32,28 @@ interface CategoryTreeDiagramProps {
 
 type StartDrag = ((event: PointerEvent) => void) | null;
 
-// Chiều cao cố định của từng nút để dây nối rẽ đúng vào giữa nút (px)
-const ROOT_NODE_H = 56;
-const CHILD_NODE_H = 48;
-const ITEM_GAP = 12;
-const BRANCH_W = 20;
-
 const totalProducts = (node: AdminCategoryNode) =>
   node.productCount + node.children.reduce((sum, child) => sum + child.productCount, 0);
 
-/** Dây nối một nút vào trục dọc: nút cuối là khuỷu bo góc, nút giữa là trục chạy tiếp + nhánh ngang */
-function Branch({
-  isLast,
-  mid,
-  lineClass,
-  borderClass,
-}: {
-  isLast: boolean;
-  mid: number;
-  lineClass: string;
-  borderClass: string;
-}) {
-  return isLast ? (
-    <motion.span
-      aria-hidden
-      initial={{ scaleY: 0 }}
-      animate={{ scaleY: 1 }}
-      transition={{ duration: 0.35, ease: "easeOut" }}
-      style={{ height: mid, width: BRANCH_W, originY: 0 }}
-      className={cn("absolute left-0 top-0 rounded-bl-lg border-b border-l", borderClass)}
-    />
-  ) : (
-    <>
-      <motion.span
-        aria-hidden
-        initial={{ scaleY: 0 }}
-        animate={{ scaleY: 1 }}
-        transition={{ duration: 0.35, ease: "easeOut" }}
-        style={{ originY: 0 }}
-        className={cn("absolute bottom-0 left-0 top-0 w-px", lineClass)}
-      />
-      <motion.span
-        aria-hidden
-        initial={{ scaleX: 0 }}
-        animate={{ scaleX: 1 }}
-        transition={{ duration: 0.3, delay: 0.15, ease: "easeOut" }}
-        style={{ top: mid, width: BRANCH_W, originX: 0 }}
-        className={cn("absolute left-0 h-px", lineClass)}
-      />
-    </>
-  );
-}
-
 /**
- * Một nút kéo được trong Reorder.Group — chỉ bắt đầu kéo từ tay ⋮⋮ (`dragListener={false}`) để kéo loại con
- * không kéo theo nhóm gốc chứa nó, và bôi chọn / cuộn ở phần còn lại vẫn bình thường.
+ * Mục kéo thả trong Reorder.Group — chỉ bắt đầu kéo từ tay ⋮⋮ (`dragListener={false}`)
+ * để kéo loại con không kéo theo thẻ nhóm gốc chứa nó.
  */
 function DraggableItem({
   id,
   parentId,
-  paddingTop,
   disabled,
   onReorderStart,
   onReorderEnd,
+  className,
   children,
 }: {
   id: string;
   parentId: string | null;
-  paddingTop: number;
   disabled: boolean;
   onReorderStart: () => void;
   onReorderEnd: (parentId: string | null) => void;
+  className?: string;
   children: (startDrag: StartDrag) => ReactNode;
 }) {
   const controls = useDragControls();
@@ -113,20 +64,57 @@ function DraggableItem({
       dragControls={controls}
       onDragStart={onReorderStart}
       onDragEnd={() => onReorderEnd(parentId)}
-      className="relative"
-      style={{ paddingTop, paddingLeft: BRANCH_W + 6 }}
+      className={cn("relative list-none", className)}
     >
       {children(disabled ? null : (event) => controls.start(event))}
     </Reorder.Item>
   );
 }
 
+/** Tay kéo ⋮⋮ tối giản cho nhóm gốc và loại con */
+function DragHandle({
+  startDrag,
+  disabledLabel,
+  dragLabel,
+  subtle = false,
+}: {
+  startDrag: StartDrag;
+  disabledLabel: string;
+  dragLabel: string;
+  subtle?: boolean;
+}) {
+  return (
+    <AdminTooltip content={startDrag ? null : disabledLabel}>
+      <span
+        role="button"
+        tabIndex={-1}
+        aria-label={dragLabel}
+        aria-disabled={!startDrag}
+        onPointerDown={(event) => {
+          if (!startDrag) return;
+          event.preventDefault();
+          startDrag(event);
+        }}
+        // Không để trình duyệt cuộn trang khi kéo tay trên màn cảm ứng
+        style={{ touchAction: "none" }}
+        className={cn(
+          "grid h-6 w-4 shrink-0 place-items-center rounded text-[#A1A1AA] transition-colors",
+          startDrag
+            ? subtle
+              ? "cursor-grab opacity-50 hover:text-[#09090B] group-hover/child:opacity-100 active:cursor-grabbing"
+              : "cursor-grab hover:text-[#09090B] active:cursor-grabbing"
+            : "cursor-not-allowed opacity-30"
+        )}
+      >
+        <GripVertical size={13} aria-hidden />
+      </span>
+    </AdminTooltip>
+  );
+}
+
 /**
- * Sơ đồ cây động của danh mục (Cửa hàng → nhóm gốc → loại con) — minh họa cách khách duyệt danh mục.
- * Kéo tay ⋮⋮ để đổi thứ tự trong cùng cấp; ▸ ở nhóm gốc (hoặc nút đầu thẻ) để thu gọn / mở rộng — bảng danh sách
- * luôn hiện đủ. Nhánh tự dời chỗ khi đổi thứ tự / thu gọn. Trỏ vào dòng bên bảng thì
- * sáng cả đường đi tới nút đó (và ngược lại). Loại đang ẩn vẽ nét đứt; vạch dưới tên dài theo số sản phẩm.
- * Chỉ hiện từ md — màn nhỏ chỉ có danh sách.
+ * Sơ đồ danh mục tối giản: mỗi nhóm gốc là một khối gọn với ký hiệu monogram 2 chữ cái (không icon minh họa rườm rà),
+ * loại con hiển thị dạng danh sách phẳng bên trong — tối ưu độ thoáng và dễ đọc trong cột phải.
  */
 export function CategoryTreeDiagram({
   tree,
@@ -143,183 +131,155 @@ export function CategoryTreeDiagram({
 }: CategoryTreeDiagramProps) {
   const t = useTranslations("AdminPage.categories");
   const locale = useLocale();
-  const maxProducts = Math.max(
-    1,
-    ...tree.flatMap((root) => [totalProducts(root), ...root.children.map(totalProducts)])
-  );
 
-  // Đường đi tới nút đang trỏ: chính nó + nhóm gốc chứa nó; có nút đang trỏ thì làm mờ phần còn lại
+  const totalCount = tree.reduce((sum, root) => sum + 1 + root.children.length, 0);
+  const grandTotalProducts = tree.reduce((sum, root) => sum + totalProducts(root), 0);
+
   const activeRoot = activeId
     ? tree.find((root) => root.id === activeId || root.children.some((c) => c.id === activeId))
     : undefined;
-  const pathIds = new Set(activeRoot ? [activeRoot.id, activeId ?? ""] : []);
-  const dimmed = (id: string) => activeRoot !== undefined && !pathIds.has(id);
-  const totalCount = tree.reduce((sum, root) => sum + 1 + root.children.length, 0);
-
-  const node = (item: AdminCategoryNode, isRoot: boolean, startDrag: StartDrag) => {
-    const Icon = PRODUCT_GROUP_ICONS[item.group];
-    const color = PRODUCT_GROUP_COLORS[item.group];
-    const products = totalProducts(item);
-    const active = activeId === item.id;
-    const name = categoryName(item, locale);
-    return (
-      <div
-        onMouseEnter={() => onActivate(item.id)}
-        onMouseLeave={() => onActivate(null)}
-        style={{ height: isRoot ? ROOT_NODE_H : CHILD_NODE_H }}
-        className={cn(
-          "flex min-w-0 cursor-default select-none items-center gap-2 rounded-xl border bg-white pl-1 pr-3 transition-[opacity,box-shadow,border-color] duration-200",
-          item.isActive ? "border-[#E4E4E7]" : "border-dashed border-[#D4D4D8]",
-          active ? "border-[#18181B] shadow-[0_6px_16px_-10px_rgba(9,9,11,0.45)]" : "hover:border-[#A1A1AA]",
-          dimmed(item.id) && "opacity-40"
-        )}
-      >
-        <AdminTooltip content={startDrag ? null : t("reorderDisabled")}>
-          <span
-            role="button"
-            tabIndex={-1}
-            aria-label={t("diagram.dragHandle", { name })}
-            aria-disabled={!startDrag}
-            onPointerDown={(event) => {
-              if (!startDrag) return;
-              event.preventDefault();
-              startDrag(event);
-            }}
-            // Không để trình duyệt cuộn trang khi kéo tay trên màn cảm ứng
-            style={{ touchAction: "none" }}
-            className={cn(
-              "grid h-8 w-5 shrink-0 place-items-center rounded-md text-[#A1A1AA] transition-colors",
-              startDrag ? "cursor-grab hover:text-[#09090B] active:cursor-grabbing" : "cursor-not-allowed opacity-40"
-            )}
-          >
-            <GripVertical size={15} aria-hidden />
-          </span>
-        </AdminTooltip>
-        <span
-          aria-hidden
-          className={cn(
-            "grid shrink-0 place-items-center rounded-lg",
-            isRoot ? cn("size-9", color.tile) : cn("size-7", color.chip),
-            !item.isActive && "grayscale"
-          )}
-        >
-          <Icon size={isRoot ? 16 : 14} />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span
-            className={cn(
-              "flex items-center gap-1 truncate text-sm leading-tight",
-              isRoot ? "font-semibold" : "font-medium",
-              item.isActive ? "text-[#09090B]" : "text-[#A1A1AA]"
-            )}
-          >
-            <span className="truncate">{name}</span>
-            {!item.isActive && <EyeOff size={12} className="shrink-0" aria-label={t("diagram.hidden")} />}
-          </span>
-          {/* Vạch số sản phẩm: dài theo tỉ lệ với loại nhiều sản phẩm nhất */}
-          <span className="mt-2 flex items-center gap-2">
-            <span className="h-1 flex-1 overflow-hidden rounded-full bg-[#F4F4F5]">
-              <motion.span
-                className={cn("block h-full rounded-full", item.isActive ? color.line : "bg-[#D4D4D8]")}
-                initial={{ width: 0 }}
-                animate={{ width: `${(products / maxProducts) * 100}%` }}
-                transition={{ duration: 0.6, ease: "easeOut", delay: 0.2 }}
-              />
-            </span>
-            <span className="min-w-4 text-right font-mono text-2xs tabular-nums text-[#71717A]">{products}</span>
-          </span>
-        </span>
-        {isRoot && item.children.length > 0 && (
-          <button
-            type="button"
-            onClick={() => onToggleExpand(item.id)}
-            aria-expanded={isExpanded(item.id)}
-            aria-label={isExpanded(item.id) ? t("collapse", { name }) : t("expand", { name })}
-            className="-mr-1.5 grid size-7 shrink-0 cursor-pointer place-items-center rounded-md text-[#71717A] hover:bg-[#F4F4F5] hover:text-[#09090B]"
-          >
-            <ChevronRight
-              size={15}
-              className={cn("transition-transform", isExpanded(item.id) && "rotate-90")}
-              aria-hidden
-            />
-          </button>
-        )}
-      </div>
-    );
-  };
+  const isGroupDimmed = (rootId: string) => activeRoot !== undefined && activeRoot.id !== rootId;
 
   return (
-    <section className={cn(ADMIN_CARD_CLASS, "p-4 sm:p-5")}>
-      <header>
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold text-[#09090B]">{t("diagram.title")}</h2>
-          <button type="button" onClick={onToggleAll} className={ADMIN_SECONDARY_BUTTON_CLASS}>
-            {allCollapsed ? <ChevronsUpDown size={15} aria-hidden /> : <ChevronsDownUp size={15} aria-hidden />}
+    <section className={cn(ADMIN_CARD_CLASS, "p-4")}>
+      <header className="space-y-3 border-b border-dashed border-[#E4E4E7] pb-4">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="text-lg font-semibold leading-tight text-[#09090B]">{t("diagram.title")}</h2>
+            <p className="mt-1 text-xs text-[#71717A]">{t("diagram.storeMeta", { count: totalCount })}</p>
+          </div>
+          <button type="button" onClick={onToggleAll} className={cn(ADMIN_SECONDARY_BUTTON_CLASS, "h-8 shrink-0 px-2.5 text-xs")}>
+            {allCollapsed ? <ChevronsUpDown size={14} aria-hidden /> : <ChevronsDownUp size={14} aria-hidden />}
             {allCollapsed ? t("expandAll") : t("collapseAll")}
           </button>
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#71717A]">
-          <span className="inline-flex items-center gap-1.5">
-            <span aria-hidden className="h-3.5 w-5 rounded border border-dashed border-[#A1A1AA]" />
-            {t("diagram.legendHidden")}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span aria-hidden className="h-1 w-5 rounded-full bg-violet-300" />
-            {t("diagram.legendProducts")}
-          </span>
-        </div>
+
+        {/* Thanh tỷ trọng sản phẩm mảnh theo nhóm gốc */}
+        {grandTotalProducts > 0 && (
+          <div className="flex h-1.5 w-full gap-0.5 overflow-hidden rounded-full bg-[#F4F4F5]">
+            {tree.map((root) => {
+              const count = totalProducts(root);
+              if (count === 0) return null;
+              const color = PRODUCT_GROUP_COLORS[root.group];
+              const rootName = categoryName(root, locale);
+              const pct = (count / grandTotalProducts) * 100;
+              return (
+                <AdminTooltip key={root.id} content={`${rootName} · ${count}`}>
+                  <motion.span
+                    onMouseEnter={() => onActivate(root.id)}
+                    onMouseLeave={() => onActivate(null)}
+                    initial={{ flexGrow: 0 }}
+                    animate={{ flexGrow: Math.max(pct, 4) }}
+                    transition={{ duration: 0.4, ease: "easeOut" }}
+                    className={cn(
+                      "h-full cursor-pointer rounded-full transition-opacity duration-200",
+                      root.isActive ? color.line : "bg-[#D4D4D8]",
+                      isGroupDimmed(root.id) && "opacity-30"
+                    )}
+                  />
+                </AdminTooltip>
+              );
+            })}
+          </div>
+        )}
       </header>
 
-      <div className="my-4 border-t border-dashed border-[#E4E4E7]" aria-hidden />
-
+      <div className="mt-4">
       {tree.length === 0 ? (
-        <p className="py-10 text-center text-sm text-[#71717A]">{t("noResults")}</p>
+        <p className="py-8 text-center text-sm text-[#71717A]">{t("noResults")}</p>
       ) : (
         <MotionConfig reducedMotion="user">
-          <motion.div
-            initial={{ opacity: 0, y: -4 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="flex h-12 items-center gap-2.5 rounded-xl bg-[#18181B] px-3 text-white"
-          >
-            <span aria-hidden className="grid size-8 place-items-center rounded-lg bg-white/10">
-              <Store size={16} />
-            </span>
-            <span className="min-w-0">
-              <span className="block truncate text-sm font-semibold">Thiên Canh</span>
-              <span className="block text-2xs text-white/60">{t("diagram.storeMeta", { count: totalCount })}</span>
-            </span>
-          </motion.div>
-
-          {/* Trục dọc thẳng hàng tâm icon cửa hàng (px-3 + nửa ô 32px = 28px) */}
           <Reorder.Group
             axis="y"
             values={tree.map((root) => root.id)}
             onReorder={(ids: string[]) => onReorder(null, ids)}
-            className="ml-[28px]"
+            className="space-y-2"
           >
-            {tree.map((root, rootIndex) => {
+            {tree.map((root) => {
               const expanded = isExpanded(root.id);
               const color = PRODUCT_GROUP_COLORS[root.group];
+              const groupCode = PRODUCT_GROUP_CODES[root.group];
+              const rootName = categoryName(root, locale);
+              const rootProducts = totalProducts(root);
+              const rootActive = activeId === root.id;
+              const groupDimmed = isGroupDimmed(root.id);
+
               return (
                 <DraggableItem
                   key={root.id}
                   id={root.id}
                   parentId={null}
-                  paddingTop={ITEM_GAP}
                   disabled={reorderDisabled}
                   onReorderStart={onReorderStart}
                   onReorderEnd={onReorderEnd}
                 >
-                  {(startDrag) => (
-                    <>
-                      <Branch
-                        isLast={rootIndex === tree.length - 1}
-                        mid={ITEM_GAP + ROOT_NODE_H / 2}
-                        lineClass={dimmed(root.id) ? "bg-[#E4E4E7]" : "bg-[#D4D4D8]"}
-                        borderClass={dimmed(root.id) ? "border-[#E4E4E7]" : "border-[#D4D4D8]"}
-                      />
-                      {node(root, true, startDrag)}
+                  {(startRootDrag) => (
+                    <div
+                      className={cn(
+                        "overflow-hidden rounded-xl border bg-white transition-[opacity,border-color,box-shadow] duration-150",
+                        root.isActive ? "border-[#E4E4E7]" : "border-dashed border-[#D4D4D8]",
+                        rootActive && "border-[#18181B] shadow-[0_4px_12px_-8px_rgba(9,9,11,0.35)]",
+                        !rootActive && activeRoot?.id === root.id && "border-[#A1A1AA]",
+                        groupDimmed && "opacity-40"
+                      )}
+                    >
+                      {/* Đầu thẻ nhóm gốc: gọn 1 dòng */}
+                      <div
+                        onMouseEnter={() => onActivate(root.id)}
+                        onMouseLeave={() => onActivate(null)}
+                        className="flex select-none items-center gap-2 px-2 py-2"
+                      >
+                        <DragHandle
+                          startDrag={startRootDrag}
+                          disabledLabel={t("reorderDisabled")}
+                          dragLabel={t("diagram.dragHandle", { name: rootName })}
+                        />
+                        <span
+                          aria-hidden
+                          className={cn(
+                            "grid size-6 shrink-0 place-items-center rounded-md font-mono text-2xs font-semibold",
+                            color.chip,
+                            !root.isActive && "grayscale opacity-60"
+                          )}
+                        >
+                          {groupCode}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              className={cn(
+                                "truncate text-sm font-semibold",
+                                root.isActive ? "text-[#09090B]" : "text-[#A1A1AA]"
+                              )}
+                            >
+                              {rootName}
+                            </span>
+                            {!root.isActive && (
+                              <EyeOff size={12} className="shrink-0 text-[#A1A1AA]" aria-label={t("diagram.hidden")} />
+                            )}
+                          </div>
+                        </div>
 
+                        <span className="shrink-0 font-mono text-2xs tabular-nums text-[#71717A]">{rootProducts}</span>
+
+                        {root.children.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => onToggleExpand(root.id)}
+                            aria-expanded={expanded}
+                            aria-label={expanded ? t("collapse", { name: rootName }) : t("expand", { name: rootName })}
+                            className="grid size-6 shrink-0 cursor-pointer place-items-center rounded-md text-[#71717A] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
+                          >
+                            <ChevronDown
+                              size={14}
+                              className={cn("transition-transform duration-200", !expanded && "-rotate-90")}
+                              aria-hidden
+                            />
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Danh sách loại con phẳng, không bo thẻ lồng nhau */}
                       <AnimatePresence initial={false}>
                         {expanded && root.children.length > 0 && (
                           <motion.div
@@ -327,49 +287,78 @@ export function CategoryTreeDiagram({
                             initial={{ height: 0, opacity: 0 }}
                             animate={{ height: "auto", opacity: 1 }}
                             exit={{ height: 0, opacity: 0 }}
-                            transition={{ duration: 0.25, ease: "easeOut" }}
-                            className="overflow-hidden"
+                            transition={{ duration: 0.2, ease: "easeOut" }}
+                            className="overflow-hidden border-t border-dashed border-[#E4E4E7] bg-[#FAFAFA]/70"
                           >
-                            {/* Trục loại con thẳng hàng tâm icon nhóm gốc (pl-1 + tay kéo 20px + gap 8px + nửa ô 36px = 50px) */}
                             <Reorder.Group
                               axis="y"
                               values={root.children.map((child) => child.id)}
                               onReorder={(ids: string[]) => onReorder(root.id, ids)}
-                              className="ml-[50px]"
+                              className="space-y-0.5 p-1.5"
                             >
-                              {root.children.map((child, childIndex) => (
-                                <DraggableItem
-                                  key={child.id}
-                                  id={child.id}
-                                  parentId={root.id}
-                                  paddingTop={ITEM_GAP - 2}
-                                  disabled={reorderDisabled}
-                                  onReorderStart={onReorderStart}
-                                  onReorderEnd={onReorderEnd}
-                                >
-                                  {(startChildDrag) => (
-                                    <>
-                                      <Branch
-                                        isLast={childIndex === root.children.length - 1}
-                                        mid={ITEM_GAP - 2 + CHILD_NODE_H / 2}
-                                        lineClass={color.line}
-                                        borderClass={color.lineBorder}
-                                      />
-                                      {node(child, false, startChildDrag)}
-                                    </>
-                                  )}
-                                </DraggableItem>
-                              ))}
+                              {root.children.map((child) => {
+                                const childName = categoryName(child, locale);
+                                const childActive = activeId === child.id;
+                                const childDimmed =
+                                  activeId !== null && activeRoot?.id === root.id && !rootActive && !childActive;
+
+                                return (
+                                  <DraggableItem
+                                    key={child.id}
+                                    id={child.id}
+                                    parentId={root.id}
+                                    disabled={reorderDisabled}
+                                    onReorderStart={onReorderStart}
+                                    onReorderEnd={onReorderEnd}
+                                  >
+                                    {(startChildDrag) => (
+                                      <div
+                                        onMouseEnter={() => onActivate(child.id)}
+                                        onMouseLeave={() => onActivate(null)}
+                                        className={cn(
+                                          "group/child flex select-none items-center gap-2 rounded-lg px-2 py-1.5 transition-colors duration-150",
+                                          childActive ? "bg-white shadow-2xs ring-1 ring-[#18181B]" : "hover:bg-white/90",
+                                          !child.isActive && "border border-dashed border-[#D4D4D8]",
+                                          childDimmed && "opacity-45"
+                                        )}
+                                      >
+                                        <DragHandle
+                                          startDrag={startChildDrag}
+                                          disabledLabel={t("reorderDisabled")}
+                                          dragLabel={t("diagram.dragHandle", { name: childName })}
+                                          subtle
+                                        />
+                                        <span
+                                          aria-hidden
+                                          className={cn(
+                                            "size-1.5 shrink-0 rounded-full",
+                                            child.isActive ? color.line : "bg-[#D4D4D8]"
+                                          )}
+                                        />
+                                        <span
+                                          className={cn(
+                                            "min-w-0 flex-1 truncate text-sm",
+                                            child.isActive ? "text-[#18181B]" : "text-[#A1A1AA]"
+                                          )}
+                                        >
+                                          {childName}
+                                        </span>
+                                        {!child.isActive && (
+                                          <EyeOff size={12} className="shrink-0 text-[#A1A1AA]" aria-label={t("diagram.hidden")} />
+                                        )}
+                                        <span className="shrink-0 font-mono text-2xs tabular-nums text-[#71717A]">
+                                          {child.productCount}
+                                        </span>
+                                      </div>
+                                    )}
+                                  </DraggableItem>
+                                );
+                              })}
                             </Reorder.Group>
                           </motion.div>
                         )}
                       </AnimatePresence>
-                      {!expanded && root.children.length > 0 && (
-                        <p className="ml-[76px] mt-2 text-2xs text-[#A1A1AA]">
-                          {t("diagram.collapsed", { count: root.children.length })}
-                        </p>
-                      )}
-                    </>
+                    </div>
                   )}
                 </DraggableItem>
               );
@@ -377,9 +366,10 @@ export function CategoryTreeDiagram({
           </Reorder.Group>
         </MotionConfig>
       )}
+      </div>
 
-      <p className="mt-4 flex items-center gap-2 border-t border-dashed border-[#E4E4E7] pt-4 text-xs text-[#71717A]">
-        <Info size={14} className="shrink-0" aria-hidden />
+      <p className="mt-4 flex items-center gap-2 border-t border-dashed border-[#E4E4E7] pt-3.5 text-xs text-[#71717A]">
+        <Info size={13} className="shrink-0" aria-hidden />
         {reorderDisabled ? t("reorderDisabled") : t("diagram.dragHint")}
       </p>
     </section>

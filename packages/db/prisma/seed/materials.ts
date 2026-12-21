@@ -137,7 +137,6 @@ type MaterialSeed = {
   metrics: { stretch: number; thickness: number; drape: number; sheerness: number; sheen: number }
   seasons: Season[]
   careCodes: string[]
-  widthCm: number
   metersPerTop: number
   metersPerPants: number
 }
@@ -162,7 +161,6 @@ export const DEMO_MATERIALS: MaterialSeed[] = [
     metrics: { stretch: 1, thickness: 2, drape: 5, sheerness: 2, sheen: 4 },
     seasons: ['SPRING', 'SUMMER', 'AUTUMN'],
     careCodes: ['HAND_WASH', 'COLD_WATER', 'NO_BLEACH', 'NO_WRING', 'DRY_SHADE', 'IRON_LOW', 'STORE_HANGING'],
-    widthCm: 90,
     metersPerTop: 2.2,
     metersPerPants: 1.8,
   },
@@ -182,7 +180,6 @@ export const DEMO_MATERIALS: MaterialSeed[] = [
     metrics: { stretch: 1, thickness: 4, drape: 2, sheerness: 1, sheen: 5 },
     seasons: ['AUTUMN', 'WINTER'],
     careCodes: ['DRY_CLEAN', 'NO_BLEACH', 'IRON_LOW', 'STORE_HANGING'],
-    widthCm: 110,
     metersPerTop: 2,
     metersPerPants: 1.6,
   },
@@ -199,7 +196,6 @@ export const DEMO_MATERIALS: MaterialSeed[] = [
     metrics: { stretch: 1, thickness: 3, drape: 2, sheerness: 1, sheen: 1 },
     seasons: ['SPRING', 'SUMMER'],
     careCodes: ['MACHINE_GENTLE', 'COLD_WATER', 'DRY_SHADE', 'STEAM'],
-    widthCm: 140,
     metersPerTop: 1.8,
     metersPerPants: 1.4,
   },
@@ -216,7 +212,6 @@ export const DEMO_MATERIALS: MaterialSeed[] = [
     metrics: { stretch: 2, thickness: 1, drape: 4, sheerness: 5, sheen: 2 },
     seasons: ['SUMMER'],
     careCodes: ['HAND_WASH', 'COLD_WATER', 'NO_WRING', 'IRON_LOW'],
-    widthCm: 150,
     metersPerTop: 2.4,
     metersPerPants: 1.6,
   },

@@ -78,7 +78,7 @@ export function ReplyStoreReviewDialog({
         </>
       }
     >
-      <form id="reply-store-review-form" onSubmit={handleSubmit} className="space-y-3">
+      <form id="reply-store-review-form" onSubmit={handleSubmit} noValidate className="space-y-3">
         {review && (
           <blockquote className="rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-3.5 py-2.5 text-xs leading-relaxed text-[#52525B]">
             “{review.content}”

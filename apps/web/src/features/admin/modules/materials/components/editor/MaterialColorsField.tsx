@@ -16,7 +16,6 @@ import {
   AdminTooltip,
   type AdminContentLang,
 } from "@/features/admin/core/ui";
-import { toSlug } from "@/features/admin/modules/products";
 import {
   COLOR_FAMILIES,
   COLOR_FAMILY_HEX,
@@ -64,8 +63,6 @@ export function MaterialColorsField({
   const [lang, setLang] = useState<AdminContentLang>("vi");
   const [name, setName] = useState("");
   const [nameEn, setNameEn] = useState("");
-  const [code, setCode] = useState("");
-  const [codeTouched, setCodeTouched] = useState(false);
   const [description, setDescription] = useState("");
   const [descriptionEn, setDescriptionEn] = useState("");
   const [hex, setHex] = useState("#C0262D");
@@ -76,8 +73,10 @@ export function MaterialColorsField({
     .map((id) => availableColors.find((c) => c.id === id))
     .filter((c): c is MaterialColorOption => Boolean(c));
 
-  const primaryColor = selectedColors[0] ?? null;
-  const secondaryColors = selectedColors.slice(1);
+  const uploadedCount = selectedColors.filter((color) => {
+    const entry = colorImages.find((ci) => ci.colorId === color.id);
+    return Boolean(entry?.image || entry?.images?.[0]);
+  }).length;
 
   const multiSelectOptions = availableColors.map((c) => ({
     value: c.id,
@@ -85,59 +84,39 @@ export function MaterialColorsField({
     colorHex: c.hex,
   }));
 
-  const handleRemoveColor = (idToRemove: string) => {
-    onChange(colorIds.filter((id) => id !== idToRemove));
+  const handleColorsChange = (nextColorIds: string[]) => {
+    onChange(nextColorIds);
     if (onColorImagesChange) {
-      onColorImagesChange(colorImages.filter((ci) => ci.colorId !== idToRemove));
+      const allowed = new Set(nextColorIds);
+      onColorImagesChange(colorImages.filter((ci) => allowed.has(ci.colorId)));
     }
   };
 
-  const handleUpdateColorSlot = (colorId: string, slotIndex: number, newUrl: string) => {
+  const handleRemoveColor = (idToRemove: string) => {
+    handleColorsChange(colorIds.filter((id) => id !== idToRemove));
+  };
+
+  /** Mỗi màu chỉ có duy nhất 1 ảnh mẫu */
+  const handleUpdateColorImage = (colorId: string, newUrl: string) => {
     if (!onColorImagesChange) return;
 
-    const prevEntry = colorImages.find((ci) => ci.colorId === colorId);
-    const prevImgs =
-      prevEntry?.images && prevEntry.images.length > 0
-        ? [...prevEntry.images]
-        : prevEntry?.image
-          ? [prevEntry.image]
-          : [];
-
     if (!newUrl) {
-      const nextImgs = prevImgs.filter((_, idx) => idx !== slotIndex);
-      if (nextImgs.length === 0) {
-        onColorImagesChange(colorImages.filter((ci) => ci.colorId !== colorId));
-      } else {
-        onColorImagesChange(
-          colorImages.map((ci) =>
-            ci.colorId === colorId ? { colorId, image: nextImgs[0]!, images: nextImgs } : ci
-          )
-        );
-      }
+      onColorImagesChange(colorImages.filter((ci) => ci.colorId !== colorId));
       return;
     }
-
-    const nextImgs = [...prevImgs];
-    if (slotIndex < nextImgs.length) {
-      nextImgs[slotIndex] = newUrl;
-    } else {
-      nextImgs.push(newUrl);
-    }
-    const cappedImgs = nextImgs.slice(0, 2);
 
     const exists = colorImages.some((ci) => ci.colorId === colorId);
     if (exists) {
       onColorImagesChange(
         colorImages.map((ci) =>
-          ci.colorId === colorId ? { colorId, image: cappedImgs[0]!, images: cappedImgs } : ci
+          ci.colorId === colorId ? { colorId, image: newUrl, images: [newUrl] } : ci
         )
       );
     } else {
-      onColorImagesChange([...colorImages, { colorId, image: cappedImgs[0]!, images: cappedImgs }]);
+      onColorImagesChange([...colorImages, { colorId, image: newUrl, images: [newUrl] }]);
     }
   };
 
-  const effectiveCode = codeTouched ? code : toSlug(name).toUpperCase().replace(/[^A-Z0-9_-]/g, "");
   const suggestedFamily = suggestColorFamily(hex);
   const effectiveFamily: ColorFamily | "" = family || (suggestedFamily ?? "");
   const isValidHex = /^#[0-9A-F]{6}$/i.test(hex);
@@ -181,8 +160,6 @@ export function MaterialColorsField({
   const resetDialogForm = () => {
     setName("");
     setNameEn("");
-    setCode("");
-    setCodeTouched(false);
     setDescription("");
     setDescriptionEn("");
     setHex("#C0262D");
@@ -210,7 +187,6 @@ export function MaterialColorsField({
     if (isPending) return;
     startTransition(async () => {
       const res = await createMaterialColorAction({
-        code: effectiveCode || undefined,
         name: name.trim(),
         nameEn: nameEn.trim() || undefined,
         description: description.trim() || undefined,
@@ -236,88 +212,42 @@ export function MaterialColorsField({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-        <div className="min-w-0 flex-1">
-          <AdminMultiSelect
-            value={colorIds}
-            options={multiSelectOptions}
-            onChange={onChange}
-            placeholder={t("colors.placeholder")}
-            summaryFormatter={(count) => t("colors.summary", { count })}
-            className="w-full"
-          />
-        </div>
+      <AdminMultiSelect
+        value={colorIds}
+        options={multiSelectOptions}
+        onChange={handleColorsChange}
+        placeholder={t("colors.placeholder")}
+        summaryFormatter={(count) => t("colors.summary", { count })}
+        footerAction={{
+          label: t("colors.createButton"),
+          icon: Plus,
+          onSelect: () => setIsCreateOpen(true),
+        }}
+        className="w-full"
+      />
 
-        <button
-          type="button"
-          onClick={() => setIsCreateOpen(true)}
-          className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#E4E4E7] bg-white px-3.5 text-xs font-medium text-[#3F3F46] shadow-2xs transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
-        >
-          <Plus size={14} aria-hidden />
-          <span>{t("colors.createButton")}</span>
-        </button>
-      </div>
-
-      {/* Thanh hiển thị màu chủ đạo gọn gàng (không dùng chip rời rạc) */}
-      {primaryColor && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E4E4E7] bg-white px-3.5 py-2 text-xs shadow-2xs">
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              className="size-3.5 shrink-0 rounded-full border border-black/15 shadow-2xs"
-              style={{ backgroundColor: primaryColor.hex }}
-              aria-hidden
-            />
-            <span className="font-semibold text-[#09090B]">{primaryColor.name}</span>
-            <span className="rounded bg-[#18181B] px-1.5 py-0.5 text-2xs font-semibold text-white shadow-2xs">
-              {t("colors.primaryBadge")}
-            </span>
-            <span className="text-2xs text-[#71717A]">
-              {t("colors.primaryCoverHint")}
-            </span>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => handleRemoveColor(primaryColor.id)}
-            className="grid size-5 cursor-pointer place-items-center rounded-full text-[#71717A] transition-colors hover:bg-[#F4F4F5] hover:text-rose-600"
-            title={t("colors.removeColor", { name: primaryColor.name })}
-            aria-label={t("colors.removeColor", { name: primaryColor.name })}
-          >
-            <X size={13} />
-          </button>
-        </div>
-      )}
-
-      {/* Danh sách thẻ ảnh gọn gàng cho các màu bổ sung (giao diện chuẩn như Ảnh 2) */}
-      {secondaryColors.length > 0 && (
+      {/* Mỗi màu đã chọn hiển thị 1 thẻ gọn với đúng 1 ô upload ảnh mẫu tương ứng */}
+      {selectedColors.length > 0 && (
         <div className="space-y-2.5 pt-1">
-          <div className="flex items-center justify-between text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="font-semibold text-[#09090B]">
-              {t("colors.secondaryTitle", { count: secondaryColors.length })}
+              {t("colors.photosTitle", { uploaded: uploadedCount, total: selectedColors.length })}
             </span>
-            <span className="text-2xs text-[#71717A]">
-              {t("colors.secondaryHint")}
-            </span>
+            <span className="text-2xs text-[#71717A]">{t("colors.photosHint")}</span>
           </div>
 
-          <div className="flex flex-wrap gap-3">
-            {secondaryColors.map((color) => {
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+            {selectedColors.map((color) => {
               const entry = colorImages.find((ci) => ci.colorId === color.id);
-              const images =
-                entry?.images && entry.images.length > 0
-                  ? entry.images
-                  : entry?.image
-                    ? [entry.image]
-                    : [];
+              const imageUrl = entry?.image || entry?.images?.[0] || "";
 
               return (
                 <div
                   key={color.id}
                   className="flex flex-col gap-2 rounded-xl border border-[#E4E4E7] bg-white p-2.5 shadow-2xs transition-colors hover:border-[#D4D4D8]"
                 >
-                  {/* Header thẻ: Tên màu + Chấm màu + Nút Đặt chủ đạo + Nút X gỡ màu */}
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-1.5 min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-1.5">
                       <span
                         className="size-3 shrink-0 rounded-full border border-black/15 shadow-2xs"
                         style={{ backgroundColor: color.hex }}
@@ -328,74 +258,26 @@ export function MaterialColorsField({
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const reordered = [color.id, ...colorIds.filter((id) => id !== color.id)];
-                          onChange(reordered);
-                        }}
-                        className="cursor-pointer text-2xs text-[#71717A] hover:text-[#09090B] hover:underline"
-                        title={t("colors.setPrimaryTooltip")}
-                      >
-                        {t("colors.setPrimary")}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveColor(color.id)}
-                        className="grid size-4.5 cursor-pointer place-items-center rounded-full text-[#71717A] transition-colors hover:bg-[#F4F4F5] hover:text-rose-600"
-                        title={t("colors.removeColor", { name: color.name })}
-                        aria-label={t("colors.removeColor", { name: color.name })}
-                      >
-                        <X size={12} />
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveColor(color.id)}
+                      className="grid size-5 shrink-0 cursor-pointer place-items-center rounded-full text-[#71717A] transition-colors hover:bg-[#F4F4F5] hover:text-rose-600"
+                      title={t("colors.removeColor", { name: color.name })}
+                      aria-label={t("colors.removeColor", { name: color.name })}
+                    >
+                      <X size={12} aria-hidden />
+                    </button>
                   </div>
 
-                  {/* Thân thẻ: Các ô ảnh theo giao diện Ảnh 2 */}
-                  <div className="flex items-center gap-2">
-                    {/* Ô ảnh 1 */}
-                    <div className="size-24 shrink-0 sm:size-26">
-                      <AdminImageSlot
-                        value={images[0] || ""}
-                        onChange={(url) => handleUpdateColorSlot(color.id, 0, url)}
-                        aspectClass="aspect-square"
-                        folder="general"
-                        dashedPlaceholder
-                        placeholderText={t("colors.addPhoto")}
-                        replaceText={t("colors.changePhoto")}
-                        badge={
-                          images[0] ? (
-                            <span className="rounded bg-[#18181B]/90 px-1.5 py-0.5 text-2xs font-medium text-white shadow-2xs">
-                              {t("colors.photo1")}
-                            </span>
-                          ) : undefined
-                        }
-                      />
-                    </div>
-
-                    {/* Ô ảnh 2 (chỉ hiện khi ô 1 đã có ảnh) */}
-                    {images[0] && (
-                      <div className="size-24 shrink-0 sm:size-26">
-                        <AdminImageSlot
-                          value={images[1] || ""}
-                          onChange={(url) => handleUpdateColorSlot(color.id, 1, url)}
-                          aspectClass="aspect-square"
-                          folder="general"
-                          dashedPlaceholder
-                          placeholderText={t("colors.addPhoto")}
-                          replaceText={t("colors.changePhoto")}
-                          badge={
-                            images[1] ? (
-                              <span className="rounded bg-[#18181B]/90 px-1.5 py-0.5 text-2xs font-medium text-white shadow-2xs">
-                                {t("colors.photo2")}
-                              </span>
-                            ) : undefined
-                          }
-                        />
-                      </div>
-                    )}
-                  </div>
+                  <AdminImageSlot
+                    value={imageUrl}
+                    onChange={(url) => handleUpdateColorImage(color.id, url)}
+                    aspectClass="aspect-square"
+                    folder="general"
+                    dashedPlaceholder
+                    placeholderText={t("colors.addPhoto")}
+                    replaceText={t("colors.changePhoto")}
+                  />
                 </div>
               );
             })}
@@ -415,9 +297,8 @@ export function MaterialColorsField({
           title={t("colors.dialogTitle")}
           description={t("colors.dialogDescription")}
           size="xl"
-          className="sm:min-h-[515px]"
           onSubmit={handleCreateSubmit}
-          bodyClassName="space-y-3 min-h-[385px]"
+          bodyClassName="space-y-3.5"
           footer={
             <>
               <button
@@ -433,7 +314,7 @@ export function MaterialColorsField({
               </button>
               <button
                 type="submit"
-                disabled={isPending || !name.trim() || !effectiveCode}
+                disabled={isPending || !name.trim()}
                 className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}
               >
                 {isPending ? tAttr("processing") : t("colors.submitCreate")}
@@ -441,8 +322,8 @@ export function MaterialColorsField({
             </>
           }
         >
-          {/* Tên & Mã thuộc tính */}
-          <div key={lang} role="tabpanel" className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_160px]">
+          {/* Tên màu (server tự cấp mã trung lập CL-0001) */}
+          <div key={lang} role="tabpanel">
             <AdminTextField
               autoFocus
               clearable
@@ -466,17 +347,6 @@ export function MaterialColorsField({
                 onChange: setLang,
                 missing: !nameEn.trim() ? { languages: ["en"], label: tAttr("dialog.langLabel") } : undefined,
               }}
-            />
-            <AdminTextField
-              label={tAttr("field.code")}
-              hint={tAttr("hints.code")}
-              value={effectiveCode}
-              onValueChange={(next) => {
-                setCodeTouched(true);
-                setCode(next.toUpperCase().replace(/[^A-Z0-9_-]/g, ""));
-              }}
-              placeholder={tAttr("placeholders.code")}
-              inputClassName="font-mono"
             />
           </div>
 
@@ -504,13 +374,13 @@ export function MaterialColorsField({
               ) : null}
             </div>
 
-            {/* Hàng 2: Color Picker + Input HEX + Dải 12 chấm họ màu */}
-            <div className="flex flex-wrap items-center gap-2.5">
+            {/* Hàng 2: Color Picker + Input HEX + Dải 12 chấm họ màu trên cùng 1 hàng */}
+            <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
               {/* Ô bấm pick màu trực tiếp */}
               <AdminTooltip content={tAttr("field.pickColor")}>
                 <label
                   htmlFor="material-color-picker"
-                  className="group/picker relative flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-black/10 shadow-2xs transition-transform hover:scale-105"
+                  className="group/picker relative flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-black/10 shadow-2xs transition-transform hover:scale-105"
                   style={{ background: isValidHex ? hex : "#C0262D" }}
                 >
                   <input
@@ -520,15 +390,15 @@ export function MaterialColorsField({
                     onChange={(e) => handleHexChange(e.target.value.toUpperCase())}
                     className="sr-only"
                   />
-                  <div className="grid size-5 place-items-center rounded-full bg-black/30 text-white backdrop-blur-xs">
-                    <Pipette size={11} aria-hidden />
+                  <div className="grid size-4.5 place-items-center rounded-full bg-black/30 text-white backdrop-blur-xs">
+                    <Pipette size={10} aria-hidden />
                   </div>
                 </label>
               </AdminTooltip>
 
               {/* Ô nhập mã HEX gọn gàng */}
-              <div className="relative">
-                <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-xs text-[#71717A]">
+              <div className="relative shrink-0">
+                <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 font-mono text-xs text-[#71717A]">
                   #
                 </span>
                 <input
@@ -540,13 +410,13 @@ export function MaterialColorsField({
                   placeholder="C0262D"
                   maxLength={6}
                   aria-label={tAttr("field.hex")}
-                  className="h-9 w-24 rounded-lg border border-[#E4E4E7] bg-white pl-6 pr-2 font-mono text-xs font-semibold uppercase text-[#09090B] outline-none transition-colors focus:border-[#18181B]"
+                  className="h-8 w-[84px] rounded-lg border border-[#E4E4E7] bg-white pl-5.5 pr-2 font-mono text-xs font-semibold uppercase text-[#09090B] outline-none transition-colors focus:border-[#18181B]"
                 />
               </div>
 
-              {/* Dải 12 chấm họ màu tròn */}
+              {/* Dải 12 chấm họ màu tròn trên cùng 1 hàng */}
               <div
-                className="ml-auto flex flex-wrap items-center gap-1.5"
+                className="ml-auto flex items-center gap-1"
                 role="radiogroup"
                 aria-label={tAttr("field.family")}
               >
@@ -561,14 +431,14 @@ export function MaterialColorsField({
                         aria-label={tAttr(`family.${fam}`)}
                         onClick={() => handleSelectFamily(fam)}
                         className={cn(
-                          "relative grid size-6 cursor-pointer place-items-center rounded-full transition-transform hover:scale-110",
+                          "relative grid size-5 shrink-0 cursor-pointer place-items-center rounded-full transition-transform hover:scale-110",
                           isSelected
-                            ? "ring-2 ring-[#18181B] ring-offset-2 scale-105"
+                            ? "scale-105 ring-2 ring-[#18181B] ring-offset-1"
                             : "opacity-80 hover:opacity-100"
                         )}
                       >
                         <span
-                          className="size-4.5 rounded-full border border-black/15 shadow-2xs"
+                          className="size-3.5 rounded-full border border-black/15 shadow-2xs"
                           style={{ background: COLOR_FAMILY_HEX[fam] }}
                         />
                       </button>
@@ -579,13 +449,13 @@ export function MaterialColorsField({
             </div>
 
             {/* Hàng 3: Sắc thái gợi ý theo họ màu đang chọn */}
-            <div className="border-t border-[#E4E4E7] pt-2 min-h-[92px]">
-              <div className="mb-1.5 flex items-center justify-between text-2xs text-[#71717A]">
+            <div className="border-t border-[#E4E4E7] pt-2">
+              <div className="mb-1.5 flex items-center justify-between gap-2 text-2xs text-[#71717A]">
                 <span>{tAttr("field.colorPresets")}:</span>
-                <span className="text-[#A1A1AA]">{tAttr("hints.clickPreset")}</span>
+                <span className="truncate text-[#A1A1AA]">{tAttr("hints.clickPreset")}</span>
               </div>
               {currentPresets.length > 0 ? (
-                <div className="flex max-h-[66px] flex-wrap gap-1.5 overflow-hidden content-start">
+                <div className="flex flex-wrap gap-1.5">
                   {currentPresets.slice(0, 8).map((preset) => {
                     const isActive = hex.toUpperCase() === preset.hex.toUpperCase();
                     const presetName = lang === "en" ? preset.nameEn : preset.name;

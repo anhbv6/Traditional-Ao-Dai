@@ -1,13 +1,12 @@
 "use client";
 
-import { useRef, useState, useTransition, type ChangeEvent, type ReactNode } from "react";
-import { Activity, ChevronRight, Loader2, Palette, Ruler, ShieldCheck, SlidersHorizontal, Trash2, Undo2 } from "lucide-react";
+import { useState, useTransition, type ReactNode } from "react";
+import { Activity, ChevronRight, Layers, Loader2, Ruler, ShieldCheck, Trash2, Undo2 } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useNotify } from "@/hooks/useNotify";
 import { useRouter } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
 import { MATERIAL_STATUSES, materialReadinessIssues } from "@repo/shared/materials";
-import { compressClientImage, uploadImageApi } from "@/features/upload";
 import { AdminRightRailSlot } from "@/features/admin/core/layout";
 import {
   ADMIN_CARD_CLASS,
@@ -35,11 +34,9 @@ import {
   CARE_CODES,
   CARE_ICONS,
   MATERIAL_METRICS,
-  MAX_CLOSEUP_IMAGES,
   SEASONS,
   SEASON_ICONS,
   compositionTotal,
-  topsFromRolls,
 } from "../../utils/materialMeta";
 import { CareLabel } from "../shared/CareLabel";
 import { CompositionBar } from "../shared/CompositionBar";
@@ -48,16 +45,16 @@ import { MetricScale } from "../shared/MetricBars";
 import { MaterialColorsField } from "./MaterialColorsField";
 import { MaterialCompositionField } from "./MaterialCompositionField";
 import { MaterialVideoField } from "./MaterialVideoField";
-import { MaterialPreviewGallery } from "./MaterialPreviewGallery";
+import { MaterialPreviewGallery, type MaterialPreviewSlide } from "./MaterialPreviewGallery";
 import { MaterialProcessField } from "./MaterialProcessField";
 
 type ContentLang = AdminContentLang;
-type MaterialOption = "colors" | "yield" | "care" | "metrics" | "advanced" | "video";
+type MaterialOption = "composition" | "yield" | "care" | "metrics" | "advanced" | "video";
 
 function getOptionPatch(option: MaterialOption, values: MaterialFormValues): Partial<MaterialFormValues> {
   switch (option) {
-    case "colors": return { colorIds: values.colorIds, colorImages: values.colorImages };
-    case "yield": return { widthCm: values.widthCm, metersPerTop: values.metersPerTop, metersPerPants: values.metersPerPants };
+    case "composition": return { composition: values.composition };
+    case "yield": return { metersPerTop: values.metersPerTop, metersPerPants: values.metersPerPants };
     case "care": return { careCodes: values.careCodes, careNote: values.careNote, careNoteEn: values.careNoteEn };
     case "metrics": return { metrics: values.metrics, seasons: values.seasons };
     case "advanced": return { status: values.status };
@@ -91,7 +88,6 @@ function toFormValues(material: AdminMaterialDetail): MaterialFormValues {
     careCodes: material.careCodes,
     careNote: material.careNote ?? "",
     careNoteEn: material.careNoteEn ?? "",
-    widthCm: material.widthCm,
     metersPerTop: material.metersPerTop,
     metersPerPants: material.metersPerPants,
     status: material.status,
@@ -118,7 +114,7 @@ function Card({
   );
 }
 
-/** Ô số có đơn vị ở cuối (m, cm) */
+/** Ô số có đơn vị ở cuối (m) */
 function UnitInput({
   label,
   value,
@@ -150,8 +146,8 @@ function UnitInput({
 }
 
 /**
- * Màn chi tiết chất liệu vải: thông tin vải (nhận diện, thành phần sợi, ảnh cận/video, định mức vải) →
- * thanh đo vật lý & mùa → quy trình → bảo quản (nhãn may xem trước). Cột phải: mẫu vải, trạng thái và kho vải theo chất liệu.
+ * Màn chi tiết chất liệu vải: thông tin vải (nhận diện, bảng màu & ảnh từng màu, quy trình) →
+ * cột phải: xem trước slide ảnh màu, trạng thái và các tùy chọn mở dialog (thành phần sợi, định mức quần áo, bảo quản, thanh đo & mùa, video).
  */
 export function MaterialEditor({ initialMaterial }: { initialMaterial: AdminMaterialDetail }) {
   const t = useTranslations("AdminPage.materials");
@@ -175,26 +171,60 @@ export function MaterialEditor({ initialMaterial }: { initialMaterial: AdminMate
   const [confirmOptionDiscard, setConfirmOptionDiscard] = useState<"reset" | "close" | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const imageInputRef = useRef<HTMLInputElement>(null);
-  const [isUploadingImages, setIsUploadingImages] = useState(false);
 
   const fields = LANG_FIELDS[lang];
   const isDirty = JSON.stringify(values) !== JSON.stringify(baseline);
   const compositionOk = values.composition.length === 0 || compositionTotal(values.composition) === 100;
-  const totalMeters = material.rolls.reduce((sum, roll) => sum + roll.remainingMeters, 0);
-  const tops = topsFromRolls(material.rolls, optionValues.metersPerTop);
+  const optionCompositionOk =
+    optionValues.composition.length === 0 || compositionTotal(optionValues.composition) === 100;
   const perSet =
-    optionValues.metersPerTop !== null && optionValues.metersPerPants !== null ? optionValues.metersPerTop + optionValues.metersPerPants : null;
-  const busy = isSaving || isDeleting || isNavigating || isUploadingImages;
+    optionValues.metersPerTop !== null && optionValues.metersPerPants !== null
+      ? optionValues.metersPerTop + optionValues.metersPerPants
+      : null;
+  const busy = isSaving || isDeleting || isNavigating;
   const optionDirty = activeOption !== null && JSON.stringify(getOptionPatch(activeOption, optionValues)) !== JSON.stringify(getOptionPatch(activeOption, baseline));
-  const statusIssues = materialReadinessIssues(baseline, optionValues.status);
-  const optionBlocked = activeOption === "advanced" && statusIssues.length > 0;
+
+  // Slide ảnh xem trước cột phải: lấy theo ảnh từng màu đã tải lên (fallback ảnh cũ nếu chưa chọn màu nào)
+  const colorSlides: MaterialPreviewSlide[] = values.colorIds.flatMap((colorId) => {
+    const entry = values.colorImages.find((ci) => ci.colorId === colorId);
+    const src = entry?.image || entry?.images?.[0];
+    if (!src) return [];
+    const color = availableColors.find((c) => c.id === colorId);
+    return [{ src, label: color?.name, hex: color?.hex }];
+  });
+  const previewSlides: MaterialPreviewSlide[] =
+    values.colorIds.length > 0
+      ? colorSlides
+      : values.closeupImages.map((src) => ({ src }));
+
+  const statusIssues = materialReadinessIssues(
+    { ...values, closeupImages: previewSlides.map((slide) => slide.src) },
+    values.status
+  );
+  const missingEnglish =
+    !values.nameEn.trim() ||
+    !values.originEn.trim() ||
+    !values.descriptionEn.trim() ||
+    values.processSteps.some((step) => (step.title.trim() && !step.titleEn.trim()) || (step.detail.trim() && !step.detailEn.trim()));
+  const optionBlocked = activeOption === "composition" && !optionCompositionOk;
+  const compositionSummary =
+    baseline.composition.length > 0
+      ? baseline.composition.map((item) => `${item.percent}% ${t(`fiber.${item.fiber}`)}`).join(" · ")
+      : t("options.compositionEmpty");
+  const yieldSummary =
+    baseline.metersPerTop !== null || baseline.metersPerPants !== null
+      ? [
+          baseline.metersPerTop !== null ? `${format.number(baseline.metersPerTop)} m · ${t("field.metersPerTop")}` : null,
+          baseline.metersPerPants !== null ? `${format.number(baseline.metersPerPants)} m · ${t("field.metersPerPants")}` : null,
+        ]
+          .filter(Boolean)
+          .join(" / ")
+      : "—";
   const options = [
-    { key: "colors", icon: Palette, title: t("options.colors"), summary: t("colors.summary", { count: baseline.colorIds.length }) },
-    { key: "yield", icon: Ruler, title: t("options.yield"), summary: `${format.number(totalMeters)} ${t("stock.meters", { rolls: material.rolls.length })}` },
+    { key: "composition", icon: Layers, title: t("options.composition"), summary: compositionSummary },
+    { key: "yield", icon: Ruler, title: t("options.yield"), summary: yieldSummary },
     { key: "care", icon: ShieldCheck, title: t("options.care"), summary: t("options.careSummary", { count: baseline.careCodes.length }) },
     { key: "metrics", icon: Activity, title: t("options.metrics"), summary: t("options.metricsSummary", { count: Object.values(baseline.metrics).filter((value) => value !== null).length }) },
-    { key: "advanced", icon: SlidersHorizontal, title: t("options.advanced"), summary: t(`status.${baseline.status}`) },
   ] as const;
   const setOption = <K extends keyof MaterialFormValues>(key: K, value: MaterialFormValues[K]) =>
     setOptionValues((previous) => ({ ...previous, [key]: value }));
@@ -211,37 +241,6 @@ export function MaterialEditor({ initialMaterial }: { initialMaterial: AdminMate
   const set = <K extends keyof MaterialFormValues>(key: K, value: MaterialFormValues[K]) =>
     setValues((prev) => ({ ...prev, [key]: value }));
 
-  const handleAddImages = () => {
-    if (!busy && values.closeupImages.length < MAX_CLOSEUP_IMAGES) imageInputRef.current?.click();
-  };
-
-  const handleImageFiles = async (event: ChangeEvent<HTMLInputElement>) => {
-    const room = Math.max(0, MAX_CLOSEUP_IMAGES - values.closeupImages.length);
-    const files = Array.from(event.target.files ?? []).slice(0, room);
-    event.target.value = "";
-    if (busy || files.length === 0) return;
-
-    setIsUploadingImages(true);
-    const urls: string[] = [];
-    try {
-      for (const file of files) {
-        const prepared = await compressClientImage(file);
-        if (!prepared.success) {
-          notify.error(prepared.error, "IMAGE_UPLOAD_FAILED");
-          continue;
-        }
-        const res = await uploadImageApi(prepared.file, "general");
-        urls.push(res.data.url);
-      }
-    } catch (error) {
-      notify.error(error, "IMAGE_UPLOAD_FAILED");
-    } finally {
-      if (urls.length > 0) {
-        setValues((previous) => ({ ...previous, closeupImages: [...previous.closeupImages, ...urls].slice(0, MAX_CLOSEUP_IMAGES) }));
-      }
-      setIsUploadingImages(false);
-    }
-  };
   const toggleIn = <T extends string>(list: T[], item: T, order: readonly T[]) =>
     (list.includes(item) ? list.filter((value) => value !== item) : [...list, item]).sort(
       (a, b) => order.indexOf(a) - order.indexOf(b)
@@ -331,7 +330,7 @@ export function MaterialEditor({ initialMaterial }: { initialMaterial: AdminMate
         backHref="/admin/catalog/materials"
         backLabel={t("editor.back")}
         title={values.name || material.name}
-        badge={<MaterialStatusBadge status={baseline.status} />}
+        badge={<MaterialStatusBadge status={values.status} />}
         actions={
           <>
             {isDirty && (
@@ -344,7 +343,7 @@ export function MaterialEditor({ initialMaterial }: { initialMaterial: AdminMate
                 <Trash2 size={15} aria-hidden /> {t("delete.open")}
               </button>
             )}
-            <button type="submit" disabled={!isDirty || busy} className={ADMIN_PRIMARY_BUTTON_CLASS}>
+            <button type="submit" disabled={!isDirty || busy || statusIssues.length > 0} className={ADMIN_PRIMARY_BUTTON_CLASS}>
               {isSaving ? t("processing") : t("editor.save")}
             </button>
           </>
@@ -369,7 +368,7 @@ export function MaterialEditor({ initialMaterial }: { initialMaterial: AdminMate
                     languages: ADMIN_CONTENT_LANGS,
                     label: t("editor.langLabel"),
                     onChange: setLang,
-                    missing: !values.nameEn ? { languages: ["en"], label: t("editor.langLabel") } : undefined,
+                    missing: missingEnglish ? { languages: ["en"], label: t("editor.langLabel") } : undefined,
                   }}
                 />
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -395,10 +394,14 @@ export function MaterialEditor({ initialMaterial }: { initialMaterial: AdminMate
               </div>
           </Card>
 
-          <Card title={t("field.composition")} description={t("hints.composition")}>
-            <MaterialCompositionField
-              items={values.composition}
-              onChange={(items) => set("composition", items)}
+          <Card title={t("field.colors")} description={t("hints.colors")}>
+            <MaterialColorsField
+              colorIds={values.colorIds}
+              colorImages={values.colorImages}
+              availableColors={availableColors}
+              onChange={(colorIds) => set("colorIds", colorIds)}
+              onColorImagesChange={(colorImages) => set("colorImages", colorImages)}
+              onColorCreated={(newColor) => setAvailableColors((prev) => [...prev, newColor])}
             />
           </Card>
 
@@ -417,21 +420,52 @@ export function MaterialEditor({ initialMaterial }: { initialMaterial: AdminMate
           <aside className="w-full space-y-5">
             <section className={cn(ADMIN_CARD_CLASS, "overflow-hidden")}>
               <MaterialPreviewGallery
-                images={values.closeupImages}
+                slides={previewSlides}
                 code={values.code}
-                onAddImages={handleAddImages}
-                onRemoveImage={(index) => setValues((previous) => ({ ...previous, closeupImages: previous.closeupImages.filter((_, imageIndex) => imageIndex !== index) }))}
                 onOpenVideo={() => openOption("video")}
-                isUploading={isUploadingImages}
                 disabled={busy}
               />
-              <div className="space-y-2.5 px-4 pb-3 pt-2">
-                <div>
-                  <p className="truncate text-body font-semibold text-[#09090B]">{values[fields.name] || values.name}</p>
-                  <p className="truncate text-xs text-[#71717A]">{values[fields.origin] || t("card.noOrigin")}</p>
+              <div className="space-y-3 px-4 pb-3 pt-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-body font-semibold text-[#09090B]">{values[fields.name] || values.name}</p>
+                    <p className="truncate text-xs text-[#71717A]">{values[fields.origin] || t("card.noOrigin")}</p>
+                  </div>
+                  <MaterialStatusBadge status={values.status} />
                 </div>
                 <CompositionBar items={values.composition} />
                 {!compositionOk && <p className="text-xs text-amber-700">{t("composition.notFull")}</p>}
+
+                {/* Trạng thái đặt trực tiếp bên ngoài ở thẻ xem trước cột phải; mô tả & điều kiện thiếu gom vào ⓘ */}
+                <div className="space-y-1.5 border-t border-dashed border-[#E4E4E7] pt-3">
+                  <div className="flex items-center gap-1.5">
+                    <p className="text-xs font-medium text-[#71717A]">{t("filterStatus")}</p>
+                    <AdminInfoTip
+                      className={statusIssues.length > 0 ? "text-amber-500 hover:text-amber-600" : undefined}
+                      content={
+                        <div className="space-y-1.5">
+                          <p>{t(`lifecycle.${values.status}`)}</p>
+                          {statusIssues.length > 0 && (
+                            <div className="border-t border-white/15 pt-1.5">
+                              <p className="font-medium text-amber-300">{t("lifecycle.missing")}</p>
+                              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-white/85">
+                                {statusIssues.map((issue) => (
+                                  <li key={issue}>{t(`lifecycle.requirements.${issue}`)}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                        </div>
+                      }
+                    />
+                  </div>
+                  <AdminFilterSelect
+                    value={values.status}
+                    onChange={(status) => set("status", status)}
+                    options={MATERIAL_STATUSES.map((value) => ({ value, label: t(`status.${value}`) }))}
+                    className={cn("w-full", statusIssues.length > 0 && "[&_button]:border-amber-400")}
+                  />
+                </div>
 
                 <div className="border-t border-dashed border-[#E4E4E7] pt-3">
                   <h2 className="mb-2 text-sm font-semibold text-[#09090B]">{t("options.title")}</h2>
@@ -454,11 +488,13 @@ export function MaterialEditor({ initialMaterial }: { initialMaterial: AdminMate
         </AdminRightRailSlot>
       </div>
 
-      <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={handleImageFiles} />
-
       <AdminConfirmDiscardDialog open={confirmDiscard} onOpenChange={setConfirmDiscard} onConfirm={() => setValues(baseline)} />
       {activeOption && (
-        <AdminDialog open onOpenChange={(open) => !open && closeOption()} title={activeOption === "video" ? t("field.videoUrl") : options.find(({ key }) => key === activeOption)?.title} size="lg"
+        <AdminDialog
+          open
+          onOpenChange={(open) => !open && closeOption()}
+          title={activeOption === "video" ? t("field.videoUrl") : options.find(({ key }) => key === activeOption)?.title}
+          size={activeOption === "care" ? "2xl" : "lg"}
           footer={
             <>
               {optionDirty && <button type="button" disabled={busy} onClick={() => setConfirmOptionDiscard("reset")} className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}><Undo2 size={15} aria-hidden /> {t("editor.discard")}</button>}
@@ -468,51 +504,20 @@ export function MaterialEditor({ initialMaterial }: { initialMaterial: AdminMate
         >
           <div className="space-y-5">
             {activeOption === "video" && <MaterialVideoField videoUrl={optionValues.videoUrl} onVideoUrlChange={(url) => setOption("videoUrl", url)} />}
-            {activeOption === "colors" && (
-              <div className="space-y-3">
-                <div className="mb-2 flex items-center gap-1.5">
-                  <h3 className="text-sm font-semibold text-[#09090B]">
-                    {t("field.colors")}
-                  </h3>
-                  <AdminInfoTip content={t("hints.colors")} />
-                </div>
-                <MaterialColorsField
-                  colorIds={optionValues.colorIds}
-                  colorImages={optionValues.colorImages}
-                  availableColors={availableColors}
-                  onChange={(colorIds) => setOption("colorIds", colorIds)}
-                  onColorImagesChange={(colorImages) => setOption("colorImages", colorImages)}
-                  onColorCreated={(newColor) =>
-                    setAvailableColors((prev) => [...prev, newColor])
-                  }
+            {activeOption === "composition" && (
+              <div className="space-y-2">
+                <MaterialCompositionField
+                  items={optionValues.composition}
+                  onChange={(items) => setOption("composition", items)}
                 />
+                {!optionCompositionOk && (
+                  <p className="text-xs text-amber-700">{t("composition.notFull")}</p>
+                )}
               </div>
-
             )}
             {activeOption === "yield" && (
-              <>
-              {/* 3. Định mức vải cắt may */}
               <div className="space-y-3">
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <h3 className="flex items-center gap-1.5 text-sm font-semibold text-[#09090B]">
-                    {t("sections.yield")}
-                    <AdminInfoTip content={t("hints.yield")} />
-                  </h3>
-                  {perSet !== null && (
-                    <span className="font-mono text-xs font-medium text-[#52525B]">
-                      {t("yield.perSet", { meters: format.number(Math.round(perSet * 100) / 100) })}
-                    </span>
-                  )}
-                </div>
-                <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
-                  <UnitInput
-                    label={t("field.widthCm")}
-                    value={optionValues.widthCm}
-                    onChange={(value) => setOption("widthCm", value === null ? null : Math.round(value))}
-                    unit="cm"
-                    step={1}
-                    placeholder={t("placeholders.widthCm")}
-                  />
+                <div className="grid grid-cols-2 gap-3">
                   <UnitInput
                     label={t("field.metersPerTop")}
                     value={optionValues.metersPerTop}
@@ -530,45 +535,12 @@ export function MaterialEditor({ initialMaterial }: { initialMaterial: AdminMate
                     placeholder={t("placeholders.meters")}
                   />
                 </div>
+                {perSet !== null && (
+                  <p className="text-xs text-[#71717A]">
+                    {t("yield.perSet", { meters: format.number(Math.round(perSet * 100) / 100) })}
+                  </p>
+                )}
               </div>
-
-            <section className="border-t border-dashed border-[#E4E4E7] pt-4">
-              <h2 className="mb-3 text-lg font-semibold text-[#09090B]">{t("stock.title")}</h2>
-              <div className="grid grid-cols-2 gap-2">
-                <div className="rounded-lg bg-[#FAFAFA] px-3 py-2.5">
-                  <p className="font-mono text-xl font-semibold tabular-nums text-[#09090B]">{format.number(totalMeters)}</p>
-                  <p className="text-xs text-[#71717A]">{t("stock.meters", { rolls: material.rolls.length })}</p>
-                </div>
-                <div className="rounded-lg bg-[#FAFAFA] px-3 py-2.5">
-                  <p className="font-mono text-xl font-semibold tabular-nums text-[#09090B]">{tops ?? "—"}</p>
-                  <p className="text-xs text-[#71717A]">{t("stock.tops")}</p>
-                </div>
-              </div>
-              {tops === null && <p className="mt-2 text-2xs text-[#A1A1AA]">{t("stock.needYield")}</p>}
-              {material.rolls.length > 0 ? (
-                <ul className="mt-3 divide-y divide-dashed divide-[#E4E4E7] border-t border-dashed border-[#E4E4E7]">
-                  {material.rolls.map((roll) => (
-                    <li key={roll.id} className="flex items-center gap-2 py-2 text-sm">
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[#09090B]">{roll.name}</span>
-                        <span className="block font-mono text-2xs text-[#71717A]">{roll.code}</span>
-                      </span>
-                      <span
-                        className={cn(
-                          "font-mono text-sm tabular-nums",
-                          roll.isLow ? "font-semibold text-rose-600" : "text-[#09090B]"
-                        )}
-                      >
-                        {format.number(roll.remainingMeters)} m
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="mt-3 text-xs text-[#71717A]">{t("stock.empty")}</p>
-              )}
-            </section>
-              </>
             )}
             {activeOption === "metrics" && (
               <>
@@ -619,68 +591,57 @@ export function MaterialEditor({ initialMaterial }: { initialMaterial: AdminMate
               </>
             )}
             {activeOption === "care" && (
-            <div className="grid gap-5 2xl:grid-cols-[minmax(0,1fr)_220px]">
-              <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  {CARE_CODES.map((code) => {
-                    const Icon = CARE_ICONS[code];
-                    const on = optionValues.careCodes.includes(code);
-                    return (
-                      <button
-                        key={code}
-                        type="button"
-                        aria-pressed={on}
-                        onClick={() => setOption("careCodes", toggleIn(optionValues.careCodes, code, CARE_CODES))}
-                        className={cn(
-                          "flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-xs font-medium transition-colors",
-                          on
-                            ? "border-[#18181B] bg-[#18181B] text-white"
-                            : "border-[#E4E4E7] text-[#3F3F46] hover:border-[#A1A1AA]"
-                        )}
-                      >
-                        <Icon size={15} className="shrink-0" aria-hidden />
-                        <span className="leading-tight">{t(`careCode.${code}`)}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="flex justify-end">
-                  <AdminLangSwitch value={lang} onChange={setLang} label={t("editor.langLabel")} />
-                </div>
-                <AdminTextArea
-                  key={`care-${lang}`}
-                  label={`${t("field.careNote")} ${tLang(lang)}`}
-                  value={optionValues[fields.careNote]}
-                  onValueChange={(value) => setOption(fields.careNote, value)}
-                  rows={2}
-                  placeholder={t(`placeholders.${lang}.careNote`)}
-                />
-              </div>
-              <div className="max-w-xs">
-                <p className="mb-2 text-xs text-[#71717A]">{t("care.labelPreview")}</p>
-                <CareLabel codes={optionValues.careCodes} note={optionValues[fields.careNote]} />
-              </div>
-            </div>
-            )}
-            {activeOption === "advanced" && (
-              <div className="space-y-4">
-                <AdminFilterSelect
-                  label={t("filterStatus")}
-                  value={optionValues.status}
-                  onChange={(status) => setOption("status", status)}
-                  options={MATERIAL_STATUSES.map((value) => ({ value, label: t(`status.${value}`) }))}
-                />
-                <p className="text-sm text-[#52525B]">{t(`lifecycle.${optionValues.status}`)}</p>
-                {statusIssues.length > 0 && (
-                  <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-                    <p className="font-medium">{t("lifecycle.missing")}</p>
-                    <ul className="mt-2 list-disc space-y-1 pl-5 text-xs">
-                      {statusIssues.map((issue) => <li key={issue}>{t(`lifecycle.requirements.${issue}`)}</li>)}
-                    </ul>
-                    <p className="mt-2 text-xs">{t("lifecycle.saveFirst")}</p>
+              <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_220px]">
+                <div className="min-w-0 space-y-4">
+                  <div className="grid grid-cols-2 gap-2">
+                    {CARE_CODES.map((code) => {
+                      const Icon = CARE_ICONS[code];
+                      const on = optionValues.careCodes.includes(code);
+                      return (
+                        <button
+                          key={code}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => setOption("careCodes", toggleIn(optionValues.careCodes, code, CARE_CODES))}
+                          className={cn(
+                            "flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs font-medium transition-colors",
+                            on
+                              ? "border-[#18181B] bg-[#18181B] text-white"
+                              : "border-[#E4E4E7] text-[#3F3F46] hover:border-[#A1A1AA]"
+                          )}
+                        >
+                          <Icon size={15} className="shrink-0" aria-hidden />
+                          <span className="leading-snug">{t(`careCode.${code}`)}</span>
+                        </button>
+                      );
+                    })}
                   </div>
-                )}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-medium text-[#3F3F46]">
+                        {`${t("field.careNote")} ${tLang(lang)}`}
+                      </span>
+                      <AdminLangSwitch
+                        value={lang}
+                        onChange={setLang}
+                        label={t("editor.langLabel")}
+                        status={{ en: !optionValues.careNoteEn.trim() ? "missing" : undefined }}
+                      />
+                    </div>
+                    <AdminTextArea
+                      key={`care-${lang}`}
+                      value={optionValues[fields.careNote]}
+                      onValueChange={(value) => setOption(fields.careNote, value)}
+                      rows={2}
+                      placeholder={t(`placeholders.${lang}.careNote`)}
+                    />
+                  </div>
                 </div>
+                <div className="min-w-0">
+                  <p className="mb-2 text-xs font-medium text-[#71717A]">{t("care.labelPreview")}</p>
+                  <CareLabel codes={optionValues.careCodes} note={optionValues[fields.careNote]} />
+                </div>
+              </div>
             )}
           </div>
         </AdminDialog>

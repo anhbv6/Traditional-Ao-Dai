@@ -71,8 +71,6 @@ export function FabricRollsTable({
   const materialOf = (roll: AdminFabricRoll) => materials.find((m) => m.id === roll.materialId);
   const colorOf = (roll: AdminFabricRoll) => colors.find((c) => c.id === roll.colorId);
   const productsOf = (roll: AdminFabricRoll) => products.filter((p) => p.materialId === roll.materialId);
-  const localized = (item: { name: string; nameEn: string | null } | undefined) =>
-    item ? (locale === "en" && item.nameEn ? item.nameEn : item.name) : "";
   const displayName = (roll: AdminFabricRoll) =>
     locale === "en" && roll.nameEn ? roll.nameEn : roll.name;
   const relative = (iso: string) => format.relativeTime(new Date(iso), new Date(now));
@@ -116,36 +114,26 @@ export function FabricRollsTable({
   const nameCell = (roll: AdminFabricRoll) => {
     const mat = materialOf(roll);
     const color = colorOf(roll);
-    const customWidth = roll.widthCm;
-    const hasCustomWidth = customWidth != null && customWidth !== mat?.widthCm;
-    const effectiveWidth = customWidth ?? mat?.widthCm ?? null;
+    const effectiveWidth = roll.widthCm ?? null;
     const swatchImg =
-      roll.image ||
-      mat?.closeupImages?.[0] ||
       mat?.colorImages?.find((ci) => ci.colorId === roll.colorId)?.image ||
+      mat?.colorImages?.find((ci) => ci.colorId === roll.colorId)?.images?.[0] ||
+      mat?.closeupImages?.[0] ||
       null;
 
     return (
       <div className="flex min-w-0 items-center gap-3">
         <FabricSwatch hex={color?.hex ?? null} image={swatchImg} className={cn(!roll.isActive && "opacity-40")} />
         <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
-            <Link
-              href={`/admin/inventory/fabrics/${roll.id}`}
-              className="block truncate text-left font-medium text-[#09090B] hover:underline"
-            >
-              {displayName(roll)}
-            </Link>
-            {hasCustomWidth && customWidth != null && (
-              <span className="inline-flex shrink-0 items-center rounded-sm bg-[#F4F4F5] px-1 py-0.5 font-mono text-2xs font-medium text-[#3F3F46]">
-                {t("rollDialog.customWidthBadge", { width: customWidth })}
-              </span>
-            )}
-          </div>
+          <Link
+            href={`/admin/inventory/fabrics/${roll.id}`}
+            className="block truncate text-left font-medium text-[#09090B] hover:underline"
+          >
+            {displayName(roll)}
+          </Link>
           <p className="mt-0.5 truncate text-xs text-[#71717A]">
-            <span className="font-mono text-2xs">{roll.code}</span> · {localized(mat)}
+            <span className="font-mono text-2xs">{roll.code}</span>
             {effectiveWidth && ` · khổ ${effectiveWidth}cm`}
-            {locale === "en" && roll.nameEn && <span className="text-[#A1A1AA]"> ({roll.name})</span>}
           </p>
         </div>
       </div>
@@ -153,7 +141,7 @@ export function FabricRollsTable({
   };
 
   const meterCell = (roll: AdminFabricRoll) => {
-    const effectiveMetersPerTop = roll.metersPerTop ?? materialOf(roll)?.metersPerTop ?? null;
+    const effectiveMetersPerTop = materialOf(roll)?.metersPerTop ?? null;
     return (
       <FabricMeter
         remaining={roll.remainingMeters}

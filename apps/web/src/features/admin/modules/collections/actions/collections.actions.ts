@@ -8,7 +8,7 @@ import { authorizeAdminAction } from "../../../core/server/adminAuth.server";
 import { recordAudit } from "../../../core/server/audit.server";
 import { ADMIN_MODULE_ACCESS } from "../../../core/session/permissions";
 import { parseActionInput } from "@/features/admin/core/server/actionInput";
-import { toSlug } from "@/features/admin/modules/products";
+import { computeNextSequentialCode } from "../../../core/server/sequenceCode.server";
 import {
   getAdminCollectionItemQuery,
   getCollectionProductStatesQuery,
@@ -39,20 +39,6 @@ function isUniqueViolation(error: unknown) {
   return typeof error === "object" && error !== null && "code" in error && error.code === "P2002";
 }
 
-/** Slug duy nhất từ tên: thêm hậu tố -2, -3... nếu đã có (bỏ qua chính bộ sưu tập đang sửa) */
-async function resolveUniqueSlug(base: string, excludeId?: string) {
-  const root = base || "bo-suu-tap";
-  const existing = await prisma.collection.findMany({
-    where: { slug: { startsWith: root }, ...(excludeId ? { id: { not: excludeId } } : {}) },
-    select: { slug: true },
-  });
-  const taken = new Set(existing.map((c) => c.slug));
-
-  let slug = root;
-  for (let suffix = 2; taken.has(slug); suffix += 1) slug = `${root}-${suffix}`;
-  return slug;
-}
-
 /** Trang chủ còn chỗ không — chỉ tính bộ sưu tập chưa lưu trữ đang bật hiện trang chủ */
 async function isHomepageFull(excludeId: string, db: Prisma.TransactionClient | typeof prisma = prisma) {
   const count = await db.collection.count({
@@ -62,7 +48,7 @@ async function isHomepageFull(excludeId: string, db: Prisma.TransactionClient | 
 }
 
 /**
- * Server Action: tạo bộ sưu tập nháp (chỉ cần tên + mã), sau đó soạn chi tiết ở trình soạn
+ * Server Action: tạo bộ sưu tập nháp (server tự cấp mã trung lập `BST-0001`), sau đó soạn chi tiết ở trình soạn
  */
 export async function createCollectionAction(raw: z.input<typeof createCollectionSchema>) {
   const auth = await authorizeAdminAction(ACCESS);
@@ -70,14 +56,20 @@ export async function createCollectionAction(raw: z.input<typeof createCollectio
 
   const input = parseActionInput(createCollectionSchema, raw);
   if (!input.success) return input;
-  const { name, code } = input.data;
+  const { name } = input.data;
 
   try {
-    if (await prisma.collection.findUnique({ where: { code }, select: { id: true } })) {
-      return { success: false as const, error: "COLLECTION_CODE_DUPLICATE" };
-    }
-
-    const slug = await resolveUniqueSlug(toSlug(name));
+    const existingCodes = await prisma.collection.findMany({
+      where: { code: { startsWith: "BST-" } },
+      select: { code: true },
+    });
+    const code = computeNextSequentialCode(
+      existingCodes.map((item) => item.code),
+      "BST",
+      4
+    );
+    // Đường dẫn theo mã chung (trung lập VI/EN), VD "bst-0001"
+    const slug = code.toLowerCase();
     const created = await prisma.collection.create({ data: { name, code, slug }, select: { id: true } });
 
     await recordAudit({
@@ -146,11 +138,8 @@ export async function saveCollectionAction(raw: z.input<typeof saveCollectionSch
     const found = await prisma.product.count({ where: { id: { in: productIds } } });
     if (found !== productIds.length) return { success: false as const, error: "COLLECTION_PRODUCT_INVALID" };
 
-    if (values.code !== existing.code) {
-      const taken = await prisma.collection.findFirst({ where: { code: values.code, id: { not: collectionId } } });
-      if (taken) return { success: false as const, error: "COLLECTION_CODE_DUPLICATE" };
-    }
-    const slug = values.slug === existing.slug ? existing.slug : await resolveUniqueSlug(values.slug, collectionId);
+    // Mã và đường dẫn trung lập cố định sau khi tạo — đổi tên VI/EN không làm gãy link
+    const slug = existing.slug;
 
     const txError = await prisma.$transaction(async (tx) => {
       if (enablingHomepage) {
@@ -164,7 +153,7 @@ export async function saveCollectionAction(raw: z.input<typeof saveCollectionSch
         data: {
           name: values.name,
           nameEn: values.nameEn || null,
-          code: values.code,
+          code: existing.code,
           slug,
           tagline: values.tagline || null,
           taglineEn: values.taglineEn || null,

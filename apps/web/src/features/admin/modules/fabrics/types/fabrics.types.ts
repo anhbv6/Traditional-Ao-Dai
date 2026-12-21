@@ -17,8 +17,7 @@ export interface FabricMaterialOption {
   name: string;
   nameEn: string | null;
   isActive: boolean;
-  widthCm: number | null;
-  /** Định mức mét cho một thân áo — null = chất liệu chưa có định mức */
+  /** Định mức mét cho một thân áo — cấu hình ở chất liệu */
   metersPerTop: number | null;
   metersPerPants: number | null;
   colorIds?: string[];
@@ -64,22 +63,18 @@ export interface FabricMovement {
 export interface AdminFabricRoll {
   id: string;
   code: string;
+  /** Tên hiển thị tự ghép từ Chất liệu + Màu (không lưu lặp ở bảng Fabric) */
   name: string;
   nameEn: string | null;
   materialId: string;
   colorId: string | null;
+  /** Khổ vải riêng của cây vải (VD: 120cm, 150cm) */
+  widthCm: number | null;
   /** Số mét lúc nhập cây — mốc để vẽ thanh còn lại */
   receivedMeters: number;
   remainingMeters: number;
   lowStockThreshold: number;
   isActive: boolean;
-  productId: string | null;
-  /** Khổ vải riêng của cây (cm) — null = theo chất liệu */
-  widthCm?: number | null;
-  /** Định mức mét thân áo riêng của cây — null = theo chất liệu */
-  metersPerTop?: number | null;
-  /** Ảnh thực tế của cây vải — null = kế thừa từ chất liệu */
-  image?: string | null;
   receivedAt: string;
   updatedAt: string;
   /** Biến động gần nhất, mới nhất trước */
@@ -103,19 +98,14 @@ export interface AdminFabricRollDetailData {
   now: string;
 }
 
-/** Dữ liệu nhập / sửa cây vải từ dialog */
+/** Dữ liệu nhập / sửa cây vải từ dialog (thông tin kho, khổ vải & số lượng; tên/ảnh/định mức lấy từ Material) */
 export interface FabricRollInput {
   materialId: string;
   colorId?: string | null;
-  name: string;
-  nameEn?: string | null;
   code: string;
+  widthCm?: number | null;
   receivedMeters: number;
   lowStockThreshold: number;
-  productId: string | null;
-  widthCm?: number | null;
-  metersPerTop?: number | null;
-  image?: string | null;
 }
 
 /** Dữ liệu ghi một biến động từ dialog */

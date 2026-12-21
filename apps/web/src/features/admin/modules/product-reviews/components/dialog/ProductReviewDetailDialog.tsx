@@ -215,7 +215,7 @@ export function ProductReviewDetailDialog({
             </button>
           </div>
           {replyOpen && (
-            <form className="space-y-2 pt-1" onSubmit={submitReply}>
+            <form className="space-y-2 pt-1" onSubmit={submitReply} noValidate>
               <AdminTextArea aria-label={t("menu.reply")} placeholder={`@${item.authorName}`} rows={2}
                 value={draft} maxLength={PRODUCT_REVIEW_LIMITS.reply}
                 onChange={(event) => setDraft(event.target.value)} disabled={sendReply.isPending} />

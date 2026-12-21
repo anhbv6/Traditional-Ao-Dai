@@ -273,6 +273,7 @@ export function AdminAssistantPanel() {
 
           <form
             onSubmit={handleSubmit}
+            noValidate
             className="border-t border-[#E4E4E7] px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:pb-3"
           >
             <div className="flex items-end gap-2 rounded-xl border border-[#E4E4E7] bg-white p-1.5 pl-3 focus-within:border-[#18181B]">

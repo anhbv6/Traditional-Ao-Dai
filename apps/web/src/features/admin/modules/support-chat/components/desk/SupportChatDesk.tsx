@@ -555,7 +555,7 @@ export function SupportChatDesk({ initialData }: { initialData: SupportChatDeskD
                   </div>
                 )}
 
-                <form onSubmit={handleSubmit} className="flex items-end gap-2">
+                <form onSubmit={handleSubmit} noValidate className="flex items-end gap-2">
                   <button
                     type="button"
                     disabled={isUploading || attachments.length >= 3}

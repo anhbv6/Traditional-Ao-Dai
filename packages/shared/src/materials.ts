@@ -67,12 +67,11 @@ export function productMaterialIds(materialId: string | null, setItems: unknown)
   return [...ids]
 }
 
-export type MaterialReadinessIssue = 'composition' | 'width' | 'yield' | 'nameEn' | 'description' | 'descriptionEn' | 'image' | 'care'
+export type MaterialReadinessIssue = 'composition' | 'yield' | 'nameEn' | 'description' | 'descriptionEn' | 'image' | 'care'
 
 /** Kiểm tra điều kiện vận hành và công khai từ dữ liệu chất liệu đã lưu. */
 export function materialReadinessIssues(material: {
   composition: unknown
-  widthCm: number | null
   metersPerTop: number | null
   metersPerPants: number | null
   nameEn: string | null
@@ -92,7 +91,6 @@ export function materialReadinessIssues(material: {
   })
   const composition = validComposition ? material.composition as CompositionItem[] : []
   if (!composition.length || composition.reduce((total, item) => total + item.percent, 0) !== 100 || new Set(composition.map((item) => item.fiber)).size !== composition.length) issues.push('composition')
-  if (!(material.widthCm !== null && material.widthCm >= 30 && material.widthCm <= 400)) issues.push('width')
   if (![material.metersPerTop, material.metersPerPants].some((quota) => quota !== null && quota >= 0.1 && quota <= 20)) issues.push('yield')
   if (status === 'PUBLISHED') {
     if (!material.nameEn?.trim()) issues.push('nameEn')

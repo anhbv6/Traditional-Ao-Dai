@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { FilePenLine, Library, Pencil, WandSparkles } from "lucide-react";
+import { FilePenLine, Library, Lock, Pencil } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { PRODUCT_GROUP_TRAITS } from "@repo/shared/sizing";
+import { PRODUCT_GROUPS, PRODUCT_GROUP_TRAITS, type ProductGroup } from "@repo/shared/sizing";
 import { useNotify } from "@/hooks/useNotify";
 import { cn } from "@/lib/utils";
 import {
@@ -15,13 +15,10 @@ import {
   AdminField,
   AdminFilterSelect,
   AdminInfoTip,
-  AdminLangSwitch,
   AdminTextArea,
   AdminTextField,
-  AdminTooltip,
   type AdminContentLang,
 } from "@/features/admin/core/ui";
-import { toSlug } from "@/features/admin/modules/products";
 import { createStarterGrid } from "@/features/admin/modules/size-charts";
 import {
   createCategoryAction,
@@ -31,7 +28,6 @@ import {
 import { type CategoryFormValues, type SizeChartMode } from "../../schemas/categories.schemas";
 import { type AdminCategoryNode, type SizeChartOption } from "../../types/categories.types";
 import { PRODUCT_GROUP_ICONS, getGroupTraitKeys, groupUsesSizeChart } from "../../utils/productGroupMeta";
-import { compactSlug } from "../../utils/categorySlug";
 import { categoryName } from "../../utils/categoryName";
 import {
   CategorySizeChartDialog,
@@ -40,6 +36,7 @@ import {
 } from "../dialog/CategorySizeChartDialog";
 
 const NO_CHART = "__none__";
+const ROOT_PARENT = "__root__";
 type ContentLang = AdminContentLang;
 
 /** Tên trường theo ngôn ngữ — cột gốc tiếng Việt, cột `En` cho tiếng Anh */
@@ -89,11 +86,10 @@ interface CategoryEditorDialogProps {
 }
 
 /**
- * Dialog thêm / sửa loại sản phẩm: thông tin chung (tên, slug, nhóm gốc, mô tả) → khung bảng size (tiêu đề là tên nhóm
- * gốc) → hiển thị. Nhóm gốc cố định theo nhóm hàng (Áo dài, Quần, Phụ kiện, Giày guốc, Nguyên liệu) và KHÔNG có bảng
- * size: chỉ sửa tên / mô tả / hiển thị, kèm số loại con và sản phẩm. Loại sản phẩm luôn thuộc một nhóm gốc và thừa hưởng
- * nhóm hàng của gốc. Bảng size (thêm và sửa như nhau): nhập bảng riêng hoặc dùng bảng size mẫu — khi sửa, bảng đang gắn
- * chỉ thuộc riêng loại này thì mở sẵn ở "Nhập bảng size riêng" với số liệu cũ.
+ * Dialog thêm / sửa danh mục (nhóm gốc cấp 1 hoặc loại sản phẩm con):
+ * - Nhóm gốc (`parentId = null`): tự đặt tên VI/EN, slug, mô tả và chọn quy chuẩn nhóm hàng (`ProductGroup`);
+ *   không gắn bảng size. Chỉ khóa đổi cấp / đổi nhóm hàng khi đã có loại con hoặc sản phẩm.
+ * - Loại sản phẩm con (`parentId = uuid` nhóm gốc): thừa hưởng nhóm hàng của gốc và gắn bảng size riêng hoặc mẫu.
  */
 export function CategoryEditorDialog({
   node,
@@ -109,24 +105,22 @@ export function CategoryEditorDialog({
   const locale = useLocale();
   const notify = useNotify();
   const [values, setValues] = useState(() => initialValues(node, parent));
-  const [slugTouched, setSlugTouched] = useState(Boolean(node));
   const [contentLang, setContentLang] = useState<ContentLang>(locale === "en" ? "en" : "vi");
   const [nameError, setNameError] = useState(false);
-  // Thêm loại từ nút chung (chưa có nhóm gốc sẵn) phải chủ động chọn "Thuộc nhóm"
-  const [parentChosen, setParentChosen] = useState(node !== null || parent !== null);
-  const [parentError, setParentError] = useState(false);
   // Thêm mới mặc định nhập bảng riêng; sửa thì theo bảng đang gắn (null = chưa chọn, xem `sizeChartMode` bên dưới)
   const [modeChoice, setModeChoice] = useState<SizeChartMode | null>(node === null ? "custom" : null);
-  // Bảng size riêng nhập ngay trong dialog con — chỉ lưu cùng loại sản phẩm khi bấm "Thêm loại"
+  // Bảng size riêng nhập ngay trong dialog con — chỉ lưu cùng loại sản phẩm khi bấm lưu
   const [grid, setGrid] = useState<CategorySizeChartGrid | null>(null);
   const [gridOpen, setGridOpen] = useState(false);
   const [gridError, setGridError] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   const isNew = node === null;
-  // Đang sửa một nhóm gốc (cố định) — chỉ tên, mô tả, hiển thị; không có nhóm cha, không có bảng size
-  const isRoot = node !== null && node.parentId === null;
-  const effectiveSlug = slugTouched ? values.slug : toSlug(values.name);
+  const isRoot = values.parentId === null;
+  const hasChildren = Boolean(node && node.children.length > 0);
+  const hasProducts = Boolean(node && node.productCount > 0);
+  const parentLocked = hasChildren;
+  const groupLocked = hasChildren || hasProducts;
   const usesChart = !isRoot && groupUsesSizeChart(values.group);
   const traits = PRODUCT_GROUP_TRAITS[values.group];
   const chartOptions = sizeCharts.filter((chart) => chart.group === values.group);
@@ -155,10 +149,16 @@ export function CategoryEditorDialog({
     setValues((prev) => ({ ...prev, [key]: value }));
 
   const changeParent = (value: string) => {
+    if (value === ROOT_PARENT) {
+      setValues((prev) => ({
+        ...prev,
+        parentId: null,
+        defaultSizeChartId: "",
+      }));
+      return;
+    }
     const root = roots.find((item) => item.id === value);
     if (!root) return;
-    setParentChosen(true);
-    setParentError(false);
     // Bảng size đã nhập thuộc nhóm hàng cũ (cột số đo khác) → bỏ khi đổi sang gốc khác nhóm hàng
     if (root.group !== values.group) setGrid(null);
     // Loại sản phẩm thừa hưởng nhóm hàng của nhóm gốc; đổi nhóm hàng thì bỏ bảng size của nhóm cũ
@@ -170,17 +170,25 @@ export function CategoryEditorDialog({
     }));
   };
 
+  const changeGroup = (nextGroup: ProductGroup) => {
+    if (nextGroup !== values.group) setGrid(null);
+    setValues((prev) => ({
+      ...prev,
+      group: nextGroup,
+      defaultSizeChartId: prev.group === nextGroup ? prev.defaultSizeChartId : "",
+    }));
+  };
+
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const missingName = !values.name.trim();
     const missingGrid = customChart && !isSizeChartGridComplete(shownGrid);
-    if (missingName || !parentChosen || missingGrid) {
+    if (missingName || missingGrid) {
       if (missingName) {
         // Tên tiếng Việt bắt buộc — chuyển về tab VI để thấy ô lỗi
         setContentLang("vi");
         setNameError(true);
       }
-      setParentError(!parentChosen);
       setGridError(missingGrid);
       return;
     }
@@ -188,7 +196,7 @@ export function CategoryEditorDialog({
     try {
       const payload = {
         ...values,
-        slug: effectiveSlug,
+        slug: node?.slug ?? "",
         defaultSizeChartId: usesChart && !customChart ? values.defaultSizeChartId : "",
         sizeChartMode: customChart ? ("custom" as const) : ("preset" as const),
         // Chỉ gửi lưới khi vừa nhập / sửa — sửa loại mà không mở lưới thì server giữ nguyên bảng riêng đang gắn
@@ -201,8 +209,7 @@ export function CategoryEditorDialog({
             : null,
       };
       if (isNew) {
-        if (!payload.parentId) return;
-        const res = await createCategoryAction({ ...payload, parentId: payload.parentId });
+        const res = await createCategoryAction(payload);
         if (!res.success) {
           notify.error(res.error, "CATEGORY_CREATE_FAILED");
           return;
@@ -226,37 +233,35 @@ export function CategoryEditorDialog({
     }
   };
 
-  const parentOptions = roots.map((root) => ({ value: root.id, label: categoryName(root, locale) }));
+  const parentOptions = [
+    { value: ROOT_PARENT, label: t("editor.rootOption") },
+    ...roots
+      .filter((root) => root.id !== node?.id)
+      .map((root) => ({ value: root.id, label: categoryName(root, locale) })),
+  ];
+  const groupOptions = PRODUCT_GROUPS.map((group) => ({
+    value: group,
+    label: tSizing(`group.${group}`),
+  }));
   const chosenParent = roots.find((root) => root.id === values.parentId);
   const GroupIcon = PRODUCT_GROUP_ICONS[values.group];
-  const title = isRoot
-    ? t("editor.editRootTitle", { name: categoryName(node, locale) })
-    : !isNew
-      ? t("editor.editTitle", { name: categoryName(node, locale) })
-      : chosenParent
-        ? t("editor.createChildTitle", { name: categoryName(chosenParent, locale) })
-        : t("editor.createTitle");
+  const title = !isNew
+    ? isRoot
+      ? t("editor.editRootTitle", { name: categoryName(node, locale) })
+      : t("editor.editTitle", { name: categoryName(node, locale) })
+    : chosenParent
+      ? t("editor.createChildTitle", { name: categoryName(chosenParent, locale) })
+      : t("editor.createTitle");
 
   return (
     <AdminDialog
       open
       onOpenChange={onOpenChange}
-      // icon={isNew ? FolderPlus : Pencil}
       title={title}
       description={t(isRoot ? "editor.rootDescription" : "editor.dialogDescription")}
       size="2xl"
       onSubmit={handleSubmit}
       bodyClassName="space-y-5"
-      headerAside={
-        isRoot ? (
-          <AdminLangSwitch
-            value={contentLang}
-            onChange={setContentLang}
-            label={t("editor.langLabel")}
-            status={{ en: values.descriptionEn ? undefined : "missing" }}
-          />
-        ) : undefined
-      }
       footer={
         <>
           <button type="button" onClick={() => onOpenChange(false)} className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}>
@@ -269,79 +274,68 @@ export function CategoryEditorDialog({
       }
     >
       <div key={contentLang} role="tabpanel" className="grid gap-4 sm:grid-cols-2">
-        {/* Tên nhóm gốc cố định hai ngôn ngữ (PRODUCT_GROUP_NAMES) — chỉ hiện ở tiêu đề, không sửa */}
-        {!isRoot && (
-          <AdminTextField
-            autoFocus
-            clearable
-            required={contentLang === "vi"}
-            className="sm:col-span-2"
-            label={`${t("field.name")} ${tLang(contentLang)}`}
-            value={values[langFields.name]}
-            onValueChange={(value) => {
-              set(langFields.name, value);
-              if (contentLang === "vi") setNameError(false);
-            }}
-            placeholder={t(`editor.placeholders.${contentLang}.name`)}
-            error={contentLang === "vi" && nameError ? t("editor.nameRequired") : undefined}
-            languageSelector={{
-              value: contentLang,
-              languages: ADMIN_CONTENT_LANGS,
-              label: t("editor.langLabel"),
-              onChange: setContentLang,
-              missing: !values.nameEn ? { languages: ["en"], label: t("editor.langLabel") } : undefined,
-            }}
+        <AdminTextField
+          autoFocus
+          clearable
+          required={contentLang === "vi"}
+          label={`${t("field.name")} ${tLang(contentLang)}`}
+          value={values[langFields.name]}
+          onValueChange={(value) => {
+            set(langFields.name, value);
+            if (contentLang === "vi") setNameError(false);
+          }}
+          placeholder={t(`editor.placeholders.${contentLang}.name`)}
+          error={contentLang === "vi" && nameError ? t("editor.nameRequired") : undefined}
+          languageSelector={{
+            value: contentLang,
+            languages: ADMIN_CONTENT_LANGS,
+            label: t("editor.langLabel"),
+            onChange: setContentLang,
+            missing: !values.nameEn ? { languages: ["en"], label: t("editor.langLabel") } : undefined,
+          }}
+        />
+        <AdminField
+          label={t("field.parent")}
+          hint={parentLocked ? t("editor.parentLockedHint") : t("editor.parentHint")}
+        >
+          <AdminFilterSelect
+            label={t("field.parentShort")}
+            value={values.parentId ?? ROOT_PARENT}
+            options={parentOptions}
+            onChange={changeParent}
+            disabled={parentLocked}
+            className="h-10 w-full"
           />
-        )}
-        {!isRoot && (
+        </AdminField>
+        {!isNew && (
           <AdminTextField
+            className={!isRoot ? "sm:col-span-2" : undefined}
             label={t("field.slug")}
-            hint={t("editor.slugHint")}
-            value={effectiveSlug}
-            onValueChange={(value) => {
-              setSlugTouched(true);
-              set("slug", toSlug(value));
-            }}
-            placeholder={t("editor.placeholders.slug")}
+            value={node.slug}
+            disabled
+            onValueChange={() => {}}
             inputClassName="font-mono"
-            suffix={
-              <AdminTooltip content={t("editor.slugGenerate")}>
-                <button
-                  type="button"
-                  aria-label={t("editor.slugGenerate")}
-                  disabled={!values.name.trim()}
-                  onClick={() => {
-                    setSlugTouched(true);
-                    set("slug", compactSlug(values.name));
-                  }}
-                  className="-mr-1.5 grid size-7 cursor-pointer place-items-center rounded-md text-[#09090B] outline-none transition-colors hover:bg-[#F4F4F5] focus-visible:bg-[#F4F4F5] disabled:cursor-not-allowed disabled:text-[#D4D4D8] disabled:hover:bg-transparent"
-                >
-                  <WandSparkles size={15} aria-hidden />
-                </button>
-              </AdminTooltip>
-            }
+            suffix={<Lock size={13} className="text-[#A1A1AA]" aria-hidden />}
           />
         )}
-        {!isRoot && (
+        {isRoot && (
           <AdminField
+            className={isNew ? "sm:col-span-2" : undefined}
             required
-            label={t("field.parent")}
-            hint={t("editor.parentHint")}
-            error={parentError ? t("editor.parentRequired") : undefined}
+            label={t("field.group")}
+            hint={groupLocked ? t("editor.groupLockedHint") : t("editor.groupHint")}
           >
             <AdminFilterSelect
-              label={t("field.parentShort")}
-              value={parentChosen ? (values.parentId ?? "") : ""}
-              options={parentOptions}
-              onChange={changeParent}
-              placeholder={t("editor.parentPlaceholder")}
-              invalid={parentError}
+              label={t("groupLabel")}
+              value={values.group}
+              options={groupOptions}
+              onChange={changeGroup}
+              disabled={groupLocked}
               className="h-10 w-full"
             />
           </AdminField>
         )}
         <AdminTextArea
-          autoFocus={isRoot}
           className="sm:col-span-2"
           label={`${t("field.description")} ${tLang(contentLang)}`}
           value={values[langFields.description]}
@@ -351,8 +345,8 @@ export function CategoryEditorDialog({
         />
       </div>
 
-      {/* Nhóm gốc: không có bảng size — chỉ số lượng tổng */}
-      {isRoot && (
+      {/* Nhóm gốc đang sửa: không có bảng size — hiển thị số lượng tổng */}
+      {isRoot && node && (
         <p className="flex items-center gap-2.5 rounded-xl bg-[#FAFAFA] px-3 py-2.5 text-sm text-[#3F3F46]">
           <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-white text-[#09090B] shadow-2xs">
             <GroupIcon size={16} aria-hidden />
@@ -367,8 +361,8 @@ export function CategoryEditorDialog({
         </p>
       )}
 
-      {/* Loại sản phẩm: khung bảng size, tiêu đề là tên nhóm gốc (nhóm hàng + đặc tính gom vào ⓘ). Chưa chọn nhóm thì ẩn */}
-      {!isRoot && parentChosen && (
+      {/* Loại sản phẩm con: khung bảng size, tiêu đề là tên nhóm gốc (nhóm hàng + đặc tính gom vào ⓘ) */}
+      {!isRoot && (
         <fieldset className="space-y-3 rounded-xl border border-[#E4E4E7] px-4 pb-4 pt-2">
           <legend className="flex items-center gap-1.5 px-1.5 text-sm font-semibold text-[#09090B]">
             <GroupIcon size={15} aria-hidden />

@@ -155,7 +155,7 @@ export function CommentThreadDialog({
           </button>
         } />
         {replyTarget?.rootId === root.id && replyTarget.replyId === reply?.id && (
-          <form className="col-span-full mt-3 w-full min-w-0 space-y-2" onSubmit={handleReply}>
+          <form className="col-span-full mt-3 w-full min-w-0 space-y-2" onSubmit={handleReply} noValidate>
             <AdminTextArea
               aria-label={t("comments.replyAction")}
               placeholder={`@${item.authorName}`}

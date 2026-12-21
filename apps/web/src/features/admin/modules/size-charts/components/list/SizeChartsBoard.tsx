@@ -16,6 +16,7 @@ import {
   AdminListPanel,
   AdminMetaValue,
   AdminStatusText,
+  AdminTooltip,
   type AdminFilterOption,
   type AdminTableColumn,
 } from "@/features/admin/core/ui";
@@ -248,12 +249,14 @@ export function SizeChartsBoard({ charts }: { charts: AdminSizeChartListItem[] }
     const visibleSizes = isTruncated ? chart.sizeLabels.slice(0, maxVisible) : chart.sizeLabels;
 
     return (
-      <div className="py-1" title={chart.sizeLabels.join(", ")}>
-        <span className="font-mono text-xs text-[#27272A]">
-          {visibleSizes.join(", ")}
-          {isTruncated && <span className="text-[#71717A]">, ... (+{chart.sizeLabels.length - maxVisible})</span>}
-        </span>
-      </div>
+      <AdminTooltip content={isTruncated ? chart.sizeLabels.join(", ") : null}>
+        <div className="py-1">
+          <span className="font-mono text-xs text-[#27272A]">
+            {visibleSizes.join(", ")}
+            {isTruncated && <span className="text-[#71717A]">, ... (+{chart.sizeLabels.length - maxVisible})</span>}
+          </span>
+        </div>
+      </AdminTooltip>
     );
   };
 
@@ -340,13 +343,9 @@ export function SizeChartsBoard({ charts }: { charts: AdminSizeChartListItem[] }
               className="w-full sm:w-56"
             />
             {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="inline-flex h-9 shrink-0 cursor-pointer items-center rounded-xl border border-[#E4E4E7] bg-white px-3 text-xs font-medium text-[#71717A] shadow-2xs transition-colors hover:bg-[#FAFAFA] hover:text-[#09090B]"
-              >
+              <AdminButton variant="secondary" onClick={resetFilters}>
                 {t("resetFilters")}
-              </button>
+              </AdminButton>
             )}
           </>
         }

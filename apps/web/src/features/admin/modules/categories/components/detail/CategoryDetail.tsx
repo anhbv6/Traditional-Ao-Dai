@@ -86,8 +86,8 @@ export function CategoryDetail({ node, roots, sizeCharts, sizeChart }: CategoryD
   const children = node.children;
   const productCount = node.productCount + children.reduce((sum, child) => sum + child.productCount, 0);
   const skuCount = node.skuCount + children.reduce((sum, child) => sum + child.skuCount, 0);
-  // Nhóm gốc cố định theo nhóm hàng → không xóa
-  const canDelete = node.parentId !== null && node.productCount === 0;
+  // Xóa được khi trống (không còn loại con và không còn sản phẩm)
+  const canDelete = node.children.length === 0 && node.productCount === 0;
 
   const usesChart = groupUsesSizeChart(node.group);
 

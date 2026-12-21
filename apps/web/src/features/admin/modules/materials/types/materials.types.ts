@@ -25,12 +25,19 @@ export interface MaterialFabricRoll {
   isLow: boolean;
 }
 
+export interface MaterialSlideItem {
+  src: string;
+  label?: string;
+  hex?: string;
+}
+
 export interface AdminMaterialListItem {
   id: string;
   code: string;
   name: string;
   origin: string | null;
   cover: string | null;
+  slides: MaterialSlideItem[];
   composition: CompositionItem[];
   metrics: MaterialMetrics;
   seasons: Season[];
@@ -77,7 +84,6 @@ export interface AdminMaterialDetail {
   careCodes: CareCode[];
   careNote: string | null;
   careNoteEn: string | null;
-  widthCm: number | null;
   metersPerTop: number | null;
   metersPerPants: number | null;
   isActive: boolean;

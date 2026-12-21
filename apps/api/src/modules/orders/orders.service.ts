@@ -556,7 +556,7 @@ export async function placeOrder(input: PlaceOrderInput, userId?: string): Promi
         }
         const availableMaterials = await tx.material.findMany({
           where: { id: { in: materialIds }, status: { in: ['READY', 'PUBLISHED'] } },
-          select: { id: true, code: true, name: true, nameEn: true, widthCm: true, metersPerTop: true, metersPerPants: true },
+          select: { id: true, code: true, name: true, nameEn: true, metersPerTop: true, metersPerPants: true },
         })
         if (availableMaterials.length !== materialIds.length) throw new AppError(409, 'MATERIAL_UNAVAILABLE')
         // Trừ tồn kho có điều kiện (stock >= qty) — hai người mua món cuối cùng thì chỉ một người thành công

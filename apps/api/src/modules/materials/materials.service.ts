@@ -44,7 +44,11 @@ export async function listPublicMaterials(locale: Locale): Promise<PublicMateria
       fabrics: {
         where: { isActive: true },
         orderBy: { remainingMeters: 'desc' },
-        select: { color: true, remainingMeters: true, metersPerTop: true },
+        select: {
+          remainingMeters: true,
+          widthCm: true,
+          colorValue: { select: { name: true, nameEn: true } },
+        },
       },
     },
   })
@@ -52,13 +56,15 @@ export async function listPublicMaterials(locale: Locale): Promise<PublicMateria
   return materials.map((material) => {
     const rolls = material.fabrics
       .map((fabric) => ({
-        color: fabric.color,
+        color: fabric.colorValue ? pickLocalized(fabric.colorValue, 'name', locale) : null,
         remainingMeters: Number(fabric.remainingMeters),
-        metersPerTop: fabric.metersPerTop === null ? null : Number(fabric.metersPerTop),
+        widthCm: fabric.widthCm,
+        metersPerTop: null,
       }))
       .filter((roll) => roll.remainingMeters > 0)
     const metersPerTop = material.metersPerTop === null ? null : Number(material.metersPerTop)
     const tops = topsFromRolls(rolls, metersPerTop)
+    const widthCm = rolls.find((roll) => roll.widthCm !== null)?.widthCm ?? null
     const colors = [...new Set(rolls.flatMap((roll) => (roll.color ? [roll.color.trim()] : [])).filter(Boolean))]
 
     return {
@@ -80,7 +86,7 @@ export async function listPublicMaterials(locale: Locale): Promise<PublicMateria
       seasons: material.seasons.filter(isSeason),
       careCodes: material.careCodes.filter(isCareCode),
       careNote: pickLocalized(material, 'careNote', locale),
-      widthCm: material.widthCm,
+      widthCm,
       availability: resolveMaterialAvailability(rolls.length, tops),
       colors,
     }

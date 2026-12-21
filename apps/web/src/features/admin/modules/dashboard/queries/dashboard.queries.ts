@@ -293,22 +293,26 @@ export async function getLowFabricsQuery(): Promise<LowFabric[]> {
     select: {
       id: true,
       code: true,
-      name: true,
-      color: true,
       remainingMeters: true,
       lowStockThreshold: true,
-      product: { select: { id: true, name: true, isActive: true } },
+      material: {
+        select: {
+          name: true,
+          products: { select: { id: true, name: true, isActive: true }, take: 1, orderBy: { createdAt: "desc" } },
+        },
+      },
+      colorValue: { select: { name: true } },
     },
   });
 
   return fabrics.map((f) => ({
     id: f.id,
     code: f.code,
-    name: f.name,
-    color: f.color,
+    name: f.colorValue ? `${f.material.name} · ${f.colorValue.name}` : f.material.name,
+    color: f.colorValue?.name ?? null,
     remainingMeters: Number(f.remainingMeters),
     threshold: Number(f.lowStockThreshold),
-    product: f.product,
+    product: f.material.products[0] ?? null,
   }));
 }
 

@@ -152,12 +152,10 @@ export function FabricsBoard({ data }: { data: AdminFabricStockData }) {
         id: rollId ?? undefined,
         materialId: input.materialId,
         colorId: input.colorId || null,
-        name: input.name,
-        nameEn: input.nameEn || null,
         code: input.code,
+        widthCm: input.widthCm ?? null,
         receivedMeters: input.receivedMeters,
         lowStockThreshold: input.lowStockThreshold,
-        productId: input.productId,
       }),
     onSuccess: (res, { rollId, input }) => {
       if (!res.success) {
@@ -165,7 +163,7 @@ export function FabricsBoard({ data }: { data: AdminFabricStockData }) {
         return;
       }
       setDialog(null);
-      notify.success(rollId ? t("toast.updated") : t("toast.created", { name: input.name }));
+      notify.success(rollId ? t("toast.updated") : t("toast.created", { name: input.code }));
       router.refresh();
     },
   });

@@ -229,7 +229,7 @@ export function ChatPanel({ channel, raised }: ChatPanelProps) {
       </div>
 
       {/* ---------- Ô nhập ---------- */}
-      <form onSubmit={handleSubmit} className="border-t border-[var(--border)] px-3 pb-3 pt-2.5">
+      <form onSubmit={handleSubmit} noValidate className="border-t border-[var(--border)] px-3 pb-3 pt-2.5">
         <div className="flex items-end gap-2">
           <textarea
             ref={inputRef}

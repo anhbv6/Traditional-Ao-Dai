@@ -185,6 +185,7 @@
   "CATEGORY_PARENT_REQUIRED": "Please choose a root group for this product type.",
   "CATEGORY_ROOT_LOCKED": "Root groups are fixed per product group and can't be deleted or moved, only hidden.",
   "CATEGORY_HAS_CHILDREN": "This product type still has subtypes.",
+  "CATEGORY_GROUP_IN_USE": "Cannot change product group while this category still has subtypes or products.",
   "CATEGORY_IN_USE": "This product type still has products. Move them or hide the type.",
   "CATEGORY_NOT_FOUND": "Product type not found.",
   "CATEGORY_SIZE_CHART_GROUP_MISMATCH": "The size chart must belong to the same product group.",

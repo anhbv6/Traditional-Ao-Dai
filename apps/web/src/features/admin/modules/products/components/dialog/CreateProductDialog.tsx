@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useNotify } from "@/hooks/useNotify";
 import { useRouter } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
 import {
+  ADMIN_CONTENT_LANGS,
   ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
   ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
   AdminDialog,
@@ -14,6 +15,7 @@ import {
   AdminTextField,
   AdminTooltip,
   AdminUnsavedChangesDialog,
+  type AdminContentLang,
 } from "@/features/admin/core/ui";
 import { createProductAction } from "../../actions/products.actions";
 import { type AdminProductCategory } from "../../types/products.types";
@@ -31,10 +33,15 @@ export function CreateProductDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const t = useTranslations("AdminPage.products");
+  const tLang = useTranslations("AdminPage.langSuffix");
   const tSizing = useTranslations("AdminPage.sizing");
+  const locale = useLocale();
   const notify = useNotify();
   const router = useRouter();
+  const [contentLang, setContentLang] = useState<AdminContentLang>(locale === "en" ? "en" : "vi");
   const [name, setName] = useState("");
+  const [nameEn, setNameEn] = useState("");
+  const [nameError, setNameError] = useState(false);
 
   const roots = categories.filter((c) => c.parentId === null);
   const [rootId, setRootId] = useState(roots[0]?.id ?? "");
@@ -46,7 +53,7 @@ export function CreateProductDialog({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showConfirmLeave, setShowConfirmLeave] = useState(false);
 
-  const isDirty = name.trim().length > 0;
+  const isDirty = name.trim().length > 0 || nameEn.trim().length > 0;
 
   const handleRequestClose = () => {
     if (isDirty) {
@@ -71,10 +78,15 @@ export function CreateProductDialog({
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!name.trim()) {
+      setContentLang("vi");
+      setNameError(true);
+      return;
+    }
     if (!category) return;
     setIsSubmitting(true);
     try {
-      const res = await createProductAction({ name, categoryId: category.id, saleMode });
+      const res = await createProductAction({ name, nameEn, categoryId: category.id, saleMode });
       if (!res.success) {
         notify.error(res.error, "PRODUCT_CREATE_FAILED");
         return;
@@ -114,7 +126,7 @@ export function CreateProductDialog({
             </button>
             <button
               type="submit"
-              disabled={isSubmitting || !name.trim() || !category}
+              disabled={isSubmitting || !category}
               className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}
             >
               {isSubmitting ? t("saving") : t("create.submit")}
@@ -123,12 +135,29 @@ export function CreateProductDialog({
         }
       >
       <AdminTextField
+        key={`name-${contentLang}`}
         autoFocus
-        required
-        label={t("field.name")}
-        value={name}
-        onValueChange={setName}
-        placeholder={t("placeholders.vi.name")}
+        clearable
+        required={contentLang === "vi"}
+        label={`${t("field.name")} ${tLang(contentLang)}`}
+        value={contentLang === "vi" ? name : nameEn}
+        onValueChange={(value) => {
+          if (contentLang === "vi") {
+            setName(value);
+            setNameError(false);
+          } else {
+            setNameEn(value);
+          }
+        }}
+        placeholder={t(`placeholders.${contentLang}.name`)}
+        error={contentLang === "vi" && nameError ? t("create.nameRequired") : undefined}
+        languageSelector={{
+          value: contentLang,
+          languages: ADMIN_CONTENT_LANGS,
+          label: t("editor.langLabel"),
+          onChange: setContentLang,
+          missing: !nameEn.trim() ? { languages: ["en"], label: t("editor.langLabel") } : undefined,
+        }}
       />
 
       <div className="grid gap-3 sm:grid-cols-2">

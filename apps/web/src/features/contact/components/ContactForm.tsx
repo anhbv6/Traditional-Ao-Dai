@@ -33,7 +33,7 @@ export function ContactForm({ intro }: ContactFormProps) {
     : null;
 
   return (
-    <form onSubmit={handleSubmit} className="bg-[var(--bg-main)] p-6 sm:p-10 xl:p-12">
+    <form onSubmit={handleSubmit} noValidate className="bg-[var(--bg-main)] p-6 sm:p-10 xl:p-12">
       {intro ? (
         <p className="mb-8 flex gap-3 border-l-2 border-[var(--primary-color)] bg-[var(--bg-secondary)] px-4 py-3.5 text-sm leading-6 text-[var(--text-main)] sm:mb-10 sm:px-5 sm:py-4 sm:text-[15px] sm:leading-7">
           <Sparkles aria-hidden="true" className="mt-1 size-4 shrink-0 text-[var(--primary-ink)]" />

@@ -14,7 +14,7 @@ import {
 } from "@/features/admin/core/ui";
 import { type AdminCategoryNode, type SizeChartOption } from "../../types/categories.types";
 import { categoryName } from "../../utils/categoryName";
-import { PRODUCT_GROUP_COLORS, PRODUCT_GROUP_ICONS, groupUsesSizeChart } from "../../utils/productGroupMeta";
+import { PRODUCT_GROUP_CODES, PRODUCT_GROUP_COLORS, groupUsesSizeChart } from "../../utils/productGroupMeta";
 
 export interface CategoryRowHandlers {
   onEdit: (node: AdminCategoryNode) => void;
@@ -86,30 +86,70 @@ export function CategoryListTable({
     !(node.defaultSizeChartId && sizeCharts.has(node.defaultSizeChartId));
 
   const nameCell = (row: CategoryRow) => {
-    const { node, parent } = row;
+    const { node } = row;
     const isRoot = node.parentId === null;
-    const GroupIcon = PRODUCT_GROUP_ICONS[node.group];
+    const color = PRODUCT_GROUP_COLORS[node.group];
+    const groupCode = PRODUCT_GROUP_CODES[node.group];
+
+    if (isRoot) {
+      return (
+        <div className="flex min-w-0 items-center gap-3">
+          <span
+            aria-hidden
+            className={cn(
+              "grid size-8 shrink-0 place-items-center rounded-lg font-mono text-2xs font-semibold tracking-tight",
+              color.chip,
+              !node.isActive && "grayscale opacity-60"
+            )}
+          >
+            {groupCode}
+          </span>
+          <div className="min-w-0">
+            <div className="flex min-w-0 items-center gap-2">
+              <Link
+                href={`/admin/catalog/categories/${node.id}`}
+                className={cn(
+                  "truncate text-body font-semibold hover:underline",
+                  node.isActive ? "text-[#09090B]" : "text-[#71717A]"
+                )}
+              >
+                {categoryName(node, locale)}
+              </Link>
+              {!node.isActive && (
+                <AdminTooltip content={t("diagram.hidden")}>
+                  <span
+                    tabIndex={0}
+                    aria-label={t("diagram.hidden")}
+                    className="inline-flex shrink-0 rounded-sm text-[#A1A1AA] outline-none focus-visible:ring-2 focus-visible:ring-[#18181B]/20 md:hidden"
+                  >
+                    <EyeOff size={14} aria-hidden />
+                  </span>
+                </AdminTooltip>
+              )}
+            </div>
+            <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs tabular-nums text-[#71717A]">
+              <span>{t("row.children", { count: node.children.length })}</span>
+              <span aria-hidden className="text-[#D4D4D8]">·</span>
+              <span className="font-mono text-2xs text-[#A1A1AA]">/{node.slug}</span>
+            </p>
+          </div>
+        </div>
+      );
+    }
+
     return (
-      <div className="flex min-w-0 items-center gap-2.5 md:gap-3">
+      <div className="flex min-w-0 items-center gap-2.5 pl-4">
         <span
           aria-hidden
-          className={cn(
-            "grid shrink-0 place-items-center rounded-xl",
-            isRoot
-              ? cn("size-9 md:size-10", PRODUCT_GROUP_COLORS[node.group].tile)
-              : "size-8 border border-[#E4E4E7] bg-white text-[#52525B] md:size-9"
-          )}
-        >
-          <GroupIcon className={isRoot ? "size-4 md:size-[18px]" : "size-3.5 md:size-4"} />
-        </span>
+          className="mb-1.5 h-3 w-3 shrink-0 rounded-bl-sm border-b border-l border-[#D4D4D8]"
+        />
         <div className="min-w-0">
           <div className="flex min-w-0 items-center gap-1.5">
             <Link
               href={`/admin/catalog/categories/${node.id}`}
               className={cn(
-                "truncate hover:underline",
-                isRoot ? "font-semibold" : "font-medium",
-                node.isActive ? "text-[#09090B]" : "text-[#71717A]"
+                "truncate text-body font-medium hover:underline",
+                node.isActive ? "text-[#18181B]" : "text-[#71717A]"
               )}
             >
               {categoryName(node, locale)}
@@ -137,11 +177,7 @@ export function CategoryListTable({
               </AdminTooltip>
             )}
           </div>
-          <p className="truncate text-xs tabular-nums text-[#71717A]">
-            {isRoot
-              ? t("row.children", { count: node.children.length })
-              : t("row.parent", { name: parent ? categoryName(parent, locale) : "" })}
-          </p>
+          <p className="mt-0.5 truncate font-mono text-2xs text-[#A1A1AA]">/{node.slug}</p>
         </div>
       </div>
     );
@@ -207,21 +243,20 @@ export function CategoryListTable({
         disabled: isLast || reorderDisabled,
         onSelect: () => handlers.onMove(node, 1),
       },
-      // Nhóm gốc cố định theo nhóm hàng — không có mục xóa (chỉ ẩn)
-      ...(isRoot
-        ? []
-        : [
-            { type: "separator" as const, key: "sep-delete" },
-            {
-              key: "delete",
-              label: t("menu.delete"),
-              description: canDelete ? undefined : t("deleteBlocked.products"),
-              icon: Trash2,
-              tone: "danger" as const,
-              disabled: !canDelete,
-              onSelect: () => handlers.onDelete(node),
-            },
-          ]),
+      { type: "separator", key: "sep-delete" },
+      {
+        key: "delete",
+        label: t("menu.delete"),
+        description: canDelete
+          ? undefined
+          : node.children.length > 0
+            ? t("deleteBlocked.children")
+            : t("deleteBlocked.products"),
+        icon: Trash2,
+        tone: "danger",
+        disabled: !canDelete,
+        onSelect: () => handlers.onDelete(node),
+      },
     ];
     return (
       <AppMenu

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Lock } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useNotify } from "@/hooks/useNotify";
 import {
@@ -13,7 +12,6 @@ import {
   AdminTextField,
   type AdminContentLang,
 } from "@/features/admin/core/ui";
-import { toSlug } from "@/features/admin/modules/products";
 import { createAttributeGroupAction, updateAttributeGroupAction } from "../../actions/attributes.actions";
 import { type AttributeGroupFormValues } from "../../schemas/attributes.schemas";
 import { type AdminAttributeData, type AdminAttributeGroup } from "../../types/attributes.types";
@@ -23,7 +21,7 @@ const GROUP_LANG_FIELDS = {
   en: { name: "nameEn", description: "descriptionEn" },
 } as const satisfies Record<AdminContentLang, Record<string, keyof AttributeGroupFormValues>>;
 
-/** Dialog tạo / sửa nhóm thuộc tính cha */
+/** Dialog tạo / sửa nhóm thuộc tính cha — mã nhóm do server tự sinh */
 export function AttributeGroupEditorDialog({
   group,
   onOpenChange,
@@ -39,21 +37,18 @@ export function AttributeGroupEditorDialog({
   const notify = useNotify();
 
   const [values, setValues] = useState<AttributeGroupFormValues>(() => ({
-    code: group?.code ?? "",
+    code: "",
     name: group?.name ?? "",
     nameEn: group?.nameEn ?? "",
     description: group?.description ?? "",
     descriptionEn: group?.descriptionEn ?? "",
   }));
-  const [codeTouched, setCodeTouched] = useState(Boolean(group));
   const [lang, setLang] = useState<AdminContentLang>(locale === "en" ? "en" : "vi");
   const [nameError, setNameError] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   const isNew = group === null;
-  const codeLocked = group?.isSystem ?? false;
   const fields = GROUP_LANG_FIELDS[lang];
-  const effectiveCode = codeTouched ? values.code : toSlug(values.name).toUpperCase();
 
   const set = <K extends keyof AttributeGroupFormValues>(key: K, next: AttributeGroupFormValues[K]) =>
     setValues((prev) => ({ ...prev, [key]: next }));
@@ -67,7 +62,7 @@ export function AttributeGroupEditorDialog({
     }
     setIsSaving(true);
     try {
-      const payload = { ...values, code: effectiveCode };
+      const payload = { ...values, code: "" };
       if (isNew) {
         const res = await createAttributeGroupAction(payload);
         if (!res.success) {
@@ -98,10 +93,9 @@ export function AttributeGroupEditorDialog({
       onOpenChange={onOpenChange}
       title={isNew ? t("groupDialog.createTitle") : t("groupDialog.editTitle", { name: group.name })}
       description={t("groupDialog.description")}
-      size="xl"
-      className="sm:min-h-[380px]"
+      size="lg"
       onSubmit={handleSubmit}
-      bodyClassName="space-y-3.5 min-h-[220px]"
+      bodyClassName="space-y-4"
       footer={
         <>
           <button type="button" onClick={() => onOpenChange(false)} className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}>
@@ -134,22 +128,9 @@ export function AttributeGroupEditorDialog({
             missing: !values.nameEn ? { languages: ["en"], label: t("dialog.langLabel") } : undefined,
           }}
         />
-        <AdminTextField
-          label={t("field.code")}
-          hint={codeLocked ? t("groupDialog.codeLocked") : t("groupDialog.codeHint")}
-          value={effectiveCode}
-          disabled={codeLocked}
-          onValueChange={(next) => {
-            setCodeTouched(true);
-            set("code", next.toUpperCase());
-          }}
-          placeholder={t("placeholders.code")}
-          inputClassName="font-mono uppercase"
-          suffix={codeLocked ? <Lock size={13} className="text-[#A1A1AA]" aria-hidden /> : undefined}
-        />
         <AdminTextArea
           label={`${t("field.description")} ${tLang(lang)}`}
-          rows={2}
+          rows={3}
           value={values[fields.description]}
           onValueChange={(next) => set(fields.description, next)}
           placeholder={t(`groupDialog.placeholders.${lang}.description`)}

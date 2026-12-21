@@ -165,7 +165,6 @@ export function ProductReviewsBoard({
         icon={Star}
         title={tPage("title")}
         description={tPage("description")}
-        toolbarPlacement="inline"
         meta={totalPending > 0 ? t("summary.pending", { count: format.number(totalPending) }) : undefined}
         filters={
           <>

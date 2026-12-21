@@ -9,12 +9,11 @@ import {
   PowerOff,
   Ruler,
   Shirt,
-  Trash2,
   X,
 } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useNotify } from "@/hooks/useNotify";
-import { useRouter } from "@/i18n/routing";
+import { Link, useRouter } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
 import { AdminRightRailSlot } from "@/features/admin/core/layout";
 import {
@@ -24,13 +23,11 @@ import {
   AdminDetailHeader,
   AdminDialog,
   AdminField,
-  ADMIN_CONTENT_LANGS,
   AdminFilterSelect,
   AdminInfoTip,
   AdminStatusText,
   AdminTextField,
   AdminTooltip,
-  type AdminContentLang,
   type AdminStatusTone,
 } from "@/features/admin/core/ui";
 import {
@@ -53,7 +50,6 @@ import {
 } from "../../actions/fabrics.actions";
 import { FabricMovementDialog } from "../dialog/FabricMovementDialog";
 import { FabricRelatedProductsDialog } from "../dialog/FabricRelatedProductsDialog";
-import { FabricSpecsDialog } from "../dialog/FabricSpecsDialog";
 import { FabricMeter } from "../shared/FabricMeter";
 
 const STATUS_TONE: Record<FabricStockStatus, AdminStatusTone> = {
@@ -80,7 +76,7 @@ interface FabricDetailProps {
  */
 export function FabricDetail({ data }: FabricDetailProps) {
   const t = useTranslations("AdminPage.fabrics");
-  const tLang = useTranslations("AdminPage.langSuffix");
+  const tMat = useTranslations("AdminPage.materials");
   const locale = useLocale();
   const format = useFormatter();
   const notify = useNotify();
@@ -90,54 +86,48 @@ export function FabricDetail({ data }: FabricDetailProps) {
   const [products, setProducts] = useState(data.products);
   const now = data.now;
 
-  // ─── Form Thông tin chung ──────────────────────────────────────────────────
-  const [contentLang, setContentLang] = useState<AdminContentLang>("vi");
+  // ─── Form Thông tin kho cây vải (chất liệu, màu, khổ vải riêng của cây và ngưỡng cảnh báo) ──
   const [materialId, setMaterialId] = useState(roll.materialId);
   const [colorId, setColorId] = useState(roll.colorId ?? "");
-  const [name, setName] = useState(roll.name);
-  const [nameEn, setNameEn] = useState(roll.nameEn ?? "");
+  const [widthRaw, setWidthRaw] = useState(roll.widthCm ? String(roll.widthCm) : "");
   const [thresholdRaw, setThresholdRaw] = useState(String(roll.lowStockThreshold));
-  const [isCustomSpecs, setIsCustomSpecs] = useState(Boolean(roll.widthCm || roll.metersPerTop));
-  const [customWidthRaw, setCustomWidthRaw] = useState(roll.widthCm ? String(roll.widthCm) : "");
-  const [customMetersPerTopRaw, setCustomMetersPerTopRaw] = useState(roll.metersPerTop ? String(roll.metersPerTop) : "");
 
   // ─── Dialogs ─────────────────────────────────────────────────────────────
   const [isMovementOpen, setIsMovementOpen] = useState(false);
   const [isProductsDialogOpen, setIsProductsDialogOpen] = useState(false);
-  const [isSpecsDialogOpen, setIsSpecsDialogOpen] = useState(false);
   const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
-  const [isImageDeleted, setIsImageDeleted] = useState(false);
 
   const material = data.materials.find((m) => m.id === materialId);
   const color = data.colors.find((c) => c.id === colorId);
   const availableColors = materialId
     ? data.colors.filter((c) => material?.colorIds?.includes(c.id))
     : [];
-  const swatchImg = isImageDeleted
-    ? null
-    : (roll.image ||
-      material?.closeupImages?.[0] ||
-      material?.colorImages?.find((ci) => ci.colorId === colorId)?.image ||
-      null);
+  const swatchImg =
+    material?.colorImages?.find((ci) => ci.colorId === colorId)?.image ||
+    material?.colorImages?.find((ci) => ci.colorId === colorId)?.images?.[0] ||
+    material?.closeupImages?.[0] ||
+    null;
 
   // Danh sách các mẫu áo sử dụng chất liệu này (tự động theo materialId)
   const relatedProducts = materialId ? products.filter((p) => p.materialId === materialId) : [];
   const sortedRelatedProducts = relatedProducts;
 
-  const parsedCustomWidth = customWidthRaw.trim() ? Number(customWidthRaw) : null;
-  const parsedCustomMetersPerTop = customMetersPerTopRaw.trim() ? parseMeters(customMetersPerTopRaw) : null;
-  const effectiveWidth = isCustomSpecs
-    ? (parsedCustomWidth ?? material?.widthCm ?? null)
-    : (material?.widthCm ?? null);
-  const effectiveMetersPerTop = isCustomSpecs
-    ? (parsedCustomMetersPerTop ?? material?.metersPerTop ?? null)
-    : (material?.metersPerTop ?? null);
+  const parsedWidth = widthRaw.trim() ? Number.parseInt(widthRaw, 10) : null;
+  const effectiveWidth = parsedWidth !== null && Number.isFinite(parsedWidth) ? parsedWidth : null;
+  const effectiveMetersPerTop = material?.metersPerTop ?? null;
+  const effectiveMetersPerPants = material?.metersPerPants ?? null;
 
   const localized = (item: { name: string; nameEn: string | null } | undefined) =>
     item ? (locale === "en" && item.nameEn ? item.nameEn : item.name) : "";
   const fmt = (value: number) => format.number(value, { maximumFractionDigits: 2 });
   const status = resolveFabricStatus(roll);
-  const displayName = locale === "en" && roll.nameEn ? roll.nameEn : roll.name;
+  const displayName = material
+    ? color
+      ? `${localized(material)} · ${localized(color)}`
+      : localized(material)
+    : locale === "en" && roll.nameEn
+      ? roll.nameEn
+      : roll.name;
   const currentTops = topsLeft(roll.remainingMeters, effectiveMetersPerTop);
 
   // ─── Actions (React Query mutations) ───────────────────────────────────────
@@ -214,54 +204,27 @@ export function FabricDetail({ data }: FabricDetailProps) {
 
   const handleSaveInfo = (event?: FormEvent) => {
     if (event) event.preventDefault();
-    if (!name.trim()) {
-      setContentLang("vi");
-      notify.error(t("rollDialog.errors.name"));
+    if (!material) {
+      notify.error(t("rollDialog.errors.material"));
       return;
     }
 
-    const thresholdSuggestion = suggestThreshold(effectiveMetersPerTop, material?.metersPerPants ?? null);
+    const thresholdSuggestion = suggestThreshold(effectiveMetersPerTop, effectiveMetersPerPants);
     const threshold = thresholdRaw.trim() ? parseMeters(thresholdRaw) : thresholdSuggestion;
     if (threshold === null || threshold < 0) {
       notify.error(t("rollDialog.errors.threshold"));
       return;
     }
 
-    if (
-      isCustomSpecs &&
-      parsedCustomWidth !== null &&
-      (parsedCustomWidth < 30 || parsedCustomWidth > 400 || !Number.isInteger(parsedCustomWidth))
-    ) {
-      notify.error(t("rollDialog.errors.customWidth"));
-      return;
-    }
-    if (
-      isCustomSpecs &&
-      parsedCustomMetersPerTop !== null &&
-      (parsedCustomMetersPerTop <= 0 || parsedCustomMetersPerTop > 20)
-    ) {
-      notify.error(t("rollDialog.errors.customMetersPerTop"));
-      return;
-    }
-
-    const autoProductId = roll.productId ?? sortedRelatedProducts[0]?.id ?? null;
-    const finalWidthCm = isCustomSpecs ? parsedCustomWidth : null;
-    const finalMetersPerTop = isCustomSpecs ? parsedCustomMetersPerTop : null;
-
     saveRollMutation.mutate(
       {
         id: roll.id,
         materialId,
         colorId: colorId || null,
-        name: name.trim(),
-        nameEn: nameEn.trim() || null,
         code: roll.code,
+        widthCm: effectiveWidth,
         receivedMeters: roll.receivedMeters,
         lowStockThreshold: threshold,
-        productId: autoProductId,
-        widthCm: finalWidthCm,
-        metersPerTop: finalMetersPerTop,
-        image: swatchImg,
       },
       {
         onSuccess: (res) => {
@@ -273,66 +236,13 @@ export function FabricDetail({ data }: FabricDetailProps) {
             ...prev,
             materialId,
             colorId: colorId || null,
-            name: name.trim(),
-            nameEn: nameEn.trim() || null,
+            name: color ? `${material.name} · ${color.name}` : material.name,
+            nameEn: color
+              ? `${material.nameEn || material.name} · ${color.nameEn || color.name}`
+              : material.nameEn,
+            widthCm: effectiveWidth,
             lowStockThreshold: threshold,
-            productId: autoProductId,
-            widthCm: finalWidthCm,
-            metersPerTop: finalMetersPerTop,
-            image: swatchImg,
           }));
-          notify.success(t("toast.updated"));
-          router.refresh();
-        },
-      }
-    );
-  };
-
-  const handleSpecsSave = (specs: {
-    isCustomSpecs: boolean;
-    widthCm: number | null;
-    metersPerTop: number | null;
-    widthRaw: string;
-    metersPerTopRaw: string;
-  }) => {
-    setIsCustomSpecs(specs.isCustomSpecs);
-    setCustomWidthRaw(specs.widthRaw);
-    setCustomMetersPerTopRaw(specs.metersPerTopRaw);
-
-    const thresholdSuggestion = suggestThreshold(
-      specs.isCustomSpecs ? (specs.metersPerTop ?? material?.metersPerTop ?? null) : (material?.metersPerTop ?? null),
-      material?.metersPerPants ?? null
-    );
-    const threshold = thresholdRaw.trim() ? parseMeters(thresholdRaw) : thresholdSuggestion;
-    const autoProductId = roll.productId ?? sortedRelatedProducts[0]?.id ?? null;
-
-    saveRollMutation.mutate(
-      {
-        id: roll.id,
-        materialId,
-        colorId: colorId || null,
-        name: name.trim(),
-        nameEn: nameEn.trim() || null,
-        code: roll.code,
-        receivedMeters: roll.receivedMeters,
-        lowStockThreshold: threshold ?? roll.lowStockThreshold,
-        productId: autoProductId,
-        widthCm: specs.widthCm,
-        metersPerTop: specs.metersPerTop,
-        image: swatchImg,
-      },
-      {
-        onSuccess: (res) => {
-          if (!res.success) {
-            notify.error(res.error);
-            return;
-          }
-          setRoll((prev) => ({
-            ...prev,
-            widthCm: specs.widthCm,
-            metersPerTop: specs.metersPerTop,
-          }));
-          setIsSpecsDialogOpen(false);
           notify.success(t("toast.updated"));
           router.refresh();
         },
@@ -412,7 +322,7 @@ export function FabricDetail({ data }: FabricDetailProps) {
               </div>
             </header>
 
-            <form onSubmit={handleSaveInfo} className="space-y-4">
+            <form onSubmit={handleSaveInfo} noValidate className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <AdminField label={t("rollDialog.field.material")} required>
                   <AdminFilterSelect
@@ -500,27 +410,15 @@ export function FabricDetail({ data }: FabricDetailProps) {
                   readOnly
                   disabled
                   inputClassName="font-mono text-xs text-[#71717A]"
-                  className="sm:col-span-2"
                 />
 
                 <AdminTextField
-                  clearable
-                  required={contentLang === "vi"}
-                  label={`${t("rollDialog.field.name")} ${tLang(contentLang)}`}
-                  value={contentLang === "vi" ? name : nameEn}
-                  onValueChange={(val) => {
-                    if (contentLang === "vi") setName(val);
-                    else setNameEn(val);
-                  }}
-                  placeholder={t(contentLang === "vi" ? "rollDialog.placeholder.nameVi" : "rollDialog.placeholder.nameEn")}
-                  className="sm:col-span-2"
-                  languageSelector={{
-                    value: contentLang,
-                    languages: ADMIN_CONTENT_LANGS,
-                    label: t("rollDialog.langLabel"),
-                    onChange: setContentLang,
-                    missing: !nameEn.trim() ? { languages: ["en"], label: t("rollDialog.langLabel") } : undefined,
-                  }}
+                  label={tMat("field.widthCm")}
+                  value={widthRaw}
+                  onValueChange={(val) => setWidthRaw(val.replace(/[^0-9]/g, ""))}
+                  placeholder={tMat("placeholders.widthCm")}
+                  inputMode="numeric"
+                  suffix={<span className="pr-1 font-mono text-xs text-[#71717A]">cm</span>}
                 />
 
                 <div className="sm:col-span-2">
@@ -682,9 +580,9 @@ export function FabricDetail({ data }: FabricDetailProps) {
             <div className="text-xs">
               <div className="flex items-center justify-between gap-3 py-2.5">
                 <span className="shrink-0 text-[#71717A]">{t("rollDialog.field.name")}</span>
-                <AdminTooltip content={locale === "en" ? nameEn || name || "—" : name || "—"}>
+                <AdminTooltip content={material ? (color ? `${localized(material)} · ${localized(color)}` : localized(material)) : "—"}>
                   <span className="max-w-[65%] truncate text-right font-medium text-[#09090B] cursor-default">
-                    {locale === "en" ? nameEn || name || "—" : name || "—"}
+                    {material ? (color ? `${localized(material)} · ${localized(color)}` : localized(material)) : "—"}
                   </span>
                 </AdminTooltip>
               </div>
@@ -767,23 +665,25 @@ export function FabricDetail({ data }: FabricDetailProps) {
                   <ChevronRight size={15} className="text-[#A1A1AA] transition-transform group-hover:translate-x-0.5" aria-hidden />
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => setIsSpecsDialogOpen(true)}
-                  className="group -mx-1.5 mt-1 flex w-[calc(100%+0.75rem)] cursor-pointer items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-[#F4F4F5]"
-                >
-                  <span className="grid size-9 shrink-0 place-items-center rounded-full border border-[#E4E4E7] bg-white text-[#52525B] shadow-2xs transition-colors group-hover:border-[#D4D4D8] group-hover:text-[#09090B]">
-                    <Ruler size={16} aria-hidden />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-semibold text-[#09090B]">{t("rollDialog.customSpecsSwitch")}</p>
-                    <p className="truncate text-2xs text-[#71717A]">
-                      {effectiveWidth && effectiveMetersPerTop ? t("rollDialog.specsSummary", { width: effectiveWidth, quota: fmt(effectiveMetersPerTop) }) : "—"}
-                      {isCustomSpecs ? ` · ${t("rollDialog.specsCustom")}` : ` · ${t("rollDialog.specsStandard")}`}
-                    </p>
-                  </div>
-                  <ChevronRight size={15} className="text-[#A1A1AA] transition-transform group-hover:translate-x-0.5" aria-hidden />
-                </button>
+                {material && (
+                  <Link
+                    href={`/admin/catalog/materials/${material.id}`}
+                    className="group -mx-1.5 mt-1 flex w-[calc(100%+0.75rem)] items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-[#F4F4F5]"
+                  >
+                    <span className="grid size-9 shrink-0 place-items-center rounded-full border border-[#E4E4E7] bg-white text-[#52525B] shadow-2xs transition-colors group-hover:border-[#D4D4D8] group-hover:text-[#09090B]">
+                      <Ruler size={16} aria-hidden />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-semibold text-[#09090B]">{localized(material)}</p>
+                      <p className="truncate text-2xs text-[#71717A]">
+                        {effectiveWidth && effectiveMetersPerTop
+                          ? t("rollDialog.specsSummary", { width: effectiveWidth, quota: fmt(effectiveMetersPerTop) })
+                          : "—"}
+                      </p>
+                    </div>
+                    <ChevronRight size={15} className="text-[#A1A1AA] transition-transform group-hover:translate-x-0.5" aria-hidden />
+                  </Link>
+                )}
               </div>
             </div>
           </section>
@@ -814,19 +714,6 @@ export function FabricDetail({ data }: FabricDetailProps) {
         />
       )}
 
-      {isSpecsDialogOpen && (
-        <FabricSpecsDialog
-          open={isSpecsDialogOpen}
-          onOpenChange={setIsSpecsDialogOpen}
-          material={material}
-          isCustomSpecs={isCustomSpecs}
-          customWidthRaw={customWidthRaw}
-          customMetersPerTopRaw={customMetersPerTopRaw}
-          isPending={isPending}
-          onSave={handleSpecsSave}
-        />
-      )}
-
       {/* Dialog xem ảnh chi tiết khi click vào ảnh swatch nhỏ */}
       {previewImageUrl && (
         <AdminDialog
@@ -847,29 +734,7 @@ export function FabricDetail({ data }: FabricDetailProps) {
               alt=""
               className="size-full select-none object-cover"
             />
-
-            {/* Góc trên bên trái: Tag trạng thái Nháp */}
-            {previewImageUrl.startsWith("blob:") && (
-              <span className="pointer-events-none absolute left-3 top-3 z-10 rounded-md bg-amber-500/95 px-2 py-0.5 text-xs font-semibold text-white shadow-md backdrop-blur-xs">
-                {t("rollDialog.draftBadge")}
-              </span>
-            )}
-
-            {/* Góc trên bên phải: Icon thùng rác xóa ảnh và nút Đóng */}
             <div className="absolute right-3 top-3 z-10 flex items-center gap-1.5">
-              <button
-                type="button"
-                title={t("rollDialog.removePhoto")}
-                aria-label={t("rollDialog.removePhoto")}
-                onClick={() => {
-                  setIsImageDeleted(true);
-                  setPreviewImageUrl(null);
-                }}
-                className="grid size-8 cursor-pointer place-items-center rounded-full bg-black/60 text-white shadow-md backdrop-blur-xs transition-colors hover:bg-rose-600 focus-visible:outline-none"
-              >
-                <Trash2 size={15} />
-              </button>
-
               <button
                 type="button"
                 title={t("rollDialog.close")}

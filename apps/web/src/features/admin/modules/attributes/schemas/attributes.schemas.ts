@@ -10,9 +10,10 @@ const codeSchema = z
   .max(40);
 
 // Màu bắt buộc có mã hex — kiểm tra ở server vì cần biết mã của nhóm (groupId từ client)
+// Mã giá trị: chỉ nhóm SIZE nhập ký hiệu (S, M, L...); các nhóm khác server tự cấp mã trung lập (CL-0001 / AV-0001)
 const attributeFields = z.object({
   groupId: z.uuid(),
-  code: codeSchema,
+  code: codeSchema.optional().or(z.literal("")),
   name: z.string().trim().min(1, "ATTRIBUTE_NAME_REQUIRED").max(80),
   nameEn: z.string().trim().max(80),
   description: z.string().trim().max(300),
@@ -34,9 +35,9 @@ export const reorderAttributesSchema = z.object({
   orderedIds: z.array(z.uuid()).min(1).max(300),
 });
 
-/** Nhóm thuộc tính (thuộc tính cha) — nhóm mới luôn là đặc tính thiết kế */
+/** Nhóm thuộc tính (thuộc tính cha) — nhóm mới luôn là đặc tính thiết kế, server tự cấp mã AG-0001 */
 const attributeGroupFields = z.object({
-  code: codeSchema,
+  code: codeSchema.optional().or(z.literal("")),
   name: z.string().trim().min(1, "ATTRIBUTE_GROUP_NAME_REQUIRED").max(60),
   nameEn: z.string().trim().max(60),
   description: z.string().trim().max(300),

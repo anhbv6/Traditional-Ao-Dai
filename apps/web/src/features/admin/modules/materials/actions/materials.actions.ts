@@ -9,6 +9,7 @@ import { authorizeAdminAction } from "../../../core/server/adminAuth.server";
 import { recordAudit } from "../../../core/server/audit.server";
 import { ADMIN_MODULE_ACCESS } from "../../../core/session/permissions";
 import { parseActionInput } from "@/features/admin/core/server/actionInput";
+import { computeNextSequentialCode } from "../../../core/server/sequenceCode.server";
 import { getAdminMaterialDetailQuery } from "../queries/materials.queries";
 import {
   createMaterialColorSchema,
@@ -17,7 +18,6 @@ import {
   updateMaterialSchema,
   type MaterialFormValues,
 } from "../schemas/materials.schemas";
-import { toSlug } from "@/features/admin/modules/products";
 
 const ACCESS = ADMIN_MODULE_ACCESS.materials;
 
@@ -29,8 +29,21 @@ function revalidateMaterials(id?: string) {
 const isUniqueViolation = (error: unknown) =>
   error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
 
+function deriveColorImageUrls(values: Pick<MaterialFormValues, "colorIds" | "colorImages">): string[] {
+  const urls: string[] = [];
+  for (const colorId of values.colorIds) {
+    const entry = values.colorImages.find((ci) => ci.colorId === colorId);
+    const url = entry?.image || entry?.images?.[0];
+    if (url && !urls.includes(url)) urls.push(url);
+  }
+  return urls;
+}
+
 function toMaterialData(values: MaterialFormValues) {
   const decimal = (value: number | null) => (value === null ? null : new Prisma.Decimal(value));
+  // Đồng bộ closeupImages theo ảnh các màu đã chọn (mỗi màu 1 ảnh) để danh sách, điều kiện công khai và storefront luôn nhất quán
+  const colorImageUrls = deriveColorImageUrls(values);
+  const closeupImages = values.colorIds.length > 0 ? colorImageUrls : values.closeupImages;
   return {
     name: values.name,
     nameEn: values.nameEn || null,
@@ -42,14 +55,13 @@ function toMaterialData(values: MaterialFormValues) {
     colorImages: values.colorImages,
     composition: values.composition,
     processSteps: values.processSteps,
-    closeupImages: values.closeupImages,
+    closeupImages,
     videoUrl: values.videoUrl || null,
     ...values.metrics,
     seasons: values.seasons,
     careCodes: values.careCodes,
     careNote: values.careNote || null,
     careNoteEn: values.careNoteEn || null,
-    widthCm: values.widthCm,
     metersPerTop: decimal(values.metersPerTop),
     metersPerPants: decimal(values.metersPerPants),
     status: values.status,
@@ -122,11 +134,14 @@ export async function updateMaterialAction(raw: z.input<typeof updateMaterialSch
     const sectionData = {
       main: {
         name: data.name, nameEn: data.nameEn, origin: data.origin, originEn: data.originEn,
-        description: data.description, descriptionEn: data.descriptionEn, composition: data.composition,
+        description: data.description, descriptionEn: data.descriptionEn,
+        colorIds: data.colorIds, colorImages: data.colorImages,
         processSteps: data.processSteps, closeupImages: data.closeupImages,
+        status: data.status, isActive: data.isActive,
       },
-      colors: { colorIds: data.colorIds, colorImages: data.colorImages },
-      yield: { widthCm: data.widthCm, metersPerTop: data.metersPerTop, metersPerPants: data.metersPerPants },
+      composition: { composition: data.composition },
+      colors: { colorIds: data.colorIds, colorImages: data.colorImages, closeupImages: data.closeupImages },
+      yield: { metersPerTop: data.metersPerTop, metersPerPants: data.metersPerPants },
       care: { careCodes: data.careCodes, careNote: data.careNote, careNoteEn: data.careNoteEn },
       metrics: { ...values.metrics, seasons: data.seasons },
       advanced: { status: data.status, isActive: data.isActive },
@@ -224,18 +239,24 @@ export async function createMaterialColorAction(raw: z.input<typeof createMateri
     return { success: false as const, error: "COLOR_GROUP_NOT_FOUND" };
   }
 
-  const effectiveCode =
-    input.data.code?.trim().toUpperCase() ||
-    toSlug(name).toUpperCase().replace(/[^A-Z0-9_-]/g, "") ||
-    "COLOR-" + Date.now();
-
-  try {
-    const last = await prisma.attributeValue.findFirst({
+  const [last, existingCodes] = await Promise.all([
+    prisma.attributeValue.findFirst({
       where: { groupId: colorGroup.id },
       orderBy: { position: "desc" },
       select: { position: true },
-    });
+    }),
+    prisma.attributeValue.findMany({
+      where: { groupId: colorGroup.id, code: { startsWith: "CL-" } },
+      select: { code: true },
+    }),
+  ]);
+  const effectiveCode = computeNextSequentialCode(
+    existingCodes.map((item) => item.code),
+    "CL",
+    4
+  );
 
+  try {
     const color = await prisma.attributeValue.create({
       data: {
         groupId: colorGroup.id,

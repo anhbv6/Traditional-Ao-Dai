@@ -11,9 +11,7 @@ import {
   ImagePlus,
   ListTree,
   Loader2,
-  Pencil,
   Plus,
-  RotateCcw,
   Search,
   Undo2,
   X,
@@ -25,7 +23,6 @@ import { useNotify } from "@/hooks/useNotify";
 import { Link, useRouter } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
 import { uploadImageApi } from "@/features/upload";
-import { toSlug } from "@/features/admin/modules/products";
 import { AdminRightRailSlot } from "@/features/admin/core/layout";
 import {
   ADMIN_CARD_CLASS,
@@ -191,7 +188,6 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
   const router = useRouter();
   const existing = data.article;
   const fileRef = useRef<HTMLInputElement>(null);
-  const slugInputRef = useRef<HTMLInputElement>(null);
 
   const [prevCategories, setPrevCategories] = useState(data.articleCategories);
   const [articleCategories, setArticleCategories] = useState<AdminArticleCategory[]>(data.articleCategories);
@@ -222,7 +218,6 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
   const [bodyLang, setBodyLang] = useState<AdminContentLang>(defaultLang);
   const [seoLang, setSeoLang] = useState<AdminContentLang>(defaultLang);
   const [mode, setMode] = useState<"write" | "preview">("write");
-  const [slugMode, setSlugMode] = useState<"auto" | "manual" | "locked">(existing ? "locked" : "auto");
   const [uploading, setUploading] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   const [triedPublish, setTriedPublish] = useState(false);
@@ -245,23 +240,10 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
   const words = countWords(values[bodyField]);
   const blocks = parseContent(values[bodyField]);
   const headings = blocks.filter((block) => block.type === "heading").map((block) => block.text);
-  const editingSlug = slugMode === "manual";
-  const slugModeLabel = t(editingSlug ? "editor.useAutoSlug" : "editor.editSlug");
 
   const setTitle = (next: string) => {
     const title = next.slice(0, ARTICLE_LIMITS.title);
     set(titleField, title);
-    if (infoLang === "vi" && slugMode === "auto") set("slug", toSlug(title).slice(0, ARTICLE_LIMITS.slug).replace(/-+$/, ""));
-  };
-
-  const toggleSlugMode = () => {
-    if (editingSlug) {
-      setSlugMode("auto");
-      set("slug", toSlug(values.title).slice(0, ARTICLE_LIMITS.slug).replace(/-+$/, ""));
-      return;
-    }
-    setSlugMode("manual");
-    requestAnimationFrame(() => slugInputRef.current?.focus());
   };
 
   const onFile = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -289,7 +271,6 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
       const synced = { ...next, slug: res.data.slug };
       setSaved(synced);
       setValues(synced);
-      setSlugMode("locked");
       setShowErrors(false);
       setTriedPublish(false);
       setPendingSave(null);
@@ -339,7 +320,6 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
     setValues(saved);
     setShowErrors(false);
     setTriedPublish(false);
-    setSlugMode(existing ? "locked" : "auto");
     setConfirmRevertOpen(false);
   };
 
@@ -456,36 +436,19 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
                   languageSelector={languageSelector(infoLang, setInfoLang, missingEnglishInfo)}
                 />
 
-                <div className="grid gap-4 sm:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-                  <AdminTextField
-                    ref={slugInputRef}
-                    required
-                    disabled={!editingSlug || save.isPending}
-                    label={t("editor.field.slug")}
-                    hint={saved.isPublished ? t("editor.hint.slugPublished") : t("editor.hint.slug")}
-                    value={values.slug}
-                    onValueChange={(next) => {
-                      set("slug", next.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, ARTICLE_LIMITS.slug));
-                    }}
-                    placeholder={t(editingSlug ? "editor.placeholder.slug" : "editor.placeholder.slugAuto")}
-                    prefix={<span className="font-mono text-xs text-[#A1A1AA]">/news/</span>}
-                    error={err("SLUG") ?? err("SLUG_TAKEN")}
-                    fieldClassName={!editingSlug ? "cursor-default bg-[#FAFAFA] opacity-100" : undefined}
-                    inputClassName="font-mono text-sm disabled:cursor-default disabled:text-[#71717A]"
-                    suffix={
-                      <AdminTooltip content={slugModeLabel}>
-                        <button
-                          type="button"
-                          disabled={save.isPending}
-                          onClick={toggleSlugMode}
-                          aria-label={slugModeLabel}
-                          className="grid size-7 cursor-pointer place-items-center rounded-md text-[#71717A] hover:bg-[#F4F4F5] hover:text-[#09090B]"
-                        >
-                          {editingSlug ? <RotateCcw size={14} aria-hidden /> : <Pencil size={14} aria-hidden />}
-                        </button>
-                      </AdminTooltip>
-                    }
-                  />
+                <div className={cn("grid gap-4", existing ? "sm:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]" : "grid-cols-1")}>
+                  {existing && (
+                    <AdminTextField
+                      disabled
+                      label={t("editor.field.slug")}
+                      hint={t("editor.hint.slugPublished")}
+                      value={values.slug}
+                      onValueChange={() => {}}
+                      prefix={<span className="font-mono text-xs text-[#A1A1AA]">/news/</span>}
+                      fieldClassName="cursor-default bg-[#FAFAFA] opacity-100"
+                      inputClassName="font-mono text-sm disabled:cursor-default disabled:text-[#71717A]"
+                    />
+                  )}
                   <AdminField label={t("editor.field.category")}>
                     <AdminFilterSelect
                       value={values.category}

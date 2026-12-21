@@ -68,7 +68,6 @@ export const materialFormSchema = z.object({
   careCodes: z.array(z.enum(CARE_CODES)).max(CARE_CODES.length),
   careNote: optionalText(500),
   careNoteEn: optionalText(500),
-  widthCm: z.number().int().min(30).max(400).nullable(),
   metersPerTop: z.number().min(0.1).max(20).nullable(),
   metersPerPants: z.number().min(0.1).max(20).nullable(),
   status: z.enum(MATERIAL_STATUSES),
@@ -76,7 +75,7 @@ export const materialFormSchema = z.object({
 
 export const updateMaterialSchema = materialFormSchema.extend({
   materialId: z.uuid(),
-  section: z.enum(["main", "colors", "yield", "care", "metrics", "advanced", "video"]).optional(),
+  section: z.enum(["main", "composition", "colors", "yield", "care", "metrics", "advanced", "video"]).optional(),
 });
 export const materialIdSchema = z.object({ materialId: z.uuid() });
 

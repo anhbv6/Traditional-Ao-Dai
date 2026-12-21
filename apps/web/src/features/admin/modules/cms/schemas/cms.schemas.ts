@@ -1,12 +1,10 @@
 import { z } from "zod";
 import {
-  ARTICLE_CATEGORY_CODE_REGEX,
   ARTICLE_CATEGORY_LIMITS,
   ARTICLE_LIMITS,
   ARTICLE_SLUG_REGEX,
   COMMENT_LIMITS,
   FAQ_LIMITS,
-  FAQ_TOPIC_CODE_REGEX,
   FAQ_TOPIC_LIMITS,
 } from "../utils/cmsRules";
 
@@ -21,11 +19,6 @@ const thumbnailSchema = z
   .nullable();
 
 export const createArticleCategorySchema = z.object({
-  code: z
-    .string()
-    .trim()
-    .regex(ARTICLE_CATEGORY_CODE_REGEX, "ARTICLE_CATEGORY_CODE_INVALID")
-    .max(ARTICLE_CATEGORY_LIMITS.code, "ARTICLE_CATEGORY_CODE_INVALID"),
   name: z.string().trim().min(1, "ARTICLE_CATEGORY_NAME_REQUIRED").max(ARTICLE_CATEGORY_LIMITS.name, "TEXT_TOO_LONG"),
   nameEn: optionalText(ARTICLE_CATEGORY_LIMITS.name),
 });
@@ -42,7 +35,12 @@ export const articleCategoryVisibilitySchema = articleCategoryIdSchema.extend({ 
 export const articleFormSchema = z.object({
   title: z.string().trim().min(1, "ARTICLE_TITLE_REQUIRED").max(ARTICLE_LIMITS.title, "TEXT_TOO_LONG"),
   titleEn: optionalText(ARTICLE_LIMITS.title),
-  slug: z.string().trim().regex(ARTICLE_SLUG_REGEX, "ARTICLE_SLUG_INVALID").max(ARTICLE_LIMITS.slug, "ARTICLE_SLUG_INVALID"),
+  slug: z
+    .string()
+    .trim()
+    .regex(ARTICLE_SLUG_REGEX, "ARTICLE_SLUG_INVALID")
+    .max(ARTICLE_LIMITS.slug, "ARTICLE_SLUG_INVALID")
+    .or(z.literal("")),
   // Mã chuyên mục — action kiểm tra lại với bảng ArticleCategory
   category: z.string().trim().max(ARTICLE_CATEGORY_LIMITS.code),
   excerpt: optionalText(ARTICLE_LIMITS.excerpt),
@@ -60,7 +58,6 @@ export const articleIdSchema = z.object({ articleId: z.uuid() });
 export const toggleArticlePublishSchema = z.object({ articleId: z.uuid(), isPublished: z.boolean() });
 
 export const createFaqTopicSchema = z.object({
-  code: z.string().trim().regex(FAQ_TOPIC_CODE_REGEX, "FAQ_TOPIC_CODE_INVALID").max(FAQ_TOPIC_LIMITS.code, "FAQ_TOPIC_CODE_INVALID"),
   name: z.string().trim().min(1, "FAQ_TOPIC_NAME_REQUIRED").max(FAQ_TOPIC_LIMITS.name, "TEXT_TOO_LONG"),
   nameEn: optionalText(FAQ_TOPIC_LIMITS.name),
 });

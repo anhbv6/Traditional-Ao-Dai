@@ -335,7 +335,7 @@ export function VoucherEditor({ data }: { data: VoucherEditorData }) {
   const discountError = shown("value");
 
   return (
-    <form onSubmit={handleRequestSave} className="contents">
+    <form onSubmit={handleRequestSave} noValidate className="contents">
       <AdminDetailHeader
         isDirty={isDirty}
         backHref="/admin/vouchers"

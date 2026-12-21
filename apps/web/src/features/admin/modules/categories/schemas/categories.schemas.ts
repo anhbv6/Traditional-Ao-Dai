@@ -15,7 +15,7 @@ const categoryFields = z.object({
   group: z.enum(PRODUCT_GROUPS),
   isActive: z.boolean(),
   defaultSizeChartId: z.uuid().or(z.literal("")),
-  /** null = nhóm gốc (chỉ khi sửa nhóm gốc có sẵn) */
+  /** null = nhóm gốc cấp 1; có giá trị = loại sản phẩm con trực thuộc một nhóm gốc */
   parentId: z.uuid().nullable(),
 });
 
@@ -32,12 +32,11 @@ const sizeChartFields = {
   sizeChart: sizeChartGridSchema.nullable(),
 };
 
-/** Chỉ thêm LOẠI SẢN PHẨM — nhóm gốc cố định theo nhóm hàng, không tạo từ giao diện */
+/** Thêm nhóm gốc (`parentId = null`, chọn quy chuẩn `group`) hoặc loại sản phẩm con (`parentId = uuid` nhóm gốc) */
 export const createCategorySchema = categoryFields.extend({
-  parentId: z.uuid("CATEGORY_PARENT_REQUIRED"),
   ...sizeChartFields,
 });
-/** Sửa nhóm gốc (chỉ tên, mô tả, hiển thị — không có bảng size) hoặc loại sản phẩm */
+/** Sửa nhóm gốc hoặc loại sản phẩm */
 export const updateCategorySchema = categoryFields.extend({ categoryId: z.uuid(), ...sizeChartFields });
 
 export const reorderCategoriesSchema = z.object({

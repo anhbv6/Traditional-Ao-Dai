@@ -25,6 +25,7 @@ export function CreateMaterialDialog({ onOpenChange }: { onOpenChange: (open: bo
   const [name, setName] = useState("");
   const [nameEn, setNameEn] = useState("");
   const [lang, setLang] = useState<AdminContentLang>(locale === "en" ? "en" : "vi");
+  const [nameError, setNameError] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isNavigating, startTransition] = useTransition();
   const isLoading = isSubmitting || isNavigating;
@@ -32,6 +33,11 @@ export function CreateMaterialDialog({ onOpenChange }: { onOpenChange: (open: bo
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (isLoading) return;
+    if (!name.trim()) {
+      setLang("vi");
+      setNameError(true);
+      return;
+    }
     setIsSubmitting(true);
     try {
       const res = await createMaterialAction({ name, nameEn });
@@ -64,7 +70,7 @@ export function CreateMaterialDialog({ onOpenChange }: { onOpenChange: (open: bo
           </button>
           <button
             type="submit"
-            disabled={isLoading || !name.trim()}
+            disabled={isLoading}
             className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}
           >
             {isLoading ? t("processing") : t("create.submit")}
@@ -80,9 +86,17 @@ export function CreateMaterialDialog({ onOpenChange }: { onOpenChange: (open: bo
           required={lang === "vi"}
           label={`${t("field.name")} ${tLang(lang)}`}
           value={lang === "vi" ? name : nameEn}
-          onValueChange={lang === "vi" ? setName : setNameEn}
+          onValueChange={(value) => {
+            if (lang === "vi") {
+              setName(value);
+              setNameError(false);
+            } else {
+              setNameEn(value);
+            }
+          }}
           maxLength={120}
           placeholder={t(`placeholders.${lang}.name`)}
+          error={lang === "vi" && nameError ? t("create.nameRequired") : undefined}
           languageSelector={{
             value: lang,
             languages: ADMIN_CONTENT_LANGS,

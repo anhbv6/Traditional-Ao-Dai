@@ -24,13 +24,12 @@ const imageUrl = z.string().regex(/^(https:\/\/|\/)/, "VALIDATION_ERROR");
 const optionalText = (max: number) => z.string().trim().max(max, "COLLECTION_TEXT_TOO_LONG");
 const dateInput = z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/, "VALIDATION_ERROR");
 
-const collectionCode = z.string().trim().toUpperCase().regex(COLLECTION_CODE_PATTERN, "COLLECTION_CODE_INVALID");
+const collectionCode = z.string().trim().toUpperCase().regex(COLLECTION_CODE_PATTERN, "COLLECTION_CODE_INVALID").max(20);
 
 export const collectionIdSchema = z.object({ collectionId: z.uuid() });
 
 export const createCollectionSchema = z.object({
   name: z.string().trim().min(1, "COLLECTION_NAME_REQUIRED").max(COLLECTION_TEXT_LIMITS.name, "COLLECTION_TEXT_TOO_LONG"),
-  code: collectionCode,
 });
 
 const LIMITS = COLLECTION_TEXT_LIMITS;

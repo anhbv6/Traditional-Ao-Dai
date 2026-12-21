@@ -23,7 +23,7 @@ import {
   updateProductSchema,
   type ProductFormValues,
 } from "../schemas/products.schemas";
-import { isProductReadyToActivate, toSlug } from "../utils/products.utils";
+import { isProductReadyToActivate } from "../utils/products.utils";
 import {
   CUSTOM_SIZE,
   FREE_SIZE,
@@ -47,16 +47,6 @@ function revalidateProducts(productId?: string) {
 /** Lỗi trùng khóa unique của Prisma (mã sản phẩm, slug hoặc SKU) */
 function isUniqueViolation(error: unknown) {
   return typeof error === "object" && error !== null && "code" in error && error.code === "P2002";
-}
-
-/** Slug duy nhất: thêm hậu tố -2, -3... nếu tên đã có */
-async function resolveUniqueSlug(name: string) {
-  const base = toSlug(name) || "san-pham";
-  const existing = await prisma.product.findMany({ where: { slug: { startsWith: base } }, select: { slug: true } });
-  const taken = new Set(existing.map((p) => p.slug));
-  let slug = base;
-  for (let suffix = 2; taken.has(slug); suffix += 1) slug = `${base}-${suffix}`;
-  return slug;
 }
 
 /** Mã sản phẩm kế tiếp của nhóm hàng: tiền tố + số thứ tự 4 chữ số (AD0001, AD0002...) */
@@ -87,7 +77,7 @@ export async function createProductAction(raw: z.input<typeof createProductSchem
   if (!auth.success) return auth;
   const input = parseActionInput(createProductSchema, raw);
   if (!input.success) return input;
-  const { name, categoryId, saleMode } = input.data;
+  const { name, nameEn, categoryId, saleMode } = input.data;
 
   try {
     const category = await prisma.category.findUnique({ where: { id: categoryId }, select: { group: true } });
@@ -96,20 +86,21 @@ export async function createProductAction(raw: z.input<typeof createProductSchem
       return { success: false as const, error: "PRODUCT_SALE_MODE_NOT_ALLOWED" };
     }
 
-    const slug = await resolveUniqueSlug(name);
     const setItems =
       saleMode === "SET"
         ? (DEFAULT_SET_ITEMS[category.group] ?? []).map((item) => ({ ...item, quantity: 1, materialId: null }))
         : [];
 
-    // Hai người tạo cùng lúc có thể lấy trùng số — thử lại với số kế tiếp
+    // Hai người tạo cùng lúc có thể lấy trùng số — thử lại với số kế tiếp; đường dẫn lấy theo mã sản phẩm (trung lập VI/EN)
     for (let attempt = 0; attempt < 3; attempt += 1) {
       const code = await nextProductCode(category.group);
+      const slug = code.toLowerCase();
       try {
         const created = await prisma.product.create({
           data: {
             code,
             name,
+            nameEn: nameEn || null,
             slug,
             categoryId,
             saleMode,

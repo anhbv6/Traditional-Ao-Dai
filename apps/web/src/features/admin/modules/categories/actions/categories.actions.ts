@@ -8,8 +8,8 @@ import { authorizeAdminAction } from "../../../core/server/adminAuth.server";
 import { recordAudit } from "../../../core/server/audit.server";
 import { ADMIN_MODULE_ACCESS } from "../../../core/session/permissions";
 import { parseActionInput } from "@/features/admin/core/server/actionInput";
-import { toSlug } from "@/features/admin/modules/products";
-import { PRODUCT_GROUP_NAMES, PRODUCT_GROUP_TRAITS, type ProductGroup } from "@repo/shared/sizing";
+import { computeNextSequentialCode } from "../../../core/server/sequenceCode.server";
+import { PRODUCT_GROUP_TRAITS, type ProductGroup } from "@repo/shared/sizing";
 import { getAdminSizeChartDetailQuery, rowHasMeasurement } from "@/features/admin/modules/size-charts";
 import { getCategoryTreeQuery } from "../queries/categories.queries";
 import {
@@ -27,16 +27,17 @@ function revalidateCategories() {
   revalidatePath("/admin/products");
 }
 
-async function resolveUniqueSlug(base: string, excludeId?: string) {
-  const root = base || "loai-san-pham";
+/** Sinh đường dẫn trung lập ngôn ngữ `cat-0001` — không phụ thuộc tên VI/EN */
+async function nextCategorySlug() {
   const existing = await prisma.category.findMany({
-    where: { slug: { startsWith: root }, ...(excludeId ? { id: { not: excludeId } } : {}) },
+    where: { slug: { startsWith: "cat-" } },
     select: { slug: true },
   });
-  const taken = new Set(existing.map((c) => c.slug));
-  let slug = root;
-  for (let suffix = 2; taken.has(slug); suffix += 1) slug = `${root}-${suffix}`;
-  return slug;
+  return computeNextSequentialCode(
+    existing.map((c) => c.slug),
+    "cat",
+    4
+  );
 }
 
 /** Trường form, trừ nhóm cha (truyền riêng — tạo mới luôn có cha, sửa nhóm gốc thì null) */
@@ -44,8 +45,8 @@ type CategoryFields = Omit<CategoryFormValues, "parentId">;
 type StructureCheck = { error: string } | { group: ProductGroup };
 
 /**
- * Kiểm tra cấu trúc khi thêm / sửa LOẠI SẢN PHẨM:
- * - Nhóm gốc cố định (mỗi nhóm hàng một gốc, tạo sẵn bằng migration / seed) — loại sản phẩm luôn nằm trong một nhóm gốc.
+ * Kiểm tra cấu trúc khi thêm / sửa LOẠI SẢN PHẨM CON:
+ * - Cây 2 cấp: loại sản phẩm con luôn trực thuộc một nhóm gốc (`parent.parentId === null`).
  * - Nhóm hàng (bản chất may đo / đơn vị bán / có size) lấy theo nhóm gốc, bỏ qua giá trị client gửi lên.
  * - Bảng size phải cùng nhóm hàng — bảng size áo dài không gắn được cho quần hay guốc.
  */
@@ -157,9 +158,8 @@ function toCategoryData(values: CategoryFields, group: ProductGroup, parentId: s
 }
 
 /**
- * Server Action: thêm loại sản phẩm vào một nhóm gốc, xếp cuối danh sách.
- * `sizeChartMode = "custom"` (nhóm hàng có bảng size): tạo bảng size riêng từ lưới admin vừa nhập trong dialog và gắn cho
- * loại. `"preset"`: dùng bảng size mẫu đã chọn (hoặc theo bảng của nhóm gốc).
+ * Server Action: thêm nhóm gốc (`parentId = null`, tự chọn quy chuẩn `group`) hoặc loại sản phẩm con vào một nhóm gốc.
+ * Nhóm gốc không gắn bảng size; loại con thuộc nhóm có size hỗ trợ `sizeChartMode = "custom"` (tạo bảng riêng) hoặc `"preset"`.
  */
 export async function createCategoryAction(raw: z.input<typeof createCategorySchema>) {
   const auth = await authorizeAdminAction(ACCESS);
@@ -170,8 +170,12 @@ export async function createCategoryAction(raw: z.input<typeof createCategorySch
   const { sizeChartMode, sizeChart, parentId, ...values } = input.data;
 
   try {
-    const customChart = sizeChartMode === "custom";
-    const structure = await resolveStructure(customChart ? { ...values, defaultSizeChartId: "" } : values, parentId);
+    const isRoot = parentId === null;
+    const customChart = !isRoot && sizeChartMode === "custom";
+    const normalizedValues = isRoot || customChart ? { ...values, defaultSizeChartId: "" } : values;
+    const structure: StructureCheck = isRoot
+      ? { group: values.group }
+      : await resolveStructure(normalizedValues, parentId);
     if ("error" in structure) return { success: false as const, error: structure.error };
     const { group } = structure;
     const withChart = customChart && PRODUCT_GROUP_TRAITS[group].sizing !== "NONE";
@@ -184,13 +188,17 @@ export async function createCategoryAction(raw: z.input<typeof createCategorySch
       orderBy: { position: "desc" },
       select: { position: true },
     });
-    const slug = await resolveUniqueSlug(values.slug || toSlug(values.name));
+    const slug = await nextCategorySlug();
 
     const created = await prisma.$transaction(async (tx) => {
       const chart = withChart && sizeChart ? await createOwnSizeChart(tx, values, group, sizeChart) : null;
       const category = await tx.category.create({
         data: {
-          ...toCategoryData(customChart ? { ...values, defaultSizeChartId: chart?.id ?? "" } : values, group, parentId),
+          ...toCategoryData(
+            isRoot || customChart ? { ...values, defaultSizeChartId: chart?.id ?? "" } : values,
+            group,
+            parentId
+          ),
           slug,
           position: (last?.position ?? -1) + 1,
         },
@@ -221,11 +229,9 @@ export async function createCategoryAction(raw: z.input<typeof createCategorySch
 
 /**
  * Server Action: sửa nhóm gốc hoặc loại sản phẩm.
- * Nhóm gốc: chỉ sửa mô tả, hiển thị — tên cố định hai ngôn ngữ (`PRODUCT_GROUP_NAMES`), không có bảng size,
- * không đổi nhóm hàng, không thành loại con.
- * Loại sản phẩm: chuyển được sang nhóm gốc khác (nhóm hàng đổi theo gốc mới), không thành nhóm gốc. Bảng size như lúc
- * thêm: `"custom"` = nhập bảng riêng (bảng đang gắn chỉ thuộc loại này thì sửa thẳng, bảng dùng chung thì tạo bảng mới;
- * không gửi lưới thì giữ bảng đang gắn), `"preset"` = gắn bảng size mẫu.
+ * - Nhóm gốc: sửa tự do tên (VI/EN), slug, mô tả, hiển thị; đổi quy chuẩn nhóm hàng (`group`) hoặc chuyển thành loại con
+ *   chỉ khi chưa có loại con / sản phẩm để tránh lệch bảng size; nhóm gốc không gắn bảng size.
+ * - Loại sản phẩm con: chuyển được sang nhóm gốc khác (nhóm hàng đổi theo gốc mới) hoặc nâng lên thành nhóm gốc.
  */
 export async function updateCategoryAction(raw: z.input<typeof updateCategorySchema>) {
   const auth = await authorizeAdminAction(ACCESS);
@@ -238,26 +244,40 @@ export async function updateCategoryAction(raw: z.input<typeof updateCategorySch
   try {
     const existing = await prisma.category.findUnique({
       where: { id: categoryId },
-      select: { group: true, slug: true, parentId: true, defaultSizeChartId: true },
+      select: {
+        group: true,
+        slug: true,
+        parentId: true,
+        defaultSizeChartId: true,
+        _count: { select: { children: true, products: true } },
+      },
     });
     if (!existing) return { success: false as const, error: "CATEGORY_NOT_FOUND" };
 
-    const isRoot = existing.parentId === null;
-    if (isRoot && rawValues.parentId !== null) return { success: false as const, error: "CATEGORY_ROOT_LOCKED" };
-    if (!isRoot && rawValues.parentId === null) return { success: false as const, error: "CATEGORY_PARENT_REQUIRED" };
-
     const parentId = rawValues.parentId;
-    // Nhóm gốc không có bảng size; "custom" xử lý bảng riêng ở dưới nên bỏ id client gửi
-    const customChart = !isRoot && sizeChartMode === "custom";
+    if (parentId === categoryId) return { success: false as const, error: "CATEGORY_PARENT_INVALID" };
+
+    const willBeRoot = parentId === null;
+    if (!willBeRoot && existing._count.children > 0) {
+      return { success: false as const, error: "CATEGORY_HAS_CHILDREN" };
+    }
+
+    // Nhóm gốc không gắn bảng size; "custom" xử lý bảng riêng ở dưới nên bỏ id client gửi
+    const customChart = !willBeRoot && sizeChartMode === "custom";
     const values = {
       ...rawValues,
-      // Tên nhóm gốc cố định — bỏ qua tên client gửi lên
-      ...(isRoot ? PRODUCT_GROUP_NAMES[existing.group] : {}),
-      defaultSizeChartId: isRoot || customChart ? "" : rawValues.defaultSizeChartId,
+      defaultSizeChartId: willBeRoot || customChart ? "" : rawValues.defaultSizeChartId,
     };
-    const structure = parentId ? await resolveStructure(values, parentId) : { group: existing.group };
+    const structure: StructureCheck = parentId
+      ? await resolveStructure(values, parentId)
+      : { group: rawValues.group };
     if ("error" in structure) return { success: false as const, error: structure.error };
     const { group } = structure;
+
+    // Không đổi nhóm hàng khi danh mục đang có loại con hoặc sản phẩm (tránh lệch bảng size / hình thức bán)
+    if (group !== existing.group && (existing._count.children > 0 || existing._count.products > 0)) {
+      return { success: false as const, error: "CATEGORY_GROUP_IN_USE" };
+    }
 
     // Bảng size riêng: lưới mới (sửa thẳng bảng riêng hoặc tạo bảng mới), hoặc giữ bảng đang gắn nếu cùng nhóm hàng
     let ownChart: { grid: CategorySizeChartGrid; replaceId: string | null } | null = null;
@@ -276,8 +296,8 @@ export async function updateCategoryAction(raw: z.input<typeof updateCategorySch
       }
     }
 
-    const slug =
-      values.slug && values.slug !== existing.slug ? await resolveUniqueSlug(values.slug, categoryId) : existing.slug;
+    // Giữ nguyên đường dẫn trung lập đã cấp — đổi tên VI/EN không làm thay đổi URL
+    const slug = existing.slug;
     // Chuyển sang nhóm gốc khác thì xếp cuối danh sách của gốc mới
     const movedPosition =
       parentId !== existing.parentId
@@ -368,7 +388,7 @@ export async function reorderCategoriesAction(raw: z.input<typeof reorderCategor
 }
 
 /**
- * Server Action: xóa loại sản phẩm trống. Nhóm gốc không xóa được; còn sản phẩm (khóa ngoại bắt buộc) thì chặn — dùng "Ẩn".
+ * Server Action: xóa danh mục trống (cả nhóm gốc lẫn loại con). Còn loại con hoặc sản phẩm thì chặn — dùng "Ẩn".
  */
 export async function deleteCategoryAction(categoryId: string) {
   const auth = await authorizeAdminAction(ACCESS);
@@ -389,8 +409,6 @@ export async function deleteCategoryAction(categoryId: string) {
       },
     });
     if (!existing) return { success: false as const, error: "CATEGORY_NOT_FOUND" };
-    // Nhóm gốc cố định theo nhóm hàng — không xóa, chỉ ẩn
-    if (existing.parentId === null) return { success: false as const, error: "CATEGORY_ROOT_LOCKED" };
     if (existing._count.children > 0) return { success: false as const, error: "CATEGORY_HAS_CHILDREN" };
     if (existing._count.products > 0) return { success: false as const, error: "CATEGORY_IN_USE" };
 

@@ -28,8 +28,8 @@ export const MAX_HIGHLIGHTED_PRODUCTS = 3;
 export const MAX_COLLECTION_PRODUCTS = 200;
 export const MAX_GALLERY_IMAGES = 20;
 
-/** Mã bộ sưu tập: 2–12 chữ in hoa không dấu hoặc số, VD TET26 */
-export const COLLECTION_CODE_PATTERN = /^[A-Z0-9]{2,12}$/;
+/** Mã bộ sưu tập: chữ in hoa / số, có thể nối bằng gạch ngang (VD BST-0001, TET26) */
+export const COLLECTION_CODE_PATTERN = /^[A-Z0-9]+(-[A-Z0-9]+)*$/;
 
 /** Bộ sưu tập khách nhìn thấy được trên website (lưu trữ chỉ còn ở thư viện lookbook) */
 export function isPublicStatus(status: CollectionStatus): boolean {

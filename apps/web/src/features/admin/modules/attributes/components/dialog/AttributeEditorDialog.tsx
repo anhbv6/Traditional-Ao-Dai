@@ -10,11 +10,11 @@ import {
   ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
   ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
   AdminDialog,
+  AdminSwitch,
   AdminTextField,
   AdminTooltip,
   type AdminContentLang,
 } from "@/features/admin/core/ui";
-import { toSlug } from "@/features/admin/modules/products";
 import { createAttributeAction, updateAttributeAction } from "../../actions/attributes.actions";
 import { type AttributeFormValues } from "../../schemas/attributes.schemas";
 import { type AdminAttributeData, type AdminAttributeGroup, type AdminAttributeValue } from "../../types/attributes.types";
@@ -47,7 +47,7 @@ const VALUE_LANG_FIELDS = {
 function initialValueForm(group: AdminAttributeGroup, value: AdminAttributeValue | null): AttributeFormValues {
   return {
     groupId: group.id,
-    code: value?.code ?? "",
+    code: "",
     name: value?.name ?? "",
     nameEn: value?.nameEn ?? "",
     description: value?.description ?? "",
@@ -58,7 +58,7 @@ function initialValueForm(group: AdminAttributeGroup, value: AdminAttributeValue
   };
 }
 
-/** Form tạo / sửa giá trị thuộc tính con (màu, size, đặc tính) */
+/** Form tạo / sửa giá trị thuộc tính con (màu, size, đặc tính) — toàn bộ mã do server tự sinh */
 function ValueEditorForm({
   group,
   value,
@@ -76,14 +76,14 @@ function ValueEditorForm({
   const notify = useNotify();
 
   const [values, setValues] = useState(() => initialValueForm(group, value));
-  const [codeTouched, setCodeTouched] = useState(Boolean(value));
   const [lang, setLang] = useState<AdminContentLang>(locale === "en" ? "en" : "vi");
+  const [showErrors, setShowErrors] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   const isNew = value === null;
   const isColor = group.code === "COLOR";
+  const isSize = group.code === "SIZE";
   const fields = VALUE_LANG_FIELDS[lang];
-  const effectiveCode = codeTouched ? values.code : toSlug(values.name).toUpperCase();
   const suggested = isColor ? suggestColorFamily(values.hex) : null;
   const effectiveFamily: ColorFamily | "" = values.family || (suggested ?? "");
 
@@ -136,13 +136,25 @@ function ValueEditorForm({
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setShowErrors(true);
     if (!values.name.trim()) {
-      setLang("vi");
+      if (!isSize) setLang("vi");
       return;
     }
     setIsSaving(true);
     try {
-      const payload = { ...values, code: effectiveCode, family: effectiveFamily };
+      const payload = isSize
+        ? {
+            ...values,
+            name: values.name.trim().toUpperCase(),
+            nameEn: "",
+            description: "",
+            descriptionEn: "",
+            code: "",
+            family: "" as const,
+          }
+        : { ...values, code: "", family: effectiveFamily };
+
       const res = isNew
         ? await createAttributeAction(payload)
         : await updateAttributeAction({ ...payload, attributeId: value.id });
@@ -159,6 +171,7 @@ function ValueEditorForm({
   };
 
   const { name: groupLabel, description: groupDescription } = localizedGroup(group, locale);
+  const dialogSize = isSize ? "md" : isColor ? "xl" : "lg";
 
   return (
     <AdminDialog
@@ -170,84 +183,82 @@ function ValueEditorForm({
           : t("dialog.editTitle", { name: value.name })
       }
       description={groupDescription || undefined}
-      size="xl"
-      className="sm:min-h-[515px]"
+      size={dialogSize}
       onSubmit={handleSubmit}
-      bodyClassName="space-y-3 min-h-[385px]"
+      bodyClassName="space-y-4"
       footer={
         <>
           <button type="button" onClick={() => onOpenChange(false)} className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}>
             {t("cancel")}
           </button>
-          <button
-            type="submit"
-            disabled={isSaving || !values.name.trim() || !effectiveCode}
-            className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}
-          >
+          <button type="submit" disabled={isSaving} className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}>
             {isSaving ? t("processing") : isNew ? t("dialog.create") : t("dialog.save")}
           </button>
         </>
       }
     >
-      {/* Tên & Mã thuộc tính */}
-      <div key={lang} role="tabpanel" className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_160px]">
+      {isSize ? (
+        /* Nhóm Kích thước: chỉ nhập ký hiệu size (XS, S, M, L, XL, 38...) — mã tự đồng bộ ở server */
         <AdminTextField
           autoFocus
           clearable
-          required={lang === "vi"}
-          label={`${t("field.name")} ${tLang(lang)}`}
-          value={values[fields.name]}
-          onValueChange={(next) => set(fields.name, next)}
-          placeholder={t(`placeholders.${lang}.name`, { group: groupLabel.toLowerCase() })}
-          languageSelector={{
-            value: lang,
-            languages: ADMIN_CONTENT_LANGS,
-            label: t("dialog.langLabel"),
-            onChange: setLang,
-            missing: !values.nameEn ? { languages: ["en"], label: t("dialog.langLabel") } : undefined,
-          }}
+          required
+          label={t("field.sizeLabel")}
+          value={values.name}
+          onValueChange={(next) => set("name", next.toUpperCase())}
+          placeholder={t("placeholders.sizeLabel")}
+          error={showErrors && !values.name.trim() ? t("dialog.sizeRequired") : undefined}
+          inputClassName="font-mono uppercase"
         />
-        <AdminTextField
-          label={t("field.code")}
-          hint={t("hints.code")}
-          value={effectiveCode}
-          onValueChange={(next) => {
-            setCodeTouched(true);
-            set("code", next.toUpperCase().replace(/[^A-Z0-9_-]/g, ""));
-          }}
-          placeholder={t("placeholders.code")}
-          inputClassName="font-mono"
-        />
-      </div>
+      ) : (
+        <div key={lang} role="tabpanel" className="space-y-3.5">
+          <AdminTextField
+            autoFocus
+            clearable
+            required={lang === "vi"}
+            label={`${t("field.name")} ${tLang(lang)}`}
+            value={values[fields.name]}
+            onValueChange={(next) => set(fields.name, next)}
+            placeholder={t(`placeholders.${lang}.name`, { group: groupLabel.toLowerCase() })}
+            error={lang === "vi" && showErrors && !values.name.trim() ? t("dialog.nameRequired") : undefined}
+            languageSelector={{
+              value: lang,
+              languages: ADMIN_CONTENT_LANGS,
+              label: t("dialog.langLabel"),
+              onChange: setLang,
+              missing: !values.nameEn ? { languages: ["en"], label: t("dialog.langLabel") } : undefined,
+            }}
+          />
 
-      {/* Mô tả ngắn gọn (1 dòng tiết kiệm chiều cao) */}
-      <AdminTextField
-        label={`${t("field.description")} ${tLang(lang)}`}
-        value={values[fields.description]}
-        onValueChange={(next) => set(fields.description, next)}
-        placeholder={t(`placeholders.${lang}.description`)}
-      />
+          <AdminTextField
+            label={`${t("field.description")} ${tLang(lang)}`}
+            value={values[fields.description]}
+            onValueChange={(next) => set(fields.description, next)}
+            placeholder={t(`placeholders.${lang}.description`)}
+          />
+        </div>
+      )}
 
-      {/* Khối gộp thống nhất: Pick màu, Mã HEX, Họ màu & Sắc thái màu (Chiều cao ổn định - Không giật layout) */}
+      {/* Khối chọn màu gọn: Picker + HEX + 12 chấm họ màu nằm trên 1 hàng */}
       {isColor && (
-        <div className="rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-3 space-y-2.5">
+        <div className="space-y-2.5 rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-3">
           {/* Hàng 1: Tiêu đề + Họ màu nhận diện */}
           <div className="flex items-center justify-between text-xs">
             <span className="font-semibold text-[#09090B]">{t("field.colorSection")}</span>
             {effectiveFamily ? (
               <span className="text-2xs text-[#71717A]">
-                {t("field.family")}: <strong className="font-medium text-[#09090B]">{t(`family.${effectiveFamily}`)}</strong>
+                {t("field.family")}:{" "}
+                <strong className="font-medium text-[#09090B]">{t(`family.${effectiveFamily}`)}</strong>
               </span>
             ) : null}
           </div>
 
-          {/* Hàng 2: Color Picker + Input HEX + Dải 12 chấm họ màu */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            {/* Ô bấm pick màu trực tiếp */}
+          {/* Hàng 2: Color Picker + Input HEX + Dải 12 chấm họ màu trên cùng 1 hàng */}
+          <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
             <AdminTooltip content={t("field.pickColor")}>
               <label
                 htmlFor="attribute-color-picker"
-                className="group/picker relative flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-black/10 shadow-2xs transition-transform hover:scale-105"
+                className="group/picker relative flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-black/10 shadow-2xs transition-transform hover:scale-105"
                 style={{ background: isValidHex ? values.hex : "#C0262D" }}
               >
                 <input
@@ -257,15 +268,14 @@ function ValueEditorForm({
                   onChange={(e) => handleHexChange(e.target.value.toUpperCase())}
                   className="sr-only"
                 />
-                <div className="grid size-5 place-items-center rounded-full bg-black/30 text-white backdrop-blur-xs">
-                  <Pipette size={11} aria-hidden />
+                <div className="grid size-4.5 place-items-center rounded-full bg-black/30 text-white backdrop-blur-xs">
+                  <Pipette size={10} aria-hidden />
                 </div>
               </label>
             </AdminTooltip>
 
-            {/* Ô nhập mã HEX gọn gàng */}
-            <div className="relative">
-              <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-xs text-[#71717A]">
+            <div className="relative shrink-0">
+              <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 font-mono text-xs text-[#71717A]">
                 #
               </span>
               <input
@@ -277,12 +287,15 @@ function ValueEditorForm({
                 placeholder="C0262D"
                 maxLength={6}
                 aria-label={t("field.hex")}
-                className="h-9 w-24 rounded-lg border border-[#E4E4E7] bg-white pl-6 pr-2 font-mono text-xs font-semibold uppercase text-[#09090B] outline-none transition-colors focus:border-[#18181B]"
+                className="h-8 w-[84px] rounded-lg border border-[#E4E4E7] bg-white pl-5.5 pr-2 font-mono text-xs font-semibold uppercase text-[#09090B] outline-none transition-colors focus:border-[#18181B]"
               />
             </div>
 
-            {/* Dải 12 chấm họ màu tròn - Không bao giờ bị cắt chữ */}
-            <div className="ml-auto flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label={t("field.family")}>
+            <div
+              className="ml-auto flex items-center gap-1"
+              role="radiogroup"
+              aria-label={t("field.family")}
+            >
               {COLOR_FAMILIES.map((family) => {
                 const isSelected = effectiveFamily === family;
                 return (
@@ -294,14 +307,14 @@ function ValueEditorForm({
                       aria-label={t(`family.${family}`)}
                       onClick={() => handleSelectFamily(family)}
                       className={cn(
-                        "relative grid size-6 cursor-pointer place-items-center rounded-full transition-transform hover:scale-110",
+                        "relative grid size-5 shrink-0 cursor-pointer place-items-center rounded-full transition-transform hover:scale-110",
                         isSelected
-                          ? "ring-2 ring-[#18181B] ring-offset-2 scale-105"
+                          ? "scale-105 ring-2 ring-[#18181B] ring-offset-1"
                           : "opacity-80 hover:opacity-100"
                       )}
                     >
                       <span
-                        className="size-4.5 rounded-full border border-black/15 shadow-2xs"
+                        className="size-3.5 rounded-full border border-black/15 shadow-2xs"
                         style={{ background: COLOR_FAMILY_HEX[family] }}
                       />
                     </button>
@@ -311,14 +324,14 @@ function ValueEditorForm({
             </div>
           </div>
 
-          {/* Hàng 3: Sắc thái gợi ý theo họ màu đang chọn - Hiển thị đủ 2 dòng không bị cắt xén viền */}
-          <div className="border-t border-[#E4E4E7] pt-2 min-h-[92px]">
-            <div className="mb-1.5 flex items-center justify-between text-2xs text-[#71717A]">
+          {/* Hàng 3: Sắc thái gợi ý theo họ màu đang chọn */}
+          <div className="border-t border-[#E4E4E7] pt-2">
+            <div className="mb-1.5 flex items-center justify-between gap-2 text-2xs text-[#71717A]">
               <span>{t("field.colorPresets")}:</span>
-              <span className="text-[#A1A1AA]">{t("hints.clickPreset")}</span>
+              <span className="truncate text-[#A1A1AA]">{t("hints.clickPreset")}</span>
             </div>
             {currentPresets.length > 0 ? (
-              <div className="flex max-h-[66px] flex-wrap gap-1.5 overflow-hidden content-start">
+              <div className="flex flex-wrap gap-1.5">
                 {currentPresets.slice(0, 8).map((preset) => {
                   const isActive = values.hex.toUpperCase() === preset.hex.toUpperCase();
                   const presetName = lang === "en" ? preset.nameEn : preset.name;
@@ -330,7 +343,7 @@ function ValueEditorForm({
                         className={cn(
                           "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-xs transition-colors",
                           isActive
-                            ? "border-[#18181B] bg-[#18181B] text-white shadow-2xs font-medium"
+                            ? "border-[#18181B] bg-[#18181B] font-medium text-white shadow-2xs"
                             : "border-[#E4E4E7] bg-white text-[#3F3F46] hover:border-[#A1A1AA] hover:bg-[#FAFAFA]"
                         )}
                       >
@@ -345,42 +358,24 @@ function ValueEditorForm({
                 })}
               </div>
             ) : (
-              <div className="flex h-12 items-center justify-center text-2xs text-[#A1A1AA]">
-                {t("hints.pickColorHint")}
-              </div>
+              <div className="py-2 text-center text-2xs text-[#A1A1AA]">{t("hints.pickColorHint")}</div>
             )}
           </div>
         </div>
       )}
 
       {/* Trạng thái hiển thị */}
-      <label className="flex cursor-pointer items-start justify-between gap-3 pt-2.5">
+      <div className="flex items-start justify-between gap-3 pt-1">
         <span className="min-w-0">
           <span className="block text-sm font-medium text-[#09090B]">{t("field.isActive")}</span>
           <span className="mt-0.5 block text-xs leading-4 text-[#71717A]">{t("hints.isActive")}</span>
         </span>
-        <input
-          type="checkbox"
-          role="switch"
+        <AdminSwitch
           checked={values.isActive}
-          onChange={(e) => set("isActive", e.target.checked)}
-          className="peer sr-only"
+          onChange={(checked) => set("isActive", checked)}
+          label={t("field.isActive")}
         />
-        <span
-          aria-hidden
-          className={cn(
-            "relative mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-[#18181B]/25",
-            values.isActive ? "bg-[#18181B]" : "bg-[#E4E4E7]"
-          )}
-        >
-          <span
-            className={cn(
-              "size-4 rounded-full bg-white shadow-xs transition-transform",
-              values.isActive ? "translate-x-[18px]" : "translate-x-0.5"
-            )}
-          />
-        </span>
-      </label>
+      </div>
     </AdminDialog>
   );
 }

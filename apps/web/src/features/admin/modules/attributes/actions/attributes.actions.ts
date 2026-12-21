@@ -8,6 +8,7 @@ import { authorizeAdminAction } from "../../../core/server/adminAuth.server";
 import { recordAudit } from "../../../core/server/audit.server";
 import { ADMIN_MODULE_ACCESS } from "../../../core/session/permissions";
 import { parseActionInput } from "@/features/admin/core/server/actionInput";
+import { computeNextSequentialCode } from "../../../core/server/sequenceCode.server";
 import { getAdminAttributeDataQuery } from "../queries/attributes.queries";
 import {
   attributeGroupIdSchema,
@@ -32,36 +33,78 @@ function revalidateAttributes() {
   revalidatePath("/admin/products");
 }
 
-/** Dữ liệu ghi Prisma của một giá trị — mã màu / họ màu chỉ có nghĩa với nhóm màu */
-function toAttributeData(values: Omit<AttributeFormValues, "groupId">, groupCode: string) {
+/** Dữ liệu ghi Prisma của một giá trị — mã màu / họ màu chỉ có nghĩa với nhóm màu; SIZE chỉ lưu ký hiệu size */
+function toAttributeData(values: Omit<AttributeFormValues, "groupId" | "code">, code: string, groupCode: string) {
   const isColor = groupCode === "COLOR";
+  const isSize = groupCode === "SIZE";
   return {
-    code: values.code,
-    name: values.name,
-    nameEn: values.nameEn || null,
-    description: values.description || null,
-    descriptionEn: values.descriptionEn || null,
+    code,
+    name: isSize ? values.name.trim().toUpperCase() : values.name,
+    nameEn: isSize ? null : values.nameEn || null,
+    description: isSize ? null : values.description || null,
+    descriptionEn: isSize ? null : values.descriptionEn || null,
     hex: isColor ? values.hex : null,
     family: isColor ? values.family || null : null,
     isActive: values.isActive,
   };
 }
 
+/** Tự sinh mã kỹ thuật cho giá trị SIZE từ ký hiệu size (VD "XL" → "XL", "3-4T" → "3-4T") */
+function normalizeSizeCode(name: string) {
+  return name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/gi, "d")
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, "-")
+    .replace(/[^A-Z0-9_-]/g, "")
+    .replace(/^[-_]+|[-_]+$/g, "")
+    .slice(0, 40);
+}
+
 /** Màu bắt buộc có mã hex để hiện ô màu trên cửa hàng */
 const missingHex = (groupCode: string, hex: string) => groupCode === "COLOR" && hex === "";
 
-/** Server Action: thêm giá trị thuộc tính, xếp cuối nhóm */
+/** Server Action: thêm giá trị thuộc tính, xếp cuối nhóm — toàn bộ mã do server tự sinh */
 export async function createAttributeAction(raw: z.input<typeof createAttributeSchema>) {
   const auth = await authorizeAdminAction(ACCESS);
   if (!auth.success) return auth;
   const input = parseActionInput(createAttributeSchema, raw);
   if (!input.success) return input;
-  const { groupId, ...values } = input.data;
+  const { groupId, code: _ignoredCode, ...values } = input.data;
 
   try {
     const group = await prisma.attributeGroup.findUnique({ where: { id: groupId }, select: { code: true } });
     if (!group) return { success: false as const, error: "ATTRIBUTE_GROUP_NOT_FOUND" };
     if (missingHex(group.code, values.hex)) return { success: false as const, error: "ATTRIBUTE_HEX_INVALID" };
+
+    let resolvedCode = "";
+    if (group.code === "SIZE") {
+      resolvedCode = normalizeSizeCode(values.name);
+      if (!resolvedCode) {
+        const existingCodes = await prisma.attributeValue.findMany({
+          where: { groupId, code: { startsWith: "SZ-" } },
+          select: { code: true },
+        });
+        resolvedCode = computeNextSequentialCode(
+          existingCodes.map((item) => item.code),
+          "SZ",
+          4
+        );
+      }
+    } else {
+      const prefix = group.code === "COLOR" ? "CL" : "AV";
+      const existingCodes = await prisma.attributeValue.findMany({
+        where: { groupId, code: { startsWith: `${prefix}-` } },
+        select: { code: true },
+      });
+      resolvedCode = computeNextSequentialCode(
+        existingCodes.map((item) => item.code),
+        prefix,
+        4
+      );
+    }
 
     const last = await prisma.attributeValue.findFirst({
       where: { groupId },
@@ -69,7 +112,7 @@ export async function createAttributeAction(raw: z.input<typeof createAttributeS
       select: { position: true },
     });
     const created = await prisma.attributeValue.create({
-      data: { ...toAttributeData(values, group.code), groupId, position: (last?.position ?? -1) + 1 },
+      data: { ...toAttributeData(values, resolvedCode, group.code), groupId, position: (last?.position ?? -1) + 1 },
       select: { id: true },
     });
     await recordAudit({
@@ -77,7 +120,7 @@ export async function createAttributeAction(raw: z.input<typeof createAttributeS
       action: "ATTRIBUTE_CREATED",
       targetType: "ATTRIBUTE",
       targetId: created.id,
-      metadata: { group: group.code, code: values.code },
+      metadata: { group: group.code, code: resolvedCode },
     });
     revalidateAttributes();
     return { success: true as const, data: await getAdminAttributeDataQuery() };
@@ -88,33 +131,36 @@ export async function createAttributeAction(raw: z.input<typeof createAttributeS
   }
 }
 
-/** Server Action: sửa giá trị thuộc tính (không đổi được nhóm) */
+/** Server Action: sửa giá trị thuộc tính (nhóm SIZE tự đồng bộ mã theo ký hiệu; các nhóm khác giữ mã cố định) */
 export async function updateAttributeAction(raw: z.input<typeof updateAttributeSchema>) {
   const auth = await authorizeAdminAction(ACCESS);
   if (!auth.success) return auth;
   const input = parseActionInput(updateAttributeSchema, raw);
   if (!input.success) return input;
-  const { attributeId, groupId, ...values } = input.data;
+  const { attributeId, groupId, code: _ignoredCode, ...values } = input.data;
 
   try {
     const existing = await prisma.attributeValue.findUnique({
       where: { id: attributeId },
-      select: { groupId: true, group: { select: { code: true } } },
+      select: { groupId: true, code: true, group: { select: { code: true } } },
     });
     if (!existing) return { success: false as const, error: "ATTRIBUTE_NOT_FOUND" };
     if (existing.groupId !== groupId) return { success: false as const, error: "VALIDATION_ERROR" };
     if (missingHex(existing.group.code, values.hex)) return { success: false as const, error: "ATTRIBUTE_HEX_INVALID" };
 
+    const nextCode =
+      existing.group.code === "SIZE" ? normalizeSizeCode(values.name) || existing.code : existing.code;
+
     await prisma.attributeValue.update({
       where: { id: attributeId },
-      data: toAttributeData(values, existing.group.code),
+      data: toAttributeData(values, nextCode, existing.group.code),
     });
     await recordAudit({
       actorId: auth.user.id,
       action: "ATTRIBUTE_UPDATED",
       targetType: "ATTRIBUTE",
       targetId: attributeId,
-      metadata: { group: existing.group.code, code: values.code, isActive: values.isActive },
+      metadata: { group: existing.group.code, code: nextCode, isActive: values.isActive },
     });
     revalidateAttributes();
     return { success: true as const, data: await getAdminAttributeDataQuery() };
@@ -194,7 +240,7 @@ function toGroupData(values: AttributeGroupFormValues) {
   };
 }
 
-/** Server Action: thêm nhóm thuộc tính (thuộc tính cha) mới — luôn là đặc tính thiết kế, xếp cuối danh sách */
+/** Server Action: thêm nhóm thuộc tính (thuộc tính cha) mới — server tự cấp mã AG-0001 */
 export async function createAttributeGroupAction(raw: z.input<typeof createAttributeGroupSchema>) {
   const auth = await authorizeAdminAction(ACCESS);
   if (!auth.success) return auth;
@@ -203,9 +249,17 @@ export async function createAttributeGroupAction(raw: z.input<typeof createAttri
   const values = input.data;
 
   try {
-    const last = await prisma.attributeGroup.findFirst({ orderBy: { position: "desc" }, select: { position: true } });
+    const [last, existingCodes] = await Promise.all([
+      prisma.attributeGroup.findFirst({ orderBy: { position: "desc" }, select: { position: true } }),
+      prisma.attributeGroup.findMany({ where: { code: { startsWith: "AG-" } }, select: { code: true } }),
+    ]);
+    const code = computeNextSequentialCode(
+      existingCodes.map((item) => item.code),
+      "AG",
+      4
+    );
     const created = await prisma.attributeGroup.create({
-      data: { ...toGroupData(values), code: values.code, isSystem: false, position: (last?.position ?? -1) + 1 },
+      data: { ...toGroupData(values), code, isSystem: false, position: (last?.position ?? -1) + 1 },
       select: { id: true },
     });
     await recordAudit({
@@ -213,7 +267,7 @@ export async function createAttributeGroupAction(raw: z.input<typeof createAttri
       action: "ATTRIBUTE_GROUP_CREATED",
       targetType: "ATTRIBUTE_GROUP",
       targetId: created.id,
-      metadata: { code: values.code, name: values.name },
+      metadata: { code, name: values.name },
     });
     revalidateAttributes();
     return { success: true as const, data: { id: created.id, ...(await getAdminAttributeDataQuery()) } };
@@ -224,7 +278,7 @@ export async function createAttributeGroupAction(raw: z.input<typeof createAttri
   }
 }
 
-/** Server Action: sửa tên / mô tả nhóm. Mã nhóm hệ thống cố định (màu, size, đặc tính có sẵn dựa vào mã) */
+/** Server Action: sửa tên / mô tả nhóm (mã nhóm cố định sau khi cấp để không ảnh hưởng đồng bộ) */
 export async function updateAttributeGroupAction(raw: z.input<typeof updateAttributeGroupSchema>) {
   const auth = await authorizeAdminAction(ACCESS);
   if (!auth.success) return auth;
@@ -233,12 +287,12 @@ export async function updateAttributeGroupAction(raw: z.input<typeof updateAttri
   const { groupId, ...values } = input.data;
 
   try {
-    const existing = await prisma.attributeGroup.findUnique({ where: { id: groupId }, select: { isSystem: true } });
+    const existing = await prisma.attributeGroup.findUnique({ where: { id: groupId }, select: { id: true } });
     if (!existing) return { success: false as const, error: "ATTRIBUTE_GROUP_NOT_FOUND" };
 
     await prisma.attributeGroup.update({
       where: { id: groupId },
-      data: { ...toGroupData(values), ...(existing.isSystem ? {} : { code: values.code }) },
+      data: toGroupData(values),
     });
     await recordAudit({
       actorId: auth.user.id,

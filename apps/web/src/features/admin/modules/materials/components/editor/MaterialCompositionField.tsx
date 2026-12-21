@@ -41,7 +41,7 @@ const COMPOSITION_PRESETS: { items: CompositionItem[] }[] = [
 ];
 
 /**
- * Chọn công thức, thêm sợi và chỉnh tỉ lệ trên một danh sách gọn.
+ * Chọn nhanh công thức sợi bằng chip 1 chạm, thêm sợi và chỉnh tỉ lệ gọn gàng.
  */
 export function MaterialCompositionField({
   items,
@@ -54,8 +54,10 @@ export function MaterialCompositionField({
   const total = compositionTotal(items);
   const used = new Set(items.map((item) => item.fiber));
   const availableFibers = FIBERS.filter((fiber) => !used.has(fiber));
-  const activePreset = COMPOSITION_PRESETS.findIndex((preset) =>
-    items.length === preset.items.length && preset.items.every((part) => items.some((item) => item.fiber === part.fiber && item.percent === part.percent))
+  const activePreset = COMPOSITION_PRESETS.findIndex(
+    (preset) =>
+      items.length === preset.items.length &&
+      preset.items.every((part) => items.some((item) => item.fiber === part.fiber && item.percent === part.percent))
   );
 
   // State đệm cho giá trị nhập đang gõ (để không bị ép số khi người dùng xóa hết)
@@ -86,8 +88,7 @@ export function MaterialCompositionField({
 
   const stepPercent = (index: number, delta: number) => {
     const item = items[index];
-    const target = item.percent + delta;
-    const safe = Math.max(1, Math.min(100, target));
+    const safe = Math.max(1, Math.min(100, item.percent + delta));
     onChange(items.map((it, i) => (i === index ? { ...it, percent: safe } : it)));
   };
 
@@ -103,25 +104,19 @@ export function MaterialCompositionField({
   const addFiber = (fiber: Fiber) => {
     if (items.length >= MAX_COMPOSITION_ITEMS || used.has(fiber)) return;
     const remaining = 100 - total;
-    const defaultPercent = remaining > 0 ? remaining : 5;
-    onChange([...items, { fiber, percent: defaultPercent }]);
+    onChange([...items, { fiber, percent: remaining > 0 ? remaining : 5 }]);
   };
 
-  /** Bù số % còn thiếu vào một sợi chỉ định */
   const balanceIntoFiber = (targetFiber: Fiber) => {
     const diff = 100 - total;
     if (diff === 0) return;
     onChange(
-      items.map((item) => {
-        if (item.fiber === targetFiber) {
-          return { ...item, percent: Math.max(1, item.percent + diff) };
-        }
-        return item;
-      })
+      items.map((item) =>
+        item.fiber === targetFiber ? { ...item, percent: Math.max(1, item.percent + diff) } : item
+      )
     );
   };
 
-  /** Cân bằng tỉ lệ, ưu tiên sợi lớn nhất và giữ ít nhất 1% mỗi sợi. */
   const autoBalanceMainFiber = () => {
     if (items.length === 0 || total === 100) return;
     const next = items.map((item) => ({ ...item }));
@@ -142,68 +137,87 @@ export function MaterialCompositionField({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2">
-        <AdminFilterSelect
-          value={activePreset < 0 ? "" : String(activePreset)}
-          placeholder={t("composition.presetPlaceholder")}
-          options={COMPOSITION_PRESETS.map(({ items: preset }, index) => ({
-            value: String(index),
-            label: preset.map(({ fiber, percent }) => `${percent}% ${t(`fiber.${fiber}`)}`).join(" · "),
-          }))}
-          onChange={(value) => {
-            const preset = COMPOSITION_PRESETS[Number(value)];
-            if (!preset) return;
-            setDraftPercents({});
-            onChange(preset.items.map((item) => ({ ...item })));
-          }}
-        />
-        <AdminFilterSelect<Fiber | "">
-          value=""
-          placeholder={t("composition.add")}
-          options={availableFibers.map((fiber) => ({ value: fiber, label: t(`fiber.${fiber}`) }))}
-          disabled={items.length >= MAX_COMPOSITION_ITEMS || availableFibers.length === 0}
-          onChange={(fiber) => { if (fiber) addFiber(fiber); }}
-        />
+    <div className="space-y-3">
+      {/* Dải công thức nhanh 1 chạm + nút thêm sợi */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        {COMPOSITION_PRESETS.map(({ items: preset }, index) => {
+          const isActive = activePreset === index;
+          const label = preset.map(({ fiber, percent }) => `${percent}% ${t(`fiber.${fiber}`)}`).join(" · ");
+          return (
+            <button
+              key={label}
+              type="button"
+              onClick={() => {
+                setDraftPercents({});
+                onChange(preset.map((item) => ({ ...item })));
+              }}
+              className={cn(
+                "h-8 cursor-pointer rounded-lg border px-2.5 text-xs font-medium transition-colors",
+                isActive
+                  ? "border-[#18181B] bg-[#18181B] text-white"
+                  : "border-[#E4E4E7] bg-white text-[#52525B] hover:border-[#A1A1AA] hover:text-[#09090B]"
+              )}
+            >
+              {label}
+            </button>
+          );
+        })}
+        <div className="ml-auto w-full sm:w-44">
+          <AdminFilterSelect<Fiber | "">
+            value=""
+            placeholder={`+ ${t("composition.add")}`}
+            options={availableFibers.map((fiber) => ({ value: fiber, label: t(`fiber.${fiber}`) }))}
+            disabled={items.length >= MAX_COMPOSITION_ITEMS || availableFibers.length === 0}
+            onChange={(fiber) => {
+              if (fiber) addFiber(fiber);
+            }}
+            className="h-8 w-full"
+          />
+        </div>
       </div>
 
       {items.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-[#E4E4E7] px-3 py-5 text-center text-sm text-[#71717A]">
+        <p className="rounded-xl border border-dashed border-[#E4E4E7] px-3 py-5 text-center text-sm text-[#71717A]">
           {t("composition.empty")}
         </p>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-[#E4E4E7]">
-          <div className="flex items-center justify-between gap-2 border-b border-dashed border-[#E4E4E7] bg-[#FAFAFA] px-3 py-2 text-xs font-medium text-[#71717A]">
-            <span>{t("composition.fiber")}</span>
-            <span>{t("composition.percent")}</span>
-          </div>
+        <div className="overflow-hidden rounded-xl border border-[#E4E4E7] bg-white">
           <div className="divide-y divide-dashed divide-[#E4E4E7]">
             {items.map((item, index) => {
               const fiberName = t(`fiber.${item.fiber}`);
               const remaining = 100 - total;
               return (
-                <div key={item.fiber} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span className={cn("size-2.5 shrink-0 rounded-full", COMPOSITION_SHADES[index % COMPOSITION_SHADES.length])} />
-                    <span className="text-sm font-medium text-[#09090B]">{fiberName}</span>
-                  </div>
-                  <div className="ml-auto flex items-center gap-2">
+                <div key={item.fiber} className="flex items-center gap-3 px-3 py-2">
+                  <span
+                    className={cn(
+                      "size-2 shrink-0 rounded-full",
+                      COMPOSITION_SHADES[index % COMPOSITION_SHADES.length]
+                    )}
+                  />
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-[#09090B]">{fiberName}</span>
+
+                  <div className="flex shrink-0 items-center gap-1.5">
                     {remaining > 0 && items.length > 1 && (
                       <AdminTooltip content={t("composition.topUpTitle", { remaining, fiber: fiberName })}>
-                        <button type="button" onClick={() => balanceIntoFiber(item.fiber)} className="cursor-pointer rounded-md px-1.5 py-1 font-mono text-xs font-medium text-emerald-700 hover:bg-emerald-50">
+                        <button
+                          type="button"
+                          onClick={() => balanceIntoFiber(item.fiber)}
+                          className="cursor-pointer rounded-md bg-emerald-50 px-1.5 py-1 font-mono text-2xs font-medium text-emerald-700 hover:bg-emerald-100"
+                        >
                           +{remaining}%
                         </button>
                       </AdminTooltip>
                     )}
-                    <div className="flex items-center overflow-hidden rounded-lg border border-[#E4E4E7] bg-white focus-within:border-[#18181B] focus-within:ring-2 focus-within:ring-[#18181B]/8">
+
+                    <div className="flex items-center overflow-hidden rounded-lg border border-[#E4E4E7] bg-white focus-within:border-[#18181B]">
                       <button
                         type="button"
                         disabled={item.percent <= 1}
                         onClick={() => stepPercent(index, -5)}
                         aria-label={`${t("composition.decrease")} ${fiberName}`}
-                        className="grid size-8 shrink-0 cursor-pointer place-items-center text-[#71717A] hover:bg-[#F4F4F5] hover:text-[#09090B] disabled:cursor-not-allowed disabled:opacity-30"
+                        className="grid size-7 shrink-0 cursor-pointer place-items-center text-[#71717A] hover:bg-[#F4F4F5] hover:text-[#09090B] disabled:cursor-not-allowed disabled:opacity-30"
                       >
-                        <Minus size={13} aria-hidden />
+                        <Minus size={12} aria-hidden />
                       </button>
                       <div className="flex items-center gap-0.5 border-x border-[#E4E4E7] px-1.5">
                         <input
@@ -213,28 +227,29 @@ export function MaterialCompositionField({
                           value={draftPercents[item.fiber] ?? String(item.percent)}
                           onChange={(event) => handlePercentChange(item.fiber, event.target.value)}
                           onBlur={() => handlePercentBlur(item.fiber)}
-                          className="h-8 w-9 bg-transparent text-right font-mono text-sm font-semibold tabular-nums text-[#09090B] focus:outline-none"
+                          className="h-7 w-8 bg-transparent text-right font-mono text-sm font-semibold tabular-nums text-[#09090B] focus:outline-none"
                         />
-                        <span className="text-xs text-[#71717A]">%</span>
+                        <span className="text-2xs text-[#71717A]">%</span>
                       </div>
                       <button
                         type="button"
                         disabled={item.percent >= 100}
                         onClick={() => stepPercent(index, 5)}
                         aria-label={`${t("composition.increase")} ${fiberName}`}
-                        className="grid size-8 shrink-0 cursor-pointer place-items-center text-[#71717A] hover:bg-[#F4F4F5] hover:text-[#09090B] disabled:cursor-not-allowed disabled:opacity-30"
+                        className="grid size-7 shrink-0 cursor-pointer place-items-center text-[#71717A] hover:bg-[#F4F4F5] hover:text-[#09090B] disabled:cursor-not-allowed disabled:opacity-30"
                       >
-                        <Plus size={13} aria-hidden />
+                        <Plus size={12} aria-hidden />
                       </button>
                     </div>
+
                     <AdminTooltip content={t("composition.remove")}>
                       <button
                         type="button"
                         onClick={() => removeFiber(item.fiber)}
                         aria-label={`${t("composition.remove")} ${fiberName}`}
-                        className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg text-[#71717A] transition-colors hover:bg-rose-50 hover:text-rose-600"
+                        className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-md text-[#A1A1AA] transition-colors hover:bg-rose-50 hover:text-rose-600"
                       >
-                        <X size={15} aria-hidden />
+                        <X size={14} aria-hidden />
                       </button>
                     </AdminTooltip>
                   </div>
@@ -242,16 +257,26 @@ export function MaterialCompositionField({
               );
             })}
           </div>
-          <div className="space-y-2 border-t border-dashed border-[#E4E4E7] bg-[#FAFAFA] px-3 py-3">
+
+          <div className="space-y-2 border-t border-dashed border-[#E4E4E7] bg-[#FAFAFA]/80 px-3 py-2.5">
             <CompositionBar items={items} showLabel={false} />
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className={cn("flex flex-wrap items-center gap-1.5 text-xs", total === 100 ? "text-emerald-700" : total < 100 ? "text-amber-700" : "text-rose-600")}>
+              <div
+                className={cn(
+                  "flex flex-wrap items-center gap-1.5 text-xs",
+                  total === 100 ? "text-emerald-700" : total < 100 ? "text-amber-700" : "text-rose-600"
+                )}
+              >
                 <span className="font-semibold tabular-nums">{t("composition.total", { total })}</span>
-                {total < 100 && <span>{t("composition.remaining", { count: 100 - total })}</span>}
-                {total > 100 && <span>{t("composition.overflow", { count: total - 100 })}</span>}
+                {total < 100 && <span>· {t("composition.remaining", { count: 100 - total })}</span>}
+                {total > 100 && <span>· {t("composition.overflow", { count: total - 100 })}</span>}
               </div>
               {total !== 100 && (
-                <button type="button" onClick={autoBalanceMainFiber} className={cn(ADMIN_SECONDARY_BUTTON_CLASS, "h-8 px-2.5 text-xs")}>
+                <button
+                  type="button"
+                  onClick={autoBalanceMainFiber}
+                  className={cn(ADMIN_SECONDARY_BUTTON_CLASS, "h-7 px-2.5 text-xs")}
+                >
                   {t("composition.autoBalance")}
                 </button>
               )}

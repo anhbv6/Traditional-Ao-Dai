@@ -1,18 +1,16 @@
 "use client";
 
-import { Trash2, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { AdminDialog } from "@/features/admin/core/ui";
 
-/** Dialog xem phóng to ảnh mẫu vải và xóa nhanh ảnh swatch */
+/** Dialog xem phóng to ảnh mẫu vải kế thừa từ chất liệu */
 export function FabricSwatchPreviewDialog({
   imageUrl,
   onClose,
-  onRemove,
 }: {
   imageUrl: string | null;
   onClose: () => void;
-  onRemove: () => void;
 }) {
   const t = useTranslations("AdminPage.fabrics");
   if (!imageUrl) return null;
@@ -33,23 +31,7 @@ export function FabricSwatchPreviewDialog({
         {/* eslint-disable-next-line @next/next/no-img-element -- Preview ảnh mẫu vải phóng to */}
         <img src={imageUrl} alt="" className="size-full select-none object-cover" />
 
-        {imageUrl.startsWith("blob:") && (
-          <span className="pointer-events-none absolute left-3 top-3 z-10 rounded-md bg-amber-500/95 px-2 py-0.5 text-xs font-semibold text-white shadow-md backdrop-blur-xs">
-            {t("rollDialog.draftBadge")}
-          </span>
-        )}
-
         <div className="absolute right-3 top-3 z-10 flex items-center gap-1.5">
-          <button
-            type="button"
-            title={t("rollDialog.removePhoto")}
-            aria-label={t("rollDialog.removePhoto")}
-            onClick={onRemove}
-            className="grid size-8 cursor-pointer place-items-center rounded-full bg-black/60 text-white shadow-md backdrop-blur-xs transition-colors hover:bg-rose-600 focus-visible:outline-none"
-          >
-            <Trash2 size={15} />
-          </button>
-
           <button
             type="button"
             title={t("rollDialog.close")}

@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState, type ClipboardEvent, type InputHTMLAttributes } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, ClipboardPaste, Plus, Trash2, X } from "lucide-react";
+import { useMemo, useState, type ClipboardEvent, type FormEvent, type InputHTMLAttributes } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowDown, ArrowUp, ArrowUpRight, ClipboardPaste, Plus, Trash2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   MEASUREMENT_KEYS,
@@ -12,6 +12,8 @@ import {
   type ProductGroup,
   type SizeRange,
 } from "@repo/shared/sizing";
+import { useNotify } from "@/hooks/useNotify";
+import { Link } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
 import { type SizeChartColumnValue, type SizeChartRowValue } from "../../types/sizeCharts.types";
 import { parseNumberInput } from "../../utils/sizeChartData";
@@ -22,11 +24,43 @@ import {
   SIZE_LABEL_PRESETS,
   nextSizeLabel,
 } from "../../utils/sizeChartPresets";
-import { AdminTooltip } from "@/features/admin/core/ui";
-import { getSizeLabelSuggestionsAction } from "../../actions/sizeCharts.actions";
+import {
+  ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
+  ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
+  AdminDialog,
+  AdminFilterSelect,
+  AdminTextField,
+  AdminTooltip,
+} from "@/features/admin/core/ui";
+import { getSizeLabelSuggestionsAction, quickCreateSizeAttributeAction } from "../../actions/sizeCharts.actions";
 
 const NUMBER_CLASS =
   "h-8 w-full min-w-0 rounded-md border bg-white px-1.5 text-center text-sm tabular-nums text-[#09090B] outline-none placeholder:text-[#D4D4D8] focus:border-[#18181B] focus:ring-2 focus:ring-[#18181B]/10";
+
+/** Thông số đo hợp lệ theo từng nhóm hàng — tránh hiện thông số không liên quan (VD vòng ngực cho Giày guốc) */
+const GROUP_ALLOWED_MEASUREMENTS: Record<ProductGroup, readonly MeasurementKey[]> = {
+  AO_DAI: [
+    "height",
+    "weight",
+    "age",
+    "bust",
+    "waist",
+    "hips",
+    "shoulder",
+    "armpit",
+    "upperArm",
+    "armLength",
+    "shirtLength",
+    "neck",
+    "thigh",
+    "pantsLength",
+    "legOpening",
+  ],
+  PANTS: ["height", "weight", "age", "waist", "hips", "thigh", "pantsLength", "legOpening"],
+  FOOTWEAR: ["footLength", "age"],
+  ACCESSORY: [],
+  MATERIAL: [],
+};
 
 interface SizeChartGridProps {
   group: ProductGroup;
@@ -43,11 +77,21 @@ interface SizeChartGridProps {
  */
 export function SizeChartGrid({ group, columns, rows, issues, onColumnsChange, onRowsChange }: SizeChartGridProps) {
   const t = useTranslations("AdminPage.sizeCharts.grid");
+  const tAttr = useTranslations("AdminPage.attributes");
   const tSizing = useTranslations("AdminPage.sizing");
+  const notify = useNotify();
+  const queryClient = useQueryClient();
+
+  const [addSizeRowUid, setAddSizeRowUid] = useState<string | null>(null);
+  const [newSizeLabel, setNewSizeLabel] = useState("");
+  const [newSizeError, setNewSizeError] = useState(false);
+  const [isCreatingSize, setIsCreatingSize] = useState(false);
+
   const suggested = new Set<MeasurementKey>(PRODUCT_GROUP_TRAITS[group].suggestedKeys);
+  const allowed = new Set<MeasurementKey>(GROUP_ALLOWED_MEASUREMENTS[group]);
   const selected = new Set(columns.map((column) => column.key));
-  const listId = `size-labels-${group}`;
-  const shouldUseDbSizes = group === "AO_DAI" || group === "PANTS";
+  const availableKeys = MEASUREMENT_KEYS.filter((key) => allowed.has(key) || selected.has(key));
+  const supportsTailoring = PRODUCT_GROUP_TRAITS[group].customMeasurement !== null;
 
   const { data: dbSizeLabels } = useQuery({
     queryKey: ["admin", "size-labels"],
@@ -55,16 +99,41 @@ export function SizeChartGrid({ group, columns, rows, issues, onColumnsChange, o
       const res = await getSizeLabelSuggestionsAction();
       return res.success ? res.data : [];
     },
-    enabled: shouldUseDbSizes,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 60 * 1000,
   });
 
-  const sizeSuggestions = useMemo(() => {
-    const fallback = SIZE_LABEL_PRESETS[group];
-    if (!shouldUseDbSizes || !dbSizeLabels || dbSizeLabels.length === 0) return fallback;
-    const seen = new Set(dbSizeLabels.map((label) => label.toUpperCase()));
-    return [...dbSizeLabels, ...fallback.filter((label) => !seen.has(label.toUpperCase()))];
-  }, [dbSizeLabels, group, shouldUseDbSizes]);
+  // Ưu tiên danh sách size đang cấu hình trong Thuộc tính › Kích thước; chỉ fallback preset khi DB chưa có size nào
+  const configuredSizes = useMemo(() => {
+    if (dbSizeLabels && dbSizeLabels.length > 0) return dbSizeLabels;
+    return [...SIZE_LABEL_PRESETS[group]];
+  }, [dbSizeLabels, group]);
+
+  const handleCreateSize = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const cleaned = newSizeLabel.trim().toUpperCase();
+    if (!cleaned) {
+      setNewSizeError(true);
+      return;
+    }
+    setIsCreatingSize(true);
+    try {
+      const res = await quickCreateSizeAttributeAction({ label: cleaned });
+      if (!res.success) {
+        notify.error(res.error, "ATTRIBUTE_CREATE_FAILED");
+        return;
+      }
+      await queryClient.invalidateQueries({ queryKey: ["admin", "size-labels"] });
+      if (addSizeRowUid) {
+        updateRow(addSizeRowUid, { sizeLabel: res.data.label });
+      }
+      notify.success(tAttr("dialog.created"));
+      setAddSizeRowUid(null);
+      setNewSizeLabel("");
+      setNewSizeError(false);
+    } finally {
+      setIsCreatingSize(false);
+    }
+  };
 
   const toggleColumn = (key: MeasurementKey) => {
     if (selected.has(key)) {
@@ -108,7 +177,7 @@ export function SizeChartGrid({ group, columns, rows, issues, onColumnsChange, o
         nextSizeLabel(
           group,
           rows.map((row) => row.sizeLabel),
-          sizeSuggestions
+          configuredSizes
         )
       ),
     ]);
@@ -127,7 +196,7 @@ export function SizeChartGrid({ group, columns, rows, issues, onColumnsChange, o
       <div>
         <p className="mb-2 text-xs font-medium text-[#3F3F46]">{t("pickColumns")}</p>
         <div className="flex flex-wrap gap-1.5">
-          {MEASUREMENT_KEYS.map((key) => (
+          {availableKeys.map((key) => (
             <button
               key={key}
               type="button"
@@ -159,15 +228,10 @@ export function SizeChartGrid({ group, columns, rows, issues, onColumnsChange, o
         </p>
       ) : (
         <div className="overflow-x-auto rounded-lg border border-[#E4E4E7]">
-          <datalist id={listId}>
-            {sizeSuggestions.map((label) => (
-              <option key={label} value={label} />
-            ))}
-          </datalist>
-          <table className="w-full border-collapse text-body" style={{ minWidth: 140 + columns.length * 132 + 96 }}>
+          <table className="w-full border-collapse text-body" style={{ minWidth: 160 + columns.length * 132 + 96 }}>
             <thead>
               <tr className="bg-[#FAFAFA] text-left text-xs text-[#71717A]">
-                <th className="sticky left-0 z-10 w-28 border-b border-r border-[#E4E4E7] bg-[#FAFAFA] px-3 py-2 font-semibold text-body">
+                <th className="sticky left-0 z-10 w-36 border-b border-r border-[#E4E4E7] bg-[#FAFAFA] px-3 py-2 font-semibold text-body">
                   {t("sizeColumn")}
                 </th>
                 {columns.map((column) => (
@@ -187,23 +251,34 @@ export function SizeChartGrid({ group, columns, rows, issues, onColumnsChange, o
               {rows.map((row, rowIndex) => {
                 const label = row.sizeLabel.trim().toUpperCase();
                 const labelInvalid = !label || issues.duplicateLabels.has(label);
+                const hasCurrentInList =
+                  !row.sizeLabel.trim() ||
+                  configuredSizes.some((item) => item.toUpperCase() === label);
+                const rowSizeOptions = [
+                  ...(hasCurrentInList ? [] : [{ value: row.sizeLabel, label: row.sizeLabel }]),
+                  ...configuredSizes.map((size) => ({ value: size, label: size })),
+                ];
                 return (
                   <tr key={row.uid} className="group/row hover:bg-[#FAFAFA]">
                     <td className="sticky left-0 z-10 border-b border-r border-[#E4E4E7] bg-white px-2 py-1.5 group-hover/row:bg-[#FAFAFA]">
-                      <input
-                        list={listId}
+                      <AdminFilterSelect
                         value={row.sizeLabel}
-                        maxLength={20}
-                        onChange={(e) => updateRow(row.uid, { sizeLabel: e.target.value })}
-                        onPaste={(e) => handlePaste(e, rowIndex, -1)}
-                        aria-label={t("sizeLabelAria", { index: rowIndex + 1 })}
-                        aria-invalid={labelInvalid}
-                        placeholder="M"
-                        className={cn(
-                          NUMBER_CLASS,
-                          "font-mono font-semibold",
-                          labelInvalid ? "border-rose-400 bg-rose-50" : "border-[#E4E4E7]"
-                        )}
+                        options={rowSizeOptions}
+                        onChange={(next) => updateRow(row.uid, { sizeLabel: next })}
+                        placeholder={t("selectSize")}
+                        invalid={labelInvalid}
+                        maxVisibleOptions={6}
+                        keepOpen={addSizeRowUid === row.uid}
+                        footerAction={{
+                          label: t("addSizeOption"),
+                          icon: Plus,
+                          onSelect: () => {
+                            setNewSizeLabel("");
+                            setNewSizeError(false);
+                            setAddSizeRowUid(row.uid);
+                          },
+                        }}
+                        className="h-8 w-full [&_button]:rounded-md [&_button]:font-mono [&_button]:text-xs"
                       />
                     </td>
                     {columns.map((column, columnIndex) => {
@@ -278,11 +353,19 @@ export function SizeChartGrid({ group, columns, rows, issues, onColumnsChange, o
             </tbody>
             <tfoot className="bg-[#FAFAFA] text-xs">
               <tr>
-                <th className="sticky left-0 z-10 border-b border-r border-[#E4E4E7] bg-[#FAFAFA] px-3 py-2 text-left font-medium text-[#3F3F46]">
+                <th
+                  className={cn(
+                    "sticky left-0 z-10 border-r border-[#E4E4E7] bg-[#FAFAFA] px-3 py-2 text-left font-medium text-[#3F3F46]",
+                    supportsTailoring && "border-b"
+                  )}
+                >
                   {t("validRange")}
                 </th>
                 {columns.map((column) => (
-                  <td key={column.key} className="border-b border-r border-[#E4E4E7] px-2 py-1.5">
+                  <td
+                    key={column.key}
+                    className={cn("border-r border-[#E4E4E7] px-2 py-1.5", supportsTailoring && "border-b")}
+                  >
                     <div className="flex items-center gap-1">
                       <NumberCell
                         value={column.validMin}
@@ -306,25 +389,27 @@ export function SizeChartGrid({ group, columns, rows, issues, onColumnsChange, o
                     </div>
                   </td>
                 ))}
-                <td className="border-b border-[#E4E4E7]" />
+                <td className={supportsTailoring ? "border-b border-[#E4E4E7]" : undefined} />
               </tr>
-              <tr>
-                <th className="sticky left-0 z-10 border-r border-[#E4E4E7] bg-[#FAFAFA] px-3 py-2 text-left font-medium text-[#3F3F46]">
-                  {t("bigsizeFrom")}
-                </th>
-                {columns.map((column) => (
-                  <td key={column.key} className="border-r border-[#E4E4E7] px-2 py-1.5">
-                    <NumberCell
-                      value={column.bigsizeFrom}
-                      onValueChange={(value) => updateColumn(column.key, { bigsizeFrom: value })}
-                      aria-label={`${tSizing(`measurement.${column.key}`)} ${t("bigsizeFrom")}`}
-                      placeholder={t("bigsizeNone")}
-                      className={cn(NUMBER_CLASS, "border-[#E4E4E7]")}
-                    />
-                  </td>
-                ))}
-                <td />
-              </tr>
+              {supportsTailoring && (
+                <tr>
+                  <th className="sticky left-0 z-10 border-r border-[#E4E4E7] bg-[#FAFAFA] px-3 py-2 text-left font-medium text-[#3F3F46]">
+                    {t("bigsizeFrom")}
+                  </th>
+                  {columns.map((column) => (
+                    <td key={column.key} className="border-r border-[#E4E4E7] px-2 py-1.5">
+                      <NumberCell
+                        value={column.bigsizeFrom}
+                        onValueChange={(value) => updateColumn(column.key, { bigsizeFrom: value })}
+                        aria-label={`${tSizing(`measurement.${column.key}`)} ${t("bigsizeFrom")}`}
+                        placeholder={t("bigsizeNone")}
+                        className={cn(NUMBER_CLASS, "border-[#E4E4E7]")}
+                      />
+                    </td>
+                  ))}
+                  <td />
+                </tr>
+              )}
             </tfoot>
           </table>
         </div>
@@ -342,7 +427,66 @@ export function SizeChartGrid({ group, columns, rows, issues, onColumnsChange, o
         <span className="inline-flex items-center gap-1.5 text-xs text-[#71717A]">
           <ClipboardPaste size={13} aria-hidden /> {t("pasteHint")}
         </span>
+        <Link
+          href="/admin/catalog/attributes"
+          className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-[#52525B] transition-colors hover:text-[#09090B] hover:underline"
+        >
+          {t("manageSizesLink")} <ArrowUpRight size={13} aria-hidden />
+        </Link>
       </div>
+
+      {addSizeRowUid !== null && (
+        <AdminDialog
+          open
+          onOpenChange={(open) => {
+            if (isCreatingSize) return;
+            if (!open) {
+              setAddSizeRowUid(null);
+              setNewSizeLabel("");
+              setNewSizeError(false);
+            }
+          }}
+          title={t("addSizeDialog.title")}
+          description={t("addSizeDialog.description")}
+          size="md"
+          onSubmit={handleCreateSize}
+          bodyClassName="space-y-4"
+          footer={
+            <>
+              <button
+                type="button"
+                disabled={isCreatingSize}
+                onClick={() => {
+                  setAddSizeRowUid(null);
+                  setNewSizeLabel("");
+                  setNewSizeError(false);
+                }}
+                className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}
+              >
+                {tAttr("cancel")}
+              </button>
+              <button type="submit" disabled={isCreatingSize} className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}>
+                {isCreatingSize ? tAttr("processing") : tAttr("dialog.create")}
+              </button>
+            </>
+          }
+        >
+          <AdminTextField
+            autoFocus
+            clearable
+            required
+            label={tAttr("field.sizeLabel")}
+            value={newSizeLabel}
+            onValueChange={(next) => {
+              setNewSizeLabel(next.toUpperCase());
+              setNewSizeError(false);
+            }}
+            placeholder={tAttr("placeholders.sizeLabel")}
+            error={newSizeError ? tAttr("dialog.sizeRequired") : undefined}
+            inputClassName="font-mono uppercase"
+          />
+        </AdminDialog>
+      )}
     </div>
   );
 }

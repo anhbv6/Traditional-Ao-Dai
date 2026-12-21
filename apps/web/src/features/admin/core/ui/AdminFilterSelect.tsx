@@ -1,10 +1,17 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 import { ChevronDown, type LucideIcon } from "lucide-react";
 import { AppMenu } from "@/components/shared/AppMenu";
 import { cn } from "@/lib/utils";
 import { useAdminDialogDepth } from "./AdminDialog";
+
+/**
+ * Kiểu hiển thị nhãn cho AdminFilterSelect:
+ * - `"inline"` (mặc định): "Nhãn | Giá trị" trên một hàng.
+ * - `"stacked"`: nhãn nhỏ phía trên ô chọn (dùng đồng bộ trong cột phải AdminListPanel như màn Chất liệu vải).
+ */
+export const AdminFilterLabelModeContext = createContext<"inline" | "stacked">("inline");
 
 export interface AdminFilterOption<T extends string = string> {
   value: T;
@@ -56,7 +63,9 @@ export function AdminFilterSelect<T extends string>({
   className,
 }: AdminFilterSelectProps<T>) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const labelMode = useContext(AdminFilterLabelModeContext);
   const dialogDepth = useAdminDialogDepth();
+  const stackedLabel = labelMode === "stacked" && Boolean(label);
   const positionerZIndex = dialogDepth > 0 ? 50 + (dialogDepth - 1) * 10 + 5 : 40;
   const selectedOption = options.find((option) => option.value === value);
   const selectedLabel = selectedOption?.label;
@@ -66,13 +75,13 @@ export function AdminFilterSelect<T extends string>({
   // Mỗi dòng cao 2,25 rem, cách dòng 0,125 rem theo kiểu menu admin.
   const maxListHeight = maxVisibleOptions === undefined ? undefined : `${maxVisibleOptions * 2.375 - 0.125}rem`;
 
-  return (
+  const control = (
     /*
      * Khung bọc riêng: khi mở danh sách, Base UI chèn các thẻ chặn focus ẩn ngay cạnh nút. Nếu nút nằm thẳng trong
      * khung cha (space-y / gap) thì các thẻ đó ăn thêm khoảng cách → nội dung bên dưới nhảy xuống. Bọc flex không gap
      * giữ chúng ở đây với kích thước 0. `className` (bề rộng, chiều cao) đặt trên khung, nút lấp đầy.
      */
-    <div className={cn("flex h-9 min-w-0", className)}>
+    <div className={cn("flex h-9 min-w-0", stackedLabel ? "w-full" : className)}>
       <AppMenu
         tone="admin"
         width="trigger"
@@ -122,7 +131,7 @@ export function AdminFilterSelect<T extends string>({
               invalid ? "border-rose-400" : "border-[#E4E4E7]"
             )}
           >
-            {label ? (
+            {label && !stackedLabel ? (
               <span className="shrink-0 border-r border-[#E4E4E7] px-3 text-[#71717A]">{label}</span>
             ) : null}
             <span
@@ -143,4 +152,15 @@ export function AdminFilterSelect<T extends string>({
       />
     </div>
   );
+
+  if (stackedLabel) {
+    return (
+      <div className="min-w-0 space-y-1">
+        <p className="truncate text-xs font-medium text-[#71717A]">{label}</p>
+        {control}
+      </div>
+    );
+  }
+
+  return control;
 }

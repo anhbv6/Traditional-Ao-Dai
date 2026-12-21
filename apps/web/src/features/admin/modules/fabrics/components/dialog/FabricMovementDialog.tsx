@@ -76,7 +76,7 @@ export function FabricMovementDialog({
   const currentTops = topsLeft(roll.remainingMeters, material?.metersPerTop ?? null);
   const afterTops = after !== null ? topsLeft(Math.max(after, 0), material?.metersPerTop ?? null) : null;
 
-  // Nút nhanh khi cắt may: một thân áo / một bộ áo + quần theo định mức
+  // Nút nhanh khi cắt may: một thân áo / một bộ áo + quần theo định mức chất liệu
   const _presets =
     type === "CUT" && material?.metersPerTop
       ? [

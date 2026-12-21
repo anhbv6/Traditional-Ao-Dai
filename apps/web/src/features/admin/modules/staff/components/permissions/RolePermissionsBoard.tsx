@@ -248,7 +248,6 @@ export function RolePermissionsBoard({ data }: { data: RolePermissionsData }) {
         icon={ShieldCheck}
         title={tPage("title")}
         description={tPage("description")}
-        toolbarPlacement="inline"
         actions={
           activeTab === "matrix" ? (
             <AdminButton variant="primary" onClick={() => setCreatingStaff(true)}>

@@ -52,7 +52,6 @@ export function ArticleCommentsPageBoard({ articles }: { articles: Awaited<Retur
         icon={MessageSquareText}
         title={tPage("title")}
         description={tPage("description")}
-        toolbarPlacement="inline"
         filters={
           <AdminFilterSelect<CommentFilter>
             label={t("filter.status")}

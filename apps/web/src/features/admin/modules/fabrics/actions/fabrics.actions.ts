@@ -7,6 +7,7 @@ import { prisma } from "../../../core/server/db.server";
 import { authorizeAdminAction } from "../../../core/server/adminAuth.server";
 import { recordAudit } from "../../../core/server/audit.server";
 import { parseActionInput } from "@/features/admin/core/server/actionInput";
+import { computeNextSequentialCode } from "../../../core/server/sequenceCode.server";
 import { isProductReadyToActivate } from "@/features/admin/modules/products";
 import {
   recordFabricMovementSchema,
@@ -33,7 +34,7 @@ export async function recordFabricMovementAction(raw: z.input<typeof recordFabri
       await tx.$queryRaw`SELECT "id" FROM "Fabric" WHERE "id" = ${fabricId} FOR UPDATE`;
       const fabric = await tx.fabric.findUnique({
         where: { id: fabricId },
-        select: { id: true, name: true, code: true, remainingMeters: true, receivedMeters: true, material: { select: { status: true } } },
+        select: { id: true, code: true, remainingMeters: true, receivedMeters: true, material: { select: { name: true, status: true } } },
       });
       if (!fabric) {
         return { error: "FABRIC_NOT_FOUND" as const };
@@ -97,7 +98,7 @@ export async function recordFabricMovementAction(raw: z.input<typeof recordFabri
       targetId: fabricId,
       metadata: {
         code: fabric.code,
-        name: fabric.name,
+        material: fabric.material.name,
         type,
         meters,
         delta,
@@ -145,7 +146,7 @@ export async function upsertFabricRollAction(raw: z.input<typeof upsertFabricRol
   if (!auth.success) return auth;
   const input = parseActionInput(upsertFabricRollSchema, raw);
   if (!input.success) return input;
-  const { id, materialId, colorId, name, nameEn, code, receivedMeters, lowStockThreshold, productId, widthCm, metersPerTop, image } = input.data;
+  const { id, materialId, colorId, code, widthCm, receivedMeters, lowStockThreshold } = input.data;
 
   try {
     const [material, currentRoll] = await Promise.all([
@@ -156,13 +157,6 @@ export async function upsertFabricRollAction(raw: z.input<typeof upsertFabricRol
     if (currentRoll?.materialId !== materialId && !canUseMaterial(material.status)) {
       return { success: false as const, error: "MATERIAL_UNAVAILABLE" };
     }
-    // Lấy thông tin màu sắc (snapshot tên màu)
-    const colorValue = colorId
-      ? await prisma.attributeValue.findUnique({
-          where: { id: colorId },
-          select: { name: true },
-        })
-      : null;
 
     if (id) {
       // Kiểm tra trùng mã cây vải với cây khác
@@ -182,19 +176,16 @@ export async function upsertFabricRollAction(raw: z.input<typeof upsertFabricRol
         ]);
         if (!selectedMaterial) throw new Error("MATERIAL_NOT_FOUND");
         if (roll?.materialId !== materialId && !canUseMaterial(selectedMaterial.status)) throw new Error("MATERIAL_UNAVAILABLE");
-        return tx.fabric.update({ where: { id }, data: {
-          materialId,
-          colorId: colorId || null,
-          color: colorValue?.name ?? null,
-          name,
-          nameEn: nameEn || null,
-          code,
-          lowStockThreshold,
-          productId: productId || null,
-          widthCm: widthCm ?? null,
-          metersPerTop: metersPerTop ?? null,
-          image: image ?? null,
-        } });
+        return tx.fabric.update({
+          where: { id },
+          data: {
+            materialId,
+            colorId: colorId || null,
+            code,
+            widthCm: widthCm ?? null,
+            lowStockThreshold,
+          },
+        });
       });
 
       await recordAudit({
@@ -202,7 +193,7 @@ export async function upsertFabricRollAction(raw: z.input<typeof upsertFabricRol
         action: "FABRIC_ROLL_UPDATED",
         targetType: "FABRIC",
         targetId: id,
-        metadata: { code, name, nameEn, materialId, colorId, widthCm, metersPerTop, image },
+        metadata: { code, materialId, colorId, lowStockThreshold },
       });
 
       revalidatePath("/admin/inventory/fabrics");
@@ -212,35 +203,33 @@ export async function upsertFabricRollAction(raw: z.input<typeof upsertFabricRol
       return { success: true as const, data: { id: updated.id } };
     }
 
-    // Tạo mới cây vải
-    const existing = await prisma.fabric.findUnique({
-      where: { code },
-      select: { id: true },
-    });
-    if (existing) {
-      return { success: false as const, error: "FABRIC_CODE_ALREADY_EXISTS" };
-    }
-
+    // Tạo mới cây vải — server tự cấp mã trung lập tuần tự CV-000001 trong transaction có khóa tuần tự
     const created = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(71042004)`;
       await tx.$queryRaw`SELECT "id" FROM "Material" WHERE "id" = ${materialId} FOR SHARE`;
       const selectedMaterial = await tx.material.findUnique({ where: { id: materialId }, select: { status: true } });
       if (!selectedMaterial) throw new Error("MATERIAL_NOT_FOUND");
       if (!canUseMaterial(selectedMaterial.status)) throw new Error("MATERIAL_UNAVAILABLE");
+
+      const existingFabrics = await tx.fabric.findMany({
+        where: { code: { startsWith: "CV-" } },
+        select: { code: true },
+      });
+      const generatedCode = computeNextSequentialCode(
+        existingFabrics.map((item) => item.code),
+        "CV",
+        6
+      );
+
       const roll = await tx.fabric.create({
         data: {
           materialId,
           colorId: colorId || null,
-          color: colorValue?.name ?? null,
-          name,
-          nameEn: nameEn || null,
-          code,
+          code: generatedCode,
+          widthCm: widthCm ?? null,
           receivedMeters,
           remainingMeters: receivedMeters,
           lowStockThreshold,
-          productId: productId || null,
-          widthCm: widthCm ?? null,
-          metersPerTop: metersPerTop ?? null,
-          image: image ?? null,
           isActive: true,
         },
       });
@@ -264,7 +253,7 @@ export async function upsertFabricRollAction(raw: z.input<typeof upsertFabricRol
       action: "FABRIC_ROLL_CREATED",
       targetType: "FABRIC",
       targetId: created.id,
-      metadata: { code, name, receivedMeters, materialId, widthCm, metersPerTop },
+      metadata: { code: created.code, receivedMeters, materialId, colorId },
     });
 
     revalidatePath("/admin/inventory/fabrics");
@@ -295,7 +284,7 @@ export async function toggleFabricActiveAction(raw: z.input<typeof toggleFabricA
   try {
     const current = await prisma.fabric.findUnique({
       where: { id: fabricId },
-      select: { id: true, name: true, code: true, isActive: true },
+      select: { id: true, code: true, isActive: true },
     });
     if (!current) {
       return { success: false as const, error: "FABRIC_NOT_FOUND" };
@@ -312,7 +301,7 @@ export async function toggleFabricActiveAction(raw: z.input<typeof toggleFabricA
       action: updated.isActive ? "FABRIC_ACTIVATED" : "FABRIC_DEACTIVATED",
       targetType: "FABRIC",
       targetId: fabricId,
-      metadata: { code: current.code, name: current.name, isActive: updated.isActive },
+      metadata: { code: current.code, isActive: updated.isActive },
     });
 
     revalidatePath("/admin/inventory/fabrics");

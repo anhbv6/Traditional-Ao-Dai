@@ -185,6 +185,7 @@ export function TicketDetail({ ticket, now, onBack, onOpenDialog, onAction }: Ti
 
         {/* Ghi chú nội bộ (gọi khách, hẹn lại...) — không đổi trạng thái */}
         <form
+          noValidate
           className="mt-4 flex gap-2"
           onSubmit={(event) => {
             event.preventDefault();

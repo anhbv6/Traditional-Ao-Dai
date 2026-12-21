@@ -231,7 +231,6 @@ export function SaleEventsBoard({ data }: { data: SaleEventsBoardData }) {
         icon={Tags}
         title={tPage("title")}
         description={tPage("description")}
-        toolbarPlacement="inline"
         filters={
           <>
             <AdminFilterSelect<StateFilter>

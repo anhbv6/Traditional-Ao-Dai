@@ -1856,6 +1856,7 @@
       "description": "Pick a category and sale mode. The product code is generated; price, images and SKUs go on the detail screen.",
       "submit": "Create and add details",
       "success": "Product added.",
+      "nameRequired": "Please enter the product name",
       "inheritHint": "Sale modes, sizes and tailoring follow this product group."
     },
     "mode": {
@@ -1883,6 +1884,7 @@
       "unsaved": "Unsaved",
       "options": "Options",
       "langLabel": "Content language",
+      "missingEnglishWarning": "English content is incomplete (name, origin, or description).",
       "langHint": "Applies to name, description and set item names."
     },
     "sections": {
@@ -1899,7 +1901,7 @@
       "categoryParentShort": "Group",
       "category": "Category",
       "categoryShort": "Category",
-      "description": "Description",
+      "description": "Product description",
       "images": "Images",
       "saleMode": "Sale mode",
       "isCustomFit": "Also accept made-to-measure orders",
@@ -3556,7 +3558,8 @@
       "description": "It starts as a draft. Fill in the rest in the next step.",
       "codeHint": "2–12 uppercase letters or digits, used in SKUs. Locked once published.",
       "submit": "Create and continue",
-      "success": "Draft collection created."
+      "success": "Draft collection created.",
+      "nameRequired": "Please enter the collection name"
     },
     "homepageBadge": "Homepage",
     "homepageAdded": "Added to the homepage.",
@@ -3629,6 +3632,9 @@
     "field": {
       "codePlaceholder": "Enter the collection code",
       "placeholders": {
+        "extraFabric": "Please enter extra fabric (m)",
+        "surchargePercentage": "Please enter surcharge percentage",
+        "surchargeAmount": "Please enter surcharge amount",
         "vi": {
           "name": "Please enter collection name (Vietnamese)",
           "season": "Please enter season / occasion (Vietnamese)",
@@ -3897,6 +3903,7 @@
       "show": "Show in store"
     },
     "deleteBlocked": {
+      "children": "Has subtypes; move or delete them first",
       "products": "Has products; move them or hide this type"
     },
     "editor": {
@@ -3911,6 +3918,7 @@
       "created": "Product type added",
       "updated": "Product type saved",
       "langLabel": "Content language",
+      "missingEnglishWarning": "English content is incomplete (name, origin, or description).",
       "slugHint": "The last part of the category URL on the store. Leave empty to build it from the name.",
       "placeholders": {
         "slug": "Enter the URL slug",
@@ -3930,10 +3938,14 @@
       "createTitle": "Add product type",
       "parentPlaceholder": "Please choose a group",
       "parentRequired": "Please choose a group for this product type",
-      "parentHint": "Root groups are the product groups (Ao dai, Pants, Accessories, Footwear, Materials) that decide tailoring, sell unit and sizing. Product types inside inherit them.",
+      "parentHint": "Choose \"Root group (top level)\" to create a new top-level section, or pick a root group to add a subtype that inherits its product group.",
+      "parentLockedHint": "This root group already has subtypes and cannot be moved under another group.",
+      "rootOption": "Root group (top level)",
+      "groupHint": "Behavioral profile that decides tailoring, sell unit and sizing for all product types inside.",
+      "groupLockedHint": "Cannot change product group while this category has subtypes or products.",
       "groupInherited": "Product group: {name}",
       "editRootTitle": "Edit root group: {name}",
-      "rootDescription": "Fixed root group. The name is fixed; edit only the description and visibility. Size charts are set on each product type.",
+      "rootDescription": "Top-level root group that defines the product group rules for its subtypes; size charts are attached to each subtype.",
       "createdWithChart": "Product type added with its own size chart",
       "sizeMode": {
         "recommended": "Recommended",
@@ -3965,13 +3977,14 @@
       "noSizeChart": "This product group does not use size charts."
     },
     "field": {
-      "name": "Type name",
+      "name": "Product type name",
       "slug": "Slug",
       "parent": "Parent group",
       "parentShort": "Group",
+      "group": "Product group profile",
       "sizeChart": "Default size chart",
       "sizeChartShort": "Size chart",
-      "description": "Description",
+      "description": "Product type description",
       "isActive": "Show in store",
       "isActiveHint": "Turn off to hide this type from menus and filters without deleting data."
     },
@@ -4152,6 +4165,13 @@
       "bigsizeFrom": "Bigsize from",
       "bigsizeNone": "—",
       "addRow": "Add size row",
+      "selectSize": "Select size",
+      "addSizeOption": "Add new size",
+      "manageSizesLink": "Manage sizes in Attributes",
+      "addSizeDialog": {
+        "title": "Add new size",
+        "description": "The new size will be saved to Attributes › Sizes and shared across the system."
+      },
       "pasteHint": "Paste a block of cells from Excel / Google Sheets (e.g. 82-86)",
       "issue": {
         "OUT_OF_RANGE": "Outside the valid range {min} – {max}",
@@ -4162,10 +4182,12 @@
       "editTitle": "Edit size chart: {name}",
       "description": "General info, measuring guide and surcharges.",
       "langLabel": "Content language",
+      "missingEnglishWarning": "English content is incomplete (name, origin, or description).",
       "langHint": "Name, note and measuring guide change with the language; the other fields are shared.",
       "untranslated": "No English version yet",
       "nameRequired": "Please enter the size chart name",
       "groupLocked": "This chart is attached to product types, so its product group can't change.",
+      "addGroup": "Add product group",
       "guideHint": "Shown in \"How to measure\" when shoppers pick a size.",
       "bigsizeHint": "Tailoring orders with any measurement above a column's \"Bigsize from\" threshold get a surcharge and the workshop is told to prepare extra fabric. Thresholds are set in the size chart.",
       "surchargeInvalid": "Enter a surcharge above 0 (percentage up to 100).",
@@ -4176,6 +4198,9 @@
       "discard": "Discard",
       "saved": "Size chart saved",
       "placeholders": {
+        "extraFabric": "Please enter extra fabric (m)",
+        "surchargePercentage": "Please enter surcharge percentage",
+        "surchargeAmount": "Please enter surcharge amount",
         "vi": {
           "name": "Please enter size chart name (Vietnamese)",
           "description": "Please enter size chart note (Vietnamese)",
@@ -4202,6 +4227,7 @@
       "enterGrid": "Enter sizes",
       "sections": {
         "general": "General information",
+        "generalDescription": "Chart name, product group, tailoring config, and customer measuring guide.",
         "guide": "Measuring guide",
         "bigsize": "Bigsize & tailoring surcharge",
         "grid": "Size chart"
@@ -4214,7 +4240,30 @@
       "bigsizeNone": "None yet",
       "sizeColumn": "Size",
       "emptyGrid": "This size chart has no measurements yet.",
-      "actions": "Actions"
+      "actions": "Actions",
+      "preview": {
+        "noImage": "No measurement guide image yet",
+        "coverage": "{products, plural, one {# product} other {# products}} · {categories, plural, one {# type} other {# types}}",
+        "linkedCategories": "Linked product types"
+      },
+      "options": {
+        "title": "Actions",
+        "gridSummary": "{sizes, plural, one {# size} other {# sizes}} · {columns, plural, one {# measurement} other {# measurements}}",
+        "duplicateSummary": "Create a draft copy for a new fit",
+        "deleteSummary": "Permanently delete unused chart"
+      },
+      "duplicateDialog": {
+        "title": "Duplicate size chart?",
+        "description": "Create a draft copy of \"{name}\" with all measurement columns and rows.",
+        "body": "The copy starts inactive so you can adjust measurements before applying it to the store.",
+        "confirm": "Duplicate"
+      },
+      "deleteDialog": {
+        "title": "Delete size chart?",
+        "description": "\"{name}\" will be permanently deleted from size chart templates.",
+        "body": "This action cannot be undone. This chart is not linked to any product types or products.",
+        "confirm": "Delete chart"
+      }
     }
   },
   "materials": {
@@ -4285,7 +4334,8 @@
       "description": "Enter the material name. The code is assigned automatically; fill in the remaining details on the next screen.",
       "autoCode": "Assigned on save (e.g. VL-000001)",
       "submit": "Create and add details",
-      "success": "Material added"
+      "success": "Material added",
+      "nameRequired": "Please enter the fabric material name"
     },
     "editor": {
       "back": "Fabric materials",
@@ -4297,6 +4347,7 @@
       "confirmSaveDescription": "Your changes will be saved and you will return to the material list.",
       "unsaved": "Unsaved",
       "langLabel": "Content language",
+      "missingEnglishWarning": "English content is incomplete (name, origin, or description).",
       "langHint": "Applies to name, origin, description, process and care note."
     },
     "delete": {
@@ -4309,8 +4360,10 @@
     },
     "options": {
       "title": "Options",
+      "composition": "Fiber composition",
+      "compositionEmpty": "No fiber composition yet",
       "colors": "Fabric colors",
-      "yield": "Fabric yield and stock",
+      "yield": "Fabric yield",
       "care": "Care information",
       "metrics": "Physical properties",
       "advanced": "Advanced options",
@@ -4347,6 +4400,8 @@
       "addPhoto": "Add photo",
       "changePhoto": "Change photo",
       "removeColor": "Remove {name}",
+      "photosTitle": "Sample photo per color ({uploaded}/{total})",
+      "photosHint": "Upload 1 sample photo per color (1:1 ratio)",
       "descriptionPlaceholderVi": "Please enter colour description (Vietnamese)",
       "descriptionPlaceholderEn": "Please enter colour description (English)"
     },
@@ -4360,10 +4415,10 @@
       "yield": "Fabric yield"
     },
     "field": {
-      "name": "Material name",
-      "code": "Code",
+      "name": "Fabric material name",
+      "code": "Material code",
       "origin": "Origin",
-      "description": "Description",
+      "description": "Material description",
       "colors": "Color palette",
       "composition": "Fiber composition",
       "seasons": "Seasons",
@@ -4491,6 +4546,7 @@
       "uploading": "Uploading...",
       "remove": "Remove image",
       "openVideo": "Open video",
+      "emptyColorPhotos": "Select colors and upload sample photos in Color palette to preview",
       "hint": "Close-up weave and texture (first image is swatch cover)",
       "replace": "Change photo"
     },
@@ -4576,9 +4632,10 @@
       "close": "Close"
     },
     "field": {
-      "name": "Name",
-      "code": "Code",
-      "description": "Short description",
+      "name": "Attribute value name",
+      "sizeLabel": "Size",
+      "code": "Attribute code",
+      "description": "Attribute description",
       "hex": "Color code",
       "family": "Color family",
       "isActive": "In use",
@@ -4595,6 +4652,7 @@
     },
     "placeholders": {
       "code": "Please enter a code",
+      "sizeLabel": "Please enter size (e.g. XS, S, M, L, XL, 38...)",
       "vi": {
         "name": "Please enter {group} name (Vietnamese)",
         "description": "Please enter description (Vietnamese)"
@@ -4608,12 +4666,16 @@
       "createTitle": "Add {group}",
       "editTitle": "Edit: {name}",
       "langLabel": "Content language",
+      "missingEnglishWarning": "English content is incomplete (name, origin, or description).",
       "create": "Add",
       "save": "Save changes",
       "saving": "Saving…",
       "discard": "Discard",
       "created": "Value added",
       "updated": "Value saved",
+      "nameRequired": "Please enter the attribute value name",
+      "sizeRequired": "Please enter a size",
+      "codeRequired": "Please enter the size code",
       "familySuggested": "Suggested from color code: {family}"
     },
     "deleteDialog": {
@@ -4654,6 +4716,9 @@
       "codeHint": "Stable group code, generated from the name. Letters without accents, digits and hyphens only.",
       "codeLocked": "Built-in system group: the code is fixed; only the name and description can change.",
       "placeholders": {
+        "extraFabric": "Please enter extra fabric (m)",
+        "surchargePercentage": "Please enter surcharge percentage",
+        "surchargeAmount": "Please enter surcharge amount",
         "vi": {
           "name": "Please enter attribute group name (Vietnamese)",
           "description": "Please enter attribute group description (Vietnamese)"
@@ -4839,7 +4904,7 @@
       },
       "hint": {
         "color": "From the Color attribute. Add new colors under Catalog › Attributes.",
-        "code": "Generated from material + color + sequence; fixed once saved.",
+        "code": "Assigned automatically (e.g. CV-000001), independent of material name or color.",
         "meters": "Fabric width {width} cm. Measure the whole roll on delivery.",
         "remaining": "To change meters, use Restock or Stocktake in the ⋯ menu.",
         "threshold": "Flag as running low below this. Leave empty = one top + pants by yield.",
@@ -4851,7 +4916,7 @@
         "material": "Please select a material",
         "color": "Please select a color",
         "name": "Please enter fabric roll name (Vietnamese)",
-        "code": "Pick material and color to generate",
+        "code": "CV-000001",
         "meters": "Please enter meters",
         "threshold": "Default {value}",
         "customWidth": "Please enter fabric width (cm)",
@@ -4884,7 +4949,8 @@
         "hintStandard": "Automatically inherit from the material standard specs above."
       },
       "metersPerTop": "m/top",
-      "specsSummary": "{width}cm · {quota} m/top"
+      "specsSummary": "{width}cm · {quota} m/top",
+      "specsInheritSummary": "Inherited from material: width {width} · yield {meters}/top."
     },
     "material": {
       "width": "Width {width} cm",
@@ -5425,6 +5491,7 @@
       "editTitle": "Edit store review",
       "editDescription": "Update role label, English translation, portrait photo, or homepage pin order.",
       "langLabel": "Content language",
+      "missingEnglishWarning": "English content is incomplete (name, origin, or description).",
       "missingEn": "Missing English translation",
       "starAria": "Select {count} stars",
       "uploadPhoto": "Upload portrait",

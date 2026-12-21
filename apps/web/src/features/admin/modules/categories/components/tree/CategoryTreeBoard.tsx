@@ -58,7 +58,6 @@ export function CategoryTreeBoard({
   // Đang lọc thì chỉ thấy một phần anh em cùng cấp — tắt đổi thứ tự để không xếp sai
   const isFiltering = search.trim().length > 0 || groupFilter !== "ALL";
   const visibleTree = filterTreeByGroup(filterTree(tree, search), groupFilter);
-  const totalChildren = tree.reduce((sum, root) => sum + root.children.length, 0);
   const groupCounts = PRODUCT_GROUPS.map((group) => ({
     group,
     count: tree.flatMap((root) => [root, ...root.children]).filter((node) => node.group === group).length,
@@ -160,7 +159,6 @@ export function CategoryTreeBoard({
         icon={FolderTree}
         title={tPage("title")}
         description={tPage("description")}
-        toolbarPlacement="inline"
         search={{ value: search, onChange: setSearch, placeholder: t("searchPlaceholder") }}
         actions={<AdminButton variant="primary" onClick={() => setEditor({ node: null, parent: null })}>{t("createType")}</AdminButton>}
         filters={
@@ -175,25 +173,13 @@ export function CategoryTreeBoard({
                 label: `${tSizing(`group.${group}`)} (${count})`,
               })),
             ]}
-            className="w-full sm:w-60"
+            className="w-full"
           />
         }
       />
 
-      {/*
-        Xếp theo bề rộng vùng nội dung (container query, không theo viewport — admin còn menu trái / cột phải):
-        đủ rộng thì bảng | sơ đồ, hẹp hơn thì bảng trên sơ đồ dưới. Điện thoại: chỉ danh sách gọn.
-      */}
       <div className="space-y-5">
-        <div className="min-w-0 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3 px-1">
-            <div className="min-w-0">
-              <h2 className="text-lg font-semibold text-[#09090B]">{t("list.title")}</h2>
-              <p className="mt-0.5 text-xs text-[#71717A]">
-                {t("summary", { roots: tree.length, children: totalChildren })}
-              </p>
-            </div>
-          </div>
+        <div className="min-w-0">
           <CategoryListTable
             tree={visibleTree}
             sizeCharts={chartMap}

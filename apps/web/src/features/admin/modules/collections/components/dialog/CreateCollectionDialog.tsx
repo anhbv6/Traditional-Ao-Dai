@@ -10,23 +10,9 @@ import {
   AdminDialog,
   AdminTextField,
 } from "@/features/admin/core/ui";
-import { toSlug } from "@/features/admin/modules/products";
 import { createCollectionAction } from "../../actions/collections.actions";
-import { COLLECTION_CODE_PATTERN } from "../../utils/collectionLifecycle";
 
-/** Gợi ý mã: chữ đầu mỗi từ + 2 số cuối của năm có trong tên, VD "Tết Bính Ngọ 2026" → TBN26 */
-function suggestCode(name: string): string {
-  const words = toSlug(name).split("-").filter(Boolean);
-  const year = words.find((word) => /^\d{4}$/.test(word))?.slice(2) ?? "";
-  const initials = words
-    .filter((word) => !/^\d+$/.test(word))
-    .map((word) => word.charAt(0))
-    .join("")
-    .toUpperCase();
-  return `${initials.slice(0, 12 - year.length)}${year}`;
-}
-
-/** Tạo nhanh bộ sưu tập nháp rồi chuyển sang trình soạn để điền chi tiết */
+/** Tạo nhanh bộ sưu tập nháp (server tự cấp mã BST-0001) rồi chuyển sang trình soạn để điền chi tiết */
 export function CreateCollectionDialog({
   open,
   onOpenChange,
@@ -35,21 +21,22 @@ export function CreateCollectionDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const t = useTranslations("AdminPage.collections");
+  const tLang = useTranslations("AdminPage.langSuffix");
   const notify = useNotify();
   const router = useRouter();
   const [name, setName] = useState("");
-  const [code, setCode] = useState("");
-  const [codeTouched, setCodeTouched] = useState(false);
+  const [nameError, setNameError] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const effectiveCode = codeTouched ? code : suggestCode(name);
-  const codeValid = COLLECTION_CODE_PATTERN.test(effectiveCode);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!name.trim()) {
+      setNameError(true);
+      return;
+    }
     setIsSubmitting(true);
     try {
-      const res = await createCollectionAction({ name, code: effectiveCode });
+      const res = await createCollectionAction({ name });
       if (!res.success) {
         notify.error(res.error, "COLLECTION_CREATE_FAILED");
         return;
@@ -65,7 +52,6 @@ export function CreateCollectionDialog({
     <AdminDialog
       open={open}
       onOpenChange={onOpenChange}
-      // icon={FolderPlus}
       title={t("create.title")}
       description={t("create.description")}
       onSubmit={handleSubmit}
@@ -76,7 +62,7 @@ export function CreateCollectionDialog({
           </button>
           <button
             type="submit"
-            disabled={isSubmitting || !name.trim() || !codeValid}
+            disabled={isSubmitting}
             className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}
           >
             {isSubmitting ? t("processing") : t("create.submit")}
@@ -87,25 +73,16 @@ export function CreateCollectionDialog({
       <div className="space-y-4">
         <AdminTextField
           autoFocus
+          clearable
           required
-          label={t("field.name")}
+          label={`${t("field.name")} ${tLang("vi")}`}
           value={name}
-          onValueChange={setName}
-          placeholder={t("field.placeholders.vi.name")}
-        />
-        <AdminTextField
-          required
-          label={t("field.code")}
-          hint={t("create.codeHint")}
-          value={effectiveCode}
           onValueChange={(value) => {
-            setCodeTouched(true);
-            setCode(value.toUpperCase().replace(/[^A-Z0-9]/g, ""));
+            setName(value);
+            setNameError(false);
           }}
-          maxLength={12}
-          placeholder={t("field.codePlaceholder")}
-          error={Boolean(effectiveCode) && !codeValid}
-          inputClassName="font-mono uppercase tracking-wider placeholder:font-sans placeholder:normal-case placeholder:tracking-normal"
+          placeholder={t("field.placeholders.vi.name")}
+          error={nameError ? t("create.nameRequired") : undefined}
         />
       </div>
     </AdminDialog>

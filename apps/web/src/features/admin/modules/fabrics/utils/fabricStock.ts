@@ -1,5 +1,4 @@
 import { topsFromRolls } from "@repo/shared/materials";
-import { toSlug } from "@/features/admin/modules/products";
 import {
   type AdminFabricRoll,
   type FabricMovementType,
@@ -50,15 +49,17 @@ export function suggestThreshold(metersPerTop: number | null, metersPerPants: nu
 }
 
 /**
- * Mã cây vải `<mã chất liệu>-<màu/nhãn>-<số thứ tự>`, VD "LUA-TO-TAM-01" — số thứ tự tăng theo các cây cùng tiền tố
+ * Mã cây vải trung lập ngôn ngữ độc lập hoàn toàn với tên / mã chất liệu, VD "CV-000001".
+ * Giúp không phụ thuộc tiếng Việt / tiếng Anh và không lệch mã khi đổi chất liệu hoặc tên.
  */
-export function buildFabricCode(materialCode: string, colorOrLabel: string, existingCodes: string[]): string {
-  const clean = colorOrLabel ? toSlug(colorOrLabel).toUpperCase() : "";
-  const prefix = clean ? `${materialCode}-${clean}` : materialCode;
-  const used = existingCodes
-    .filter((code) => code.startsWith(`${prefix}-`))
-    .map((code) => Number(code.slice(prefix.length + 1)))
-    .filter(Number.isInteger);
-  const next = (used.length > 0 ? Math.max(...used) : 0) + 1;
-  return `${prefix}-${String(next).padStart(2, "0")}`;
+export function buildFabricCode(existingCodes: string[]): string {
+  const pattern = /^CV-(\d+)$/i;
+  let highest = 0;
+  for (const code of existingCodes) {
+    const match = pattern.exec(code.trim());
+    if (!match) continue;
+    const value = Number.parseInt(match[1], 10);
+    if (Number.isFinite(value) && value > highest) highest = value;
+  }
+  return `CV-${String(highest + 1).padStart(6, "0")}`;
 }

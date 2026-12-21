@@ -71,12 +71,12 @@ const APPOINTMENTS: DemoAppointment[] = [
   { id: '7f1c2a10-0000-4000-8000-000000000004', orderNumber: null, type: 'MEASUREMENT', hour: 18, minute: 0, note: 'Khách mới, may áo dài đi lễ', walkIn: { customerName: 'Hoàng Kim Oanh', customerPhone: '0901000007' } },
 ]
 
-/** Cây vải dưới ngưỡng 3 m sẽ hiện cảnh báo sắp hết trên dashboard */
+/** Cây vải dưới ngưỡng 3 m sẽ hiện cảnh báo sắp hết trên dashboard (tên, ảnh & định mức kế thừa từ Material + Color; khổ vải riêng từng cây) */
 const FABRICS = [
-  { code: 'LUA-HONG-01', name: 'Lụa tơ tằm hồng phấn', nameEn: 'Mulberry Silk Powder Pink', color: 'Hồng phấn', receivedMeters: 20, remainingMeters: 2.4, productSlug: DEMO_PRODUCT_SLUGS.lotus, materialCode: 'LUA-TO-TAM' },
-  { code: 'GAM-DO-01', name: 'Gấm ruby đỏ nhung', nameEn: 'Ruby Brocade Crimson Velvet', color: 'Đỏ nhung', receivedMeters: 15, remainingMeters: 1.6, productSlug: DEMO_PRODUCT_SLUGS.wedding, materialCode: 'GAM-RUBY' },
-  { code: 'LINEN-VANG-01', name: 'Linen vàng cúc', nameEn: 'Raw Linen Chrysanthemum Yellow', color: 'Vàng cúc', receivedMeters: 25, remainingMeters: 14, productSlug: DEMO_PRODUCT_SLUGS.linen, materialCode: 'LINEN-THO' },
-  { code: 'VOAN-TRANG-01', name: 'Voan lụa trắng', nameEn: 'Silk Chiffon Pure White', color: 'Trắng', receivedMeters: 10, remainingMeters: 2.9, productSlug: null, materialCode: 'VOAN-LUA' },
+  { code: 'LUA-HONG-01', receivedMeters: 20, remainingMeters: 2.4, widthCm: 90, materialCode: 'LUA-TO-TAM' },
+  { code: 'GAM-DO-01', receivedMeters: 15, remainingMeters: 1.6, widthCm: 110, materialCode: 'GAM-RUBY' },
+  { code: 'LINEN-VANG-01', receivedMeters: 25, remainingMeters: 14, widthCm: 140, materialCode: 'LINEN-THO' },
+  { code: 'VOAN-TRANG-01', receivedMeters: 10, remainingMeters: 2.9, widthCm: 150, materialCode: 'VOAN-LUA' },
 ]
 
 interface DemoFabricMovement {
@@ -244,11 +244,12 @@ export async function seedOperations({
   console.log(`   📅 ${APPOINTMENTS.length} lịch hẹn hôm nay`)
 
   const fabricMap: Record<string, string> = {}
-  for (const { productSlug, materialCode, ...fabric } of FABRICS) {
+  for (const { materialCode, ...fabric } of FABRICS) {
+    const materialId = materials[materialCode]
+    if (!materialId) continue
     const data = {
       ...fabric,
-      productId: productSlug ? catalog[productSlug].id : null,
-      materialId: materials[materialCode] ?? null,
+      materialId,
     }
     const saved = await prisma.fabric.upsert({ where: { code: fabric.code }, update: data, create: data })
     fabricMap[fabric.code] = saved.id

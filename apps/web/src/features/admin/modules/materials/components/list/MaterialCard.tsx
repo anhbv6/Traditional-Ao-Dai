@@ -1,5 +1,7 @@
 "use client";
 
+import { useCallback, useSyncExternalStore } from "react";
+import useEmblaCarousel from "embla-carousel-react";
 import { MapPin } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
@@ -12,28 +14,115 @@ import { MaterialSwatch } from "../shared/MaterialSwatch";
 import { MaterialStatusBadge } from "../shared/MaterialStatusBadge";
 import { MetricBars } from "../shared/MetricBars";
 
-/** Thẻ chất liệu: ô vải mẫu → tên, xuất xứ, thành phần → thanh đo + mùa → định mức & kho */
+/** Thẻ chất liệu: ô vải mẫu (trượt ảnh theo màu) → tên, xuất xứ, thành phần → thanh đo + mùa → định mức & kho */
 export function MaterialCard({ material }: { material: AdminMaterialListItem }) {
   const t = useTranslations("AdminPage.materials");
   const format = useFormatter();
 
+  const slides = material.slides;
+  const canSlide = slides.length > 1;
+  const [viewportRef, carousel] = useEmblaCarousel({ align: "start", watchDrag: canSlide });
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      carousel?.on("select", listener).on("reInit", listener);
+      return () => {
+        carousel?.off("select", listener).off("reInit", listener);
+      };
+    },
+    [carousel]
+  );
+  const getSnapshot = useCallback(() => carousel?.selectedScrollSnap() ?? 0, [carousel]);
+  const selected = useSyncExternalStore(subscribe, getSnapshot, () => 0);
+
   return (
-    <Link
-      href={`/admin/catalog/materials/${material.id}`}
+    <article
       className={cn(
         ADMIN_CARD_CLASS,
         "group flex flex-col overflow-hidden transition-shadow hover:shadow-[0_12px_28px_-18px_rgba(9,9,11,0.45)]",
         !material.isActive && "opacity-70"
       )}
     >
-      <MaterialSwatch src={material.cover} className="aspect-[5/2]">
-        <span className="absolute left-2.5 top-2.5 rounded bg-white/90 px-1.5 py-0.5 font-mono text-2xs font-semibold text-[#09090B] shadow-2xs">
+      <MaterialSwatch src={slides.length === 1 ? slides[0]!.src : null} className="aspect-[5/2]">
+        {canSlide && (
+          <div ref={viewportRef} className="size-full cursor-grab overflow-hidden active:cursor-grabbing">
+            <div className="flex h-full touch-pan-y select-none">
+              {slides.map((slide, index) => (
+                <div
+                  key={`${slide.src}-${index}`}
+                  className="relative h-full min-w-0 flex-[0_0_100%]"
+                  role="group"
+                  aria-label={t("media.slide", { index: index + 1, total: slides.length })}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element -- ảnh mẫu màu vải do admin tải lên */}
+                  <img
+                    src={slide.src}
+                    alt=""
+                    draggable={false}
+                    className="size-full object-cover object-center"
+                  />
+                  {slide.label && (
+                    <div className="pointer-events-none absolute bottom-3 left-2.5 inline-flex max-w-[65%] items-center gap-1.5 rounded-full bg-black/55 px-2 py-0.5 text-2xs font-medium text-white backdrop-blur-xs">
+                      {slide.hex && (
+                        <span
+                          className="size-2 shrink-0 rounded-full border border-white/40"
+                          style={{ backgroundColor: slide.hex }}
+                          aria-hidden
+                        />
+                      )}
+                      <span className="truncate">{slide.label}</span>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {slides.length === 1 && slides[0]?.label && (
+          <div className="pointer-events-none absolute bottom-3 left-2.5 inline-flex max-w-[65%] items-center gap-1.5 rounded-full bg-black/55 px-2 py-0.5 text-2xs font-medium text-white backdrop-blur-xs">
+            {slides[0].hex && (
+              <span
+                className="size-2 shrink-0 rounded-full border border-white/40"
+                style={{ backgroundColor: slides[0].hex }}
+                aria-hidden
+              />
+            )}
+            <span className="truncate">{slides[0].label}</span>
+          </div>
+        )}
+
+        <span className="pointer-events-none absolute left-2.5 top-2.5 rounded bg-white/90 px-1.5 py-0.5 font-mono text-2xs font-semibold text-[#09090B] shadow-2xs">
           {material.code}
         </span>
-        <MaterialStatusBadge status={material.status} className="absolute right-2.5 top-2.5" />
+        <MaterialStatusBadge status={material.status} className="pointer-events-none absolute right-2.5 top-2.5" />
+
+        {canSlide && (
+          <div className="absolute bottom-3 right-2.5 flex items-center gap-1 rounded-full bg-black/35 px-1.5 py-0.5 backdrop-blur-xs">
+            {slides.map((slide, index) => (
+              <button
+                key={`${slide.src}-${index}`}
+                type="button"
+                aria-label={t("media.slide", { index: index + 1, total: slides.length })}
+                aria-current={index === selected ? "true" : undefined}
+                onClick={() => carousel?.scrollTo(index)}
+                className="grid size-3.5 cursor-pointer place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-white"
+              >
+                <span
+                  className={cn(
+                    "size-1.5 rounded-full transition-colors",
+                    index === selected ? "bg-white" : "bg-white/50"
+                  )}
+                />
+              </button>
+            ))}
+          </div>
+        )}
       </MaterialSwatch>
 
-      <div className="flex flex-1 flex-col gap-3 px-4 pb-4 pt-2">
+      <Link
+        href={`/admin/catalog/materials/${material.id}`}
+        className="flex flex-1 flex-col gap-3 px-4 pb-4 pt-2"
+      >
         <div className="min-w-0">
           <h3 className="truncate text-body font-semibold text-[#09090B] group-hover:underline">{material.name}</h3>
           <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-[#71717A]">
@@ -86,7 +175,7 @@ export function MaterialCard({ material }: { material: AdminMaterialListItem }) 
             </dd>
           </div>
         </dl>
-      </div>
-    </Link>
+      </Link>
+    </article>
   );
 }

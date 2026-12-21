@@ -22,9 +22,10 @@ export const createProductSizeChartSchema = z.object({
   grid: sizeChartGridSchema,
 });
 
-/** Tạo nhanh: tên + loại sản phẩm + hình thức bán; mọi thứ khác nhập ở màn chi tiết */
+/** Tạo nhanh: tên (VI/EN) + loại sản phẩm + hình thức bán; mọi thứ khác nhập ở màn chi tiết */
 export const createProductSchema = z.object({
   name: z.string().trim().min(1, "PRODUCT_NAME_REQUIRED").max(200),
+  nameEn: z.string().trim().max(200).optional(),
   categoryId: z.uuid("PRODUCT_CATEGORY_REQUIRED"),
   saleMode: z.enum(SALE_MODES),
 });

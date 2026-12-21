@@ -72,22 +72,44 @@ const decimalToNumber = (value: Prisma.Decimal | null) => (value === null ? null
 
 /** Query: danh sách chất liệu kèm tồn kho vải (chỉ cây đang dùng) */
 export async function getAdminMaterialsQuery(): Promise<AdminMaterialListItem[]> {
-  const materials = await prisma.material.findMany({
-    orderBy: [{ position: "asc" }, { name: "asc" }],
-    include: { fabrics: { where: { isActive: true }, select: { remainingMeters: true, metersPerTop: true } } },
-  });
+  const [materials, colors] = await Promise.all([
+    prisma.material.findMany({
+      orderBy: [{ position: "asc" }, { name: "asc" }],
+      include: { fabrics: { where: { isActive: true }, select: { remainingMeters: true } } },
+    }),
+    prisma.attributeValue.findMany({
+      where: { group: { code: "COLOR" } },
+      select: { id: true, name: true, hex: true },
+    }),
+  ]);
+  const colorMap = new Map(colors.map((c) => [c.id, c]));
+
   return materials.map((material) => {
     const rolls = material.fabrics.map((fabric) => ({
       remainingMeters: Number(fabric.remainingMeters),
-      metersPerTop: fabric.metersPerTop ? Number(fabric.metersPerTop) : null,
+      metersPerTop: null,
     }));
     const metersPerTop = decimalToNumber(material.metersPerTop);
+    const colorImages = parseColorImages(material.colorImages);
+    const colorSlides = material.colorIds.flatMap((cid) => {
+      const entry = colorImages.find((ci) => ci.colorId === cid);
+      const src = entry?.image || entry?.images?.[0];
+      if (!src) return [];
+      const color = colorMap.get(cid);
+      return [{ src, label: color?.name, hex: color?.hex ?? undefined }];
+    });
+    const slides =
+      material.colorIds.length > 0
+        ? colorSlides
+        : material.closeupImages.map((src) => ({ src }));
+    const cover = slides[0]?.src ?? null;
     return {
       id: material.id,
       code: material.code,
       name: material.name,
       origin: material.origin,
-      cover: material.closeupImages[0] ?? null,
+      cover,
+      slides,
       composition: parseComposition(material.composition),
       metrics: toMetrics(material),
       seasons: material.seasons as Season[],
@@ -111,7 +133,13 @@ export async function getAdminMaterialDetailQuery(id: string): Promise<AdminMate
         fabrics: {
           where: { isActive: true },
           orderBy: { remainingMeters: "desc" },
-          select: { id: true, code: true, name: true, color: true, remainingMeters: true, lowStockThreshold: true },
+          select: {
+            id: true,
+            code: true,
+            remainingMeters: true,
+            lowStockThreshold: true,
+            colorValue: { select: { name: true } },
+          },
         },
       },
     }),
@@ -160,7 +188,6 @@ export async function getAdminMaterialDetailQuery(id: string): Promise<AdminMate
     careCodes: material.careCodes.filter(isCareCode),
     careNote: material.careNote,
     careNoteEn: material.careNoteEn,
-    widthCm: material.widthCm,
     metersPerTop: decimalToNumber(material.metersPerTop),
     metersPerPants: decimalToNumber(material.metersPerPants),
     isActive: canUseMaterial(material.status),
@@ -169,8 +196,8 @@ export async function getAdminMaterialDetailQuery(id: string): Promise<AdminMate
     rolls: material.fabrics.map((fabric) => ({
       id: fabric.id,
       code: fabric.code,
-      name: fabric.name,
-      color: fabric.color,
+      name: fabric.colorValue ? `${material.name} · ${fabric.colorValue.name}` : material.name,
+      color: fabric.colorValue?.name ?? null,
       remainingMeters: Number(fabric.remainingMeters),
       isLow: fabric.remainingMeters.lessThan(fabric.lowStockThreshold),
     })),

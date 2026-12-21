@@ -1,13 +1,22 @@
 import { Footprints, Gem, Layers, Ruler, Shirt, type LucideIcon } from "lucide-react";
 import { PRODUCT_GROUP_TRAITS, type ProductGroup } from "@repo/shared/sizing";
 
-/** Biểu tượng từng nhóm hàng — dùng chung cho cây loại sản phẩm, bảng size và form sản phẩm */
+/** Biểu tượng từng nhóm hàng — giữ export cho các module khác nếu cần */
 export const PRODUCT_GROUP_ICONS: Record<ProductGroup, LucideIcon> = {
   AO_DAI: Shirt,
   PANTS: Layers,
   ACCESSORY: Gem,
   FOOTWEAR: Footprints,
   MATERIAL: Ruler,
+};
+
+/** Ký hiệu 2 chữ cái tối giản theo nhóm hàng — dùng thay icon minh họa ở bảng & sơ đồ danh mục */
+export const PRODUCT_GROUP_CODES: Record<ProductGroup, string> = {
+  AO_DAI: "AD",
+  PANTS: "QN",
+  ACCESSORY: "PK",
+  FOOTWEAR: "GG",
+  MATERIAL: "VL",
 };
 
 export type ProductGroupTraitKey = "FULL" | "PANTS" | "THREE_POINT" | "METER" | "FOOT" | "NO_SIZE";

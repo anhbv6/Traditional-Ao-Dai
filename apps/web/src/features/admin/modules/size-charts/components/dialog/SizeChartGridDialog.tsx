@@ -1,14 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import { AlertTriangle } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { AlertTriangle, Undo2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useNotify } from "@/hooks/useNotify";
 import { useRouter } from "@/i18n/routing";
 import {
   ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
   ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
+  AdminConfirmDiscardDialog,
   AdminDialog,
+  AdminUnsavedChangesDialog,
 } from "@/features/admin/core/ui";
 import { saveSizeChartGridAction } from "../../actions/sizeCharts.actions";
 import { type AdminSizeChartDetail } from "../../types/sizeCharts.types";
@@ -24,20 +26,46 @@ export function SizeChartGridDialog({
   chart,
   title,
   onOpenChange,
+  onDirtyChange,
 }: {
   chart: AdminSizeChartDetail;
   /** Tên bảng theo ngôn ngữ đang xem */
   title: string;
   onOpenChange: (open: boolean) => void;
+  /** Báo trạng thái thay đổi chưa lưu lên màn cha (VD AdminDetailHeader) */
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const t = useTranslations("AdminPage.sizeCharts");
   const notify = useNotify();
   const router = useRouter();
-  const [columns, setColumns] = useState(chart.columns);
-  const [rows, setRows] = useState(() => (chart.rows.length > 0 ? chart.rows : createStarterGrid(chart.group).rows));
+  const [baseline] = useState(() => ({
+    columns: chart.columns,
+    rows: chart.rows.length > 0 ? chart.rows : createStarterGrid(chart.group).rows,
+  }));
+  const [columns, setColumns] = useState(baseline.columns);
+  const [rows, setRows] = useState(baseline.rows);
   const [isSaving, setIsSaving] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState<"close" | "reset" | null>(null);
 
   const issues = collectGridIssues(columns, rows);
+  const isDirty = useMemo(
+    () => JSON.stringify({ columns, rows }) !== JSON.stringify(baseline),
+    [columns, rows, baseline]
+  );
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+    return () => onDirtyChange?.(false);
+  }, [isDirty, onDirtyChange]);
+
+  const requestClose = () => {
+    if (isSaving) return;
+    if (isDirty) {
+      setConfirmDiscard("close");
+      return;
+    }
+    onOpenChange(false);
+  };
 
   const handleSave = async () => {
     setIsSaving(true);
@@ -60,41 +88,74 @@ export function SizeChartGridDialog({
   };
 
   return (
-    <AdminDialog
-      open
-      onOpenChange={onOpenChange}
-      title={t("gridDialog.title", { name: title })}
-      description={t("gridDialog.description")}
-      size="5xl"
-      footer={
-        <>
-          {issues.total > 0 && (
-            <p role="alert" className="mr-auto flex items-center gap-1.5 text-xs text-rose-600">
-              <AlertTriangle size={13} aria-hidden /> {t("gridDialog.issues", { count: issues.total })}
-            </p>
-          )}
-          <button type="button" onClick={() => onOpenChange(false)} className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}>
-            {t("cancel")}
-          </button>
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={isSaving || issues.total > 0}
-            className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}
-          >
-            {isSaving ? t("processing") : t("gridDialog.save")}
-          </button>
-        </>
-      }
-    >
-      <SizeChartGrid
-        group={chart.group}
-        columns={columns}
-        rows={rows}
-        issues={issues}
-        onColumnsChange={setColumns}
-        onRowsChange={setRows}
+    <>
+      {!onDirtyChange && <AdminUnsavedChangesDialog isDirty={isDirty} />}
+      <AdminDialog
+        open
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) requestClose();
+        }}
+        title={t("gridDialog.title", { name: title })}
+        description={t("gridDialog.description")}
+        size="5xl"
+        footer={
+          <>
+            {issues.total > 0 && (
+              <p role="alert" className="mr-auto flex items-center gap-1.5 text-xs text-rose-600">
+                <AlertTriangle size={13} aria-hidden /> {t("gridDialog.issues", { count: issues.total })}
+              </p>
+            )}
+            {isDirty && (
+              <button
+                type="button"
+                disabled={isSaving}
+                onClick={() => setConfirmDiscard("reset")}
+                className={`${ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}${issues.total === 0 ? " mr-auto" : ""}`}
+              >
+                <Undo2 size={15} aria-hidden /> {t("dialog.discard")}
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={isSaving}
+              onClick={requestClose}
+              className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}
+            >
+              {t("cancel")}
+            </button>
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={isSaving || issues.total > 0 || (chart.rows.length > 0 && !isDirty)}
+              className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}
+            >
+              {isSaving ? t("processing") : t("gridDialog.save")}
+            </button>
+          </>
+        }
+      >
+        <SizeChartGrid
+          group={chart.group}
+          columns={columns}
+          rows={rows}
+          issues={issues}
+          onColumnsChange={setColumns}
+          onRowsChange={setRows}
+        />
+      </AdminDialog>
+
+      <AdminConfirmDiscardDialog
+        open={confirmDiscard !== null}
+        onOpenChange={(nextOpen) => !nextOpen && setConfirmDiscard(null)}
+        onConfirm={() => {
+          if (confirmDiscard === "reset") {
+            setColumns(baseline.columns);
+            setRows(baseline.rows);
+          } else {
+            onOpenChange(false);
+          }
+        }}
       />
-    </AdminDialog>
+    </>
   );
 }

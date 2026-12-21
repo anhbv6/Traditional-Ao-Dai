@@ -2,11 +2,10 @@
 
 import { useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Plus, Sparkles } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useNotify } from "@/hooks/useNotify";
 import { useRouter } from "@/i18n/routing";
-import { toSlug } from "@/features/admin/modules/products";
 import {
   ADMIN_CONTENT_LANGS,
   ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
@@ -16,25 +15,23 @@ import {
   AdminFilterSelect,
   AdminTextArea,
   AdminTextField,
-  AdminTooltip,
   type AdminContentLang,
 } from "@/features/admin/core/ui";
 import { createArticleAction } from "../../actions/cms.actions";
 import { type AdminArticleCategory } from "../../types/cms.types";
-import { ARTICLE_LIMITS, ARTICLE_SLUG_REGEX } from "../../utils/cmsRules";
+import { ARTICLE_LIMITS } from "../../utils/cmsRules";
 import { CreateArticleCategoryDialog } from "./CreateArticleCategoryDialog";
 
-/** Dialog tạo nhanh bài viết mới (tiêu đề, đường dẫn, chuyên mục, mô tả ngắn) rồi chuyển vào màn soạn chi tiết */
+/** Dialog tạo nhanh bài viết mới (server tự cấp đường dẫn trung lập `art-0001`) rồi chuyển vào màn soạn chi tiết */
 export function CreateArticleDialog({
   open,
   onOpenChange,
-  takenSlugs,
   categories,
   onCategoryCreated,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  takenSlugs: readonly string[];
+  takenSlugs?: readonly string[];
   categories: AdminArticleCategory[];
   onCategoryCreated: (category: AdminArticleCategory) => void;
 }) {
@@ -46,8 +43,6 @@ export function CreateArticleDialog({
   const [prevOpen, setPrevOpen] = useState(open);
   const [title, setTitle] = useState("");
   const [titleEn, setTitleEn] = useState("");
-  const [slug, setSlug] = useState("");
-  const [slugTouched, setSlugTouched] = useState(false);
   const [category, setCategory] = useState("");
   const [excerpt, setExcerpt] = useState("");
   const [excerptEn, setExcerptEn] = useState("");
@@ -60,8 +55,6 @@ export function CreateArticleDialog({
     if (open) {
       setTitle("");
       setTitleEn("");
-      setSlug("");
-      setSlugTouched(false);
       setCategory("");
       setExcerpt("");
       setExcerptEn("");
@@ -70,9 +63,6 @@ export function CreateArticleDialog({
     }
   }
 
-  const effectiveSlug = (slugTouched ? slug : toSlug(title)).slice(0, ARTICLE_LIMITS.slug);
-  const slugInvalid = !ARTICLE_SLUG_REGEX.test(effectiveSlug);
-  const slugTaken = Boolean(effectiveSlug) && takenSlugs.includes(effectiveSlug);
   const isVietnamese = lang === "vi";
   const activeTitle = isVietnamese ? title : titleEn;
 
@@ -81,7 +71,7 @@ export function CreateArticleDialog({
       createArticleAction({
         title: title.trim(),
         titleEn: titleEn.trim(),
-        slug: effectiveSlug,
+        slug: "",
         category,
         excerpt: excerpt.trim(),
         excerptEn: excerptEn.trim(),
@@ -107,8 +97,6 @@ export function CreateArticleDialog({
       setLang("vi");
       return notify.error("ARTICLE_SAVE_INVALID");
     }
-    if (slugInvalid) return notify.error("ARTICLE_SAVE_INVALID");
-    if (slugTaken) return notify.error("ARTICLE_SLUG_TAKEN");
     create.mutate();
   };
 
@@ -145,7 +133,7 @@ export function CreateArticleDialog({
             autoFocus
             clearable
             required={isVietnamese}
-            label={t("editor.field.title")}
+            label={t(isVietnamese ? "editor.field.titleVi" : "editor.field.titleEn")}
             value={activeTitle}
             onValueChange={isVietnamese ? setTitle : setTitleEn}
             maxLength={ARTICLE_LIMITS.title}
@@ -154,69 +142,29 @@ export function CreateArticleDialog({
             suffix={<span className="font-mono text-2xs text-[#A1A1AA]">{activeTitle.length}/{ARTICLE_LIMITS.title}</span>}
             languageSelector={{ value: lang, languages: ADMIN_CONTENT_LANGS, label: t("lang"), onChange: setLang }}
           />
-          <div className="grid gap-4 sm:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-            <AdminTextField
-              required
-              label={t("editor.field.slug")}
-              hint={t("editor.hint.slug")}
-              value={effectiveSlug}
-              onValueChange={(next) => {
-                setSlugTouched(true);
-                setSlug(next.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, ARTICLE_LIMITS.slug));
+          <AdminField label={t("editor.field.category")}>
+            <AdminFilterSelect
+              value={category}
+              onChange={setCategory}
+              options={[
+                { value: "", label: t("filter.noCategory") },
+                ...categories.filter((item) => item.isActive).map((item) => ({
+                  value: item.code,
+                  label: locale === "en" && item.nameEn ? item.nameEn : item.name,
+                })),
+              ]}
+              keepOpen={addCategoryOpen}
+              maxVisibleOptions={5}
+              footerAction={{
+                label: t("articles.addCategory"),
+                icon: Plus,
+                onSelect: () => setAddCategoryOpen(true),
               }}
-              prefix={<span className="font-mono text-xs text-[#A1A1AA]">/news/</span>}
-              error={
-                showErrors
-                  ? slugInvalid
-                    ? t("issue.SLUG")
-                    : slugTaken
-                      ? t("issue.SLUG_TAKEN")
-                      : undefined
-                  : slugTaken
-                    ? t("issue.SLUG_TAKEN")
-                    : undefined
-              }
-              inputClassName="font-mono text-sm"
-              suffix={
-                <AdminTooltip content={t("editor.slugFromTitle")}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSlugTouched(true);
-                      setSlug(toSlug(title).slice(0, ARTICLE_LIMITS.slug));
-                    }}
-                    aria-label={t("editor.slugFromTitle")}
-                    className="grid size-7 cursor-pointer place-items-center rounded-md text-[#71717A] hover:bg-[#F4F4F5] hover:text-[#09090B]"
-                  >
-                    <Sparkles size={14} />
-                  </button>
-                </AdminTooltip>
-              }
+              className="h-10 w-full"
             />
-            <AdminField label={t("editor.field.category")}>
-              <AdminFilterSelect
-                value={category}
-                onChange={setCategory}
-                options={[
-                  { value: "", label: t("filter.noCategory") },
-                  ...categories.filter((item) => item.isActive).map((item) => ({
-                    value: item.code,
-                    label: locale === "en" && item.nameEn ? item.nameEn : item.name,
-                  })),
-                ]}
-                keepOpen={addCategoryOpen}
-                maxVisibleOptions={5}
-                footerAction={{
-                  label: t("articles.addCategory"),
-                  icon: Plus,
-                  onSelect: () => setAddCategoryOpen(true),
-                }}
-                className="h-10 w-full"
-              />
-            </AdminField>
-          </div>
+          </AdminField>
           <AdminTextArea
-            label={t("editor.field.excerpt")}
+            label={t(isVietnamese ? "editor.field.excerptVi" : "editor.field.excerptEn")}
             hint={t("editor.hint.excerpt", { min: ARTICLE_LIMITS.excerptIdealMin, max: ARTICLE_LIMITS.excerptIdealMax })}
             rows={3}
             value={isVietnamese ? excerpt : excerptEn}
@@ -229,7 +177,6 @@ export function CreateArticleDialog({
       <CreateArticleCategoryDialog
         open={addCategoryOpen}
         onOpenChange={setAddCategoryOpen}
-        existingCodes={categories.map((item) => item.code)}
         onCreated={(created) => {
           onCategoryCreated(created);
           setCategory(created.code);

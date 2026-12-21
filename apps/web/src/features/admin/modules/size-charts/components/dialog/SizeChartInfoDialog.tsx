@@ -1,29 +1,32 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { ImagePlus, Loader2, X } from "lucide-react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Plus, Undo2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { MAX_IMAGE_BYTES } from "@repo/shared";
-import { PRODUCT_GROUPS, type ProductGroup } from "@repo/shared/sizing";
+import { PRODUCT_GROUPS, PRODUCT_GROUP_TRAITS, type ProductGroup } from "@repo/shared/sizing";
 import { useNotify } from "@/hooks/useNotify";
 import { useRouter } from "@/i18n/routing";
 import {
   ADMIN_CONTENT_LANGS,
   ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
   ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
+  AdminConfirmDiscardDialog,
   AdminDialog,
   AdminField,
   AdminFilterSelect,
+  AdminImageSlot,
   AdminSwitch,
   AdminTextArea,
   AdminTextField,
+  AdminUnsavedChangesDialog,
   type AdminContentLang,
 } from "@/features/admin/core/ui";
 import { groupUsesSizeChart } from "@/features/admin/modules/categories";
-import { uploadImageApi } from "@/features/upload";
 import { createSizeChartAction, updateSizeChartInfoAction } from "../../actions/sizeCharts.actions";
 import { type AdminSizeChartDetail, type SurchargeType } from "../../types/sizeCharts.types";
 import { parseNumberInput } from "../../utils/sizeChartData";
+import { prepareGuideImage } from "../../utils/prepareGuideImage";
+import { QuickCreateGroupDialog } from "./QuickCreateGroupDialog";
 
 // Phụ kiện, vải bán theo mét không có size nên không có bảng size
 const SIZED_GROUPS = PRODUCT_GROUPS.filter(groupUsesSizeChart);
@@ -68,71 +71,12 @@ function initialValues(chart: AdminSizeChartDetail | null): InfoValues {
   };
 }
 
-/**
- * Tự động cắt (center-crop) ảnh minh họa đo theo đúng tỉ lệ chuẩn 3:4 của khung mẫu:
- * - Cắt căn giữa theo tỉ lệ 3:4 để ảnh chỉ vừa vặn trong khung mẫu, không bị méo hay tràn
- * - Nén sang WebP nhẹ trên trình duyệt trước khi tải lên Cloudinary
- */
-async function prepareGuideImage(file: File): Promise<{ success: true; file: File } | { success: false; error: string }> {
-  if (file.size > MAX_IMAGE_BYTES) return { success: false, error: "FILE_TOO_LARGE" };
-
-  let bitmap: ImageBitmap;
-  try {
-    bitmap = await createImageBitmap(file);
-  } catch {
-    return { success: false, error: "ONLY_IMAGE_FILES_ALLOWED" };
-  }
-
-  // Tỉ lệ chuẩn 3:4 của khung mẫu minh họa đo
-  const TARGET_ASPECT = 3 / 4;
-  const currentAspect = bitmap.width / bitmap.height;
-
-  let sx = 0;
-  let sy = 0;
-  let sw = bitmap.width;
-  let sh = bitmap.height;
-
-  if (currentAspect > TARGET_ASPECT) {
-    // Ảnh rộng hơn 3:4 -> cắt bớt hai bên
-    sw = Math.round(bitmap.height * TARGET_ASPECT);
-    sx = Math.round((bitmap.width - sw) / 2);
-  } else if (currentAspect < TARGET_ASPECT) {
-    // Ảnh dài hơn 3:4 -> cắt bớt trên dưới
-    sh = Math.round(bitmap.width / TARGET_ASPECT);
-    sy = Math.round((bitmap.height - sh) / 2);
-  }
-
-  // Giới hạn chiều cao tối đa 1600px để tải nhanh
-  const MAX_HEIGHT = 1600;
-  const scale = Math.min(1, MAX_HEIGHT / sh);
-  const outWidth = Math.round(sw * scale);
-  const outHeight = Math.round(sh * scale);
-
-  const canvas = document.createElement("canvas");
-  canvas.width = outWidth;
-  canvas.height = outHeight;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) {
-    bitmap.close();
-    return { success: false, error: "IMAGE_PROCESS_FAILED" };
-  }
-
-  ctx.drawImage(bitmap, sx, sy, sw, sh, 0, 0, outWidth, outHeight);
-  bitmap.close();
-
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.88));
-  if (!blob || blob.type !== "image/webp") {
-    return { success: true, file };
-  }
-
-  const name = file.name.replace(/\.[^.]+$/, "") || "guide";
-  return { success: true, file: new File([blob], `${name}.webp`, { type: "image/webp" }) };
-}
-
 interface SizeChartInfoDialogProps {
   /** Bảng đang sửa; `null` = tạo mới (tạo xong chuyển sang màn chi tiết để nhập số đo) */
   chart: AdminSizeChartDetail | null;
   onOpenChange: (open: boolean) => void;
+  /** Báo trạng thái thay đổi chưa lưu lên màn cha (VD AdminDetailHeader) */
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 /**
@@ -141,26 +85,47 @@ interface SizeChartInfoDialogProps {
  * - Mô tả ngắn gọn tránh chèn đè lên tiêu đề / nút đóng.
  * - Khung ảnh minh họa tỉ lệ chuẩn 3:4, tự động cắt ảnh vừa khít khung mẫu khi tải lên.
  */
-export function SizeChartInfoDialog({ chart, onOpenChange }: SizeChartInfoDialogProps) {
+export function SizeChartInfoDialog({ chart, onOpenChange, onDirtyChange }: SizeChartInfoDialogProps) {
   const t = useTranslations("AdminPage.sizeCharts");
   const tLang = useTranslations("AdminPage.langSuffix");
   const tSizing = useTranslations("AdminPage.sizing");
   const locale = useLocale();
   const notify = useNotify();
   const router = useRouter();
-  const [values, setValues] = useState(() => initialValues(chart));
+  const baseline = useMemo(() => initialValues(chart), [chart]);
+  const [values, setValues] = useState(baseline);
   const [contentLang, setContentLang] = useState<AdminContentLang>(locale === "en" ? "en" : "vi");
   const [nameError, setNameError] = useState(false);
+  const [surchargeError, setSurchargeError] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
+  const [addGroupOpen, setAddGroupOpen] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState<"close" | "reset" | null>(null);
 
   const isNew = chart === null;
+  const isDirty = useMemo(() => JSON.stringify(values) !== JSON.stringify(baseline), [values, baseline]);
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+    return () => onDirtyChange?.(false);
+  }, [isDirty, onDirtyChange]);
+
+  const requestClose = () => {
+    if (isSaving) return;
+    if (isDirty) {
+      setConfirmDiscard("close");
+      return;
+    }
+    onOpenChange(false);
+  };
   // Bảng đang gắn cho loại sản phẩm thì không đổi nhóm hàng (server cũng chặn)
   const groupLocked = !isNew && chart.categoryNames.length > 0;
   const hasRows = !isNew && chart.rows.length > 0;
+  // Chỉ nhóm có may đo (Áo dài, Quần) mới có phụ phí bigsize & vải cộng thêm; Giày guốc chỉ quy đổi cỡ chân
+  const supportsTailoring = PRODUCT_GROUP_TRAITS[values.group].customMeasurement !== null;
   const fields = LANG_FIELDS[contentLang];
   const surchargeOption: SurchargeOption = values.surchargeType ?? "NONE";
   const surchargeInvalid =
+    supportsTailoring &&
     values.surchargeType !== null &&
     (!values.surchargeValue ||
       values.surchargeValue <= 0 ||
@@ -169,33 +134,28 @@ export function SizeChartInfoDialog({ chart, onOpenChange }: SizeChartInfoDialog
   const set = <K extends keyof InfoValues>(key: K, value: InfoValues[K]) =>
     setValues((prev) => ({ ...prev, [key]: value }));
 
-  const handleGuideImage = async (file: File | undefined) => {
-    if (!file) return;
-    setIsUploading(true);
-    try {
-      const prepared = await prepareGuideImage(file);
-      if (!prepared.success) {
-        notify.error(prepared.error, "IMAGE_UPLOAD_FAILED");
-        return;
-      }
-      const res = await uploadImageApi(prepared.file, "size-charts");
-      set("guideImage", res.data.url);
-    } catch (error) {
-      notify.error(error, "IMAGE_UPLOAD_FAILED");
-    } finally {
-      setIsUploading(false);
-    }
+  const handleGroupChange = (nextGroup: ProductGroup) => {
+    const nextSupportsTailoring = PRODUCT_GROUP_TRAITS[nextGroup].customMeasurement !== null;
+    if (!nextSupportsTailoring) setSurchargeError(false);
+    setValues((prev) => ({
+      ...prev,
+      group: nextGroup,
+      ...(nextSupportsTailoring ? {} : { surchargeType: null, surchargeValue: null, extraFabric: null }),
+    }));
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!values.name.trim()) {
-      // Tên tiếng Việt bắt buộc — chuyển về tab VI để thấy ô lỗi
-      setContentLang("vi");
-      setNameError(true);
+    const missingName = !values.name.trim();
+    if (missingName || surchargeInvalid) {
+      if (missingName) {
+        // Tên tiếng Việt bắt buộc — chuyển về tab VI để thấy ô lỗi
+        setContentLang("vi");
+        setNameError(true);
+      }
+      if (surchargeInvalid) setSurchargeError(true);
       return;
     }
-    if (surchargeInvalid) return;
     setIsSaving(true);
     try {
       const { isActive, ...info } = values;
@@ -225,203 +185,237 @@ export function SizeChartInfoDialog({ chart, onOpenChange }: SizeChartInfoDialog
   const chartDisplayName = chart ? (locale === "vi" ? chart.name || chart.nameEn : chart.nameEn || chart.name) : "";
 
   return (
-    <AdminDialog
-      open
-      onOpenChange={onOpenChange}
-      title={isNew ? t("create.title") : t("dialog.editTitle", { name: chartDisplayName })}
-      description={isNew ? t("create.description") : t("dialog.description")}
-      size="2xl"
-      onSubmit={handleSubmit}
-      bodyClassName="space-y-5"
-      footer={
-        <>
-          <button type="button" onClick={() => onOpenChange(false)} className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}>
-            {t("cancel")}
-          </button>
-          <button
-            type="submit"
-            disabled={isSaving || isUploading || surchargeInvalid}
-            className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}
-          >
-            {isSaving ? t("processing") : isNew ? t("create.submit") : t("dialog.save")}
-          </button>
-        </>
-      }
-    >
-      {/* Các trường nhập liệu: tên / ghi chú / hướng dẫn đổi theo ngôn ngữ đang chọn */}
-      <div key={`general-${contentLang}`} role="tabpanel" className="space-y-4">
-        {/* Hàng 1: tên bảng theo ngôn ngữ nội dung đang chọn */}
-        <AdminTextField
-          autoFocus
-          clearable
-          required={contentLang === "vi"}
-          className="w-full"
-          label={`${t("field.name")} ${tLang(contentLang)}`}
-          value={values[fields.name]}
-          onValueChange={(value) => {
-            set(fields.name, value);
-            if (contentLang === "vi") setNameError(false);
-          }}
-          placeholder={t(`dialog.placeholders.${contentLang}.name`)}
-          error={contentLang === "vi" && nameError ? t("dialog.nameRequired") : undefined}
-          languageSelector={{
-            value: contentLang,
-            languages: ADMIN_CONTENT_LANGS,
-            label: t("dialog.langLabel"),
-            onChange: setContentLang,
-            missing: !values.nameEn ? { languages: ["en"], label: t("dialog.untranslated") } : undefined,
-          }}
-        />
-
-        {/* Hàng 2: kiểu phụ phí + nhóm hàng (bảng đang gắn cho loại sản phẩm thì chỉ còn nhóm hiện tại) */}
-        <div className="grid gap-4 sm:grid-cols-2">
-          <AdminField label={t("field.surchargeType")} hint={t("dialog.bigsizeHint")}>
-            <AdminFilterSelect<SurchargeOption>
-              label={t("field.surchargeType")}
-              value={surchargeOption}
-              onChange={(value) => {
-                set("surchargeType", value === "NONE" ? null : value);
-                if (value === "NONE") set("surchargeValue", null);
+    <>
+      {!onDirtyChange && <AdminUnsavedChangesDialog isDirty={isDirty} />}
+      <AdminDialog
+        open
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) requestClose();
+        }}
+        title={isNew ? t("create.title") : t("dialog.editTitle", { name: chartDisplayName })}
+        description={isNew ? t("create.description") : t("dialog.description")}
+        size="2xl"
+        onSubmit={handleSubmit}
+        bodyClassName="space-y-5"
+        footer={
+          <>
+            {!isNew && isDirty && (
+              <button
+                type="button"
+                disabled={isSaving}
+                onClick={() => setConfirmDiscard("reset")}
+                className={`${ADMIN_DIALOG_SECONDARY_BUTTON_CLASS} mr-auto`}
+              >
+                <Undo2 size={15} aria-hidden /> {t("dialog.discard")}
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={isSaving}
+              onClick={requestClose}
+              className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}
+            >
+              {t("cancel")}
+            </button>
+            <button
+              type="submit"
+              disabled={isSaving || (!isNew && !isDirty)}
+              className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}
+            >
+              {isSaving ? t("processing") : isNew ? t("create.submit") : t("dialog.save")}
+            </button>
+          </>
+        }
+      >
+        {/* Các trường nhập liệu: gọn gàng theo 4 hàng logic, đồng bộ với màn chi tiết */}
+        <div key={`general-${contentLang}`} role="tabpanel" className="space-y-4">
+          {/* Hàng 1: tên bảng + nhóm hàng */}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <AdminTextField
+              autoFocus
+              clearable
+              required={contentLang === "vi"}
+              label={`${t("field.name")} ${tLang(contentLang)}`}
+              value={values[fields.name]}
+              onValueChange={(value) => {
+                set(fields.name, value);
+                if (contentLang === "vi") setNameError(false);
               }}
-              options={[
-                { value: "NONE", label: t("surcharge.NONE") },
-                { value: "FIXED_AMOUNT", label: t("surcharge.FIXED_AMOUNT") },
-                { value: "PERCENTAGE", label: t("surcharge.PERCENTAGE") },
-              ]}
-              className="h-10 w-full"
+              placeholder={t(`dialog.placeholders.${contentLang}.name`)}
+              error={contentLang === "vi" && nameError ? t("dialog.nameRequired") : undefined}
+              languageSelector={{
+                value: contentLang,
+                languages: ADMIN_CONTENT_LANGS,
+                label: t("dialog.langLabel"),
+                onChange: setContentLang,
+                missing: !values.nameEn ? { languages: ["en"], label: t("dialog.untranslated") } : undefined,
+              }}
             />
-          </AdminField>
-          <AdminField
-            required
-            label={t("field.group")}
-            hint={groupLocked ? t("dialog.groupLocked") : t("create.groupHint")}
-          >
-            <AdminFilterSelect
+
+            <AdminField
+              required
               label={t("field.group")}
-              value={values.group}
-              onChange={(group) => set("group", group)}
-              options={(groupLocked ? [values.group] : SIZED_GROUPS).map((group) => ({
-                value: group,
-                label: tSizing(`group.${group}`),
-              }))}
-              className="h-10 w-full"
+              hint={groupLocked ? t("dialog.groupLocked") : t("create.groupHint")}
+            >
+              <AdminFilterSelect
+                value={values.group}
+                onChange={handleGroupChange}
+                disabled={groupLocked}
+                options={(groupLocked ? [values.group] : SIZED_GROUPS).map((group) => ({
+                  value: group,
+                  label: tSizing(`group.${group}`),
+                }))}
+                keepOpen={addGroupOpen}
+                footerAction={
+                  groupLocked
+                    ? undefined
+                    : {
+                        label: t("dialog.addGroup"),
+                        icon: Plus,
+                        onSelect: () => setAddGroupOpen(true),
+                      }
+                }
+                className="h-10 w-full"
+              />
+            </AdminField>
+          </div>
+
+          {/* Hàng 2 (chỉ nhóm có may đo): kiểu phụ phí + mức phụ phí (ẩn khi Không) + vải cộng thêm */}
+          {supportsTailoring && (
+            <div className={values.surchargeType !== null ? "grid gap-4 sm:grid-cols-3" : "grid gap-4 sm:grid-cols-2"}>
+              <AdminField label={t("field.surchargeType")} hint={t("dialog.bigsizeHint")}>
+                <AdminFilterSelect<SurchargeOption>
+                  value={surchargeOption}
+                  onChange={(value) => {
+                    set("surchargeType", value === "NONE" ? null : value);
+                    if (value === "NONE") set("surchargeValue", null);
+                    setSurchargeError(false);
+                  }}
+                  options={[
+                    { value: "NONE", label: t("surcharge.NONE") },
+                    { value: "FIXED_AMOUNT", label: t("surcharge.FIXED_AMOUNT") },
+                    { value: "PERCENTAGE", label: t("surcharge.PERCENTAGE") },
+                  ]}
+                  className="h-10 w-full"
+                />
+              </AdminField>
+
+              {values.surchargeType !== null && (
+                <AdminTextField
+                  required
+                  label={t("field.surchargeValue")}
+                  inputMode="numeric"
+                  value={values.surchargeValue === null ? "" : String(values.surchargeValue)}
+                  onValueChange={(value) => {
+                    setSurchargeError(false);
+                    set(
+                      "surchargeValue",
+                      // Số tiền chỉ giữ chữ số (bỏ dấu chấm phân cách nghìn); phần trăm nhận số thập phân
+                      values.surchargeType === "FIXED_AMOUNT"
+                        ? parseNumberInput(value.replace(/\D/g, ""))
+                        : parseNumberInput(value)
+                    );
+                  }}
+                  placeholder={t(
+                    values.surchargeType === "PERCENTAGE"
+                      ? "dialog.placeholders.surchargePercentage"
+                      : "dialog.placeholders.surchargeAmount"
+                  )}
+                  error={surchargeError && surchargeInvalid ? t("dialog.surchargeInvalid") : undefined}
+                  suffix={<span className="text-xs">{values.surchargeType === "PERCENTAGE" ? "%" : "₫"}</span>}
+                  inputClassName="tabular-nums"
+                />
+              )}
+
+              <AdminTextField
+                label={t("field.extraFabric")}
+                inputMode="decimal"
+                value={values.extraFabric === null ? "" : String(values.extraFabric)}
+                onValueChange={(value) => set("extraFabric", parseNumberInput(value))}
+                placeholder={t("dialog.placeholders.extraFabric")}
+                suffix={<span className="text-xs">m</span>}
+                inputClassName="tabular-nums"
+              />
+            </div>
+          )}
+
+          {/* Hàng 3: ghi chú + hướng dẫn tự đo chia đôi 1 hàng */}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <AdminTextArea
+              label={`${t("field.description")} ${tLang(contentLang)}`}
+              rows={3}
+              value={values[fields.description]}
+              onValueChange={(value) => set(fields.description, value)}
+              placeholder={t(`dialog.placeholders.${contentLang}.description`)}
+            />
+            <AdminTextArea
+              label={`${t("field.measurementGuide")} ${tLang(contentLang)}`}
+              hint={t("dialog.guideHint")}
+              rows={3}
+              value={values[fields.guide]}
+              onValueChange={(value) => set(fields.guide, value)}
+              placeholder={t(`dialog.placeholders.${contentLang}.guide`)}
+            />
+          </div>
+
+          {/* Hàng 4: hình minh họa vị trí đo đứng riêng ở dưới */}
+          <AdminField label={t("field.guideImage")}>
+            <AdminImageSlot
+              value={values.guideImage}
+              onChange={(url) => set("guideImage", url)}
+              aspectClass="aspect-[3/4]"
+              folder="size-charts"
+              prepareFile={prepareGuideImage}
+              dashedPlaceholder
+              className="w-36"
             />
           </AdminField>
         </div>
 
-        {/* Hàng 3: mức phụ phí + vải cộng thêm */}
-        <div className="grid gap-4 sm:grid-cols-2">
-          <AdminTextField
-            label={t("field.surchargeValue")}
-            inputMode="numeric"
-            disabled={values.surchargeType === null}
-            value={values.surchargeValue === null ? "" : String(values.surchargeValue)}
-            onValueChange={(value) =>
-              set(
-                "surchargeValue",
-                // Số tiền chỉ giữ chữ số (bỏ dấu chấm phân cách nghìn); phần trăm nhận số thập phân
-                values.surchargeType === "FIXED_AMOUNT"
-                  ? parseNumberInput(value.replace(/\D/g, ""))
-                  : parseNumberInput(value)
-              )
-            }
-            placeholder={values.surchargeType === "PERCENTAGE" ? "15" : "150000"}
-            error={surchargeInvalid ? t("dialog.surchargeInvalid") : undefined}
-            suffix={<span className="text-xs">{values.surchargeType === "PERCENTAGE" ? "%" : "₫"}</span>}
-            inputClassName="tabular-nums"
-          />
-          <AdminTextField
-            label={t("field.extraFabric")}
-            inputMode="decimal"
-            value={values.extraFabric === null ? "" : String(values.extraFabric)}
-            onValueChange={(value) => set("extraFabric", parseNumberInput(value))}
-            placeholder="0.8"
-            suffix={<span className="text-xs">m</span>}
-            inputClassName="tabular-nums"
-          />
-        </div>
-
-        {/* Hàng 4: ghi chú */}
-        <AdminTextArea
-          label={`${t("field.description")} ${tLang(contentLang)}`}
-          rows={2}
-          value={values[fields.description]}
-          onValueChange={(value) => set(fields.description, value)}
-          placeholder={t(`dialog.placeholders.${contentLang}.description`)}
-        />
-
-        {/* Hàng 5: hướng dẫn đo + ảnh minh họa (khung tỉ lệ 3:4 tự động cắt vừa khít khung mẫu) */}
-        <div className="grid items-start gap-4 sm:grid-cols-[minmax(0,1fr)_150px]">
-          <AdminTextArea
-            label={`${t("field.measurementGuide")} ${tLang(contentLang)}`}
-            hint={t("dialog.guideHint")}
-            rows={6}
-            value={values[fields.guide]}
-            onValueChange={(value) => set(fields.guide, value)}
-            placeholder={t(`dialog.placeholders.${contentLang}.guide`)}
-          />
-          <div className="flex flex-col gap-1.5">
-            <span className="block text-sm font-medium text-[#3F3F46]">{t("field.guideImage")}</span>
-            <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl border border-[#E4E4E7] bg-[#F4F4F5]">
-              {values.guideImage ? (
-                <>
-                  {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tải lên Cloudinary, chưa khai báo remotePatterns */}
-                  <img
-                    src={values.guideImage}
-                    alt={t("field.guideImage")}
-                    className="size-full object-cover"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => set("guideImage", "")}
-                    aria-label={t("dialog.removeImage")}
-                    className="absolute right-1.5 top-1.5 grid size-7 cursor-pointer place-items-center rounded-md bg-white/90 text-[#3F3F46] shadow-2xs transition-colors hover:bg-white hover:text-rose-600"
-                  >
-                    <X size={14} aria-hidden />
-                  </button>
-                </>
-              ) : (
-                <label className="flex size-full cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[#D4D4D8] p-3 text-center text-xs text-[#71717A] transition-colors hover:border-[#18181B] hover:text-[#09090B]">
-                  {isUploading ? (
-                    <Loader2 size={20} className="animate-spin text-[#18181B]" aria-hidden />
-                  ) : (
-                    <ImagePlus size={20} aria-hidden />
-                  )}
-                  <span>{isUploading ? t("processing") : t("dialog.uploadImage")}</span>
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    className="sr-only"
-                    disabled={isUploading}
-                    onChange={(event) => {
-                      void handleGuideImage(event.target.files?.[0]);
-                      event.target.value = "";
-                    }}
-                  />
-                </label>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Bảng mới chưa có hàng size nên chưa áp dụng được — chỉ bật / tắt khi sửa */}
-      {!isNew && (
-        <div className="flex items-start justify-between gap-3">
-          <span className="min-w-0">
-            <span className="block text-sm font-semibold text-[#09090B]">{t("field.isActive")}</span>
-            <span className="mt-0.5 block text-xs text-[#71717A]">
-              {hasRows ? t("field.isActiveHint") : t("field.isActiveEmpty")}
+        {/* Bảng mới chưa có hàng size nên chưa áp dụng được — chỉ bật / tắt khi sửa */}
+        {!isNew && (
+          <div className="flex items-start justify-between gap-3">
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold text-[#09090B]">{t("field.isActive")}</span>
+              <span className="mt-0.5 block text-xs text-[#71717A]">
+                {hasRows ? t("field.isActiveHint") : t("field.isActiveEmpty")}
+              </span>
             </span>
-          </span>
-          <AdminSwitch
-            checked={values.isActive}
-            disabled={!hasRows}
-            onChange={(checked) => set("isActive", checked)}
-            label={t("field.isActive")}
-          />
-        </div>
-      )}
-    </AdminDialog>
+            <AdminSwitch
+              checked={values.isActive}
+              disabled={!hasRows}
+              onChange={(checked) => set("isActive", checked)}
+              label={t("field.isActive")}
+            />
+          </div>
+        )}
+      </AdminDialog>
+
+      <AdminConfirmDiscardDialog
+        open={confirmDiscard !== null}
+        onOpenChange={(nextOpen) => !nextOpen && setConfirmDiscard(null)}
+        onConfirm={() => {
+          if (confirmDiscard === "reset") {
+            setValues(baseline);
+            setNameError(false);
+            setSurchargeError(false);
+          } else {
+            onOpenChange(false);
+          }
+        }}
+      />
+
+      <QuickCreateGroupDialog
+        open={addGroupOpen}
+        defaultGroup={values.group}
+        onOpenChange={setAddGroupOpen}
+        onCreated={(createdGroup) => {
+          if (groupUsesSizeChart(createdGroup)) {
+            handleGroupChange(createdGroup);
+          }
+          router.refresh();
+        }}
+      />
+    </>
   );
 }
