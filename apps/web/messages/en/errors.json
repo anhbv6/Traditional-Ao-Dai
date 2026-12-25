@@ -418,5 +418,15 @@
   "SUPPORT_CHAT_NOT_FOUND": "Customer conversation not found.",
   "SUPPORT_CHAT_LOAD_FAILED": "Could not load customer inbox.",
   "SUPPORT_CHAT_REPLY_FAILED": "Could not send reply to customer.",
-  "SUPPORT_CHAT_UPDATE_FAILED": "Could not update conversation status."
+  "SUPPORT_CHAT_UPDATE_FAILED": "Could not update conversation status.",
+  "SEARCH_QUERY_TOO_LONG": "Search query must be at most 120 characters.",
+  "FILTER_ITEMS_TOO_MANY": "Too many values selected for a single filter (maximum 20).",
+  "INVALID_PRODUCT_GROUP": "Invalid product group filter.",
+  "INVALID_SALE_MODE": "Invalid sale mode filter.",
+  "INVALID_PURCHASE_TYPE": "Invalid purchase type filter.",
+  "INVALID_SORT_OPTION": "Invalid sort option.",
+  "INVALID_BOOLEAN_PARAM": "Invalid boolean query parameter.",
+  "PRICE_RANGE_INVALID": "Minimum price cannot be greater than maximum price.",
+  "INVALID_PAGE": "Invalid page number.",
+  "INVALID_LIMIT": "Invalid page size limit (must be between 1 and 100)."
 }

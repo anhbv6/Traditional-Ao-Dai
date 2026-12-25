@@ -418,5 +418,15 @@
   "SUPPORT_CHAT_NOT_FOUND": "Không tìm thấy hội thoại khách hàng.",
   "SUPPORT_CHAT_LOAD_FAILED": "Không tải được dữ liệu hộp thư khách hàng.",
   "SUPPORT_CHAT_REPLY_FAILED": "Không gửi được phản hồi cho khách hàng.",
-  "SUPPORT_CHAT_UPDATE_FAILED": "Không cập nhật được trạng thái hội thoại."
+  "SUPPORT_CHAT_UPDATE_FAILED": "Không cập nhật được trạng thái hội thoại.",
+  "SEARCH_QUERY_TOO_LONG": "Từ khóa tìm kiếm tối đa 120 ký tự.",
+  "FILTER_ITEMS_TOO_MANY": "Bạn đã chọn quá nhiều giá trị cho cùng một bộ lọc (tối đa 20).",
+  "INVALID_PRODUCT_GROUP": "Nhóm hàng lọc không hợp lệ.",
+  "INVALID_SALE_MODE": "Hình thức bán lọc không hợp lệ.",
+  "INVALID_PURCHASE_TYPE": "Hình thức mua lọc không hợp lệ.",
+  "INVALID_SORT_OPTION": "Kiểu sắp xếp không hợp lệ.",
+  "INVALID_BOOLEAN_PARAM": "Giá trị tham số lọc không hợp lệ.",
+  "PRICE_RANGE_INVALID": "Giá tối thiểu không được lớn hơn giá tối đa.",
+  "INVALID_PAGE": "Số trang không hợp lệ.",
+  "INVALID_LIMIT": "Số sản phẩm mỗi trang không hợp lệ (từ 1 đến 100)."
 }

@@ -1,104 +1,243 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 import { useLenis } from "lenis/react";
-import { type GridSize, type SortKey, type Locale, type ProductFilterParams } from "../types/products.types";
-import { type CatalogCard } from "../utils/catalogView";
 import {
-  colorKeys,
-  collectionOptions,
-  fromKey,
-  materialKeys,
-  maxPrice,
-  minPrice,
-  matchCollection,
-  purchaseOptions,
-} from "../constants/filters";
-import { scoreProduct } from "../utils/search";
+  type CatalogListQuery,
+  type CatalogPaginationMeta,
+  type CatalogProduct,
+  type CatalogPurchaseType,
+  type PublicProductFilters,
+} from "@repo/shared/catalog";
+import { fetchPublicCatalogPage, fetchPublicProductFilters } from "../api/catalog.api";
+import { type GridSize, type Locale, type SortKey } from "../types/products.types";
+import { toCatalogCard } from "../utils/catalogView";
 
-const pageSizeMap: Record<GridSize, number> = {
+export const PRODUCTS_PAGE_SIZE_MAP: Record<GridSize, number> = {
   3: 15,
   4: 16,
   5: 20,
 };
 
-/** Đọc bộ lọc ban đầu từ URL — giá trị không hợp lệ thì bỏ qua (không lọc) */
-function parseFilterParams(params: ProductFilterParams, catalog: CatalogCard[], priceCeiling: number) {
-  const color = fromKey(colorKeys, params.color);
-  const material = fromKey(materialKeys, params.material);
-  const price = Number(params.maxPrice);
-  return {
-    collections: params.category && (collectionOptions.some((col) => col.id === params.category) || catalog.some((product) => product.categorySlug === params.category || product.collectionSlugs.includes(params.category ?? ""))) ? [params.category] : [],
-    purchaseTypes: purchaseOptions.some((option) => option.id === params.type) ? [params.type as string] : [],
-    colors: color ? [color] : [],
-    materials: material ? [material] : [],
-    priceLimit: Number.isFinite(price) && price >= minPrice && price < priceCeiling ? price : priceCeiling,
-  };
+const DEFAULT_PRICE_STEP = 100_000;
+const FALLBACK_PRICE_CEILING = 5_000_000;
+
+function computePriceCeiling(maxPrice: number): number {
+  if (maxPrice <= 0) return FALLBACK_PRICE_CEILING;
+  return Math.max(DEFAULT_PRICE_STEP, Math.ceil(maxPrice / DEFAULT_PRICE_STEP) * DEFAULT_PRICE_STEP);
 }
 
-export function useProducts(productCatalog: CatalogCard[], filterParams: ProductFilterParams = {}, initialQuery = "") {
-  const priceCeiling = productCatalog.reduce((highest, product) => Math.max(highest, Math.ceil(product.numericPrice / 100000) * 100000), maxPrice);
+const VALID_SORTS = new Set<SortKey>(["newest", "bestSeller", "priceAsc", "priceDesc", "rating"]);
+
+export interface UseProductsOptions {
+  initialProducts: CatalogProduct[];
+  initialMeta: CatalogPaginationMeta;
+  initialFilters: PublicProductFilters;
+  initialQuery: CatalogListQuery;
+}
+
+/**
+ * Hook quản lý màn danh sách sản phẩm nối trực tiếp 2 API BE:
+ * - `GET /api/products/filters`: cây danh mục cha/con và bộ lọc động thu hẹp theo ngữ cảnh.
+ * - `GET /api/products`: tìm kiếm không dấu, lọc đa chiều, sắp xếp và phân trang phía server.
+ */
+export function useProducts({ initialProducts, initialMeta, initialFilters, initialQuery }: UseProductsOptions) {
   const locale = useLocale() as Locale;
-  // Từ khóa ban đầu lấy từ `?q=` (ô tìm kiếm trên header)
-  const [searchQuery, setSearchQuery] = useState(initialQuery);
+  const initialPriceCeiling = computePriceCeiling(initialFilters.priceRange.max);
 
-  // Mặc định hiển thị toàn bộ sản phẩm — khách tự thu hẹp bằng bộ lọc
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
-  // Bộ lọc ban đầu từ URL (màn khác dẫn sang) — chỉ đọc lúc dựng; trang đổi URL thì ProductsCollection dựng lại theo `key`
-  const [initialFilters] = useState(() => parseFilterParams(filterParams, productCatalog, priceCeiling));
-  const [selectedCollections, setSelectedCollections] = useState<string[]>(initialFilters.collections);
-
-  const [selectedPurchaseTypes, setSelectedPurchaseTypes] = useState<string[]>(initialFilters.purchaseTypes);
-  const [selectedColors, setSelectedColors] = useState<string[]>(initialFilters.colors);
-  const [selectedMaterials, setSelectedMaterials] = useState<string[]>(initialFilters.materials);
-  const [priceLimit, setPriceLimit] = useState(initialFilters.priceLimit);
-  const [sortKey, setSortKey] = useState<SortKey>("newest");
+  const [searchQuery, setSearchQuery] = useState(initialQuery.q ?? "");
+  const [debouncedQuery, setDebouncedQuery] = useState(initialQuery.q ?? "");
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(initialQuery.category?.[0] ?? null);
+  const [selectedCollections, setSelectedCollections] = useState<string[]>(initialQuery.collection ?? []);
+  const [selectedPurchaseTypes, setSelectedPurchaseTypes] = useState<CatalogPurchaseType[]>(
+    initialQuery.purchaseType ?? []
+  );
+  const [selectedColors, setSelectedColors] = useState<string[]>(initialQuery.color ?? []);
+  const [selectedMaterials, setSelectedMaterials] = useState<string[]>(initialQuery.material ?? []);
+  const [selectedSizes, setSelectedSizes] = useState<string[]>(initialQuery.size ?? []);
+  const [selectedAttributes, setSelectedAttributes] = useState<string[]>(initialQuery.attribute ?? []);
+  const [onSaleOnly, setOnSaleOnly] = useState<boolean>(Boolean(initialQuery.onSale));
+  const [customPriceLimit, setCustomPriceLimit] = useState<number | null>(
+    initialQuery.maxPrice !== undefined && initialQuery.maxPrice < initialPriceCeiling ? initialQuery.maxPrice : null
+  );
+  const [sortKey, setSortKey] = useState<SortKey>(
+    initialQuery.sort && VALID_SORTS.has(initialQuery.sort as SortKey) ? (initialQuery.sort as SortKey) : "newest"
+  );
   const [gridSize, setGridSize] = useState<GridSize>(4);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState<number>(initialQuery.page ?? 1);
+
   const productListTopRef = useRef<HTMLDivElement>(null);
   const lenis = useLenis();
-  const pageSize = pageSizeMap[gridSize];
+  const pageSize = PRODUCTS_PAGE_SIZE_MAP[gridSize];
 
-  const filteredProducts = useMemo(() => {
-    const filtered = productCatalog.filter((product) => {
-      // Không phân biệt dấu, tìm cả tên / mô tả / chất liệu / danh mục / màu / hình thức mua (dùng chung với header)
-      const searchMatch = !searchQuery.trim() || scoreProduct(product, searchQuery, locale) > 0;
-      const categoryMatch = selectedCategories.length === 0 || selectedCategories.includes(product.categorySlug);
-      const collectionMatch =
-        selectedCollections.length === 0 ||
-        selectedCollections.some((colId) => matchCollection(product, colId));
-      const purchaseMatch = selectedPurchaseTypes.length === 0 || (selectedPurchaseTypes.includes("ready") && product.purchaseType === "ready") || (selectedPurchaseTypes.includes("custom") && product.canTailor);
-      const colorMatch =
-        selectedColors.length === 0 || product.colors.some((color) => selectedColors.some((selected) => color.name.includes(selected)));
-      const materialMatch = selectedMaterials.length === 0 || selectedMaterials.includes(product.material);
+  // Debounce từ khóa tìm kiếm 280ms để không gọi API dày đặc mỗi phím gõ
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedQuery(searchQuery.trim());
+    }, 280);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
 
-      return (!filterParams.sale || Boolean(product.originalPrice)) && searchMatch && categoryMatch && collectionMatch && purchaseMatch && colorMatch && materialMatch && product.numericPrice <= priceLimit;
-    });
+  // 1. Query bộ lọc động theo ngữ cảnh (category / collection / onSale)
+  const filtersScope = useMemo(
+    () => ({
+      category: selectedCategory ? [selectedCategory] : undefined,
+      collection: selectedCollections.length > 0 ? selectedCollections : undefined,
+      onSale: onSaleOnly ? true : undefined,
+    }),
+    [selectedCategory, selectedCollections, onSaleOnly]
+  );
 
-    return filtered.sort((a, b) => {
-      if (sortKey === "priceAsc") return a.numericPrice - b.numericPrice;
-      if (sortKey === "priceDesc") return b.numericPrice - a.numericPrice;
-      if (sortKey === "bestSeller") return b.popularity - a.popularity;
-      return b.createdAt.localeCompare(a.createdAt);
-    });
-  }, [productCatalog, filterParams.sale, priceLimit, searchQuery, selectedCategories, selectedCollections, selectedColors, selectedMaterials, selectedPurchaseTypes, sortKey, locale]);
+  const isInitialFilterScope =
+    (selectedCategory ?? null) === (initialQuery.category?.[0] ?? null) &&
+    JSON.stringify(selectedCollections) === JSON.stringify(initialQuery.collection ?? []) &&
+    onSaleOnly === Boolean(initialQuery.onSale);
 
-  const pageCount = Math.max(1, Math.ceil(filteredProducts.length / pageSize));
-  const safePage = Math.min(currentPage, pageCount);
-  const pageStart = (safePage - 1) * pageSize;
-  const visibleProducts = useMemo(() => filteredProducts.slice(pageStart, pageStart + pageSize), [filteredProducts, pageStart, pageSize]);
+  const filtersQuery = useQuery({
+    queryKey: ["products", "filters", filtersScope],
+    queryFn: ({ signal }) => fetchPublicProductFilters(filtersScope, signal),
+    initialData: isInitialFilterScope ? initialFilters : undefined,
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
+  });
+
+  const filters = filtersQuery.data ?? initialFilters;
+  const priceCeiling = computePriceCeiling(filters.priceRange.max);
+  const priceLimit = customPriceLimit !== null ? Math.min(customPriceLimit, priceCeiling) : priceCeiling;
+
+  const setPriceLimit = useCallback(
+    (next: number) => {
+      setCustomPriceLimit(next >= priceCeiling ? null : Math.max(0, next));
+    },
+    [priceCeiling]
+  );
+
+  // 2. Query danh sách sản phẩm phân trang từ BE (`includeFilters: false` vì đã có query filters riêng)
+  const listQuery = useMemo<CatalogListQuery>(() => {
+    const query: CatalogListQuery = {
+      page: currentPage,
+      limit: pageSize,
+      sort: sortKey,
+      includeFilters: false,
+    };
+    if (debouncedQuery) query.q = debouncedQuery;
+    if (selectedCategory) query.category = [selectedCategory];
+    if (selectedCollections.length > 0) query.collection = selectedCollections;
+    if (selectedPurchaseTypes.length > 0) query.purchaseType = selectedPurchaseTypes;
+    if (selectedColors.length > 0) query.color = selectedColors;
+    if (selectedMaterials.length > 0) query.material = selectedMaterials;
+    if (selectedSizes.length > 0) query.size = selectedSizes;
+    if (selectedAttributes.length > 0) query.attribute = selectedAttributes;
+    if (onSaleOnly) query.onSale = true;
+    if (customPriceLimit !== null && customPriceLimit < priceCeiling) query.maxPrice = customPriceLimit;
+    return query;
+  }, [
+    currentPage,
+    pageSize,
+    sortKey,
+    debouncedQuery,
+    selectedCategory,
+    selectedCollections,
+    selectedPurchaseTypes,
+    selectedColors,
+    selectedMaterials,
+    selectedSizes,
+    selectedAttributes,
+    onSaleOnly,
+    customPriceLimit,
+    priceCeiling,
+  ]);
+
+  const initialListKey = useMemo(
+    () =>
+      JSON.stringify({
+        page: initialQuery.page ?? 1,
+        limit: initialQuery.limit ?? PRODUCTS_PAGE_SIZE_MAP[4],
+        sort:
+          initialQuery.sort && VALID_SORTS.has(initialQuery.sort as SortKey)
+            ? (initialQuery.sort as SortKey)
+            : "newest",
+        includeFilters: false,
+        ...(initialQuery.q ? { q: initialQuery.q } : {}),
+        ...(initialQuery.category?.length ? { category: initialQuery.category } : {}),
+        ...(initialQuery.collection?.length ? { collection: initialQuery.collection } : {}),
+        ...(initialQuery.purchaseType?.length ? { purchaseType: initialQuery.purchaseType } : {}),
+        ...(initialQuery.color?.length ? { color: initialQuery.color } : {}),
+        ...(initialQuery.material?.length ? { material: initialQuery.material } : {}),
+        ...(initialQuery.size?.length ? { size: initialQuery.size } : {}),
+        ...(initialQuery.attribute?.length ? { attribute: initialQuery.attribute } : {}),
+        ...(initialQuery.onSale ? { onSale: true } : {}),
+        ...(initialQuery.maxPrice !== undefined && initialQuery.maxPrice < initialPriceCeiling
+          ? { maxPrice: initialQuery.maxPrice }
+          : {}),
+      }),
+    [initialQuery, initialPriceCeiling]
+  );
+
+  const isInitialList = JSON.stringify(listQuery) === initialListKey;
+
+  const productsQuery = useQuery({
+    queryKey: ["products", "list", listQuery],
+    queryFn: ({ signal }) => fetchPublicCatalogPage(listQuery, signal),
+    initialData: isInitialList
+      ? {
+          data: { products: initialProducts, collections: [], sale: initialFilters.sale },
+          meta: initialMeta,
+        }
+      : undefined,
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
+  });
+
+  // Đồng bộ URL nhẹ (không trigger điều hướng lại trang) để chia sẻ / F5 giữ đúng trạng thái lọc
+  const didMountRef = useRef(false);
+  useEffect(() => {
+    if (!didMountRef.current) {
+      didMountRef.current = true;
+      return;
+    }
+    const params = new URLSearchParams();
+    if (debouncedQuery) params.set("q", debouncedQuery);
+    if (selectedCategory) params.set("category", selectedCategory);
+    if (selectedCollections.length > 0) params.set("collection", selectedCollections.join(","));
+    if (selectedPurchaseTypes.length > 0) params.set("type", selectedPurchaseTypes.join(","));
+    if (selectedColors.length > 0) params.set("color", selectedColors.join(","));
+    if (selectedMaterials.length > 0) params.set("material", selectedMaterials.join(","));
+    if (selectedSizes.length > 0) params.set("size", selectedSizes.join(","));
+    if (selectedAttributes.length > 0) params.set("attribute", selectedAttributes.join(","));
+    if (onSaleOnly) params.set("sale", "1");
+    if (customPriceLimit !== null && customPriceLimit < priceCeiling) params.set("maxPrice", String(customPriceLimit));
+    if (sortKey !== "newest") params.set("sort", sortKey);
+    if (currentPage > 1) params.set("page", String(currentPage));
+    const qs = params.toString();
+    const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ""}`;
+    window.history.replaceState(null, "", nextUrl);
+  }, [
+    debouncedQuery,
+    selectedCategory,
+    selectedCollections,
+    selectedPurchaseTypes,
+    selectedColors,
+    selectedMaterials,
+    selectedSizes,
+    selectedAttributes,
+    onSaleOnly,
+    customPriceLimit,
+    priceCeiling,
+    sortKey,
+    currentPage,
+  ]);
 
   const scrollToProductListTop = useCallback(() => {
     window.requestAnimationFrame(() => {
       const productListTop = productListTopRef.current;
-
       if (!productListTop) return;
 
       if (lenis) {
         lenis.scrollTo(productListTop, {
           duration: 1.1,
-          // Chừa chỗ cho header dính (80px) — thanh tìm kiếm ghim ngay bên dưới
           offset: -80,
         });
         return;
@@ -111,8 +250,7 @@ export function useProducts(productCatalog: CatalogCard[], filterParams: Product
     });
   }, [lenis]);
 
-  // Đến từ CTA banner sự kiện (`?category=...#product-list`): cuộn tới danh sách một lần sau khi dựng.
-  // Chỉ là hiệu ứng cuộn (không đồng bộ state); ref chặn chạy lại khi `lenis` khởi tạo xong muộn.
+  // Đến từ CTA banner sự kiện (`?collection=...#product-list`): cuộn tới danh sách một lần sau khi dựng.
   const hasScrolledToHash = useRef(false);
   useEffect(() => {
     if (hasScrolledToHash.current || window.location.hash !== "#product-list") return;
@@ -125,42 +263,66 @@ export function useProducts(productCatalog: CatalogCard[], filterParams: Product
     scrollToProductListTop();
   }, [scrollToProductListTop]);
 
-  const setPageAndScroll = useCallback((page: number) => {
-    setCurrentPage(page);
-    scrollToProductListTop();
-  }, [scrollToProductListTop]);
+  const setPageAndScroll = useCallback(
+    (page: number) => {
+      setCurrentPage(page);
+      scrollToProductListTop();
+    },
+    [scrollToProductListTop]
+  );
 
-  const toggleValue = (value: string, values: string[], setter: React.Dispatch<React.SetStateAction<string[]>>) => {
-    setter(values.includes(value) ? values.filter((item) => item !== value) : [...values, value]);
-    resetPageAndScroll();
-  };
+  const toggleValue = useCallback(
+    <T extends string>(value: T, values: T[], setter: React.Dispatch<React.SetStateAction<T[]>>) => {
+      setter(values.includes(value) ? values.filter((item) => item !== value) : [...values, value]);
+      resetPageAndScroll();
+    },
+    [resetPageAndScroll]
+  );
 
-  /** Số nhóm lọc đang bật (không tính ô tìm kiếm) — dùng để hiện nút "Xóa tất cả" */
+  const visibleProducts = useMemo(
+    () => (productsQuery.data?.data.products ?? []).map(toCatalogCard),
+    [productsQuery.data]
+  );
+
+  const meta = productsQuery.data?.meta ?? initialMeta;
+  const pageCount = Math.max(1, meta.totalPages);
+  const safePage = Math.min(currentPage, pageCount);
+
+  /** Tổng số bộ lọc đang bật (gồm cả danh mục, không tính ô tìm kiếm) */
   const activeFilterCount =
-    selectedCategories.length +
+    (selectedCategory ? 1 : 0) +
     selectedCollections.length +
     selectedPurchaseTypes.length +
     selectedColors.length +
     selectedMaterials.length +
+    selectedSizes.length +
+    selectedAttributes.length +
+    (onSaleOnly ? 1 : 0) +
     (priceLimit < priceCeiling ? 1 : 0);
 
-  const clearFilters = () => {
+  const clearFilters = useCallback(() => {
     setSearchQuery("");
-    setSelectedCategories([]);
+    setDebouncedQuery("");
+    setSelectedCategory(null);
     setSelectedCollections([]);
     setSelectedPurchaseTypes([]);
     setSelectedColors([]);
     setSelectedMaterials([]);
-    setPriceLimit(priceCeiling);
+    setSelectedSizes([]);
+    setSelectedAttributes([]);
+    setOnSaleOnly(false);
+    setCustomPriceLimit(null);
     resetPageAndScroll();
-  };
+  }, [resetPageAndScroll]);
 
   return {
     locale,
+    filters,
+    isFetching: productsQuery.isFetching,
     searchQuery,
     setSearchQuery,
-    selectedCategories,
-    setSelectedCategories,
+    selectedCategory,
+    setSelectedCategory,
     selectedCollections,
     setSelectedCollections,
     selectedPurchaseTypes,
@@ -169,6 +331,12 @@ export function useProducts(productCatalog: CatalogCard[], filterParams: Product
     setSelectedColors,
     selectedMaterials,
     setSelectedMaterials,
+    selectedSizes,
+    setSelectedSizes,
+    selectedAttributes,
+    setSelectedAttributes,
+    onSaleOnly,
+    setOnSaleOnly,
     priceLimit,
     priceCeiling,
     setPriceLimit,
@@ -179,8 +347,8 @@ export function useProducts(productCatalog: CatalogCard[], filterParams: Product
     currentPage,
     setCurrentPage,
     productListTopRef,
-    filteredProducts,
     visibleProducts,
+    meta,
     pageCount,
     safePage,
     pageSize,

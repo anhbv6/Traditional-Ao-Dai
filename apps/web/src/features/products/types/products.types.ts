@@ -22,17 +22,28 @@ export type ProductColorSwatch = {
 };
 
 export interface ProductFilterParams {
-  /** Bộ sưu tập — id trong `collectionOptions` (wedding, modern, silk…) */
+  /** Slug danh mục (cha hoặc con) */
   category?: string;
+  /** Slug bộ sưu tập */
+  collection?: string;
   /** Hình thức mua — `ready` | `custom` */
   type?: string;
-  /** Màu — khóa tiếng Anh trong `colorKeys` (red, yellow, pink…) */
+  /** Màu — mã màu, họ màu hoặc tên màu */
   color?: string;
-  /** Chất liệu — khóa tiếng Anh trong `materialKeys` (silk, brocade, velvet, chiffon) */
+  /** Chất liệu — mã hoặc tên chất liệu */
   material?: string;
+  /** Kích thước */
+  size?: string;
+  /** Mã đặc tính thiết kế */
+  attribute?: string;
   /** Giá tối đa (VND) */
   maxPrice?: string;
+  /** Chỉ xem sản phẩm đang giảm giá */
   sale?: boolean;
+  /** Kiểu sắp xếp ban đầu */
+  sort?: string;
+  /** Trang ban đầu */
+  page?: number;
 }
 
 export interface DisplayColor {
@@ -97,4 +108,4 @@ export interface RelatedProductItem {
 }
 
 export type GridSize = 3 | 4 | 5;
-export type SortKey = "all" | "newest" | "priceAsc" | "priceDesc" | "bestSeller" | "favorite";
+export type SortKey = "newest" | "priceAsc" | "priceDesc" | "bestSeller" | "rating";

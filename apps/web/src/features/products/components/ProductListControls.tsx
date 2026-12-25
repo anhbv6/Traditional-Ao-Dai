@@ -8,7 +8,7 @@ import { AppTooltip } from '@/components/shared/AppTooltip';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { type GridSize, type SortKey } from '../types/products.types';
 
-const sortKeys: SortKey[] = ['newest', 'bestSeller', 'priceAsc', 'priceDesc'];
+const sortKeys: SortKey[] = ['newest', 'bestSeller', 'rating', 'priceAsc', 'priceDesc'];
 
 /** Biểu tượng lưới cho từng số cột — nhìn là hiểu, không phải đoán ý nghĩa của số 3 / 4 / 5 */
 const gridOptions: { size: GridSize; Icon: ComponentType<LucideProps> }[] = [

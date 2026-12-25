@@ -3,6 +3,12 @@
 import React from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
+import {
+  type CatalogListQuery,
+  type CatalogPaginationMeta,
+  type CatalogProduct,
+  type PublicProductFilters,
+} from '@repo/shared/catalog';
 import { cn } from '@/lib/utils';
 import {
   Pagination,
@@ -20,11 +26,8 @@ import { ProductListControls } from './ProductListControls';
 import { ActionButton } from '@/components/shared/ActionButton';
 import { ActiveFilters, FilterSidebar } from './FilterSidebar';
 import { useProducts } from '../hooks/useProducts';
-import { type GridSize, type ProductFilterParams } from '../types/products.types';
-import { type CatalogCard } from '../utils/catalogView';
-import { type CatalogCollection } from '@repo/shared/catalog';
+import { type GridSize } from '../types/products.types';
 import { parseVndString } from '@/features/cart';
-
 
 const gridClassName: Record<GridSize, string> = {
   3: 'lg:grid-cols-3',
@@ -33,24 +36,29 @@ const gridClassName: Record<GridSize, string> = {
 };
 
 interface ProductsCollectionProps {
-  /** Bộ lọc ban đầu từ URL (`?category=&type=&color=&material=&maxPrice=`) */
-  filterParams?: ProductFilterParams;
-  catalog: CatalogCard[];
-  collections: CatalogCollection[];
-  /** Từ khóa từ `?q=` */
-  initialQuery?: string;
+  initialProducts: CatalogProduct[];
+  initialMeta: CatalogPaginationMeta;
+  initialFilters: PublicProductFilters;
+  initialQuery: CatalogListQuery;
 }
 
-export function ProductsCollection({ catalog: productCatalog, collections, filterParams, initialQuery }: ProductsCollectionProps) {
+export function ProductsCollection({
+  initialProducts,
+  initialMeta,
+  initialFilters,
+  initialQuery,
+}: ProductsCollectionProps) {
   const t = useTranslations('ProductsPage');
   const tc = useTranslations('Common');
 
   const {
     locale,
+    filters,
+    isFetching,
     searchQuery,
     setSearchQuery,
-    selectedCategories,
-    setSelectedCategories,
+    selectedCategory,
+    setSelectedCategory,
     selectedCollections,
     setSelectedCollections,
     selectedPurchaseTypes,
@@ -59,6 +67,12 @@ export function ProductsCollection({ catalog: productCatalog, collections, filte
     setSelectedColors,
     selectedMaterials,
     setSelectedMaterials,
+    selectedSizes,
+    setSelectedSizes,
+    selectedAttributes,
+    setSelectedAttributes,
+    onSaleOnly,
+    setOnSaleOnly,
     priceLimit,
     priceCeiling,
     setPriceLimit,
@@ -67,8 +81,8 @@ export function ProductsCollection({ catalog: productCatalog, collections, filte
     gridSize,
     setGridSize,
     productListTopRef,
-    filteredProducts,
     visibleProducts,
+    meta,
     pageCount,
     safePage,
     pageSize,
@@ -77,21 +91,10 @@ export function ProductsCollection({ catalog: productCatalog, collections, filte
     toggleValue,
     activeFilterCount,
     clearFilters,
-  } = useProducts(productCatalog, filterParams, initialQuery);
+  } = useProducts({ initialProducts, initialMeta, initialFilters, initialQuery });
 
-  /** Thanh danh mục là chọn-một: bấm "Tất cả" bỏ lọc, bấm danh mục khác thay hẳn lựa chọn */
-  const selectCategory = (category: string | null) => {
-    setSelectedCategories(category ? [category] : []);
-    resetPageAndScroll();
-  };
-  const categoryTabs = [
-    { value: null, label: t('collection.allCategories'), count: productCatalog.length },
-    ...Array.from(new Map(productCatalog.map((product) => [product.categorySlug, product])).values()).map((category) => ({
-      value: category.categorySlug,
-      label: locale === 'en' ? category.categoryEn : category.category,
-      count: productCatalog.filter((product) => product.categorySlug === category.categorySlug).length,
-    })),
-  ];
+  const catalogTotalCount = filters.categories.reduce((sum, root) => sum + root.count, 0);
+  const hasActiveFilters = activeFilterCount > 0 || searchQuery.trim().length > 0;
 
   const renderPaginationItems = () => {
     const pages: (number | 'start' | 'end')[] = [1];
@@ -124,9 +127,12 @@ export function ProductsCollection({ catalog: productCatalog, collections, filte
     );
   };
 
-  // Props bộ lọc dùng chung cho cột lọc desktop, sheet lọc mobile và chip ở trạng thái rỗng
+  // Props bộ lọc dùng chung cho cột lọc desktop, sheet lọc mobile và các thẻ đang lọc trên thanh công cụ
   const filterProps = {
     locale,
+    filters,
+    selectedCategory,
+    setSelectedCategory,
     selectedCollections,
     setSelectedCollections,
     selectedPurchaseTypes,
@@ -135,14 +141,19 @@ export function ProductsCollection({ catalog: productCatalog, collections, filte
     setSelectedColors,
     selectedMaterials,
     setSelectedMaterials,
+    selectedSizes,
+    setSelectedSizes,
+    selectedAttributes,
+    setSelectedAttributes,
+    onSaleOnly,
+    setOnSaleOnly,
     priceLimit,
     priceCeiling,
     setPriceLimit,
     onFilterChange: resetPageAndScroll,
-    productCatalog,
-    collections,
     toggleValue,
   };
+
   const handleSearchChange = (query: string) => {
     setSearchQuery(query);
     resetPageAndScroll();
@@ -163,32 +174,34 @@ export function ProductsCollection({ catalog: productCatalog, collections, filte
     />
   );
 
-  // "1–16 / 72 sản phẩm": biết ngay đang xem tới đâu khi có nhiều trang
-  const totalCount = filteredProducts.length;
-  const rangeFrom = (safePage - 1) * pageSize + 1;
+  const totalCount = meta.totalItems;
+  const rangeFrom = totalCount === 0 ? 0 : (safePage - 1) * pageSize + 1;
   const rangeTo = Math.min(safePage * pageSize, totalCount);
+  const summaryText =
+    totalCount > pageSize
+      ? t('collection.showingRange', { from: rangeFrom, to: rangeTo, total: totalCount })
+      : t('collection.foundCount', { count: totalCount });
 
   return (
-    <div className="mt-8 grid gap-10 sm:mt-14 lg:grid-cols-[260px_1fr] lg:gap-12 xl:gap-14">
-      <FilterSidebar
-        {...filterProps}
-        searchQuery={searchQuery}
-        onSearchChange={handleSearchChange}
-        activeFilterCount={activeFilterCount}
-        onClearAll={clearFilters}
-      />
+    <div className="mt-8 grid gap-10 sm:mt-14 lg:grid-cols-[264px_1fr] lg:items-start lg:gap-12 xl:gap-14">
+      <FilterSidebar {...filterProps} searchQuery={searchQuery} onSearchChange={handleSearchChange} />
 
-      <div className="min-w-0">
+      <div className="min-w-0 lg:min-h-[calc(100dvh-var(--site-header-h))]">
         {/* Mốc cuộn khi đổi bộ lọc / phân trang, và đích của liên kết `#product-list` từ banner sự kiện */}
         <div id="product-list" ref={productListTopRef} className="scroll-mt-20" />
         <ProductsToolbar
           searchQuery={searchQuery}
           onSearchChange={handleSearchChange}
-          tabs={categoryTabs}
-          isTabActive={(value) =>
-            value === null ? selectedCategories.length === 0 : selectedCategories.length === 1 && selectedCategories[0] === value
+          summaryText={summaryText}
+          hasActiveFilters={hasActiveFilters}
+          activeFiltersSlot={
+            <ActiveFilters
+              {...filterProps}
+              searchQuery={searchQuery}
+              onSearchChange={handleSearchChange}
+              onClearAll={clearFilters}
+            />
           }
-          onSelectTab={selectCategory}
           endSlot={listControls}
           filterSlot={
             <ProductMobileFilterSheet
@@ -200,71 +213,87 @@ export function ProductsCollection({ catalog: productCatalog, collections, filte
           }
         />
 
-        {/* Hàng kết quả: số lượng (mọi màn hình) + sắp xếp (mobile — desktop đã nằm trong thanh ghim) */}
-        <div className="flex min-h-14 items-center justify-between gap-4 py-3 lg:min-h-0 lg:py-4">
-          <p className="text-sm text-[var(--text-light)]">
-            {totalCount > pageSize
-              ? t('collection.showingRange', { from: rangeFrom, to: rangeTo, total: totalCount })
-              : t('collection.foundCount', { count: totalCount })}
-          </p>
+        {/* Mobile: số lượng + sắp xếp. Desktop khi đang lọc: dòng đếm nhẹ tách thoáng phía trên lưới */}
+        <div
+          className={cn(
+            'flex items-center justify-between gap-4 py-3.5',
+            hasActiveFilters ? 'lg:py-4' : 'lg:hidden'
+          )}
+        >
+          <p className="text-xs text-[var(--text-light)] lg:text-sm">{summaryText}</p>
           <div className="lg:hidden">{listControls}</div>
         </div>
 
-        {visibleProducts.length > 0 ? (
-          // Đổi bộ lọc / sắp xếp / số cột: thẻ cũ mờ đi, thẻ còn lại trượt mượt về vị trí mới (layout), thẻ mới hiện lần lượt
-          <MotionConfig reducedMotion="user">
-          {/* Mobile: thẻ trắng có nền nên khoảng cách dọc ngắn hơn; tablet 3 cột cho thẻ khỏi to quá khổ */}
-          <motion.div layout className={cn('grid grid-cols-2 gap-x-3 gap-y-4 sm:gap-x-5 sm:gap-y-6 md:grid-cols-3 lg:gap-x-6 lg:gap-y-12', gridClassName[gridSize])}>
-            <AnimatePresence mode="popLayout" initial={false}>
-            {visibleProducts.map((product, index) => (
+        <div className={cn(!hasActiveFilters && 'lg:pt-6')}>
+          {visibleProducts.length > 0 ? (
+            <MotionConfig reducedMotion="user">
               <motion.div
-                key={product.id}
                 layout
-                initial={{ opacity: 0, y: 28 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.25 } }}
-                transition={{
-                  layout: { type: 'spring', stiffness: 260, damping: 32 },
-                  opacity: { duration: 0.6, delay: Math.min(index, 11) * 0.04 },
-                  y: { duration: 0.8, delay: Math.min(index, 11) * 0.04, ease: [0.22, 1, 0.36, 1] },
-                }}
+                aria-busy={isFetching}
+                className={cn(
+                  'grid grid-cols-2 gap-x-3 gap-y-5 transition-opacity duration-200 sm:gap-x-5 sm:gap-y-7 md:grid-cols-3 lg:gap-x-6 lg:gap-y-12',
+                  gridClassName[gridSize],
+                  isFetching && 'opacity-65'
+                )}
               >
-                <ProductCard
-                  imageSrc={product.imageSrc}
-                  hoverImageSrc={product.hoverImageSrc}
-                  imageAlt={product.imageAlt}
-                  name={product.name[locale]}
-                  description={product.description[locale]}
-                  price={product.price[locale]}
-                  priceValue={product.numericPrice}
-                  chooseVariant
-                  slug={product.id}
-                  originalPrice={product.originalPrice?.[locale]}
-                  originalPriceValue={product.originalPrice ? parseVndString(product.originalPrice.vi) : undefined}
-                  colorSwatches={product.colors}
-                  sizes={product.sizes}
-                  material={product.material}
-                  purchaseType={product.purchaseType}
-                  productHref={`/products/${product.id}`}
-                />
+                <AnimatePresence mode="popLayout" initial={false}>
+                  {visibleProducts.map((product, index) => (
+                    <motion.div
+                      key={product.id}
+                      layout
+                      initial={{ opacity: 0, y: 28 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.25 } }}
+                      transition={{
+                        layout: { type: 'spring', stiffness: 260, damping: 32 },
+                        opacity: { duration: 0.5, delay: Math.min(index, 11) * 0.03 },
+                        y: { duration: 0.65, delay: Math.min(index, 11) * 0.03, ease: [0.22, 1, 0.36, 1] },
+                      }}
+                    >
+                      <ProductCard
+                        imageSrc={product.imageSrc}
+                        hoverImageSrc={product.hoverImageSrc}
+                        imageAlt={product.imageAlt}
+                        name={product.name[locale]}
+                        description={product.description[locale]}
+                        price={product.price[locale]}
+                        priceValue={product.numericPrice}
+                        chooseVariant
+                        slug={product.id}
+                        originalPrice={product.originalPrice?.[locale]}
+                        originalPriceValue={
+                          product.originalPrice ? parseVndString(product.originalPrice.vi) : undefined
+                        }
+                        colorSwatches={product.colors}
+                        sizes={product.sizes}
+                        material={locale === 'en' ? product.materialEn || product.material : product.material}
+                        purchaseType={product.purchaseType}
+                        productHref={`/products/${product.id}`}
+                      />
+                    </motion.div>
+                  ))}
+                </AnimatePresence>
               </motion.div>
-            ))}
-            </AnimatePresence>
-          </motion.div>
-          </MotionConfig>
-        ) : (
-          <div className="border-y border-[var(--border)] py-20 text-center">
-            <p className="font-[family-name:var(--font-playfair)] text-2xl font-semibold text-[var(--text-main)]">{t('collection.emptyTitle')}</p>
-            <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-[var(--text-light)]">{t(productCatalog.length > 0 ? 'collection.emptyDescription' : 'collection.noPublishedProducts')}</p>
-            {/* Bỏ từng bộ lọc đang chặn kết quả, hoặc xóa hết một lần */}
-            <div className="mx-auto mt-6 max-w-md [&_ul]:justify-center">
-              <ActiveFilters {...filterProps} searchQuery={searchQuery} onSearchChange={handleSearchChange} />
+            </MotionConfig>
+          ) : (
+            <div className="border-y border-[var(--border)] py-20 text-center">
+              <p className="font-[family-name:var(--font-playfair)] text-2xl font-semibold text-[var(--text-main)]">
+                {t('collection.emptyTitle')}
+              </p>
+              <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-[var(--text-light)]">
+                {t(catalogTotalCount > 0 ? 'collection.emptyDescription' : 'collection.noPublishedProducts')}
+              </p>
+              <div className="mx-auto mt-6 max-w-md [&_div]:justify-center [&_ul]:justify-center">
+                <ActiveFilters {...filterProps} searchQuery={searchQuery} onSearchChange={handleSearchChange} />
+              </div>
+              {catalogTotalCount > 0 && (
+                <ActionButton variant="confirm" size="md" onClick={clearFilters} className="mt-8">
+                  {t('collection.clearFilters')}
+                </ActionButton>
+              )}
             </div>
-            {productCatalog.length > 0 && <ActionButton variant="confirm" size="md" onClick={clearFilters} className="mt-8">
-              {t('collection.clearFilters')}
-            </ActionButton>}
-          </div>
-        )}
+          )}
+        </div>
 
         {pageCount > 1 ? (
           <Pagination className="mt-12 border-t border-[var(--border)] pt-6 sm:mt-16 sm:pt-8">

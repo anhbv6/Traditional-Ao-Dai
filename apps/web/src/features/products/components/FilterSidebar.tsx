@@ -1,92 +1,98 @@
 'use client';
 
 import { type ReactNode, useState } from 'react';
-import { ChevronDown, SlidersHorizontal, X } from 'lucide-react';
+import { ChevronDown, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { formatVnd } from '@repo/shared';
+import { type CatalogPurchaseType, type PublicProductFilters } from '@repo/shared/catalog';
 import { cn } from '@/lib/utils';
-import { type CatalogCard } from '../utils/catalogView';
-import { type CatalogCollection } from '@repo/shared/catalog';
 import { ProductSearchInput } from './ProductSearchInput';
 import { FilterChip } from './FilterChip';
 import { FilterOption } from './FilterOption';
-import { minPrice, purchaseOptions, collectionOptions, colorKeys, materialKeys, matchCollection } from '../constants/filters';
 
-/** Mốc giá dưới thanh kéo (giá tối đa) — mốc cuối `priceCeiling` nghĩa là không giới hạn */
-
-
-/** Giá rút gọn cho mốc: 1,5tr / 1.5M */
-function formatPriceShort(value: number, locale: string) {
-  const millions = value / 1000000;
-  return locale === 'vi' ? `${String(millions).replace('.', ',')}tr` : `${millions}M`;
+/** Mốc giá tròn đẹp: 0 · 500k · 1tr · 2tr (tránh số lẻ kiểu 0,7tr / 1,3tr) */
+function buildPricePresets(ceiling: number): number[] {
+  if (ceiling <= 0) return [0];
+  const niceStep =
+    ceiling <= 1_000_000
+      ? 250_000
+      : ceiling <= 2_500_000
+        ? 500_000
+        : ceiling <= 6_000_000
+          ? 1_000_000
+          : Math.ceil(ceiling / 4 / 1_000_000) * 1_000_000;
+  const ticks: number[] = [0];
+  for (let v = niceStep; v < ceiling; v += niceStep) {
+    ticks.push(v);
+  }
+  ticks.push(ceiling);
+  if (ticks.length > 5) {
+    return [0, ticks[Math.floor(ticks.length / 4)], ticks[Math.floor(ticks.length / 2)], ceiling];
+  }
+  return ticks;
 }
 
-const getColorLabel = (name: string, tp: (key: string) => string) => (colorKeys[name] ? tp(`colors.${colorKeys[name]}`) : name);
-const getMaterialLabel = (material: string, tp: (key: string) => string) =>
-  materialKeys[material] ? tp(`materials.${materialKeys[material]}`) : material;
+function formatPriceShort(value: number, locale: string) {
+  if (value <= 0) return '0';
+  if (value < 1_000_000) return `${Math.round(value / 1_000)}k`;
+  const millions = Math.round((value / 1_000_000) * 10) / 10;
+  const formatted = Number.isInteger(millions)
+    ? String(millions)
+    : String(millions).replace('.', locale === 'vi' ? ',' : '.');
+  return locale === 'vi' ? `${formatted}tr` : `${formatted}M`;
+}
+
+const PURCHASE_TYPE_IDS: readonly CatalogPurchaseType[] = ['ready', 'custom'];
 
 interface FilterGroupsProps {
   locale: 'vi' | 'en';
+  filters: PublicProductFilters;
+  selectedCategory: string | null;
+  setSelectedCategory: (slug: string | null) => void;
   selectedCollections: string[];
   setSelectedCollections: React.Dispatch<React.SetStateAction<string[]>>;
-  selectedPurchaseTypes: string[];
-  setSelectedPurchaseTypes: React.Dispatch<React.SetStateAction<string[]>>;
+  selectedPurchaseTypes: CatalogPurchaseType[];
+  setSelectedPurchaseTypes: React.Dispatch<React.SetStateAction<CatalogPurchaseType[]>>;
   selectedColors: string[];
   setSelectedColors: React.Dispatch<React.SetStateAction<string[]>>;
   selectedMaterials: string[];
   setSelectedMaterials: React.Dispatch<React.SetStateAction<string[]>>;
+  selectedSizes: string[];
+  setSelectedSizes: React.Dispatch<React.SetStateAction<string[]>>;
+  selectedAttributes: string[];
+  setSelectedAttributes: React.Dispatch<React.SetStateAction<string[]>>;
+  onSaleOnly: boolean;
+  setOnSaleOnly: (value: boolean) => void;
   priceLimit: number;
+  priceCeiling: number;
   setPriceLimit: (limit: number) => void;
   onFilterChange: () => void;
-  productCatalog: CatalogCard[];
-  collections: CatalogCollection[];
-  priceCeiling: number;
-  toggleValue: (value: string, values: string[], setter: React.Dispatch<React.SetStateAction<string[]>>) => void;
+  toggleValue: <T extends string>(value: T, values: T[], setter: React.Dispatch<React.SetStateAction<T[]>>) => void;
 }
 
 export type { FilterGroupsProps };
 
-/** Phần đầu bộ lọc dùng chung desktop / mobile: từ khóa, số bộ lọc đang bật, nút xóa tất cả */
-export interface FilterSummaryProps extends FilterGroupsProps {
+/** Props cột lọc desktop (gộp liền Search + Bộ lọc thành 1 khối ghim bám header) */
+export interface FilterSidebarProps extends FilterGroupsProps {
   searchQuery: string;
   onSearchChange: (query: string) => void;
-  activeFilterCount: number;
-  onClearAll: () => void;
 }
 
 /**
- * Cột lọc bên trái (desktop), ghim theo khi cuộn:
- * - Phần đầu CỐ ĐỊNH: ô tìm kiếm → tiêu đề "Bộ lọc" + "Xóa tất cả" → chip các bộ lọc đang bật (bấm để bỏ từng cái).
- * - Bên dưới là các nhóm lọc dạng danh sách ô tích (gọn, dễ bấm), tự cuộn riêng khi dài hơn khung nhìn.
- * "Danh mục" đã có thanh tab phía trên lưới nên không lặp lại ở đây.
+ * Cột bên trái (desktop) gộp liền Ô tìm kiếm + Các nhóm lọc thành 1 khối duy nhất,
+ * ghim bám ngay dưới header (`lg:sticky lg:top-(--site-header-h)`), thẳng hàng với thanh công cụ bên phải.
  */
-export function FilterSidebar({ searchQuery, onSearchChange, activeFilterCount, onClearAll, ...groupProps }: FilterSummaryProps) {
-  const t = useTranslations('ProductsPage.filter');
-  const canClear = activeFilterCount > 0 || searchQuery.trim().length > 0;
-
+export function FilterSidebar({ searchQuery, onSearchChange, ...groupProps }: FilterSidebarProps) {
   return (
-    <aside className="hidden lg:sticky lg:top-[calc(var(--site-header-h)+1rem)] lg:flex lg:max-h-[calc(100vh-var(--site-header-h)-2rem)] lg:flex-col lg:self-start">
-      <div className="shrink-0 space-y-4 pb-2">
+    <aside className="hidden lg:sticky lg:top-(--site-header-h) lg:z-20 lg:flex lg:max-h-[calc(100dvh-var(--site-header-h))] lg:flex-col lg:self-start lg:bg-[var(--bg-main)]">
+      <div className="shrink-0 border-b border-[var(--border)] bg-[var(--bg-main)] pb-3.5 pt-3">
         <ProductSearchInput value={searchQuery} onChange={onSearchChange} />
-        <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
-          <h2 className="flex items-center gap-2 font-[family-name:var(--font-playfair)] text-lg font-semibold text-[var(--text-main)]">
-            <SlidersHorizontal size={16} strokeWidth={1.6} className="text-[var(--primary-ink)]" />
-            {t('title')}
-          </h2>
-          {canClear ? (
-            <button
-              type="button"
-              onClick={onClearAll}
-              className="cursor-pointer text-xs text-[var(--text-light)] underline-offset-4 transition-colors hover:text-[var(--primary-ink)] hover:underline"
-            >
-              {activeFilterCount > 0 ? t('clearAll', { count: activeFilterCount }) : t('clearAllShort')}
-            </button>
-          ) : null}
-        </div>
-        <ActiveFilters searchQuery={searchQuery} onSearchChange={onSearchChange} {...groupProps} />
       </div>
 
-      <div data-lenis-prevent className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-2 [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin]">
+      <div
+        data-lenis-prevent
+        className="min-h-0 flex-1 overflow-y-auto overscroll-auto! pb-6 pr-2.5 [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin]"
+      >
         <FilterGroups {...groupProps} />
       </div>
     </aside>
@@ -94,13 +100,17 @@ export function FilterSidebar({ searchQuery, onSearchChange, activeFilterCount, 
 }
 
 /**
- * Chip các bộ lọc đang bật — nhìn là biết đang lọc gì, bấm ✕ để bỏ đúng lựa chọn đó.
- * Không có bộ lọc nào thì không chiếm chỗ.
+ * Thẻ các bộ lọc đang bật — hiển thị ở thanh đầu vùng danh sách sản phẩm (cạnh Sắp xếp & Lưới),
+ * trong sheet lọc mobile và trạng thái rỗng. Mỗi thẻ có nút ✕ để bỏ nhanh từng tiêu chí.
  */
 export function ActiveFilters({
   searchQuery,
   onSearchChange,
+  onClearAll,
   locale,
+  filters,
+  selectedCategory,
+  setSelectedCategory,
   selectedCollections,
   setSelectedCollections,
   selectedPurchaseTypes,
@@ -109,38 +119,115 @@ export function ActiveFilters({
   setSelectedColors,
   selectedMaterials,
   setSelectedMaterials,
+  selectedSizes,
+  setSelectedSizes,
+  selectedAttributes,
+  setSelectedAttributes,
+  onSaleOnly,
+  setOnSaleOnly,
   priceLimit,
   priceCeiling,
-  collections,
   setPriceLimit,
   onFilterChange,
   toggleValue,
-}: FilterGroupsProps & { searchQuery?: string; onSearchChange?: (query: string) => void }) {
+}: FilterGroupsProps & {
+  searchQuery?: string;
+  onSearchChange?: (query: string) => void;
+  onClearAll?: () => void;
+}) {
   const t = useTranslations('ProductsPage.filter');
   const tp = useTranslations('Product');
   const query = searchQuery?.trim();
 
-  const chips = [
+  const formatSizeLabel = (size: string) => {
+    const upper = size.toUpperCase();
+    if (upper === 'FREE_SIZE') return t('freeSize');
+    if (upper === 'CUSTOM') return t('customSize');
+    return size;
+  };
+
+  const resolveCategoryLabel = (slug: string) => {
+    for (const root of filters.categories) {
+      if (root.slug === slug) return root.name[locale];
+      const child = root.children.find((c) => c.slug === slug);
+      if (child) return child.name[locale];
+    }
+    return slug;
+  };
+
+  const resolveColor = (code: string) =>
+    filters.colors.find((c) => c.code.toLowerCase() === code.toLowerCase());
+
+  const resolveMaterialLabel = (code: string) =>
+    filters.materials.find((m) => m.code.toLowerCase() === code.toLowerCase())?.name[locale] ?? code;
+
+  const resolveAttributeLabel = (code: string) => {
+    for (const group of filters.attributes) {
+      const found = group.values.find((v) => v.code.toLowerCase() === code.toLowerCase());
+      if (found) return found.name[locale];
+    }
+    return code;
+  };
+
+  const chips: Array<{ key: string; label: string; swatch?: string; onRemove: () => void }> = [
     ...(query && onSearchChange ? [{ key: 'q', label: `“${query}”`, onRemove: () => onSearchChange('') }] : []),
-    ...selectedCollections.map((id) => ({
-      key: `col-${id}`,
-      label: collections.find((item) => item.slug === id)?.name[locale] ?? (collectionOptions.some((item) => item.id === id) ? tp(`collections.${id}`) : id),
-      onRemove: () => toggleValue(id, selectedCollections, setSelectedCollections),
+    ...(selectedCategory
+      ? [
+          {
+            key: `cat-${selectedCategory}`,
+            label: resolveCategoryLabel(selectedCategory),
+            onRemove: () => {
+              setSelectedCategory(null);
+              onFilterChange();
+            },
+          },
+        ]
+      : []),
+    ...(onSaleOnly
+      ? [
+          {
+            key: 'sale',
+            label: t('onSaleOnly'),
+            onRemove: () => {
+              setOnSaleOnly(false);
+              onFilterChange();
+            },
+          },
+        ]
+      : []),
+    ...selectedCollections.map((slug) => ({
+      key: `col-${slug}`,
+      label: filters.collections.find((item) => item.slug === slug)?.name[locale] ?? slug,
+      onRemove: () => toggleValue(slug, selectedCollections, setSelectedCollections),
     })),
     ...selectedPurchaseTypes.map((id) => ({
       key: `buy-${id}`,
       label: tp(`purchaseTypes.${id}`),
       onRemove: () => toggleValue(id, selectedPurchaseTypes, setSelectedPurchaseTypes),
     })),
-    ...selectedColors.map((name) => ({
-      key: `color-${name}`,
-      label: getColorLabel(name, tp),
-      onRemove: () => toggleValue(name, selectedColors, setSelectedColors),
+    ...selectedColors.map((code) => {
+      const color = resolveColor(code);
+      return {
+        key: `color-${code}`,
+        label: color?.name[locale] ?? code,
+        swatch: color?.hex,
+        onRemove: () => toggleValue(code, selectedColors, setSelectedColors),
+      };
+    }),
+    ...selectedMaterials.map((code) => ({
+      key: `mat-${code}`,
+      label: resolveMaterialLabel(code),
+      onRemove: () => toggleValue(code, selectedMaterials, setSelectedMaterials),
     })),
-    ...selectedMaterials.map((material) => ({
-      key: `mat-${material}`,
-      label: getMaterialLabel(material, tp),
-      onRemove: () => toggleValue(material, selectedMaterials, setSelectedMaterials),
+    ...selectedSizes.map((size) => ({
+      key: `size-${size}`,
+      label: formatSizeLabel(size),
+      onRemove: () => toggleValue(size, selectedSizes, setSelectedSizes),
+    })),
+    ...selectedAttributes.map((code) => ({
+      key: `attr-${code}`,
+      label: resolveAttributeLabel(code),
+      onRemove: () => toggleValue(code, selectedAttributes, setSelectedAttributes),
     })),
     ...(priceLimit < priceCeiling
       ? [
@@ -159,27 +246,56 @@ export function ActiveFilters({
   if (chips.length === 0) return null;
 
   return (
-    <ul aria-label={t('activeTitle')} className="flex flex-wrap gap-1.5">
-      {chips.map((chip) => (
-        <li key={chip.key}>
-          <button
-            type="button"
-            onClick={chip.onRemove}
-            aria-label={t('removeFilter', { label: chip.label })}
-            className="group/chip inline-flex max-w-full cursor-pointer items-center gap-1.5 bg-[var(--primary-color)]/8 py-1 pl-2.5 pr-1.5 text-xs text-[var(--primary-ink)] transition-colors hover:bg-[var(--primary-color)] hover:text-white"
-          >
-            <span className="truncate">{chip.label}</span>
-            <X size={12} strokeWidth={2} className="shrink-0 opacity-60 group-hover/chip:opacity-100" />
-          </button>
-        </li>
-      ))}
-    </ul>
+    <div className="flex flex-wrap items-center gap-2">
+      <ul aria-label={t('activeTitle')} className="flex flex-wrap items-center gap-2">
+        {chips.map((chip) => (
+          <li key={chip.key}>
+            <button
+              type="button"
+              onClick={chip.onRemove}
+              aria-label={t('removeFilter', { label: chip.label })}
+              className="group/chip inline-flex max-w-full cursor-pointer items-center gap-2 rounded-[3px] border border-[var(--border)] bg-[var(--bg-card)] py-1.5 pl-3 pr-2 text-xs text-[var(--text-main)] transition-colors hover:border-[var(--primary-color)] hover:text-[var(--primary-ink)]"
+            >
+              {chip.swatch ? (
+                <span
+                  aria-hidden="true"
+                  className="size-2.5 shrink-0 rounded-full border border-black/15"
+                  style={{ backgroundColor: chip.swatch }}
+                />
+              ) : null}
+              <span className="truncate">{chip.label}</span>
+              <X
+                size={12}
+                strokeWidth={1.9}
+                className="shrink-0 text-[var(--text-light)] transition-colors group-hover/chip:text-[var(--primary-ink)]"
+              />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {onClearAll && chips.length > 1 ? (
+        <button
+          type="button"
+          onClick={onClearAll}
+          className="ml-1 cursor-pointer text-xs text-[var(--text-light)] underline-offset-4 transition-colors hover:text-[var(--primary-ink)] hover:underline"
+        >
+          {t('clearAllShort')}
+        </button>
+      ) : null}
+    </div>
   );
 }
 
-/** Các nhóm lọc (bộ sưu tập, hình thức mua, giá, màu, chất liệu) — dùng chung cho cột lọc desktop và sheet lọc mobile */
+/**
+ * Các nhóm lọc sắp theo quy luật từ tổng quát đến chi tiết:
+ * 1. Danh mục (cây cha → con) → 2. Bộ sưu tập → 3. Hình thức mua → 4. Khoảng giá
+ * → 5. Màu sắc → 6. Chất liệu → 7. Kích thước → 8. Đặc tính thiết kế động
+ */
 export function FilterGroups({
   locale,
+  filters,
+  selectedCategory,
+  setSelectedCategory,
   selectedCollections,
   setSelectedCollections,
   selectedPurchaseTypes,
@@ -188,18 +304,23 @@ export function FilterGroups({
   setSelectedColors,
   selectedMaterials,
   setSelectedMaterials,
+  selectedSizes,
+  setSelectedSizes,
+  selectedAttributes,
+  setSelectedAttributes,
+  onSaleOnly,
+  setOnSaleOnly,
   priceLimit,
   priceCeiling,
-  collections,
   setPriceLimit,
   onFilterChange,
-  productCatalog,
   toggleValue,
 }: FilterGroupsProps) {
   const t = useTranslations('ProductsPage.filter');
+  const tc = useTranslations('ProductsPage.collection');
   const tp = useTranslations('Product');
 
-  const clearGroup = (setter: React.Dispatch<React.SetStateAction<string[]>>) => () => {
+  const clearGroup = <T extends string>(setter: React.Dispatch<React.SetStateAction<T[]>>) => () => {
     setter([]);
     onFilterChange();
   };
@@ -207,57 +328,189 @@ export function FilterGroups({
     setPriceLimit(limit);
     onFilterChange();
   };
+  const selectCategory = (slug: string | null) => {
+    setSelectedCategory(slug);
+    onFilterChange();
+  };
+
+  const formatSizeLabel = (size: string) => {
+    const upper = size.toUpperCase();
+    if (upper === 'FREE_SIZE') return t('freeSize');
+    if (upper === 'CUSTOM') return t('customSize');
+    return size;
+  };
+
+  const visibleCollections = filters.collections.filter(
+    (col) => col.count > 0 || selectedCollections.includes(col.slug)
+  );
+  const pricePresets = buildPricePresets(priceCeiling);
 
   return (
-    <>
-      {/* Bộ sưu tập, hình thức mua, giá luôn mở; màu / chất liệu tự mở khi đã có lựa chọn (đến từ URL) */}
-      <FilterSection title={t('collectionTitle')} defaultOpen activeCount={selectedCollections.length} onClear={clearGroup(setSelectedCollections)}>
-        {collections.filter((col) => productCatalog.some((product) => product.collectionSlugs.includes(col.slug))).map((col) => (
-          <FilterOption
-            key={col.slug}
-            label={col.name[locale]}
-            count={productCatalog.filter((product) => matchCollection(product, col.slug)).length}
-            selected={selectedCollections.includes(col.slug)}
-            onToggle={() => toggleValue(col.slug, selectedCollections, setSelectedCollections)}
-          />
-        ))}
+    <div>
+      {/* 1. Danh mục (cây cha → con) */}
+      {filters.categories.length > 0 && (
+        <FilterSection
+          title={t('categoryTitle')}
+          defaultOpen
+          activeCount={selectedCategory ? 1 : 0}
+          showActiveCount={false}
+          onClear={() => selectCategory(null)}
+        >
+          <ul className="space-y-0.5">
+            <li>
+              <button
+                type="button"
+                aria-pressed={selectedCategory === null}
+                onClick={() => selectCategory(null)}
+                className={cn(
+                  'flex min-h-8.5 w-full cursor-pointer items-center rounded-[3px] px-2 py-1 text-left text-sm transition-colors',
+                  selectedCategory === null
+                    ? 'bg-[var(--primary-color)]/[0.06] font-semibold text-[var(--primary-ink)]'
+                    : 'text-[var(--text-main)] hover:bg-[var(--bg-secondary)]/55 hover:text-[var(--primary-ink)]'
+                )}
+              >
+                <span>{tc('allCategories')}</span>
+              </button>
+            </li>
+
+            {filters.categories.map((root) => {
+              const isRootSelected = selectedCategory === root.slug;
+              const hasSelectedChild = root.children.some((c) => c.slug === selectedCategory);
+              const showChildren = root.children.length > 0 && (isRootSelected || hasSelectedChild || filters.categories.length <= 4);
+
+              return (
+                <li key={root.slug}>
+                  <button
+                    type="button"
+                    aria-pressed={isRootSelected}
+                    onClick={() => selectCategory(isRootSelected ? null : root.slug)}
+                    className={cn(
+                      'flex min-h-8.5 w-full cursor-pointer items-center rounded-[3px] px-2 py-1 text-left text-sm transition-colors',
+                      isRootSelected
+                        ? 'bg-[var(--primary-color)]/[0.06] font-semibold text-[var(--primary-ink)]'
+                        : hasSelectedChild
+                          ? 'font-medium text-[var(--primary-ink)] hover:bg-[var(--bg-secondary)]/55'
+                          : 'text-[var(--text-main)] hover:bg-[var(--bg-secondary)]/55 hover:text-[var(--primary-ink)]'
+                    )}
+                  >
+                    <span className="truncate">{root.name[locale]}</span>
+                  </button>
+
+                  {showChildren && (
+                    <ul className="ml-3 mt-0.5 space-y-0.5 border-l border-[var(--border)] pl-2.5">
+                      {root.children.map((child) => {
+                        const isChildSelected = selectedCategory === child.slug;
+                        return (
+                          <li key={child.slug}>
+                            <button
+                              type="button"
+                              aria-pressed={isChildSelected}
+                              onClick={() => selectCategory(isChildSelected ? root.slug : child.slug)}
+                              className={cn(
+                                'flex min-h-8 w-full cursor-pointer items-center rounded-[3px] px-2 py-1 text-left text-[13px] transition-colors',
+                                isChildSelected
+                                  ? 'bg-[var(--primary-color)]/[0.06] font-semibold text-[var(--primary-ink)]'
+                                  : 'text-[var(--text-light)] hover:bg-[var(--bg-secondary)]/55 hover:text-[var(--text-main)]'
+                              )}
+                            >
+                              <span className="truncate">{child.name[locale]}</span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </FilterSection>
+      )}
+
+      {/* 2. Bộ sưu tập */}
+      {visibleCollections.length > 0 && (
+        <FilterSection
+          title={t('collectionTitle')}
+          defaultOpen
+          activeCount={selectedCollections.length}
+          onClear={clearGroup(setSelectedCollections)}
+        >
+          <div className="space-y-0.5">
+            {visibleCollections.map((col) => (
+              <FilterOption
+                key={col.slug}
+                label={col.name[locale]}
+                count={col.count}
+                selected={selectedCollections.includes(col.slug)}
+                onToggle={() => toggleValue(col.slug, selectedCollections, setSelectedCollections)}
+              />
+            ))}
+          </div>
+        </FilterSection>
+      )}
+
+      {/* 3. Hình thức mua (+ Đang giảm giá) */}
+      <FilterSection
+        title={t('purchaseTypeTitle')}
+        defaultOpen
+        activeCount={selectedPurchaseTypes.length + (onSaleOnly ? 1 : 0)}
+        onClear={() => {
+          setSelectedPurchaseTypes([]);
+          setOnSaleOnly(false);
+          onFilterChange();
+        }}
+      >
+        <div className="space-y-0.5">
+          {PURCHASE_TYPE_IDS.map((id) => (
+            <FilterOption
+              key={id}
+              label={tp(`purchaseTypes.${id}`)}
+              count={filters.purchaseTypes[id]}
+              selected={selectedPurchaseTypes.includes(id)}
+              onToggle={() => toggleValue(id, selectedPurchaseTypes, setSelectedPurchaseTypes)}
+            />
+          ))}
+          {(filters.sale !== null || onSaleOnly) && (
+            <FilterOption
+              label={t('onSaleOnly')}
+              selected={onSaleOnly}
+              onToggle={() => {
+                setOnSaleOnly(!onSaleOnly);
+                onFilterChange();
+              }}
+            />
+          )}
+        </div>
       </FilterSection>
 
-      <FilterSection title={t('purchaseTypeTitle')} defaultOpen activeCount={selectedPurchaseTypes.length} onClear={clearGroup(setSelectedPurchaseTypes)}>
-        {purchaseOptions.map((option) => (
-          <FilterOption
-            key={option.id}
-            label={tp(`purchaseTypes.${option.id}`)}
-            count={productCatalog.filter((product) => (option.id === "custom" ? product.canTailor : product.purchaseType === "ready")).length}
-            selected={selectedPurchaseTypes.includes(option.id)}
-            onToggle={() => toggleValue(option.id, selectedPurchaseTypes, setSelectedPurchaseTypes)}
-          />
-        ))}
-      </FilterSection>
-
-      <FilterSection title={t('priceTitle')} defaultOpen activeCount={priceLimit < priceCeiling ? 1 : 0} onClear={() => applyPrice(priceCeiling)}>
-        <p className="text-sm font-semibold text-[var(--text-main)]">
+      {/* 4. Khoảng giá (mốc tròn dễ chọn) */}
+      <FilterSection
+        title={t('priceTitle')}
+        defaultOpen
+        activeCount={priceLimit < priceCeiling ? 1 : 0}
+        onClear={() => applyPrice(priceCeiling)}
+      >
+        <p className="text-sm font-medium text-[var(--text-main)]">
           {priceLimit < priceCeiling ? t('priceUpTo', { max: formatVnd(priceLimit, locale) }) : t('priceAll')}
         </p>
         <input
           type="range"
-          min={minPrice}
+          min={0}
           max={priceCeiling}
-          step={100000}
+          step={100_000}
           value={priceLimit}
           aria-label={t('priceTitle')}
           onChange={(event) => applyPrice(Number(event.target.value))}
           className="mt-3 h-1 w-full cursor-pointer accent-[var(--primary-color)]"
         />
-        {/* Mốc giá: bấm để nhảy nhanh tới mức hay dùng */}
-        <div className="mt-2 flex justify-between text-xs text-[var(--text-light)]">
-          {[minPrice, 1500000, 3000000, priceCeiling].map((preset) => (
+        <div className="mt-2.5 flex items-center justify-between text-xs text-[var(--text-light)]">
+          {pricePresets.map((preset) => (
             <button
               key={preset}
               type="button"
               onClick={() => applyPrice(preset)}
               className={cn(
-                'cursor-pointer tabular-nums transition-colors hover:text-[var(--primary-ink)]',
+                'cursor-pointer px-0.5 tabular-nums transition-colors hover:text-[var(--primary-ink)]',
                 priceLimit === preset && 'font-semibold text-[var(--primary-ink)]'
               )}
             >
@@ -267,95 +520,183 @@ export function FilterGroups({
         </div>
       </FilterSection>
 
-      <FilterSection title={t('colorTitle')} activeCount={selectedColors.length} onClear={clearGroup(setSelectedColors)}>
-        {/* Ô màu kèm tên — không phải rê chuột mới biết là màu gì */}
-        <div className="flex flex-wrap gap-1.5">
-          {Array.from(new Map(productCatalog.flatMap((product) => product.colors).map((color) => [color.name, color])).values()).map((color) => (
-            <FilterChip
-              key={color.name}
-              label={getColorLabel(color.name, tp)}
-              selected={selectedColors.includes(color.name)}
-              onToggle={() => toggleValue(color.name, selectedColors, setSelectedColors)}
-              leading={<span aria-hidden="true" className="size-3.5 shrink-0 rounded-full border border-black/10" style={{ backgroundColor: color.hex }} />}
-            />
-          ))}
-        </div>
-      </FilterSection>
+      {/* 5. Màu sắc (lưới chấm màu tròn rõ sắc độ, dễ bấm) */}
+      {filters.colors.length > 0 && (
+        <FilterSection
+          title={t('colorTitle')}
+          activeCount={selectedColors.length}
+          onClear={clearGroup(setSelectedColors)}
+        >
+          <div className="grid grid-cols-2 gap-1.5">
+            {filters.colors.map((color) => {
+              const selected = selectedColors.includes(color.code);
+              return (
+                <button
+                  key={color.code}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => toggleValue(color.code, selectedColors, setSelectedColors)}
+                  className={cn(
+                    'flex min-h-9 cursor-pointer items-center gap-2 rounded-[3px] border px-2 py-1 text-left text-xs transition-colors',
+                    selected
+                      ? 'border-[var(--primary-color)] bg-[var(--primary-color)]/[0.06] font-semibold text-[var(--primary-ink)]'
+                      : 'border-transparent text-[var(--text-main)] hover:border-[var(--border)] hover:bg-[var(--bg-card)]'
+                  )}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'size-4 shrink-0 rounded-full border border-black/15 transition-shadow',
+                      selected && 'ring-2 ring-[var(--primary-color)] ring-offset-1 ring-offset-[var(--bg-main)]'
+                    )}
+                    style={{ backgroundColor: color.hex }}
+                  />
+                  <span className="min-w-0 flex-1 truncate">{color.name[locale]}</span>
+                </button>
+              );
+            })}
+          </div>
+        </FilterSection>
+      )}
 
-      <FilterSection title={t('materialTitle')} activeCount={selectedMaterials.length} onClear={clearGroup(setSelectedMaterials)}>
-        {[...new Set(productCatalog.map((product) => product.material).filter(Boolean))].map((material) => (
-          <FilterOption
-            key={material}
-            label={locale === "en" ? productCatalog.find((item) => item.material === material)?.materialEn || material : material}
-            count={productCatalog.filter((product) => product.material === material).length}
-            selected={selectedMaterials.includes(material)}
-            onToggle={() => toggleValue(material, selectedMaterials, setSelectedMaterials)}
-          />
-        ))}
-      </FilterSection>
-    </>
+      {/* 6. Chất liệu */}
+      {filters.materials.length > 0 && (
+        <FilterSection
+          title={t('materialTitle')}
+          activeCount={selectedMaterials.length}
+          onClear={clearGroup(setSelectedMaterials)}
+        >
+          <div className="space-y-0.5">
+            {filters.materials.map((material) => (
+              <FilterOption
+                key={material.code}
+                label={material.name[locale]}
+                count={material.count}
+                selected={selectedMaterials.includes(material.code)}
+                onToggle={() => toggleValue(material.code, selectedMaterials, setSelectedMaterials)}
+              />
+            ))}
+          </div>
+        </FilterSection>
+      )}
+
+      {/* 7. Kích thước (lưới ô vuông gọn đều theo hàng) */}
+      {filters.sizes.length > 0 && (
+        <FilterSection
+          title={t('sizeTitle')}
+          activeCount={selectedSizes.length}
+          onClear={clearGroup(setSelectedSizes)}
+        >
+          <div className="grid grid-cols-3 gap-1.5">
+            {filters.sizes.map((size) => (
+              <FilterChip
+                key={size.value}
+                label={formatSizeLabel(size.value)}
+                selected={selectedSizes.includes(size.value)}
+                onToggle={() => toggleValue(size.value, selectedSizes, setSelectedSizes)}
+                className="w-full"
+              />
+            ))}
+          </div>
+        </FilterSection>
+      )}
+
+      {/* 8. Các nhóm thuộc tính thiết kế động (showInFilter = true từ Admin) */}
+      {filters.attributes.map((group) => {
+        const groupCodes = group.values.map((v) => v.code);
+        const groupSelected = selectedAttributes.filter((code) => groupCodes.includes(code));
+        return (
+          <FilterSection
+            key={group.groupCode}
+            title={group.groupName[locale]}
+            activeCount={groupSelected.length}
+            onClear={() => {
+              setSelectedAttributes((prev) => prev.filter((code) => !groupCodes.includes(code)));
+              onFilterChange();
+            }}
+          >
+            <div className="flex flex-wrap gap-1.5">
+              {group.values.map((item) => (
+                <FilterChip
+                  key={item.code}
+                  label={item.name[locale]}
+                  selected={selectedAttributes.includes(item.code)}
+                  onToggle={() => toggleValue(item.code, selectedAttributes, setSelectedAttributes)}
+                />
+              ))}
+            </div>
+          </FilterSection>
+        );
+      })}
+    </div>
   );
 }
 
 /**
- * Một nhóm lọc mở/đóng được; hiện số mục đang chọn và nút xóa riêng của nhóm.
- * Trạng thái mở ban đầu: `defaultOpen` HOẶC nhóm đang có lựa chọn lúc dựng (vd. vào từ `?color=red`).
+ * Một nhóm lọc đóng/mở gọn gàng — nhịp giãn cách đều, không lạm dụng badge trang trí.
  */
 export function FilterSection({
   title,
   children,
   defaultOpen = false,
   activeCount = 0,
+  showActiveCount = true,
   onClear,
 }: {
   title: string;
   children: ReactNode;
   defaultOpen?: boolean;
   activeCount?: number;
+  showActiveCount?: boolean;
   onClear?: () => void;
 }) {
   const [isOpen, setIsOpen] = useState(defaultOpen || activeCount > 0);
   const t = useTranslations('ProductsPage.filter');
 
   return (
-    <section className="border-b border-[var(--border)] py-3.5 last:border-b-0">
-      <div className="flex items-center gap-3">
-        {/* Cả hàng tiêu đề là một nút mở/đóng — vùng bấm lớn */}
+    <section className="border-b border-[var(--border)]/80 py-3.5 last:border-b-0">
+      <div className="flex items-center gap-2">
         <button
           type="button"
           aria-expanded={isOpen}
           onClick={() => setIsOpen(!isOpen)}
-          className="flex min-h-8 flex-1 cursor-pointer items-center gap-2 text-left text-[13px] font-semibold uppercase tracking-[1.5px] text-[var(--text-main)] transition-colors hover:text-[var(--primary-ink)]"
+          className="flex min-h-7 flex-1 cursor-pointer items-center gap-2 text-left text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-main)] transition-colors hover:text-[var(--primary-ink)]"
         >
-          {title}
-          {activeCount > 0 ? (
-            <span className="grid size-[18px] place-items-center rounded-full bg-[var(--primary-color)] text-[10px] font-semibold tracking-normal text-white">
-              {activeCount}
+          <span>{title}</span>
+          {showActiveCount && activeCount > 0 ? (
+            <span className="text-[11px] font-medium tracking-normal text-[var(--primary-ink)] tabular-nums">
+              ({activeCount})
             </span>
           ) : null}
           <ChevronDown
-            size={16}
+            size={15}
             strokeWidth={1.6}
-            className={cn('ml-auto shrink-0 text-[var(--text-light)] transition-transform duration-300', isOpen && 'rotate-180')}
+            className={cn(
+              'ml-auto shrink-0 text-[var(--text-light)] transition-transform duration-300',
+              isOpen && 'rotate-180'
+            )}
           />
         </button>
         {onClear && activeCount > 0 ? (
           <button
             type="button"
             onClick={onClear}
-            className="cursor-pointer text-xs text-[var(--text-light)] transition-colors hover:text-[var(--primary-ink)]"
+            className="cursor-pointer text-[11px] text-[var(--text-light)] transition-colors hover:text-[var(--primary-ink)]"
           >
             {t('clear')}
           </button>
         ) : null}
       </div>
-      {/* Mở/đóng mượt bằng grid-rows 0fr -> 1fr (không cần đo chiều cao) */}
-      <div className={cn('grid transition-[grid-template-rows] duration-300 ease-out', isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}>
+      <div
+        className={cn(
+          'grid transition-[grid-template-rows] duration-300 ease-out',
+          isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+        )}
+      >
         <div className="overflow-hidden">
-          <div className="pt-1.5">{children}</div>
+          <div className="pt-2.5">{children}</div>
         </div>
       </div>
     </section>
   );
 }
-

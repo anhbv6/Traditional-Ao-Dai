@@ -8,7 +8,7 @@ interface FilterOptionProps {
   label: string;
   selected: boolean;
   onToggle: () => void;
-  /** `checkbox`: chọn nhiều · `radio`: chọn một (mức giá) */
+  /** `checkbox`: chọn nhiều · `radio`: chọn một */
   type?: 'checkbox' | 'radio';
   /** Số sản phẩm khớp — 0 thì làm mờ và khóa (trừ khi đang chọn) */
   count?: number;
@@ -17,8 +17,8 @@ interface FilterOptionProps {
 }
 
 /**
- * Một dòng lựa chọn trong bộ lọc Cửa hàng: ô tích / nút tròn + nhãn + số lượng mờ bên phải.
- * Cả dòng là vùng bấm (cao ≥ 36px) — dễ chạm trên mobile, gọn hơn chip khi cột lọc hẹp.
+ * Một dòng lựa chọn trong bộ lọc Cửa hàng: ô tích / nút tròn + nhãn + số lượng nhẹ bên phải.
+ * Cả dòng là vùng bấm thoáng (≥ 36px), hover nền nhẹ giúp dễ quét và dễ chọn.
  */
 export function FilterOption({ label, selected, onToggle, type = 'checkbox', count, leading }: FilterOptionProps) {
   const isEmpty = count === 0 && !selected;
@@ -31,9 +31,11 @@ export function FilterOption({ label, selected, onToggle, type = 'checkbox', cou
       onClick={onToggle}
       disabled={isEmpty}
       className={cn(
-        'group/opt flex min-h-9 w-full cursor-pointer items-center gap-3 py-1 text-left text-sm transition-colors',
-        selected ? 'text-[var(--primary-ink)]' : 'text-[var(--text-main)] hover:text-[var(--primary-ink)]',
-        'disabled:cursor-not-allowed disabled:opacity-40'
+        'group/opt flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-[3px] px-2 py-1.5 text-left text-sm transition-colors',
+        selected
+          ? 'bg-[var(--primary-color)]/[0.05] text-[var(--primary-ink)]'
+          : 'text-[var(--text-main)] hover:bg-[var(--bg-secondary)]/55 hover:text-[var(--primary-ink)]',
+        'disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent'
       )}
     >
       <span
@@ -43,7 +45,7 @@ export function FilterOption({ label, selected, onToggle, type = 'checkbox', cou
           type === 'radio' ? 'rounded-full' : 'rounded-[3px]',
           selected
             ? 'border-[var(--primary-color)] bg-[var(--primary-color)] text-white'
-            : 'border-[var(--text-light)]/50 bg-[var(--bg-card)] group-hover/opt:border-[var(--primary-color)]'
+            : 'border-[var(--text-light)]/45 bg-[var(--bg-card)] group-hover/opt:border-[var(--primary-color)]'
         )}
       >
         {selected ? (
@@ -52,7 +54,11 @@ export function FilterOption({ label, selected, onToggle, type = 'checkbox', cou
       </span>
       {leading}
       <span className={cn('min-w-0 flex-1 truncate', selected && 'font-semibold')}>{label}</span>
-      {count !== undefined ? <span className="shrink-0 text-xs tabular-nums text-[var(--text-light)]">{count}</span> : null}
+      {count !== undefined ? (
+        <span className={cn('shrink-0 text-xs tabular-nums', selected ? 'text-[var(--primary-ink)]/80' : 'text-[var(--text-light)]/80')}>
+          {count}
+        </span>
+      ) : null}
     </button>
   );
 }

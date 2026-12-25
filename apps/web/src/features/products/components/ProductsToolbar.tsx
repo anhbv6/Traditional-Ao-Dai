@@ -1,81 +1,62 @@
 'use client';
 
 import { type ReactNode } from 'react';
-import { motion } from 'motion/react';
-import { useTranslations } from 'next-intl';
-import { cn } from '@/lib/utils';
 import { ProductSearchInput } from './ProductSearchInput';
-
-export interface CategoryTab {
-  value: string | null;
-  label: string;
-  count: number;
-}
 
 interface ProductsToolbarProps {
   searchQuery: string;
   onSearchChange: (query: string) => void;
-  tabs: CategoryTab[];
-  isTabActive: (value: string | null) => boolean;
-  onSelectTab: (value: string | null) => void;
+  /** Các thẻ đang lọc hiển thị bên trái thanh công cụ (trống thì hiện tổng số sản phẩm) */
+  activeFiltersSlot?: ReactNode;
+  /** Dòng đếm tổng số sản phẩm hiển thị khi chưa có bộ lọc nào bật */
+  summaryText: string;
+  /** Có ít nhất 1 bộ lọc / từ khóa đang bật hay không */
+  hasActiveFilters: boolean;
   /** Nút mở bộ lọc (chỉ mobile / tablet) đặt cạnh ô tìm kiếm */
   filterSlot?: ReactNode;
-  /** Điều khiển danh sách (sắp xếp, số cột) — chỉ desktop, nằm bên phải thanh danh mục */
+  /** Điều khiển danh sách (sắp xếp + chọn số cột lưới) đặt bên phải */
   endSlot?: ReactNode;
 }
 
 /**
- * Thanh danh mục (+ tìm kiếm & nút Lọc trên mobile) được ghim ngay dưới header khi cuộn (sticky),
- * nền mờ trong suốt để vẫn thấy sản phẩm trôi phía sau.
- * Ghim đúng mép dưới header thật (`--site-header-h`, HeaderHeightSync đo lại) — top cố định sẽ hở khe cho thẻ lọt qua
- * vì header đổi cao theo breakpoint.
+ * Thanh đầu cột sản phẩm (ghim dưới header, gióng thẳng hàng với ô tìm kiếm của cột lọc bên trái):
+ * - Bên trái: danh sách các thẻ đang lọc (trống thì hiện tổng số sản phẩm).
+ * - Bên phải: chỉ gồm Sắp xếp và chọn Lưới cột.
+ * - Mobile / tablet: hàng tìm kiếm + nút Lọc, ngay dưới là các thẻ đang lọc (nếu có).
  */
-export function ProductsToolbar({ searchQuery, onSearchChange, tabs, isTabActive, onSelectTab, filterSlot, endSlot }: ProductsToolbarProps) {
-  const t = useTranslations('ProductsPage');
-
+export function ProductsToolbar({
+  searchQuery,
+  onSearchChange,
+  activeFiltersSlot,
+  summaryText,
+  hasActiveFilters,
+  filterSlot,
+  endSlot,
+}: ProductsToolbarProps) {
   return (
-    <div className="sticky top-(--site-header-h) z-30 -mx-(--page-gutter) border-b border-[var(--border)] bg-[var(--bg-main)]/92 px-(--page-gutter) backdrop-blur-md lg:mx-0 lg:px-0">
-      <div className="flex flex-col-reverse gap-x-8 lg:flex-row lg:items-center">
-        {/* Danh mục: cuộn ngang trên mobile; vạch chân trượt sang mục được chọn */}
-        <nav aria-label={t('filter.categoryTitle')} className="-mx-(--page-gutter) min-w-0 flex-1 overflow-x-auto px-(--page-gutter) [mask-image:linear-gradient(to_right,transparent,black_20px,black_calc(100%-32px),transparent)] [scrollbar-width:none] lg:mx-0 lg:pl-0 lg:pr-8 lg:[mask-image:linear-gradient(to_right,black_calc(100%-32px),transparent)]">
-          <ul className="flex min-w-max gap-7">
-            {tabs.map((tab) => {
-              const isActive = isTabActive(tab.value);
-              return (
-                <li key={tab.label}>
-                  <button
-                    type="button"
-                    aria-pressed={isActive}
-                    onClick={() => onSelectTab(tab.value)}
-                    className={cn(
-                      'relative flex cursor-pointer items-baseline gap-1.5 py-4 text-sm transition-colors duration-300',
-                      isActive ? 'font-semibold text-[var(--primary-ink)]' : 'text-[var(--text-light)] hover:text-[var(--text-main)]'
-                    )}
-                  >
-                    {tab.label}
-                    <span className="text-[11px] tabular-nums opacity-60">{tab.count}</span>
-                    {isActive ? (
-                      <motion.span
-                        layoutId="product-category-underline"
-                        transition={{ type: 'spring', stiffness: 380, damping: 34 }}
-                        className="absolute inset-x-0 -bottom-px h-0.5 bg-[var(--primary-color)]"
-                      />
-                    ) : null}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-
-        {endSlot ? <div className="hidden shrink-0 lg:block">{endSlot}</div> : null}
-
-        {/* Mobile / tablet: tìm kiếm + nút Lọc. Desktop: ô tìm kiếm nằm ở đầu cột lọc bên trái */}
-        <div className="flex items-end gap-3 pt-3 lg:hidden">
+    <div className="sticky top-(--site-header-h) z-30 -mx-(--page-gutter) border-b border-[var(--border)] bg-[var(--bg-main)]/95 px-(--page-gutter) py-3 backdrop-blur-md lg:mx-0 lg:px-2 lg:pb-3.5 lg:pt-3">
+      {/* Mobile / tablet: tìm kiếm + nút mở sheet Lọc */}
+      <div className="flex items-center gap-3 lg:hidden">
         <ProductSearchInput value={searchQuery} onChange={onSearchChange} className="flex-1" />
         {filterSlot}
-        </div>
       </div>
+
+      {/* Desktop: gióng thẳng hàng (min-h-10 + pt-3 pb-3.5) với ô tìm kiếm đầu cột lọc bên trái */}
+      <div className="hidden min-h-10 items-center justify-between gap-6 lg:flex">
+        <div className="min-w-0 flex-1">
+          {hasActiveFilters ? (
+            activeFiltersSlot
+          ) : (
+            <p className="text-sm text-[var(--text-light)]">{summaryText}</p>
+          )}
+        </div>
+        {endSlot ? <div className="shrink-0">{endSlot}</div> : null}
+      </div>
+
+      {/* Mobile / tablet: hàng thẻ đang lọc tách thoáng bên dưới ô tìm kiếm */}
+      {hasActiveFilters ? (
+        <div className="mt-3 border-t border-[var(--border)]/60 pt-2.5 lg:hidden">{activeFiltersSlot}</div>
+      ) : null}
     </div>
   );
 }
