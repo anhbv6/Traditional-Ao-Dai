@@ -2,6 +2,8 @@ import { type Prisma } from "@repo/db";
 import { toVnd } from "@repo/shared";
 import { canUseMaterial, topsFromRolls } from "@repo/shared/materials";
 import { computeSalePrice, discountPercent, saleState } from "@repo/shared/promotions";
+import { isMeasurementKey } from "@repo/shared/sizing";
+import { type AdminAttributeGroup } from "@/features/admin/modules/attributes";
 import { prisma } from "../../../core/server/db.server";
 import {
   type AdminProductAttributeOption,
@@ -85,6 +87,7 @@ function parseSetItems(value: Prisma.JsonValue): ProductSetItem[] {
         labelEn: typeof v.labelEn === "string" ? v.labelEn : "",
         quantity: typeof v.quantity === "number" && v.quantity > 0 ? Math.round(v.quantity) : 1,
         materialId: typeof v.materialId === "string" ? v.materialId : null,
+        materialColorId: typeof v.materialColorId === "string" ? v.materialColorId : null,
       },
     ];
   });
@@ -222,7 +225,9 @@ export async function getAdminProductDetailQuery(productId: string): Promise<Adm
     saleMode: product.saleMode,
     setItems: parseSetItems(product.setItems),
     leadTimeDays: product.leadTimeDays,
+    customMeasurementKeys: (product.customMeasurementKeys ?? []).filter(isMeasurementKey),
     materialId: product.materialId,
+    materialColorId: product.materialColorId,
     sizeChartId: product.sizeChartId,
     basePrice,
     images: product.images,
@@ -282,7 +287,7 @@ export async function getAdminProductCategoriesQuery(): Promise<AdminProductCate
  * thuộc tính màu / size / đặc tính thiết kế
  */
 export async function getAdminProductEditorOptionsQuery(): Promise<AdminProductEditorOptions> {
-  const [categories, charts, materials, attributes, designGroups] = await Promise.all([
+  const [categories, charts, materials, attributes, designGroups, rawColorGroup] = await Promise.all([
     getAdminProductCategoriesQuery(),
     prisma.sizeChart.findMany({
       select: {
@@ -311,7 +316,21 @@ export async function getAdminProductEditorOptionsQuery(): Promise<AdminProductE
     prisma.attributeGroup.findMany({
       where: { code: { notIn: ["COLOR", "SIZE"] } },
       orderBy: [{ position: "asc" }, { createdAt: "asc" }],
-      select: { id: true, code: true, name: true, nameEn: true, description: true, descriptionEn: true },
+      select: {
+        id: true,
+        code: true,
+        name: true,
+        nameEn: true,
+        description: true,
+        descriptionEn: true,
+        isActive: true,
+        applicableGroups: true,
+        allowMultiple: true,
+      },
+    }),
+    prisma.attributeGroup.findUnique({
+      where: { code: "COLOR" },
+      include: { _count: { select: { values: true } } },
     }),
   ]);
 
@@ -320,17 +339,57 @@ export async function getAdminProductEditorOptionsQuery(): Promise<AdminProductE
     sizeLabels: rows.map((row) => row.sizeLabel),
   }));
 
+  const colorAttrById = new Map(
+    attributes
+      .filter((a) => a.group.code === "COLOR")
+      .map((a) => [a.id, { name: a.name, nameEn: a.nameEn, hex: a.hex }])
+  );
+
+  const parseMaterialColorImageMap = (raw: Prisma.JsonValue) => {
+    const map = new Map<string, string>();
+    if (!Array.isArray(raw)) return map;
+    for (const item of raw) {
+      if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+      const entry = item as Record<string, unknown>;
+      const colorId = typeof entry.colorId === "string" ? entry.colorId : "";
+      if (!colorId) continue;
+      const primary = typeof entry.image === "string" && entry.image ? entry.image : null;
+      const firstInList = Array.isArray(entry.images)
+        ? entry.images.find((img): img is string => typeof img === "string" && Boolean(img)) ?? null
+        : null;
+      const src = primary ?? firstInList;
+      if (src) map.set(colorId, src);
+    }
+    return map;
+  };
+
   const materialOptions: AdminProductMaterialOption[] = materials.map((m) => {
     const rolls = m.fabrics.map((fabric) => ({ remainingMeters: Number(fabric.remainingMeters) }));
     const metersPerTop = m.metersPerTop === null ? null : Number(m.metersPerTop);
     const remainingMeters = Math.round(rolls.reduce((sum, roll) => sum + roll.remainingMeters, 0) * 100) / 100;
     const topsAvailable = topsFromRolls(rolls, metersPerTop);
+    const colorImgMap = parseMaterialColorImageMap(m.colorImages);
+    const materialColors = m.colorIds.flatMap((cid) => {
+      const attr = colorAttrById.get(cid);
+      if (!attr) return [];
+      return [
+        {
+          colorId: cid,
+          name: attr.name,
+          nameEn: attr.nameEn,
+          hex: attr.hex,
+          image: colorImgMap.get(cid) ?? null,
+        },
+      ];
+    });
+    const cover = materialColors.find((c) => c.image)?.image ?? m.closeupImages[0] ?? null;
 
     return {
       id: m.id,
       code: m.code,
       name: m.name,
-      cover: m.closeupImages[0] ?? null,
+      cover,
+      colors: materialColors,
       composition: Array.isArray(m.composition)
         ? m.composition.flatMap((item) => {
             if (!item || typeof item !== "object" || Array.isArray(item)) return [];
@@ -364,5 +423,24 @@ export async function getAdminProductEditorOptionsQuery(): Promise<AdminProductE
     isActive: a.isActive,
   }));
 
-  return { categories, sizeCharts, materials: materialOptions, attributes: attributeOptions, designGroups };
+  const colorGroup: AdminAttributeGroup | null = rawColorGroup
+    ? {
+        id: rawColorGroup.id,
+        code: rawColorGroup.code,
+        name: rawColorGroup.name,
+        nameEn: rawColorGroup.nameEn,
+        description: rawColorGroup.description,
+        descriptionEn: rawColorGroup.descriptionEn,
+        icon: rawColorGroup.icon ?? null,
+        isSystem: rawColorGroup.isSystem,
+        isActive: rawColorGroup.isActive ?? true,
+        applicableGroups: rawColorGroup.applicableGroups ?? [],
+        showInFilter: rawColorGroup.showInFilter ?? true,
+        allowMultiple: rawColorGroup.allowMultiple ?? true,
+        position: rawColorGroup.position,
+        valueCount: rawColorGroup._count.values,
+      }
+    : null;
+
+  return { categories, sizeCharts, materials: materialOptions, attributes: attributeOptions, designGroups, colorGroup };
 }

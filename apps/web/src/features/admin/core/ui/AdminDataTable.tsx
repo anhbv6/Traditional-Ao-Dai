@@ -4,35 +4,9 @@ import { useMemo, type ReactNode } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { AppMenu } from "@/components/shared/AppMenu";
-import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
+import { AdminCheckbox } from "./AdminCheckbox";
 import { ADMIN_CARD_CLASS } from "./AdminPage";
-
-/** Checkbox đơn sắc theo quy chuẩn admin (mặc định của ui/checkbox là màu thương hiệu storefront) */
-export function AdminCheckbox({
-  checked,
-  indeterminate,
-  onChange,
-  label,
-  disabled,
-}: {
-  checked: boolean;
-  indeterminate?: boolean;
-  onChange: (checked: boolean) => void;
-  label: string;
-  disabled?: boolean;
-}) {
-  return (
-    <Checkbox
-      checked={checked}
-      indeterminate={indeterminate}
-      onCheckedChange={onChange}
-      aria-label={label}
-      disabled={disabled}
-      className="size-[18px] rounded-[5px] border-[#D4D4D8] bg-white shadow-none hover:border-[#18181B] focus-visible:border-[#18181B] focus-visible:ring-[#18181B]/15 data-checked:border-[#18181B] data-checked:bg-[#18181B]"
-    />
-  );
-}
 
 const STATUS_DOT_CLASS = {
   success: "bg-emerald-500",

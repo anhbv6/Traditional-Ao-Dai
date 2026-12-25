@@ -1,9 +1,10 @@
 "use client";
 
-import { type ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Link } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
+import { AdminTooltip } from "./AdminTooltip";
 import { AdminUnsavedChangesDialog } from "./AdminUnsavedChangesDialog";
 
 interface AdminDetailHeaderProps {
@@ -24,11 +25,28 @@ interface AdminDetailHeaderProps {
   isDirty?: boolean;
 }
 
+const SCROLL_THRESHOLD = 12;
+
+function subscribeWindowScroll(onStoreChange: () => void) {
+  window.addEventListener("scroll", onStoreChange, { passive: true });
+  return () => window.removeEventListener("scroll", onStoreChange);
+}
+
+function getIsScrolled() {
+  return window.scrollY > SCROLL_THRESHOLD;
+}
+
+function getServerIsScrolled() {
+  return false;
+}
+
 /**
- * Thanh đầu DÙNG CHUNG cho mọi màn chi tiết admin: "← danh sách", tiêu đề + nhãn, dòng phụ, nút bên phải.
- * Ghim ngay từ đầu: kéo lên trùng lề trên của AdminPage (-mt) rồi bù bằng pt — dính dưới thanh menu
- * (56px + 1px viền) ở màn nhỏ, sát mép trên ở lg (admin không có header storefront) → cuộn không bị xê dịch.
- * Tự động tích hợp cơ chế bảo vệ thay đổi chưa lưu khi truyền `isDirty`.
+ * Thanh đầu DÙNG CHUNG cho mọi màn chi tiết admin (Option 2 + 3):
+ * - Đầu trang: phẳng gọn không viền đáy, nút quay về vuông `[←]` (tooltip tên danh sách) + tiêu đề 18–20px + badge + nút bên phải,
+ *   cao tối thiểu 62px (`lg:min-h-[62px] lg:mb-3!`) để thẳng tâm với thẻ tài khoản và thẳng mép trên với cột phải.
+ * - Khi cuộn trang: nối sát mép trên (`top-14 lg:top-0`, `rounded-t-none rounded-b-2xl border-t-0`) và mở rộng nhẹ hai bên
+ *   (`-mx-2 sm:-mx-3`) với lớp nổi `.admin-floating`, không để lộ khoảng trống hay nội dung trôi lọt phía trên thanh.
+ * - Tự động tích hợp cơ chế bảo vệ thay đổi chưa lưu khi truyền `isDirty`.
  */
 export function AdminDetailHeader({
   backHref,
@@ -41,30 +59,54 @@ export function AdminDetailHeader({
   actions,
   isDirty,
 }: AdminDetailHeaderProps) {
+  const isScrolled = useSyncExternalStore(subscribeWindowScroll, getIsScrolled, getServerIsScrolled);
+
   return (
     <>
       {isDirty !== undefined && <AdminUnsavedChangesDialog isDirty={Boolean(isDirty)} />}
-      <div className="sticky top-[57px] z-30 -mx-4 -mt-5 border-b border-[#E4E4E7] bg-[#FAFAFA]/90 px-4 pb-3 pt-8 backdrop-blur sm:-mx-8 sm:-mt-8 sm:px-8 sm:pt-11 lg:top-0 lg:-mx-6 lg:-mt-3 lg:px-6 lg:pt-6">
-        <div className="flex flex-wrap gap-3">
-          {/* Rộng tối thiểu để ở màn hẹp các nút xuống dòng thay vì ép tên bị cắt */}
-          <div className="min-w-[min(100%,14rem)] flex-1">
+      <header
+        className={cn(
+          "sticky top-14 z-[45] flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-2.5 border transition-[background-color,border-color,box-shadow,padding,margin,border-radius] duration-200 lg:top-0 lg:mb-3! lg:min-h-[62px]",
+          isScrolled
+            ? "admin-shell admin-floating -mx-2 rounded-t-none rounded-b-2xl border-t-0 border-[#E4E4E7] bg-white px-3.5 py-3 sm:-mx-3 sm:px-4"
+            : "mx-0 rounded-2xl border-transparent bg-transparent px-0 py-1"
+        )}
+      >
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <AdminTooltip content={backLabel}>
             <Link
               href={backHref}
-              // Liên kết quay về nhỏ hẳn (10px — ngoại lệ thang chữ, theo yêu cầu thiết kế) để tiêu đề nổi bật
-              className="mb-1 inline-flex items-center gap-1 text-[10px] font-medium text-[#71717A] hover:text-[#09090B]"
+              aria-label={backLabel}
+              className={cn(
+                "grid size-9 shrink-0 place-items-center rounded-xl border text-[#52525B] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#18181B]/15",
+                isScrolled
+                  ? "border-[#E4E4E7] bg-[#FAFAFA] hover:border-[#A1A1AA] hover:text-[#09090B]"
+                  : "border-[#E4E4E7] bg-white shadow-2xs hover:border-[#A1A1AA] hover:text-[#09090B]"
+              )}
             >
-              <ArrowLeft size={11} aria-hidden /> {backLabel}
+              <ArrowLeft size={16} aria-hidden />
             </Link>
+          </AdminTooltip>
+
+          <div className="min-w-0 flex-1">
             <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
               {icon}
-              <h1 className={cn("min-w-0 truncate text-2xl font-semibold tracking-tight text-[#09090B] sm:text-3xl", titleClassName)}>{title}</h1>
+              <h1
+                className={cn(
+                  "min-w-0 truncate text-lg font-semibold tracking-tight text-[#09090B] sm:text-xl",
+                  titleClassName
+                )}
+              >
+                {title}
+              </h1>
               {badge}
             </div>
-            {subtitle && <p className="mt-0.5 text-sm text-[#71717A]">{subtitle}</p>}
+            {subtitle && <p className="mt-0.5 truncate text-xs text-[#71717A]">{subtitle}</p>}
           </div>
-          {actions && <div className="flex shrink-0 flex-wrap items-end gap-2">{actions}</div>}
         </div>
-      </div>
+
+        {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+      </header>
     </>
   );
 }

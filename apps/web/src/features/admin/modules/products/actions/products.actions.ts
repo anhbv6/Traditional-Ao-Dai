@@ -88,7 +88,12 @@ export async function createProductAction(raw: z.input<typeof createProductSchem
 
     const setItems =
       saleMode === "SET"
-        ? (DEFAULT_SET_ITEMS[category.group] ?? []).map((item) => ({ ...item, quantity: 1, materialId: null }))
+        ? (DEFAULT_SET_ITEMS[category.group] ?? []).map((item) => ({
+            ...item,
+            quantity: 1,
+            materialId: null,
+            materialColorId: null,
+          }))
         : [];
 
     // Hai người tạo cùng lúc có thể lấy trùng số — thử lại với số kế tiếp; đường dẫn lấy theo mã sản phẩm (trung lập VI/EN)
@@ -194,11 +199,13 @@ export async function updateProductAction(raw: z.input<typeof updateProductSchem
     if (!category) return { success: false as const, error: "PRODUCT_CATEGORY_REQUIRED" };
 
     // May đo luôn nhận số đo; hình thức khác chỉ khi nhóm hàng cho phép
+    const takesMeasurements = values.saleMode === "CUSTOM" || values.isCustomFit;
     const normalized: ProductFormValues = {
       ...values,
-      isCustomFit: values.saleMode === "CUSTOM" || values.isCustomFit,
+      isCustomFit: takesMeasurements,
       setItems: values.saleMode === "SET" ? values.setItems : [],
-      leadTimeDays: values.saleMode === "CUSTOM" || values.isCustomFit ? values.leadTimeDays : null,
+      leadTimeDays: takesMeasurements ? values.leadTimeDays : null,
+      customMeasurementKeys: takesMeasurements ? Array.from(new Set(values.customMeasurementKeys)) : [],
       // May đo không giữ thành phẩm trong kho
       variants: values.saleMode === "CUSTOM" ? values.variants.map((v) => ({ ...v, stock: 0 })) : values.variants,
     };
@@ -213,7 +220,7 @@ export async function updateProductAction(raw: z.input<typeof updateProductSchem
       normalized.sizeChartId
         ? prisma.sizeChart.findUnique({ where: { id: normalized.sizeChartId }, select: { group: true } })
         : null,
-      prisma.material.findMany({ where: { id: { in: materialIds } }, select: { id: true, status: true } }),
+      prisma.material.findMany({ where: { id: { in: materialIds } }, select: { id: true, status: true, colorIds: true } }),
       prisma.attributeValue.findMany({
         where: { id: { in: colorIds }, group: { code: "COLOR" } },
         select: { id: true, code: true, name: true },
@@ -232,6 +239,23 @@ export async function updateProductAction(raw: z.input<typeof updateProductSchem
     if (colors.length !== colorIds.length || designCount !== normalized.attributeIds.length) {
       return { success: false as const, error: "ATTRIBUTE_NOT_FOUND" };
     }
+
+    // Đồng bộ màu vải theo bảng màu thực tế của từng chất liệu (đổi chất liệu sẽ tự dọn màu cũ không còn khớp)
+    const materialColorSetById = new Map(materials.map((m) => [m.id, new Set(m.colorIds)]));
+    const resolvedMaterialColorId =
+      normalized.materialId &&
+      normalized.materialColorId &&
+      materialColorSetById.get(normalized.materialId)?.has(normalized.materialColorId)
+        ? normalized.materialColorId
+        : null;
+    const resolvedSetItems = normalized.setItems.map((item) => {
+      const effectiveMatId = item.materialId ?? normalized.materialId;
+      const validColor =
+        effectiveMatId &&
+        item.materialColorId &&
+        materialColorSetById.get(effectiveMatId)?.has(item.materialColorId);
+      return { ...item, materialColorId: validColor ? item.materialColorId : null };
+    });
 
     // id biến thể đến từ client: chỉ chấp nhận SKU thuộc đúng sản phẩm này
     const ownedIds = new Set(existing.variants.map((v) => v.id));
@@ -292,9 +316,11 @@ export async function updateProductAction(raw: z.input<typeof updateProductSchem
           descriptionEn: normalized.descriptionEn || null,
           categoryId: normalized.categoryId,
           saleMode: normalized.saleMode,
-          setItems: normalized.setItems,
+          setItems: resolvedSetItems,
           leadTimeDays: normalized.leadTimeDays,
+          customMeasurementKeys: normalized.customMeasurementKeys,
           materialId: normalized.materialId,
+          materialColorId: resolvedMaterialColorId,
           sizeChartId: nextSizeChartId,
           basePrice: normalized.basePrice,
           images: normalized.images,

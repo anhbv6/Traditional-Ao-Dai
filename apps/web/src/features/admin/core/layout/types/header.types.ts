@@ -30,6 +30,7 @@ export interface AdminHeaderProps {
   navLinks: AdminNavEntry[];
   isLoggingOut?: boolean;
   onOpenProfile: () => void;
+  onOpenChangePassword: () => void;
   onLogout: () => void;
 }
 
@@ -45,6 +46,7 @@ export interface AdminUserMenuProps {
   isSuperAdmin: boolean;
   isLoggingOut?: boolean;
   onOpenProfile: () => void;
+  onOpenChangePassword: () => void;
   onLogout: () => void;
   /**
    * `header`: nút gọn trên thanh mobile · `sidebar`: nút rộng ở đáy menu trái, menu mở lên trên ·
@@ -60,6 +62,8 @@ export interface AdminNavListProps {
   className?: string;
 }
 
+export type AdminAccountDialogMode = "profile" | "password" | null;
+
 export interface AdminLayoutState {
   user: AdminSessionUser | null;
   currentRole: string | undefined;
@@ -69,7 +73,7 @@ export interface AdminLayoutState {
   isHydrated: boolean;
   isLoggingOut: boolean;
   navLinks: AdminNavEntry[];
-  isProfileOpen: boolean;
-  setIsProfileOpen: (open: boolean) => void;
+  accountDialog: AdminAccountDialogMode;
+  setAccountDialog: (mode: AdminAccountDialogMode) => void;
   handleLogout: () => Promise<void>;
 }

@@ -16,11 +16,11 @@ import {
   ADMIN_PRIMARY_BUTTON_CLASS,
   ADMIN_SECONDARY_BUTTON_CLASS,
   AdminDateRangePicker,
+  AdminCheckboxField,
   AdminDetailHeader,
   AdminDialog,
   AdminField,
   AdminLangSwitch,
-  AdminSwitch,
   AdminTextArea,
   AdminTextField,
   type AdminContentLang,
@@ -109,13 +109,13 @@ function OptionSwitchRow({
   onChange: (checked: boolean) => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 py-3.5 first:pt-1 last:pb-1">
-      <div className="min-w-0">
-        <p className="text-sm font-medium text-[#09090B]">{title}</p>
-        <p className="mt-0.5 text-xs leading-relaxed text-[#71717A]">{description}</p>
-      </div>
-      <AdminSwitch checked={checked} onChange={onChange} label={title} className="shrink-0" />
-    </div>
+    <AdminCheckboxField
+      checked={checked}
+      onChange={onChange}
+      label={title}
+      hint={description}
+      className="py-3.5 first:pt-1 last:pb-1"
+    />
   );
 }
 
@@ -375,13 +375,13 @@ export function VoucherEditor({ data }: { data: VoucherEditorData }) {
           </div>
         )}
 
-        <section className={cn(ADMIN_CARD_CLASS, "p-5 sm:p-6")}>
-          <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <section className={cn(ADMIN_CARD_CLASS, "divide-y divide-dashed divide-[#E4E4E7]")}>
+          <header className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
             <h2 className="text-lg font-semibold text-[#09090B]">{t("editor.sections.general")}</h2>
             <AdminLangSwitch value={lang} onChange={setLang} label={t("editor.sections.general")} />
           </header>
 
-          <div className="space-y-4">
+          <div className="space-y-4 p-4 sm:p-5">
             <div className="grid gap-4 sm:grid-cols-2">
               <AdminTextField
                 required
@@ -562,9 +562,11 @@ export function VoucherEditor({ data }: { data: VoucherEditorData }) {
               muted={!draft.isActive}
             />
 
-            <section className={cn(ADMIN_CARD_CLASS, "p-4 sm:p-5")}>
-              <h2 className="mb-2 text-lg font-semibold text-[#09090B]">{t("editor.sections.options")}</h2>
-              <div className="divide-y divide-dashed divide-[#E4E4E7]">
+            <section className={cn(ADMIN_CARD_CLASS, "divide-y divide-dashed divide-[#E4E4E7]")}>
+              <header className="px-4 py-4 sm:px-5">
+                <h2 className="text-lg font-semibold text-[#09090B]">{t("editor.sections.options")}</h2>
+              </header>
+              <div className="divide-y divide-dashed divide-[#E4E4E7] p-4 sm:p-5">
                 {/* Mục bấm mở dialog cấu hình Mức giảm */}
                 <div className="py-1.5 first:pt-0">
                   <button

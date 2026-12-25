@@ -25,6 +25,7 @@ export function AdminNavPanel({
   navLinks,
   isLoggingOut,
   onOpenProfile,
+  onOpenChangePassword,
   onLogout,
   onNavigate,
   accountVariant = "sidebar",
@@ -79,6 +80,7 @@ export function AdminNavPanel({
             isSuperAdmin={isSuperAdmin}
             isLoggingOut={isLoggingOut}
             onOpenProfile={onOpenProfile}
+            onOpenChangePassword={onOpenChangePassword}
             onLogout={onLogout}
           />
         </div>

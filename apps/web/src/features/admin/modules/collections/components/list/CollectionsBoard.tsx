@@ -81,8 +81,7 @@ export function CollectionsBoard({ initialCollections }: { initialCollections: A
         title={tPage("title")}
         description={tPage("description")}
         search={{ value: search, onChange: setSearch, placeholder: t("searchPlaceholder") }}
-        // action={{ label: t("create.open"), onClick: () => setIsCreating(true) }}
-        actions={<AdminButton variant="primary" onClick= {() => setIsCreating(true)}>{t("create.open")}</AdminButton>}
+        actions={<AdminButton variant="primary" onClick={() => setIsCreating(true)}>{t("create.open")}</AdminButton>}
         filters={
           <>
             <AdminFilterSelect
@@ -91,9 +90,7 @@ export function CollectionsBoard({ initialCollections }: { initialCollections: A
               onChange={setStatusFilter}
               options={(["ALL", ...COLLECTION_STATUSES] as const).map((status) => ({
                 value: status,
-                label: `${status === "ALL" ? t("filterAll") : t(`status.${status}`)} (${
-                  status === "ALL" ? searched.length : searched.filter((c) => c.status === status).length
-                })`,
+                label: status === "ALL" ? t("filterAll") : t(`status.${status}`),
               }))}
               className="w-full sm:w-56"
             />

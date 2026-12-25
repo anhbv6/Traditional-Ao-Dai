@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ChangeEvent, type ReactNode } from "react";
+import { useRef, useState, type ChangeEvent, type DragEvent, type ReactNode } from "react";
 import { ImagePlus, Loader2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useNotify } from "@/hooks/useNotify";
@@ -86,6 +86,7 @@ export function AdminImageSlot({
   const notify = useNotify();
   const inputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const busy = isUploading || uploading;
   const shown = value || fallback;
 
@@ -93,11 +94,8 @@ export function AdminImageSlot({
   const effectiveReplace = replaceText ?? t("replace");
   const effectiveUploading = uploadingText ?? t("uploading");
 
-  const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file || !onChange) return;
-
+  const processFile = async (file: File) => {
+    if (!onChange) return;
     setIsUploading(true);
     try {
       if (onFileSelect) {
@@ -123,9 +121,41 @@ export function AdminImageSlot({
     }
   };
 
+  const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    await processFile(file);
+  };
+
+  const canDrop = !disabled && !busy && !onOpenPicker && Boolean(onChange);
+
+  const handleDragOver = (event: DragEvent<HTMLDivElement>) => {
+    if (!canDrop) return;
+    event.preventDefault();
+    if (!isDragging) setIsDragging(true);
+  };
+
+  const handleDragLeave = (event: DragEvent<HTMLDivElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+      setIsDragging(false);
+    }
+  };
+
+  const handleDrop = (event: DragEvent<HTMLDivElement>) => {
+    if (!canDrop) return;
+    event.preventDefault();
+    setIsDragging(false);
+    const file = event.dataTransfer.files?.[0];
+    if (file) void processFile(file);
+  };
+
   return (
     <div className={cn("min-w-0", className)}>
       <div
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
         className={cn(
           "group relative overflow-hidden transition-colors",
           frameless
@@ -133,6 +163,7 @@ export function AdminImageSlot({
             : dashedPlaceholder && !shown
               ? "rounded-xl border border-dashed border-[#D4D4D8] bg-white hover:border-[#18181B] hover:bg-[#FAFAFA]"
               : "rounded-xl border border-[#E4E4E7] bg-[#F4F4F5]",
+          isDragging && "border-[#18181B] bg-[#FAFAFA] ring-2 ring-[#18181B]/15",
           aspectClass
         )}
       >

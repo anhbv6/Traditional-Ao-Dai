@@ -177,7 +177,7 @@ export function AdminDatePicker({
             collisionPadding={12}
             className="z-[80] outline-none"
           >
-            <Popover.Popup className="admin-shell w-[296px] origin-[var(--transform-origin)] rounded-xl border border-[#E4E4E7] bg-white p-3 shadow-[0_16px_40px_-16px_rgba(9,9,11,0.25)] outline-none transition-[opacity,scale] duration-150 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0">
+            <Popover.Popup className="admin-shell admin-floating w-[296px] origin-[var(--transform-origin)] rounded-xl border border-[#E4E4E7] bg-white p-3 outline-none transition-[opacity,scale] duration-150 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0">
               <div className="mb-2 flex items-center justify-between">
                 {navButton(-1)}
                 <Popover.Title

@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { COLOR_FAMILIES } from "../utils/attributeMeta";
+import { PRODUCT_GROUPS } from "@repo/shared/sizing";
+import { COLOR_FAMILIES, GROUP_ICON_KEYS } from "../utils/attributeMeta";
 
 /** Mã chữ in hoa: chữ số, nối bằng - hoặc _ (VD "DO-DO", "PATTERN_TECHNIQUE") */
 const codeSchema = z
@@ -24,6 +25,7 @@ const attributeFields = z.object({
     .toUpperCase()
     .regex(/^(#[0-9A-F]{6})?$/, "ATTRIBUTE_HEX_INVALID"),
   family: z.enum(COLOR_FAMILIES).or(z.literal("")),
+  imageUrl: z.string().trim().url("ATTRIBUTE_IMAGE_INVALID").or(z.literal("")).optional().default(""),
   isActive: z.boolean(),
 });
 
@@ -42,11 +44,23 @@ const attributeGroupFields = z.object({
   nameEn: z.string().trim().max(60),
   description: z.string().trim().max(300),
   descriptionEn: z.string().trim().max(300),
+  icon: z.enum(GROUP_ICON_KEYS).or(z.literal("")).optional().default(""),
+  isActive: z.boolean().optional().default(true),
+  applicableGroups: z.array(z.enum(PRODUCT_GROUPS)).optional().default([]),
+  showInFilter: z.boolean().optional().default(true),
+  allowMultiple: z.boolean().optional().default(true),
 });
 
 export const createAttributeGroupSchema = attributeGroupFields;
 export const updateAttributeGroupSchema = attributeGroupFields.extend({ groupId: z.uuid() });
 export const attributeGroupIdSchema = z.object({ groupId: z.uuid() });
+export const toggleAttributeGroupActiveSchema = z.object({
+  groupId: z.uuid(),
+  isActive: z.boolean(),
+});
+export const reorderAttributeGroupsSchema = z.object({
+  orderedIds: z.array(z.uuid()).min(1).max(100),
+});
 
 export type AttributeFormValues = z.infer<typeof attributeFields>;
 export type AttributeGroupFormValues = z.infer<typeof attributeGroupFields>;

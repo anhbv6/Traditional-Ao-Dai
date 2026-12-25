@@ -86,3 +86,12 @@ export interface CollectionStatusImpact {
   /** Đang bán nhờ một bộ sưu tập khác đang mở bán — không bị ảnh hưởng */
   sharedActiveProducts: number;
 }
+
+/** Màu thuộc tính dùng chung (nhóm COLOR) để chọn làm màu nhấn của bộ sưu tập */
+export interface CollectionColorAttribute {
+  id: string;
+  name: string;
+  nameEn: string | null;
+  hex: string;
+  family: string | null;
+}

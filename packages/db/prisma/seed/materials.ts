@@ -1,16 +1,29 @@
-import { prisma, type Season } from '../../src'
+import { prisma, type ProductGroup, type Season } from '../../src'
 
 /**
- * Nhóm thuộc tính hệ thống (không xóa được) — khớp migration 20261108020000_attribute_groups_table.
- * COLOR, SIZE tạo biến thể SKU; các nhóm còn lại là đặc tính thiết kế. Admin thêm được nhóm đặc tính mới.
+ * Nhóm thuộc tính khởi tạo:
+ * - Chỉ 2 nhóm biến thể SKU (`COLOR`, `SIZE`) là nhóm hệ thống cố định (`isSystem: true`, không xóa được).
+ * - 5 nhóm đặc tính thiết kế là mẫu khởi tạo (`isSystem: false`), admin có thể sửa, ẩn, sắp xếp hoặc xóa khi trống.
  */
-const ATTRIBUTE_SYSTEM_GROUPS = [
+const INITIAL_ATTRIBUTE_GROUPS: readonly {
+  code: 'COLOR' | 'SIZE' | 'NECKLINE' | 'SLEEVE' | 'PATTERN_TECHNIQUE' | 'FLAP_LENGTH' | 'OCCASION'
+  name: string
+  nameEn: string
+  description: string
+  descriptionEn: string
+  isSystem: boolean
+  applicableGroups: ProductGroup[]
+  allowMultiple: boolean
+}[] = [
   {
     code: 'COLOR',
     name: 'Màu sắc',
     nameEn: 'Colours',
     description: 'Màu của biến thể SKU. Gom theo họ màu để khách lọc trên cửa hàng.',
     descriptionEn: 'SKU variant colours, grouped into colour families for store filters.',
+    isSystem: true,
+    applicableGroups: [],
+    allowMultiple: true,
   },
   {
     code: 'SIZE',
@@ -18,6 +31,9 @@ const ATTRIBUTE_SYSTEM_GROUPS = [
     nameEn: 'Sizes',
     description: 'Ký hiệu size của biến thể SKU, xếp từ nhỏ đến lớn — khớp với hàng trong bảng size.',
     descriptionEn: 'SKU size labels from smallest to largest — matching size chart rows.',
+    isSystem: true,
+    applicableGroups: [],
+    allowMultiple: true,
   },
   {
     code: 'NECKLINE',
@@ -25,6 +41,9 @@ const ATTRIBUTE_SYSTEM_GROUPS = [
     nameEn: 'Necklines',
     description: 'Cổ trụ, cổ thuyền, cổ tim... dùng để lọc và mô tả sản phẩm.',
     descriptionEn: 'Mandarin, boat, V-neck... used to filter and describe products.',
+    isSystem: false,
+    applicableGroups: ['AO_DAI'],
+    allowMultiple: false,
   },
   {
     code: 'SLEEVE',
@@ -32,6 +51,9 @@ const ATTRIBUTE_SYSTEM_GROUPS = [
     nameEn: 'Sleeves',
     description: 'Tay dài, tay lửng, tay raglan...',
     descriptionEn: 'Long, three-quarter, raglan...',
+    isSystem: false,
+    applicableGroups: ['AO_DAI'],
+    allowMultiple: false,
   },
   {
     code: 'PATTERN_TECHNIQUE',
@@ -39,6 +61,9 @@ const ATTRIBUTE_SYSTEM_GROUPS = [
     nameEn: 'Pattern techniques',
     description: 'Thêu tay, vẽ tay, đính kết, in, dệt hoa văn...',
     descriptionEn: 'Hand embroidery, hand painting, beading, print, woven motifs...',
+    isSystem: false,
+    applicableGroups: [],
+    allowMultiple: true,
   },
   {
     code: 'FLAP_LENGTH',
@@ -46,6 +71,9 @@ const ATTRIBUTE_SYSTEM_GROUPS = [
     nameEn: 'Flap lengths',
     description: 'Tà ngắn qua gối, tà dài chấm gót, tà xẻ cao...',
     descriptionEn: 'Knee-length, ankle-length, high slit...',
+    isSystem: false,
+    applicableGroups: ['AO_DAI'],
+    allowMultiple: false,
   },
   {
     code: 'OCCASION',
@@ -53,10 +81,13 @@ const ATTRIBUTE_SYSTEM_GROUPS = [
     nameEn: 'Occasions',
     description: 'Cưới hỏi, lễ Tết, công sở, chụp ảnh...',
     descriptionEn: 'Weddings, Tết, office, photoshoots...',
+    isSystem: false,
+    applicableGroups: [],
+    allowMultiple: true,
   },
-] as const
+]
 
-type AttributeGroupCode = (typeof ATTRIBUTE_SYSTEM_GROUPS)[number]['code']
+type AttributeGroupCode = (typeof INITIAL_ATTRIBUTE_GROUPS)[number]['code']
 
 type AttributeSeed = {
   code: string
@@ -217,14 +248,14 @@ export const DEMO_MATERIALS: MaterialSeed[] = [
   },
 ]
 
-/** Nhóm hệ thống + thuộc tính chuẩn: tạo nếu chưa có (không ghi đè chỉnh sửa của admin) */
+/** Nhóm hệ thống (COLOR, SIZE) + nhóm đặc tính khởi tạo: tạo nếu chưa có (không ghi đè chỉnh sửa của admin) */
 export async function seedAttributes() {
   let count = 0
-  for (const [position, group] of ATTRIBUTE_SYSTEM_GROUPS.entries()) {
+  for (const [position, group] of INITIAL_ATTRIBUTE_GROUPS.entries()) {
     const saved = await prisma.attributeGroup.upsert({
       where: { code: group.code },
-      update: { isSystem: true },
-      create: { ...group, isSystem: true, position },
+      update: { isSystem: group.isSystem },
+      create: { ...group, position },
       select: { id: true },
     })
     for (const [valuePosition, value] of ATTRIBUTES[group.code].entries()) {

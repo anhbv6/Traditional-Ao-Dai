@@ -28,11 +28,11 @@ import {
   ADMIN_ROW_ICON_BUTTON_CLASS,
   ADMIN_SECONDARY_BUTTON_CLASS,
   AdminCheckbox,
+  AdminCheckboxField,
   AdminDatePicker,
   AdminField,
   AdminMultiSelect,
   AdminStatusText,
-  AdminSwitch,
   AdminTextArea,
   AdminTextField,
 } from "@/features/admin/core/ui";
@@ -176,7 +176,7 @@ function ShopDeliveryBranchItem({
         </button>
 
         <div className="flex shrink-0 items-center gap-1.5">
-          <AdminSwitch
+          <AdminCheckbox
             checked={branch.enabled}
             disabled={parentDisabled}
             onChange={(enabled) => {
@@ -354,14 +354,14 @@ function ShopDeliveryBranchItem({
               </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="text-xs text-[#52525B]">{t("shipping.freeShipEligible")}</span>
-              <AdminSwitch
+            <label className="flex cursor-pointer items-center gap-2.5 text-xs text-[#52525B] select-none">
+              <AdminCheckbox
                 checked={branch.freeShipEligible}
                 onChange={(freeShipEligible) => onChange({ freeShipEligible })}
                 label={t("shipping.freeShipEligible")}
               />
-            </div>
+              <span>{t("shipping.freeShipEligible")}</span>
+            </label>
 
             <AdminTextField
               label={t("shipping.shopDelivery.note")}
@@ -647,14 +647,14 @@ function InternationalZoneItem({
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-xs text-[#52525B]">{t("shipping.freeShipEligible")}</span>
-            <AdminSwitch
+          <label className="flex cursor-pointer items-center gap-2.5 text-xs text-[#52525B] select-none">
+            <AdminCheckbox
               checked={zone.freeShipEligible}
               onChange={(freeShipEligible) => onChange({ freeShipEligible })}
               label={t("shipping.freeShipEligible")}
             />
-          </div>
+            <span>{t("shipping.freeShipEligible")}</span>
+          </label>
         </div>
       )}
     </li>
@@ -852,7 +852,7 @@ export function ShippingTab({
                 </span>
               </button>
               <div className="flex shrink-0 items-center gap-1.5">
-                <AdminSwitch
+                <AdminCheckbox
                   checked={pickup.enabled}
                   onChange={(enabled) => {
                     setPickup({ enabled });
@@ -946,7 +946,7 @@ export function ShippingTab({
                 </span>
               </button>
               <div className="flex shrink-0 items-center gap-1.5">
-                <AdminSwitch
+                <AdminCheckbox
                   checked={shopDelivery.enabled}
                   onChange={(enabled) => {
                     setShopDelivery({ enabled });
@@ -1120,7 +1120,7 @@ export function ShippingTab({
                           </button>
 
                           <div className="flex shrink-0 items-center gap-1.5">
-                            <AdminSwitch
+                            <AdminCheckbox
                               checked={partner.enabled}
                               onChange={(enabled) => {
                                 setPartner(partner.code, { enabled });
@@ -1230,8 +1230,8 @@ export function ShippingTab({
                             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                               <div className="flex flex-wrap items-center gap-4">
                                 {meta.supportsSandbox && (
-                                  <label className="flex cursor-pointer items-center gap-2 text-xs text-[#52525B]">
-                                    <AdminSwitch
+                                  <label className="flex cursor-pointer items-center gap-2 text-xs text-[#52525B] select-none">
+                                    <AdminCheckbox
                                       checked={partner.sandbox}
                                       onChange={(sandbox) => setPartner(partner.code, { sandbox })}
                                       label={t("partners.field.sandbox")}
@@ -1352,13 +1352,15 @@ export function ShippingTab({
                       </div>
                     </AdminField>
                   </div>
-                  <div className="mt-3 flex items-center justify-between gap-3 border-t border-dashed border-[#E4E4E7] pt-3">
-                    <span className="text-xs text-[#52525B]">{t("shipping.freeShipEligible")}</span>
-                    <AdminSwitch
-                      checked={fallbackShipping.freeShipEligible}
-                      onChange={(freeShipEligible) => setFallback({ freeShipEligible })}
-                      label={t("shipping.freeShipEligible")}
-                    />
+                  <div className="mt-3 border-t border-dashed border-[#E4E4E7] pt-3">
+                    <label className="flex cursor-pointer items-center gap-2.5 text-xs text-[#52525B] select-none">
+                      <AdminCheckbox
+                        checked={fallbackShipping.freeShipEligible}
+                        onChange={(freeShipEligible) => setFallback({ freeShipEligible })}
+                        label={t("shipping.freeShipEligible")}
+                      />
+                      <span>{t("shipping.freeShipEligible")}</span>
+                    </label>
                   </div>
                 </div>
               </div>
@@ -1403,7 +1405,7 @@ export function ShippingTab({
                 </span>
               </button>
               <div className="flex shrink-0 items-center gap-1.5">
-                <AdminSwitch
+                <AdminCheckbox
                   checked={settings.internationalShippingEnabled}
                   onChange={(internationalShippingEnabled) => {
                     update((s) => ({ ...s, internationalShippingEnabled }));
@@ -1527,7 +1529,7 @@ export function ShippingTab({
             title={t("free.title")}
             description={t("free.description")}
             aside={
-              <AdminSwitch
+              <AdminCheckbox
                 checked={freeShipping.enabled}
                 onChange={(enabled) => setFree({ enabled })}
                 label={t("free.title")}
@@ -1546,17 +1548,12 @@ export function ShippingTab({
                   onValueChange={(next) => setFree({ threshold: parseDigits(next) ?? 0 })}
                   inputClassName="font-mono tabular-nums"
                 />
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <p className="text-sm font-medium text-[#3F3F46]">{t("free.tailored")}</p>
-                    <p className="mt-0.5 text-xs text-[#71717A]">{t("free.tailoredHint")}</p>
-                  </div>
-                  <AdminSwitch
-                    checked={freeShipping.tailoredAlwaysFree}
-                    onChange={(tailoredAlwaysFree) => setFree({ tailoredAlwaysFree })}
-                    label={t("free.tailored")}
-                  />
-                </div>
+                <AdminCheckboxField
+                  checked={freeShipping.tailoredAlwaysFree}
+                  onChange={(tailoredAlwaysFree) => setFree({ tailoredAlwaysFree })}
+                  label={t("free.tailored")}
+                  hint={t("free.tailoredHint")}
+                />
               </div>
             )}
           </SettingsSection>

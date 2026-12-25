@@ -50,9 +50,19 @@
     "defaultAdminName": "Quản trị viên",
     "superAdminRole": "Super Admin",
     "staffRole": "Nhân viên (Staff)",
-    "editProfile": "Sửa hồ sơ tài khoản",
+    "editProfile": "Sửa hồ sơ",
+    "editProfileDesc": "Tên hiển thị, số điện thoại và ảnh đại diện",
+    "changePassword": "Đổi mật khẩu",
+    "changePasswordDesc": "Cập nhật mật khẩu và bảo vệ phiên đăng nhập",
+    "theme": "Giao diện",
+    "themeLight": "Sáng",
+    "themeDark": "Tối",
+    "themeLightDesc": "Đang dùng nền sáng đơn sắc",
+    "themeDarkDesc": "Đang dùng nền tối đơn sắc",
+    "sessionActive": "Phiên đang hoạt động",
     "backToStore": "Về trang cửa hàng",
     "logout": "Đăng xuất",
+    "logoutDesc": "Kết thúc phiên quản trị hiện tại",
     "loggingOut": "Đang đăng xuất...",
     "accountMenu": "Tài khoản quản trị",
     "openMenu": "Mở menu quản trị",
@@ -809,6 +819,20 @@
     "roleStaff": "Nhân viên",
     "emailReadonly": "Email là định danh hệ thống, không thể thay đổi trực tiếp.",
     "subtitle": "Quản lý thông tin cá nhân và mật khẩu",
+    "profileSubtitle": "Cập nhật ảnh đại diện, họ tên và số điện thoại liên hệ.",
+    "passwordDialogTitle": "Đổi mật khẩu",
+    "passwordDialogSubtitle": "Đặt mật khẩu mới để tăng cường bảo mật cho tài khoản quản trị.",
+    "passwordStrength": {
+      "label": "Độ mạnh mật khẩu",
+      "none": "—",
+      "weak": "Yếu",
+      "fair": "Trung bình",
+      "good": "Khá",
+      "strong": "Mạnh"
+    },
+    "passwordRuleLength": "Tối thiểu 6 ký tự",
+    "passwordRuleMatch": "Khớp mật khẩu xác nhận",
+    "passwordSessionNotice": "Sau khi đổi mật khẩu, mọi phiên đăng nhập trên thiết bị khác (kể cả cửa hàng) sẽ tự động đăng xuất.",
     "avatarHint": "PNG, JPG hoặc WEBP (tối đa 5MB)",
     "title": "Hồ sơ tài khoản",
     "phone": "Số điện thoại",
@@ -1118,6 +1142,7 @@
       "delete": "Xóa câu hỏi",
       "hide": "Ẩn",
       "show": "Hiện",
+      "restore": "Hiện lại",
       "create": "Thêm câu hỏi",
       "deleteDialog": {
         "title": "Xóa câu hỏi này?",
@@ -1817,6 +1842,22 @@
     "colStatus": "Trạng thái",
     "colActions": "Thao tác",
     "skuCount": "{count} SKU",
+    "productCount": "{count} sản phẩm",
+    "filter": {
+      "status": "Trạng thái",
+      "all": "Tất cả",
+      "active": "Đang dùng",
+      "hidden": "Đang ẩn",
+      "hiddenNotice": "Nhóm này đang có {count} giá trị bị ẩn.",
+      "viewHidden": "Xem & bật lại"
+    },
+    "groupBadges": {
+      "groupHidden": "Nhóm đang ẩn",
+      "allProductGroups": "Mọi nhóm hàng",
+      "multiSelect": "Chọn nhiều giá trị",
+      "singleSelect": "Chỉ chọn 1 giá trị",
+      "filterHidden": "Không lọc trên cửa hàng"
+    },
     "lowStockSku": "{count} SKU sắp hết",
     "selectAll": "Chọn tất cả sản phẩm đang hiển thị",
     "selectProduct": "Chọn {name}",
@@ -1914,6 +1955,7 @@
       "sizeChartCustomSwitch": "Tùy chỉnh bảng size khác cho sản phẩm này",
       "sizeChartCustomHint": "Mặc định sản phẩm áp dụng bảng size theo loại sản phẩm. Bật nếu mẫu này có form dáng riêng.",
       "sizeChartFromCategory": "Theo loại: {name}",
+      "sizeChartDefaultOption": "Mặc định theo loại ({name})",
       "sizeChartDetailLink": "Xem chi tiết",
       "sizeChartCreateNew": "Tự tạo bảng size mới",
       "sizeChartSelectPlaceholder": "Chọn bảng size mẫu",
@@ -1986,7 +2028,13 @@
       "designTraits": "Đặc tính thiết kế",
       "featuredYes": "Nổi bật",
       "featuredNo": "Bình thường",
-      "readyPending": "{count} mục chưa đạt"
+      "readyPending": "{count} mục chưa đạt",
+      "priceLabel": "Giá bán",
+      "stockLabel": "Tồn kho",
+      "leadTimeLabel": "Thời gian may",
+      "soldLabel": "Đã bán",
+      "skuSub": "{count} SKU",
+      "leadDays": "{days} ngày"
     },
     "placeholders": {
       "basePrice": "Vui lòng nhập giá",
@@ -2006,6 +2054,10 @@
       "quantity": "Số lượng",
       "material": "Chất liệu",
       "materialInherit": "Theo chất liệu chính",
+      "color": "Màu vải",
+      "colorInherit": "Theo màu vải chính",
+      "colorInheritNamed": "Theo màu chính ({name})",
+      "colorAny": "Không cố định màu",
       "viewMaterial": "Xem chi tiết vải {name}",
       "inheritedFromMain": "Theo vải chính",
       "remove": "Bỏ món",
@@ -2021,7 +2073,11 @@
     "custom": {
       "measurements": "Số đo khách cần gửi",
       "inherited": "theo nhóm hàng",
-      "days": "ngày"
+      "days": "ngày",
+      "presetThreePoint": "3 vòng cơ bản",
+      "presetDefault": "Mặc định nhóm",
+      "addMore": "Thêm số đo khác",
+      "hideMore": "Thu gọn"
     },
     "design": {
       "addGroup": "Thêm nhóm thuộc tính mới",
@@ -2034,7 +2090,10 @@
       "none": "Chưa chọn",
       "open": "Hồ sơ",
       "care": "Bảo quản",
-      "yield": "Định mức: {top} m/áo · {pants} m/quần"
+      "yield": "Định mức: {top} m/áo · {pants} m/quần",
+      "colorLabel": "Màu vải áp dụng",
+      "colorAny": "Tất cả màu",
+      "noColorsConfigured": "Chất liệu này chưa cấu hình bảng màu trong hồ sơ."
     },
     "sku": {
       "creationModeLabel": "Cách tạo SKU",
@@ -2066,7 +2125,16 @@
       "rule": "Mã tự sinh: {example}",
       "generate": "Sinh {count} SKU",
       "allGenerated": "Đã đủ tổ hợp",
-      "empty": "Chưa có SKU. Chọn màu, size rồi bấm sinh SKU.",
+      "empty": "Chưa có SKU. Chọn màu sắc rồi bấm \"Đồng bộ\" ở góc phải bảng để tạo đủ biến thể theo bảng size.",
+      "sizeAxisChart": "Bảng size",
+      "sizeAxisAttributes": "Size chung",
+      "syncButtonDiff": "Đồng bộ ({diff})",
+      "syncButtonDone": "Đã đồng bộ",
+      "syncTooltip": "Đồng bộ ma trận biến thể: thêm {added} SKU mới, gỡ {removed} SKU dư chưa phát sinh đơn.",
+      "syncUpToDateTooltip": "Danh sách biến thể đã khớp hoàn toàn với màu đã chọn và bảng size hiện hành.",
+      "syncLockedBadge": "{count} lệch size (đã khóa)",
+      "syncLockedHint": "{count} SKU không còn nằm trong màu/bảng size hiện hành nhưng đã có đơn hoặc trong giỏ nên được giữ nguyên.",
+      "syncSuccess": "Đã đồng bộ biến thể: thêm {added}, gỡ {removed} SKU.",
       "color": "Màu",
       "size": "Size",
       "code": "Mã SKU",
@@ -2100,7 +2168,20 @@
       "addPhotoWithCount": "Thêm ảnh ({count}/2)",
       "addMainAlbumPhotoTitle": "Thêm ảnh vào album chính",
       "addMainCoverPhotoTitle": "Thêm ảnh đại diện màu chính",
-      "selectVariant": "Chọn {size}"
+      "selectVariant": "Chọn {size}",
+      "availableSizesLabel": "Bảng size hiện có",
+      "emptyAutoFill": "Chưa có biến thể nào. Tích chọn màu ở trên hoặc bấm Thêm biến thể để tự sinh đủ size.",
+      "createColorOption": "Tạo màu mới",
+      "createColorAndAdd": "Tạo màu mới & thêm biến thể",
+      "colorLockedInUse": "Màu này có SKU đã phát sinh đơn hoặc trong giỏ, không đổi màu được.",
+      "skuFollowingAuto": "Mã SKU tự sinh theo quy tắc — bấm bút chì để tự nhập",
+      "skuCustomOverride": "Đang dùng mã SKU nhập tay",
+      "priceFollowingBase": "Đang ăn theo giá bán chung — bấm bút chì để đặt giá riêng",
+      "priceCustomOverride": "Đang đặt giá riêng cho biến thể này",
+      "enableManualSku": "Nhập mã SKU tay",
+      "revertAutoSku": "Dùng lại mã SKU tự sinh",
+      "enableManualPrice": "Đặt giá riêng",
+      "revertBasePrice": "Quay về giá bán chung"
     },
     "ready": {
       "IMAGES": "Ảnh đại diện + ít nhất 1 ảnh mô tả",
@@ -2186,6 +2267,65 @@
       "materialSection": "Chất liệu vải chính",
       "designSection": "Đặc tính thiết kế",
       "selectedTraits": "{count} đặc tính"
+    },
+    "previewGallery": {
+      "region": "Ảnh xem trước sản phẩm",
+      "imageError": "Không tải được ảnh",
+      "emptyPhotos": "Chưa có ảnh — bấm để tải ảnh đại diện và góc chụp chi tiết",
+      "slide": "Ảnh {index}/{total}",
+      "coverBadge": "Ảnh đại diện",
+      "detailBadge": "Ảnh {index}/{total}",
+      "copyCode": "Sao chép mã {code}",
+      "codeCopied": "Đã sao chép mã sản phẩm.",
+      "copyFailed": "Không sao chép được mã.",
+      "managePhotos": "Ảnh đại diện & góc chụp chi tiết"
+    },
+    "imagesDialog": {
+      "title": "Ảnh đại diện & góc chụp chi tiết"
+    },
+    "advancedDialog": {
+      "title": "Tùy chọn nâng cao",
+      "description": "Đánh dấu sản phẩm nổi bật và truy cập nhanh kho hàng, đánh giá."
+    },
+    "optionSummary": {
+      "traitsCount": "{count} đặc tính",
+      "noMaterial": "Chưa chọn chất liệu vải",
+      "setItems": "{count} món",
+      "leadTime": "{days} ngày may",
+      "noPrice": "Chưa đặt giá",
+      "defaultAdvanced": "Mặc định",
+      "stockShort": "Tồn {count}"
+    },
+    "publishButton": {
+      "saveFirst": "Lưu thay đổi trước khi mở bán."
+    },
+    "statusChanged": {
+      "activated": "Đã mở bán sản phẩm.",
+      "hidden": "Đã ẩn sản phẩm khỏi cửa hàng."
+    },
+    "confirm": {
+      "cancel": "Hủy",
+      "hideTitle": "Ẩn sản phẩm khỏi cửa hàng?",
+      "hideDesc": "Khách hàng sẽ không thể tìm thấy hoặc đặt mua «{name}» cho đến khi bạn mở bán lại.",
+      "showTitle": "Mở bán sản phẩm này?",
+      "showDesc": "«{name}» sẽ hiển thị công khai trên cửa hàng để khách hàng xem và đặt mua.",
+      "bulkHideTitle": "Ẩn {count} sản phẩm đã chọn?",
+      "bulkHideDesc": "Các sản phẩm này sẽ tạm ẩn khỏi cửa hàng cho đến khi bạn mở bán lại.",
+      "bulkShowTitle": "Mở bán {count} sản phẩm đã chọn?",
+      "bulkShowDesc": "Các sản phẩm đủ điều kiện sẽ hiển thị công khai trên cửa hàng.",
+      "deleteVariantTitle": "Xóa biến thể «{name}»?",
+      "deleteVariantDesc": "Biến thể này sẽ bị gỡ khỏi bảng danh sách biến thể SKU của sản phẩm.",
+      "deleteVariantsTitle": "Xóa {count} biến thể đã chọn?",
+      "deleteVariantsDesc": "Các biến thể chưa phát sinh đơn hàng sẽ bị gỡ khỏi bảng SKU.",
+      "deletePhotoTitle": "Xóa ảnh này?",
+      "deletePhotoDesc": "Ảnh sẽ bị gỡ khỏi album của màu sắc này.",
+      "deleteSetItemTitle": "Xóa món «{name}» khỏi bộ?",
+      "deleteSetItemDesc": "Món này sẽ bị gỡ khỏi cấu trúc bộ sản phẩm.",
+      "enableCustomFitTitle": "Bật nhận may đo cho «{name}»?",
+      "enableCustomFitDesc": "Khách hàng có thể chọn đặt may theo số đo riêng cho sản phẩm này.",
+      "disableCustomFitTitle": "Tắt nhận may đo cho «{name}»?",
+      "disableCustomFitDesc": "Sản phẩm sẽ chỉ bán theo size có sẵn, không nhận thêm số đo riêng.",
+      "deleteConfirm": "Xóa"
     },
     "quickAttribute": {
       "dialogTitle": "Thêm thuộc tính mới",
@@ -3294,7 +3434,7 @@
         "note": "Ghi chú nội bộ",
         "noteHint": "Giờ lấy hàng, đầu mối, lưu ý đóng gói…",
         "notePlaceholder": "Vui lòng nhập ghi chú",
-        "footnote": "Bật / tắt đơn vị bằng công tắc ở danh sách.",
+        "footnote": "Bật / tắt đơn vị bằng ô chọn ở danh sách.",
         "create": "Thêm",
         "apply": "Áp dụng"
       }
@@ -3659,13 +3799,17 @@
       "tagline": "Câu giới thiệu ngắn",
       "description": "Mô tả",
       "accent": "Màu nhấn của mùa",
+      "accentManageLink": "Quản lý bảng màu",
       "accentCustom": "Chọn màu khác",
       "accentNone": "Chưa chọn",
       "accentClear": "Bỏ màu",
       "autoPushOos": "Tự đẩy hàng hết xuống cuối",
+      "autoPushOosHint": "Đẩy các mẫu hết tồn kho xuống cuối trang bộ sưu tập để khách thấy sản phẩm còn hàng trước.",
       "launchAt": "Ngày mở bán",
       "endAt": "Ngày hết mùa",
-      "scheduleHint": "Ngày mở bán bắt buộc khi công bố \"sắp ra mắt\". Hệ thống nhắc khi tới mốc, không tự đổi trạng thái.",
+      "scheduleRange": "Lịch mở bán",
+      "schedulePlaceholder": "Ngày mở bán → Ngày hết mùa (tùy chọn)",
+      "scheduleHint": "Chọn ngày mở bán (và ngày hết mùa nếu có). Công bố \"sắp ra mắt\" yêu cầu ngày mở bán từ ngày mai trở đi.",
       "showOnHomepage": "Hiện ở trang chủ",
       "homepageArchived": "Bộ sưu tập lưu trữ không hiện ở trang chủ.",
       "homepageOrder": "Thứ tự trên trang chủ",
@@ -3689,7 +3833,7 @@
       "saved": "Đã lưu bộ sưu tập.",
       "sections": {
         "info": "Thông tin chung",
-        "infoHint": "Tên, mã và lời giới thiệu hiển thị trên banner.",
+        "infoHint": "Tên, nhãn mùa, lịch mở bán và câu chuyện hiển thị trên trang bộ sưu tập.",
         "media": "Hình ảnh",
         "mediaHint": "Mỗi ảnh có bản riêng cho điện thoại; để trống thì dùng bản máy tính.",
         "products": "Sản phẩm",
@@ -3726,7 +3870,8 @@
       "launchOn": "Mở bán {date}",
       "publishedOn": "Công bố {date}",
       "archivedOn": "Lưu trữ {date}",
-      "saveFirst": "Lưu thay đổi trước khi chuyển trạng thái."
+      "saveFirst": "Lưu thay đổi trước khi chuyển trạng thái.",
+      "moreActions": "Chọn trạng thái chuyển khác"
     },
     "media": {
       "cover": "Ảnh bìa",
@@ -3743,7 +3888,9 @@
       "addLookbook": "Thêm ảnh",
       "desktop": "Máy tính",
       "mobile": "Điện thoại",
-      "lookbookCount": "{count}/{max} ảnh"
+      "lookbookCount": "{count}/{max} ảnh",
+      "mobileFallbackTitle": "Dùng lại ảnh máy tính khi để trống",
+      "mobileFallbackHint": "Chỉ cần tải ảnh riêng cho điện thoại khi muốn cắt khung dọc 3:4 hoặc 4:5 gọn hơn trên màn nhỏ."
     },
     "products": {
       "summary": "{count} sản phẩm · {selling} đang bán · {highlighted} nổi bật",
@@ -3771,6 +3918,19 @@
       "cancel": "Hủy",
       "addPicked": "Thêm vào bộ sưu tập"
     },
+    "advancedDialog": {
+      "open": "Tùy chọn nâng cao",
+      "title": "Tùy chọn nâng cao",
+      "description": "Cấu hình vị trí hiển thị trang chủ, thư viện lookbook và cách sắp xếp sản phẩm.",
+      "activeSummary": "Đang bật {count} tùy chọn",
+      "noneActive": "Chưa bật tùy chọn nào",
+      "orderInvalid": "Thứ tự phải là số nguyên từ 0 đến 99."
+    },
+    "productsDialog": {
+      "open": "Thêm sản phẩm",
+      "title": "Sản phẩm trong bộ sưu tập",
+      "empty": "Chưa có sản phẩm nào"
+    },
     "seoDialog": {
       "open": "SEO & đường dẫn",
       "auto": "Tự lấy từ tên và câu giới thiệu",
@@ -3783,6 +3943,9 @@
       "slug": "Đường dẫn",
       "locked": "Đã khóa",
       "lockedHint": "Đã công bố nên giữ nguyên để không mất thứ hạng và link quảng cáo.",
+      "fixedHint": "Đường dẫn cố định theo mã trung lập (VI/EN) từ lúc tạo để không lẫn ngôn ngữ và không làm gãy link khi đổi tên.",
+      "copyUrl": "Sao chép đường dẫn",
+      "copiedUrl": "Đã sao chép đường dẫn",
       "title": "Tiêu đề SEO",
       "titlePlaceholder": "Vui lòng nhập tiêu đề SEO (để trống sẽ dùng tên bộ sưu tập)",
       "description": "Mô tả SEO",
@@ -3986,7 +4149,7 @@
       "sizeChartShort": "Bảng size",
       "description": "Mô tả loại sản phẩm",
       "isActive": "Hiển thị trên cửa hàng",
-      "isActiveHint": "Tắt để ẩn loại này khỏi menu và bộ lọc mà không xóa dữ liệu."
+      "isActiveHint": "Bỏ chọn để ẩn loại này khỏi menu và bộ lọc mà không xóa dữ liệu."
     },
     "deleteDialog": {
       "title": "Xóa loại sản phẩm?",
@@ -4024,10 +4187,23 @@
         "noEnglish": "Chưa có bản tiếng Anh",
         "none": "Chưa có",
         "group": "Nhóm hàng",
-        "rootGroup": "Nhóm gốc"
+        "rootGroup": "Nhóm gốc",
+        "copy": "Sao chép đường dẫn",
+        "copied": "Đã sao chép"
       },
       "chart": {
-        "open": "Mở bảng size"
+        "open": "Mở bảng size",
+        "createOptionTitle": "Thêm bảng size mới",
+        "createOptionHint": "Nhập bảng số đo riêng cho loại sản phẩm này ngay tại đây (hỗ trợ dán từ Excel).",
+        "createOptionAction": "Nhập bảng size mới",
+        "pickOptionTitle": "Chọn bảng size có sẵn",
+        "pickOptionHint": "Dùng lại một bảng size mẫu cùng nhóm hàng đã tạo sẵn.",
+        "pickPlaceholder": "Chọn bảng size mẫu...",
+        "applyAction": "Áp dụng",
+        "noMatchingPreset": "Chưa có bảng size mẫu nào cùng nhóm hàng.",
+        "managePresets": "Quản lý bảng size",
+        "created": "Đã tạo và gắn bảng size mới",
+        "attached": "Đã gắn bảng size"
       },
       "childrenHint": "Các loại sản phẩm cụ thể thuộc nhóm {name}"
     },
@@ -4595,15 +4771,51 @@
     "hiddenSuccess": "Đã ẩn giá trị",
     "shownSuccess": "Đã hiện giá trị",
     "skuCount": "{count} SKU",
+    "productCount": "{count} sản phẩm",
+    "filter": {
+      "status": "Trạng thái",
+      "all": "Tất cả",
+      "active": "Đang dùng",
+      "hidden": "Đang ẩn",
+      "hiddenNotice": "Nhóm này đang có {count} giá trị bị ẩn.",
+      "viewHidden": "Xem & bật lại"
+    },
+    "groupBadges": {
+      "groupHidden": "Nhóm đang ẩn",
+      "allProductGroups": "Mọi nhóm hàng",
+      "multiSelect": "Chọn nhiều giá trị",
+      "singleSelect": "Chỉ chọn 1 giá trị",
+      "filterHidden": "Không lọc trên cửa hàng"
+    },
     "section": {
       "variant": "Biến thể SKU",
       "design": "Đặc tính thiết kế"
     },
     "status": {
+      "active": "Đang dùng",
       "hidden": "Đang ẩn"
     },
+    "color": {
+      "shades": "{count} sắc độ"
+    },
     "size": {
-      "tapeHint": "Thứ tự trên thước là thứ tự hiện ở trang sản phẩm. Bấm một size để sửa."
+      "tapeHint": "Thứ tự trên thước là thứ tự hiển thị trên cửa hàng. Rê chuột vào mốc để đối chiếu bảng bên dưới, bấm để sửa.",
+      "colCode": "Ký hiệu",
+      "colNote": "Diễn giải",
+      "colUsage": "Biến thể",
+      "colStatus": "Trạng thái"
+    },
+    "trait": {
+      "configureGroup": "Cấu hình",
+      "colName": "Đặc tính",
+      "colUsage": "Sản phẩm",
+      "colStatus": "Trạng thái",
+      "unused": "Chưa gắn",
+      "scopeLabel": "Phạm vi",
+      "selectionLabel": "Kiểu chọn",
+      "filterLabel": "Lọc cửa hàng",
+      "filterShown": "Hiển thị",
+      "filterHiddenShort": "Ẩn"
     },
     "menu": {
       "label": "Thao tác với {name}",
@@ -4611,10 +4823,12 @@
       "edit": "Sửa",
       "hide": "Ẩn",
       "show": "Hiện",
+      "restore": "Hiện lại",
       "moveUp": "Lên trước",
       "moveDown": "Ra sau",
       "delete": "Xóa",
-      "deleteBlocked": "Đang dùng ở {count} SKU, chỉ ẩn được"
+      "deleteBlocked": "Đang dùng ở {count} SKU, chỉ ẩn được",
+      "deleteBlockedProducts": "Đang gắn ở {count} sản phẩm, chỉ ẩn được"
     },
     "detailDialog": {
       "title": "Chi tiết đặc tính",
@@ -4627,6 +4841,7 @@
       "position": "Thứ tự hiển thị",
       "positionValue": "Vị trí #{position}",
       "skuUsage": "Sản phẩm / SKU",
+      "productUsage": "Đang gắn sản phẩm",
       "noDescription": "Chưa có mô tả chi tiết.",
       "edit": "Chỉnh sửa",
       "close": "Đóng"
@@ -4641,12 +4856,16 @@
       "isActive": "Đang dùng",
       "colorSection": "Màu sắc & Họ màu",
       "colorPresets": "Sắc thái màu phổ biến",
-      "pickColor": "Chọn màu"
+      "pickColor": "Chọn màu",
+      "image": "Ảnh tượng trưng",
+      "optional": "tùy chọn",
+      "imageUpload": "Tải ảnh"
     },
     "hints": {
       "code": "Mã ổn định trong nhóm; size dùng đúng ký hiệu in trên SKU (S, XL, 35...).",
       "family": "Dùng để gom bộ lọc màu trên cửa hàng.",
-      "isActive": "Tắt để ẩn khỏi bộ lọc và form sản phẩm mà không xóa.",
+      "isActive": "Bỏ chọn để ẩn khỏi bộ lọc và form sản phẩm mà không xóa.",
+      "image": "Hình minh họa nhỏ giúp phân biệt nhanh kiểu cổ, kiểu tay, họa tiết… Có thể bỏ trống nếu không cần.",
       "pickColorHint": "Bấm ô màu để mở bảng chọn hoặc nhập mã HEX.",
       "clickPreset": "Bấm vào màu để áp dụng nhanh mã HEX và tên màu."
     },
@@ -4704,15 +4923,35 @@
     "groupMenu": {
       "label": "Thao tác với nhóm {name}",
       "edit": "Sửa nhóm",
+      "hide": "Ẩn nhóm",
+      "show": "Hiện nhóm",
+      "hiddenSuccess": "Đã ẩn nhóm thuộc tính",
+      "shownSuccess": "Đã hiện nhóm thuộc tính",
       "delete": "Xóa nhóm",
-      "deleteBlocked": "Còn giá trị, cần xóa hết giá trị trước"
+      "deleteBlocked": "Còn giá trị, cần xóa hết giá trị trước",
+      "deleteSystemLocked": "Nhóm biến thể hệ thống, không thể xóa"
     },
     "groupDialog": {
       "createTitle": "Thêm nhóm thuộc tính",
       "editTitle": "Sửa nhóm: {name}",
-      "description": "Nhóm đặc tính thiết kế mới (VD: Phong cách, Kiểu viền). Chọn được nhiều giá trị cho sản phẩm để lọc và mô tả.",
+      "description": "Cấu hình nhóm đặc tính thiết kế (VD: Phong cách, Kiểu viền), phạm vi nhóm hàng áp dụng và cách hiển thị.",
       "name": "Tên nhóm",
       "nameRequired": "Vui lòng nhập tên nhóm",
+      "icon": "Biểu tượng nhóm",
+      "iconHint": "Chọn biểu tượng hiển thị cạnh tên nhóm trong danh sách thuộc tính.",
+      "iconReset": "Mặc định",
+      "applicableGroups": "Áp dụng cho nhóm hàng",
+      "applicableGroupsHint": "Form sản phẩm chỉ hiện nhóm đặc tính này cho các nhóm hàng được chọn. Để trống để áp dụng cho mọi nhóm hàng.",
+      "applicableAllActive": "Tất cả nhóm hàng (mặc định)",
+      "applicableSelectedCount": "{count} nhóm hàng đã chọn",
+      "selectAll": "Chọn tất cả",
+      "deselectAll": "Bỏ chọn",
+      "showInFilter": "Hiển thị trong bộ lọc cửa hàng",
+      "showInFilterHint": "Cho phép khách hàng lọc sản phẩm theo nhóm đặc tính này trên trang cửa hàng.",
+      "allowMultiple": "Cho phép chọn nhiều giá trị trên sản phẩm",
+      "allowMultipleHint": "Bỏ chọn nếu mỗi sản phẩm chỉ nên có 1 giá trị duy nhất trong nhóm này (VD: Chiều dài tà).",
+      "isActive": "Đang dùng",
+      "isActiveHint": "Bỏ chọn để ẩn toàn bộ nhóm khỏi form sản phẩm mới và cửa hàng mà không xóa dữ liệu.",
       "codeHint": "Mã ổn định của nhóm, tự tạo từ tên. Chỉ gồm chữ không dấu, số, gạch nối.",
       "codeLocked": "Nhóm có sẵn của hệ thống: mã cố định, chỉ sửa tên và mô tả.",
       "placeholders": {
@@ -4829,6 +5068,8 @@
       "signRestock": "Cộng thêm",
       "signWaste": "Hao hụt",
       "signAdjust": "Đo lại",
+      "decrease": "Giảm 0,5 m",
+      "increase": "Tăng 0,5 m",
       "unitTops": "áo",
       "field": {
         "type": "Thao tác",
@@ -4875,6 +5116,7 @@
       "editTitle": "Sửa thông tin cây vải",
       "editDescription": "Số mét chỉ đổi qua nhập thêm hoặc kiểm kê để giữ lịch sử.",
       "create": "Nhập cây vải",
+      "addMaterial": "Thêm chất liệu mới",
       "save": "Lưu thay đổi",
       "saving": "Đang lưu…",
       "discard": "Hoàn tác",
@@ -4905,6 +5147,7 @@
       "hint": {
         "color": "Lấy từ thuộc tính Màu. Thêm màu mới ở Danh mục › Thuộc tính.",
         "code": "Tự cấp mã định danh cố định (VD: CV-000001), độc lập với tên chất liệu và màu.",
+        "widthCm": "Chiều ngang của tấm vải tính bằng cm (thường 115–150 cm), dùng để tính định mức cắt áo.",
         "meters": "Khổ vải {width} cm. Đo cả cây khi nhận hàng.",
         "remaining": "Muốn đổi số mét, dùng Nhập thêm hoặc Kiểm kê trong menu ⋯.",
         "threshold": "Còn dưới số này thì báo sắp hết. Để trống = đủ một bộ áo + quần theo định mức.",
@@ -4975,7 +5218,11 @@
       "remainingStock": "Số mét còn lại",
       "saving": "Đang lưu...",
       "infoTitle": "Thông tin chung",
-      "infoHint": "Chất liệu, màu sắc, mã định danh và ngưỡng cảnh báo của cây vải.",
+      "infoHint": "Chất liệu, màu sắc, khổ vải và ngưỡng cảnh báo của cây vải.",
+      "confirmDeactivateTitle": "Ngưng dùng cây vải này?",
+      "confirmDeactivateDesc": "Cây vải {name} sẽ chuyển sang trạng thái ngưng dùng và không hiện trong danh sách vải còn sử dụng.",
+      "confirmActivateTitle": "Dùng lại cây vải này?",
+      "confirmActivateDesc": "Cây vải {name} sẽ được kích hoạt lại để tiếp tục ghi nhận cắt may và nhập kho.",
       "saveInfo": "Lưu thông tin",
       "movementTitle": "Ghi biến động kho",
       "movementHint": "Cắt may, nhập thêm, hao hụt hoặc kiểm kê số mét thực tế.",
@@ -5293,7 +5540,14 @@
     "replace": "Thay ảnh",
     "uploading": "Đang tải...",
     "remove": "Xóa ảnh",
-    "defaultBadge": "Dùng ảnh mặc định"
+    "defaultBadge": "Dùng ảnh mặc định",
+    "add": "Thêm ảnh",
+    "moveLeft": "Chuyển sang trái",
+    "moveRight": "Chuyển sang phải",
+    "galleryCount": "{count}/{max} ảnh",
+    "desktop": "Máy tính",
+    "mobile": "Điện thoại",
+    "deviceSwitch": "Chọn phiên bản thiết bị"
   },
   "feedbackTimeline": {
     "title": "Dòng thời gian",

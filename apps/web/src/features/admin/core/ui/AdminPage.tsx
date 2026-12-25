@@ -1,6 +1,7 @@
 import React, { type ReactNode } from "react";
 import { type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { AdminInfoTip } from "./AdminInfoTip";
 
 /**
  * Hệ thống giao diện khu vực quản trị (Admin Design System).
@@ -35,25 +36,40 @@ interface AdminPageHeaderProps {
 }
 
 /**
- * Header thống nhất cho mọi trang admin: eyebrow + tiêu đề + mô tả, bên phải là meta hoặc actions
+ * Header tối giản 1 dòng (kiểu Linear / Vercel) dùng chung cho mọi trang admin:
+ * - Trái: `[Icon] Nhóm / Tiêu đề ⓘ` (mô tả dài cất vào tooltip `AdminInfoTip`, không lặp khi `eyebrow === title`).
+ * - Phải: nút thao tác (`actions`) hoặc thông tin tóm tắt (`meta`), căn giữa theo chiều dọc.
+ * - Trên `lg+` cao tối thiểu 62px và `mb-3` để thẳng hàng ngang với thẻ tài khoản và thẻ bộ lọc ở cột phải.
  */
 export function AdminPageHeader({ icon: Icon, eyebrow, title, description, meta, actions }: AdminPageHeaderProps) {
+  const showEyebrow = Boolean(eyebrow && eyebrow.trim().toLowerCase() !== title.trim().toLowerCase());
+
   return (
-    <div className="flex flex-col gap-3 border-b border-[#E4E4E7] pb-4 sm:flex-row sm:items-end sm:justify-between sm:gap-4 sm:pb-5">
-      <div className="min-w-0">
-        {eyebrow && (
-          <div className="mb-1 flex items-center gap-2 text-sm font-medium text-[#71717A]">
-            {Icon && <Icon size={14} aria-hidden="true" />}
-            <span>{eyebrow}</span>
-          </div>
+    <header className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-2.5 lg:mb-3! lg:min-h-[62px]">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+        {showEyebrow ? (
+          <>
+            <span className="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-[#71717A]">
+              {Icon && <Icon size={15} className="shrink-0 text-[#A1A1AA]" aria-hidden="true" />}
+              <span>{eyebrow}</span>
+            </span>
+            <span aria-hidden="true" className="select-none text-sm text-[#D4D4D8]">
+              /
+            </span>
+          </>
+        ) : (
+          Icon && <Icon size={17} className="shrink-0 text-[#71717A]" aria-hidden="true" />
         )}
-        <h1 className="text-2xl font-semibold tracking-tight text-[#09090B]">{title}</h1>
-        {description && <p className="mt-1 text-sm text-[#71717A]">{description}</p>}
+        <div className="flex min-w-0 items-center gap-1">
+          <h1 className="truncate text-lg font-semibold tracking-tight text-[#09090B] sm:text-xl">{title}</h1>
+          {description && <AdminInfoTip content={description} popupClassName="max-w-[300px]" />}
+        </div>
       </div>
+
       {(actions || meta) && (
         <div className="flex shrink-0 flex-wrap items-center gap-2 text-xs text-[#71717A]">{actions ?? meta}</div>
       )}
-    </div>
+    </header>
   );
 }
 

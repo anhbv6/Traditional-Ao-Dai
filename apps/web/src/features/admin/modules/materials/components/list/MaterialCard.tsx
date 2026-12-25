@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import { MapPin } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
@@ -13,6 +13,68 @@ import { CompositionBar } from "../shared/CompositionBar";
 import { MaterialSwatch } from "../shared/MaterialSwatch";
 import { MaterialStatusBadge } from "../shared/MaterialStatusBadge";
 import { MetricBars } from "../shared/MetricBars";
+
+/** Dòng xuất xứ tự trôi ngang mượt mà khi chữ dài hơn khung thẻ; nếu vừa khung thì đứng yên */
+function OriginMarquee({ text }: { text: string }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const textRef = useRef<HTMLSpanElement>(null);
+  const [marquee, setMarquee] = useState<{ overflow: boolean; duration: number }>({
+    overflow: false,
+    duration: 10,
+  });
+
+  useEffect(() => {
+    const container = containerRef.current;
+    const content = textRef.current;
+    if (!container || !content) return;
+
+    const measure = () => {
+      const overflow = content.scrollWidth > container.clientWidth + 1;
+      // ~32px/giây để đọc thoải mái, tối thiểu 8 giây một vòng
+      const duration = Math.max(8, Math.round(((content.scrollWidth + 32) / 32) * 10) / 10);
+      setMarquee((prev) =>
+        prev.overflow === overflow && prev.duration === duration ? prev : { overflow, duration }
+      );
+    };
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(container);
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, [text]);
+
+  return (
+    <div
+      ref={containerRef}
+      title={text}
+      className={cn(
+        "relative min-w-0 flex-1 overflow-hidden",
+        marquee.overflow &&
+          "motion-safe:[mask-image:linear-gradient(to_right,black_0,black_calc(100%-16px),transparent)]"
+      )}
+    >
+      <div
+        className={cn(
+          "inline-flex w-max items-center whitespace-nowrap motion-reduce:w-full",
+          marquee.overflow &&
+            "gap-8 motion-safe:animate-[marquee-scroll_var(--marquee-duration,10s)_linear_infinite] hover:[animation-play-state:paused]"
+        )}
+        style={
+          marquee.overflow ? ({ "--marquee-duration": `${marquee.duration}s` } as CSSProperties) : undefined
+        }
+      >
+        <span ref={textRef} className={cn("motion-reduce:truncate", !marquee.overflow && "truncate")}>
+          {text}
+        </span>
+        {marquee.overflow && (
+          <span aria-hidden className="motion-reduce:hidden">
+            {text}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
 
 /** Thẻ chất liệu: ô vải mẫu (trượt ảnh theo màu) → tên, xuất xứ, thành phần → thanh đo + mùa → định mức & kho */
 export function MaterialCard({ material }: { material: AdminMaterialListItem }) {
@@ -125,34 +187,40 @@ export function MaterialCard({ material }: { material: AdminMaterialListItem }) 
       >
         <div className="min-w-0">
           <h3 className="truncate text-body font-semibold text-[#09090B] group-hover:underline">{material.name}</h3>
-          <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-[#71717A]">
+          <div className="mt-0.5 flex items-center gap-1.5 text-xs text-[#71717A]">
             <MapPin size={12} className="shrink-0" aria-hidden />
-            {material.origin ?? t("card.noOrigin")}
-          </p>
+            <OriginMarquee text={material.origin ?? t("card.noOrigin")} />
+          </div>
         </div>
         <CompositionBar items={material.composition} />
 
-        <div className="flex items-end justify-between gap-3 border-t border-dashed border-[#E4E4E7] pt-3">
-          <MetricBars metrics={material.metrics} className="w-[150px]" />
-          <div className="flex gap-1" aria-label={t("field.seasons")}>
-            {SEASONS.map((season) => {
-              const Icon = SEASON_ICONS[season];
-              const on = material.seasons.includes(season);
-              return (
-                <AdminTooltip key={season} content={t(`season.${season}`)}>
-                  <span
-                    role="img"
-                    aria-label={t(`season.${season}`)}
-                    className={cn(
-                      "grid size-6 place-items-center rounded-md",
-                      on ? "bg-[#18181B] text-white" : "bg-[#F4F4F5] text-[#D4D4D8]"
-                    )}
-                  >
-                    <Icon size={12} aria-hidden />
-                  </span>
-                </AdminTooltip>
-              );
-            })}
+        <div className="space-y-2.5 border-t border-dashed border-[#E4E4E7] pt-3">
+          <MetricBars metrics={material.metrics} className="w-full gap-2" />
+          <div
+            className="flex items-center justify-between gap-2 border-t border-dashed border-[#F4F4F5] pt-2.5"
+            aria-label={t("field.seasons")}
+          >
+            <span className="text-xs text-[#71717A]">{t("field.seasons")}</span>
+            <div className="flex items-center gap-1">
+              {SEASONS.map((season) => {
+                const Icon = SEASON_ICONS[season];
+                const on = material.seasons.includes(season);
+                return (
+                  <AdminTooltip key={season} content={t(`season.${season}`)}>
+                    <span
+                      role="img"
+                      aria-label={t(`season.${season}`)}
+                      className={cn(
+                        "grid size-6 place-items-center rounded-md",
+                        on ? "bg-[#18181B] text-white" : "bg-[#F4F4F5] text-[#D4D4D8]"
+                      )}
+                    >
+                      <Icon size={12} aria-hidden />
+                    </span>
+                  </AdminTooltip>
+                );
+              })}
+            </div>
           </div>
         </div>
 

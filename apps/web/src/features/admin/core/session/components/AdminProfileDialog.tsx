@@ -1,23 +1,15 @@
 "use client";
 
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { User } from "lucide-react";
+import { Camera, Lock, Trash2, UserRoundPen } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { MAX_IMAGE_BYTES } from "@repo/shared";
-import { newPasswordSchema, vietnamPhoneSchema } from "@repo/shared/validation";
+import { vietnamPhoneSchema } from "@repo/shared/validation";
 import { useNotify } from "@/hooks/useNotify";
 import { useRouter } from "@/i18n/routing";
 import { uploadImageApi } from "@/features/upload";
-import {
-  AdminButton,
-  AdminDialog,
-  AdminInfoTip,
-  AdminTabs,
-  AdminTabsList,
-  AdminTabsTrigger,
-  AdminTextField,
-} from "../../ui";
-import { changeAdminPasswordAction, updateAdminProfileAction } from "../actions/session.actions";
+import { AdminButton, AdminDialog, AdminTextField } from "../../ui";
+import { updateAdminProfileAction } from "../actions/session.actions";
 import { useAdminSession, useAdminSessionCache } from "../hooks/useAdminSession";
 
 interface AdminProfileDialogProps {
@@ -26,7 +18,8 @@ interface AdminProfileDialogProps {
 }
 
 /**
- * Dialog hồ sơ tài khoản khu quản trị: cập nhật thông tin cá nhân và đổi mật khẩu.
+ * Dialog Sửa hồ sơ tài khoản quản trị: cập nhật ảnh đại diện, họ tên và số điện thoại.
+ * Tách riêng khỏi dialog Đổi mật khẩu để mỗi luồng gọn gàng và tập trung.
  */
 export function AdminProfileDialog({ open, onOpenChange }: AdminProfileDialogProps) {
   const { user, isAdmin } = useAdminSession({ force: true });
@@ -37,41 +30,29 @@ export function AdminProfileDialog({ open, onOpenChange }: AdminProfileDialogPro
   const tErr = useTranslations("Errors");
   const t = useTranslations("AdminPage.profileDialog");
 
-  const [activeTab, setActiveTab] = useState<"info" | "security">("info");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
-  const [isSavingInfo, setIsSavingInfo] = useState(false);
-  const [showInfoErrors, setShowInfoErrors] = useState(false);
-
-  const [currentPassword, setCurrentPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [isSavingSecurity, setIsSavingSecurity] = useState(false);
-  const [showSecurityErrors, setShowSecurityErrors] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [showErrors, setShowErrors] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Nạp lại form mỗi khi mở dialog (điều chỉnh state theo prop ngay trong render, không dùng effect)
   const [syncedFor, setSyncedFor] = useState<string | null>(null);
-  const syncKey = open && user ? user.id : null;
+  const syncKey = open && user ? `${user.id}:${user.name ?? ""}:${user.phone ?? ""}:${user.avatarUrl ?? ""}` : null;
   if (syncKey !== syncedFor) {
     setSyncedFor(syncKey);
     if (open && user) {
-      setActiveTab("info");
       setName(user.name || "");
       setPhone(user.phone || "");
       setAvatarUrl(user.avatarUrl || "");
-      setCurrentPassword("");
-      setNewPassword("");
-      setConfirmPassword("");
-      setShowInfoErrors(false);
-      setShowSecurityErrors(false);
+      setShowErrors(false);
     }
   }
 
-  const infoDirty =
+  const isDirty =
     Boolean(user) &&
     (name.trim() !== (user?.name || "").trim() ||
       phone.trim() !== (user?.phone || "").trim() ||
@@ -80,16 +61,6 @@ export function AdminProfileDialog({ open, onOpenChange }: AdminProfileDialogPro
   const nameError = !name.trim() ? tToast("nameRequired") : undefined;
   const phoneError =
     phone.trim() && !vietnamPhoneSchema.safeParse(phone.trim()).success ? tErr("INVALID_PHONE_NUMBER") : undefined;
-
-  const currentPasswordError = !currentPassword ? tErr("CURRENT_PASSWORD_REQUIRED") : undefined;
-  const parsedNewPassword = newPassword ? newPasswordSchema.safeParse(newPassword) : null;
-  const newPasswordError = !newPassword
-    ? tToast("newPasswordRequired")
-    : parsedNewPassword && !parsedNewPassword.success
-      ? tErr(parsedNewPassword.error.issues[0]?.message || "PASSWORD_MIN_LENGTH")
-      : undefined;
-  const confirmPasswordError =
-    newPassword !== confirmPassword ? tToast("passwordMismatch") : undefined;
 
   const handleAvatarChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -119,12 +90,12 @@ export function AdminProfileDialog({ open, onOpenChange }: AdminProfileDialogPro
     }
   };
 
-  const handleSaveInfo = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setShowInfoErrors(true);
-    if (nameError || phoneError || !infoDirty) return;
+    setShowErrors(true);
+    if (nameError || phoneError || !isDirty) return;
 
-    setIsSavingInfo(true);
+    setIsSaving(true);
     try {
       const res = await updateAdminProfileAction({
         name: name.trim(),
@@ -142,32 +113,7 @@ export function AdminProfileDialog({ open, onOpenChange }: AdminProfileDialogPro
       router.refresh();
       onOpenChange(false);
     } finally {
-      setIsSavingInfo(false);
-    }
-  };
-
-  const handleSaveSecurity = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setShowSecurityErrors(true);
-    if (currentPasswordError || newPasswordError || confirmPasswordError) return;
-
-    setIsSavingSecurity(true);
-    try {
-      const res = await changeAdminPasswordAction({ currentPassword, newPassword });
-
-      if (!res.success) {
-        notify.error(res.error, "CHANGE_PASSWORD_FAILED");
-        return;
-      }
-
-      notify.success(tToast("passwordChangeSuccess"));
-      setCurrentPassword("");
-      setNewPassword("");
-      setConfirmPassword("");
-      setShowSecurityErrors(false);
-      onOpenChange(false);
-    } finally {
-      setIsSavingSecurity(false);
+      setIsSaving(false);
     }
   };
 
@@ -178,129 +124,113 @@ export function AdminProfileDialog({ open, onOpenChange }: AdminProfileDialogPro
     <AdminDialog
       open={open}
       onOpenChange={onOpenChange}
-      icon={User}
+      icon={UserRoundPen}
       title={t("title")}
-      description={t("subtitle")}
+      description={t("profileSubtitle")}
       size="md"
-      onSubmit={activeTab === "info" ? handleSaveInfo : handleSaveSecurity}
-      toolbar={
-        <AdminTabs
-          variant="line"
-          value={activeTab}
-          onValueChange={(next) => {
-            setActiveTab(next as "info" | "security");
-            setShowInfoErrors(false);
-            setShowSecurityErrors(false);
-          }}
-        >
-          <AdminTabsList className="border-b-0">
-            <AdminTabsTrigger value="info" className="px-0 py-2 text-sm sm:px-0 mr-5">
-              {t("tabProfile")}
-            </AdminTabsTrigger>
-            <AdminTabsTrigger value="security" className="px-0 py-2 text-sm sm:px-0">
-              {t("tabPassword")}
-            </AdminTabsTrigger>
-          </AdminTabsList>
-        </AdminTabs>
-      }
+      onSubmit={handleSubmit}
+      bodyClassName="space-y-5"
       footer={
         <>
           <AdminButton variant="secondary" size="md" onClick={() => onOpenChange(false)}>
             {t("cancel")}
           </AdminButton>
-          {activeTab === "info" ? (
-            <AdminButton
-              type="submit"
-              variant="primary"
-              size="md"
-              loading={isSavingInfo}
-              loadingText={t("saving")}
-              disabled={isUploadingAvatar || !infoDirty}
-            >
-              {t("save")}
-            </AdminButton>
-          ) : (
-            <AdminButton
-              type="submit"
-              variant="primary"
-              size="md"
-              loading={isSavingSecurity}
-              loadingText={t("updating")}
-            >
-              {t("updatePassword")}
-            </AdminButton>
-          )}
+          <AdminButton
+            type="submit"
+            variant="primary"
+            size="md"
+            loading={isSaving}
+            loadingText={t("saving")}
+            disabled={isUploadingAvatar || !isDirty}
+          >
+            {t("save")}
+          </AdminButton>
         </>
       }
     >
-      {activeTab === "info" ? (
-        <div className="space-y-4">
-          <div className="flex items-center gap-3.5 border-b border-dashed border-[#E4E4E7] pb-4">
-            <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-full border border-[#E4E4E7] bg-[#F4F4F5] text-base font-semibold text-[#18181B]">
-              {avatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element -- avatar URL tùy ý (Cloudinary), không tối ưu qua next/image
-                <img src={avatarUrl} alt={displayName} className="size-full object-cover" />
-              ) : (
-                <span>{initial}</span>
-              )}
-            </div>
+      {/* Khối ảnh đại diện & định danh vai trò */}
+      <div className="flex items-center gap-4 border-b border-dashed border-[#E4E4E7] pb-5">
+        <button
+          type="button"
+          disabled={isUploadingAvatar}
+          onClick={() => fileInputRef.current?.click()}
+          aria-label={t("changeAvatar")}
+          className="group relative grid size-16 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-full border border-[#E4E4E7] bg-[#F4F4F5] text-lg font-semibold text-[#09090B] outline-none transition-colors hover:border-[#18181B] focus-visible:ring-2 focus-visible:ring-[#18181B]/20 disabled:cursor-wait"
+        >
+          {avatarUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- avatar URL tùy ý (Cloudinary), không tối ưu qua next/image
+            <img src={avatarUrl} alt={displayName} className="size-full object-cover" />
+          ) : (
+            <span>{initial}</span>
+          )}
+          <span
+            aria-hidden
+            className="absolute inset-0 grid place-items-center bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100"
+          >
+            <Camera size={16} />
+          </span>
+        </button>
 
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5 text-sm">
-                <span className="truncate font-semibold text-[#09090B]">{displayName}</span>
-                <span className="text-[#D4D4D8]" aria-hidden>
-                  ·
-                </span>
-                <span className="shrink-0 text-xs text-[#71717A]">
-                  {isAdmin ? t("roleAdmin") : t("roleStaff")}
-                </span>
-              </div>
-
-              <div className="mt-0.5 flex items-center gap-1 text-xs text-[#71717A]">
-                <span className="truncate">{user?.email || "—"}</span>
-                <AdminInfoTip content={t("emailReadonly")} />
-              </div>
-
-              <div className="mt-2 flex items-center gap-1.5">
-                <AdminButton
-                  variant="secondary"
-                  size="xs"
-                  loading={isUploadingAvatar}
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  {t("chooseAvatar")}
-                </AdminButton>
-                {avatarUrl && (
-                  <AdminButton
-                    variant="ghost"
-                    size="xs"
-                    disabled={isUploadingAvatar}
-                    onClick={() => setAvatarUrl("")}
-                    className="hover:text-rose-600"
-                  >
-                    {t("removeAvatar")}
-                  </AdminButton>
-                )}
-                <AdminInfoTip content={t("avatarHint")} />
-              </div>
-            </div>
-
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handleAvatarChange}
-              className="hidden"
-            />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="truncate text-body font-semibold text-[#09090B]">{displayName}</p>
+            <span className="shrink-0 rounded-md bg-[#F4F4F5] px-2 py-0.5 text-2xs font-medium text-[#52525B]">
+              {isAdmin ? t("roleAdmin") : t("roleStaff")}
+            </span>
           </div>
+          <p className="mt-0.5 text-xs text-[#71717A]">{t("avatarHint")}</p>
+          <div className="mt-2.5 flex items-center gap-2">
+            <AdminButton
+              variant="secondary"
+              size="xs"
+              loading={isUploadingAvatar}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              {t("chooseAvatar")}
+            </AdminButton>
+            {avatarUrl && (
+              <AdminButton
+                variant="ghost"
+                size="xs"
+                disabled={isUploadingAvatar}
+                onClick={() => setAvatarUrl("")}
+                icon={<Trash2 size={12} />}
+                className="text-[#71717A] hover:text-rose-600"
+              >
+                {t("removeAvatar")}
+              </AdminButton>
+            )}
+          </div>
+        </div>
 
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          onChange={handleAvatarChange}
+          className="hidden"
+        />
+      </div>
+
+      {/* Thông tin tài khoản */}
+      <div className="space-y-4">
+        <AdminTextField
+          label={t("loginEmail")}
+          hint={t("emailReadonly")}
+          value={user?.email || ""}
+          disabled
+          onValueChange={() => {}}
+          suffix={<Lock size={13} className="text-[#A1A1AA]" aria-hidden />}
+        />
+
+        <div className="grid gap-4 sm:grid-cols-2">
           <AdminTextField
             required
             label={t("fullName")}
             value={name}
             onValueChange={setName}
             placeholder={t("fullNamePlaceholder")}
-            error={showInfoErrors ? nameError : undefined}
+            error={showErrors ? nameError : undefined}
           />
 
           <AdminTextField
@@ -309,46 +239,10 @@ export function AdminProfileDialog({ open, onOpenChange }: AdminProfileDialogPro
             value={phone}
             onValueChange={setPhone}
             placeholder={t("phonePlaceholder")}
-            error={showInfoErrors ? phoneError : undefined}
+            error={showErrors ? phoneError : undefined}
           />
         </div>
-      ) : (
-        <div className="space-y-4">
-          <AdminTextField
-            required
-            type="password"
-            passwordToggle
-            label={t("currentPassword")}
-            value={currentPassword}
-            onValueChange={setCurrentPassword}
-            placeholder={t("currentPasswordPlaceholder")}
-            error={showSecurityErrors ? currentPasswordError : undefined}
-          />
-
-          <AdminTextField
-            required
-            type="password"
-            passwordToggle
-            label={t("newPassword")}
-            hint={t("newPasswordPlaceholder")}
-            value={newPassword}
-            onValueChange={setNewPassword}
-            placeholder={t("newPasswordPlaceholder")}
-            error={showSecurityErrors ? newPasswordError : undefined}
-          />
-
-          <AdminTextField
-            required
-            type="password"
-            passwordToggle
-            label={t("confirmPassword")}
-            value={confirmPassword}
-            onValueChange={setConfirmPassword}
-            placeholder={t("confirmPasswordPlaceholder")}
-            error={showSecurityErrors ? confirmPasswordError : undefined}
-          />
-        </div>
-      )}
+      </div>
     </AdminDialog>
   );
 }

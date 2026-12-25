@@ -161,7 +161,7 @@ export function DashboardPipelineBoard({ cards, isLoading, canMoveTo, onMove }: 
 
   return (
     <section className={cn(ADMIN_CARD_CLASS, "overflow-hidden")}>
-      <header className="border-b border-[#E4E4E7] px-5 py-4">
+      <header className="border-b border-dashed border-[#E4E4E7] px-5 py-4">
         <h2 className="text-lg font-semibold text-[#09090B]">{t("title")}</h2>
         <p className="mt-0.5 text-xs text-[#71717A]">{t("subtitle")}</p>
       </header>

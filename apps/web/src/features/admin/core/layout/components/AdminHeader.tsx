@@ -13,7 +13,7 @@ import { type AdminHeaderProps } from "../types/header.types";
 export function AdminHeader(props: AdminHeaderProps) {
   const t = useTranslations("AdminPage.header");
   const brandName = useSiteBrandName(t("systemTitle"));
-  const { user, isSuperAdmin, isLoggingOut, onOpenProfile, onLogout } = props;
+  const { user, isSuperAdmin, isLoggingOut, onOpenProfile, onOpenChangePassword, onLogout } = props;
 
   return (
     <header className="sticky top-0 z-40 select-none border-b border-[#E4E4E7] bg-white/90 backdrop-blur-md lg:hidden">
@@ -32,6 +32,7 @@ export function AdminHeader(props: AdminHeaderProps) {
           isSuperAdmin={isSuperAdmin}
           isLoggingOut={isLoggingOut}
           onOpenProfile={onOpenProfile}
+          onOpenChangePassword={onOpenChangePassword}
           onLogout={onLogout}
         />
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { Plus } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import {
   ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
@@ -11,6 +12,7 @@ import {
   AdminTextField,
   AdminTooltip,
 } from "@/features/admin/core/ui";
+import { CreateMaterialDialog } from "@/features/admin/modules/materials";
 import {
   type AdminFabricRoll,
   type FabricColorOption,
@@ -36,8 +38,8 @@ interface FabricRollDialogProps {
 
 /**
  * Nhập cây vải mới / sửa thông tin kho của cây vải.
- * Mọi thông tin mô tả (tên VI/EN, ảnh màu, khổ vải, định mức) kế thừa 100% từ Chất liệu vải —
- * màn Kho chỉ chọn Chất liệu → Màu → Số mét nhập & Ngưỡng cảnh báo.
+ * Mã cây vải do server tự sinh nên không hiển thị ô nhập; chọn chất liệu (có thể thêm chất liệu mới ngay cuối select),
+ * màu sắc, khổ vải và số mét nhập.
  */
 export function FabricRollDialog({
   roll,
@@ -64,6 +66,7 @@ export function FabricRollDialog({
   const [thresholdRaw, setThresholdRaw] = useState(roll ? String(roll.lowStockThreshold) : "");
   const [showErrors, setShowErrors] = useState(false);
   const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
+  const [addMaterialOpen, setAddMaterialOpen] = useState(false);
 
   const material = materials.find((item) => item.id === materialId);
   const localized = (item: { name: string; nameEn: string | null }) =>
@@ -83,7 +86,7 @@ export function FabricRollDialog({
   const parsedWidth = widthRaw.trim() ? Number.parseInt(widthRaw, 10) : null;
   const widthCm = parsedWidth !== null && Number.isFinite(parsedWidth) ? parsedWidth : null;
   const thresholdSuggestion = suggestThreshold(material?.metersPerTop ?? null, material?.metersPerPants ?? null);
-  const threshold = thresholdRaw.trim() ? parseMeters(thresholdRaw) : thresholdSuggestion;
+  const threshold = roll && thresholdRaw.trim() ? parseMeters(thresholdRaw) : thresholdSuggestion;
   const meters = roll ? roll.receivedMeters : parseMeters(metersRaw);
 
   const errors = {
@@ -110,157 +113,158 @@ export function FabricRollDialog({
   };
 
   return (
-    <AdminDialog
-      open
-      onOpenChange={onOpenChange}
-      title={roll ? t("rollDialog.editTitle") : t("rollDialog.createTitle")}
-      description={roll ? t("rollDialog.editDescription") : t("rollDialog.createDescription")}
-      size="lg"
-      onSubmit={handleSubmit}
-      footer={
-        <>
-          <button type="button" onClick={() => onOpenChange(false)} className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}>
-            {t("cancel")}
-          </button>
-          <button type="submit" className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}>
-            {roll ? t("rollDialog.save") : t("rollDialog.create")}
-          </button>
-        </>
-      }
-    >
-      <div className="grid gap-4 sm:grid-cols-2">
-        <AdminField label={t("rollDialog.field.material")} required error={shown("material")}>
-          <AdminFilterSelect
-            value={materialId}
-            onChange={(nextMatId) => {
-              setMaterialId(nextMatId);
-              const nextMat = materials.find((m) => m.id === nextMatId);
-              if (nextMat?.colorIds && nextMat.colorIds.length > 0) {
-                if (!nextMat.colorIds.includes(colorId)) {
-                  setColorId(nextMat.colorIds[0]);
+    <>
+      <AdminDialog
+        open
+        onOpenChange={onOpenChange}
+        title={roll ? t("rollDialog.editTitle") : t("rollDialog.createTitle")}
+        description={roll ? t("rollDialog.editDescription") : t("rollDialog.createDescription")}
+        size="lg"
+        onSubmit={handleSubmit}
+        footer={
+          <>
+            <button type="button" onClick={() => onOpenChange(false)} className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}>
+              {t("cancel")}
+            </button>
+            <button type="submit" className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}>
+              {roll ? t("rollDialog.save") : t("rollDialog.create")}
+            </button>
+          </>
+        }
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <AdminField label={t("rollDialog.field.material")} required error={shown("material")}>
+            <AdminFilterSelect
+              value={materialId}
+              onChange={(nextMatId) => {
+                setMaterialId(nextMatId);
+                const nextMat = materials.find((m) => m.id === nextMatId);
+                if (nextMat?.colorIds && nextMat.colorIds.length > 0) {
+                  if (!nextMat.colorIds.includes(colorId)) {
+                    setColorId(nextMat.colorIds[0]);
+                  }
+                } else {
+                  setColorId("");
                 }
-              } else {
-                setColorId("");
-              }
-            }}
-            placeholder={t("rollDialog.placeholder.material")}
-            invalid={Boolean(shown("material"))}
-            options={materials
-              .filter((item) => item.isActive || item.id === roll?.materialId)
-              .map((item) => ({ value: item.id, label: localized(item) }))}
-            className="h-10 w-full"
-          />
-        </AdminField>
+              }}
+              placeholder={t("rollDialog.placeholder.material")}
+              invalid={Boolean(shown("material"))}
+              keepOpen={addMaterialOpen}
+              maxVisibleOptions={5}
+              footerAction={{
+                label: t("rollDialog.addMaterial"),
+                icon: Plus,
+                onSelect: () => setAddMaterialOpen(true),
+              }}
+              options={materials
+                .filter((item) => item.isActive || item.id === roll?.materialId)
+                .map((item) => ({ value: item.id, label: localized(item) }))}
+              className="h-10 w-full"
+            />
+          </AdminField>
 
-        <AdminField label={t("rollDialog.field.color")}>
-          <div className="flex items-center gap-2">
-            <div className="min-w-0 flex-1">
-              <AdminFilterSelect
-                value={colorId}
-                onChange={setColorId}
-                disabled={!materialId}
-                placeholder={
-                  !materialId
-                    ? t("rollDialog.selectMaterialFirst")
-                    : availableColors.length === 0
-                      ? t("rollDialog.noColorsForMaterial")
-                      : t("rollDialog.placeholder.color")
-                }
-                emptyText={
-                  !materialId ? t("rollDialog.selectMaterialFirst") : t("rollDialog.noColorsForMaterial")
-                }
-                options={availableColors.map((c) => ({
-                  value: c.id,
-                  label: (
-                    <span className="flex items-center gap-2">
-                      {c.hex && (
-                        <span
-                          aria-hidden
-                          className="size-3 shrink-0 rounded-full border border-black/15 shadow-2xs"
-                          style={{ backgroundColor: c.hex }}
-                        />
-                      )}
-                      <span>{localized(c)}</span>
-                    </span>
-                  ),
-                  text: localized(c),
-                }))}
-                className="h-10 w-full"
-              />
+          <AdminField label={t("rollDialog.field.color")}>
+            <div className="flex items-center gap-2">
+              <div className="min-w-0 flex-1">
+                <AdminFilterSelect
+                  value={colorId}
+                  onChange={setColorId}
+                  disabled={!materialId}
+                  placeholder={
+                    !materialId
+                      ? t("rollDialog.selectMaterialFirst")
+                      : availableColors.length === 0
+                        ? t("rollDialog.noColorsForMaterial")
+                        : t("rollDialog.placeholder.color")
+                  }
+                  emptyText={
+                    !materialId ? t("rollDialog.selectMaterialFirst") : t("rollDialog.noColorsForMaterial")
+                  }
+                  options={availableColors.map((c) => ({
+                    value: c.id,
+                    label: (
+                      <span className="flex items-center gap-2">
+                        {c.hex && (
+                          <span
+                            aria-hidden
+                            className="size-3 shrink-0 rounded-full border border-black/15 shadow-2xs"
+                            style={{ backgroundColor: c.hex }}
+                          />
+                        )}
+                        <span>{localized(c)}</span>
+                      </span>
+                    ),
+                    text: localized(c),
+                  }))}
+                  className="h-10 w-full"
+                />
+              </div>
+              {inheritedImage ? (
+                <AdminTooltip content={t("rollDialog.swatchViewTooltip")}>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewImageUrl(inheritedImage)}
+                    className="size-10 shrink-0 cursor-pointer overflow-hidden rounded-xl border border-black/10 bg-[#FAFAFA] shadow-2xs transition-transform hover:scale-105 hover:ring-2 hover:ring-[#18181B]"
+                    aria-label={t("rollDialog.swatchViewTooltip")}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element -- Preview ảnh mẫu vải kế thừa từ chất liệu */}
+                    <img src={inheritedImage} alt="" className="size-full object-cover" />
+                  </button>
+                </AdminTooltip>
+              ) : selectedColor?.hex ? (
+                <span
+                  className="size-10 shrink-0 rounded-xl border border-black/10 shadow-2xs"
+                  style={{ backgroundColor: selectedColor.hex }}
+                />
+              ) : null}
             </div>
-            {inheritedImage ? (
-              <AdminTooltip content={t("rollDialog.swatchViewTooltip")}>
-                <button
-                  type="button"
-                  onClick={() => setPreviewImageUrl(inheritedImage)}
-                  className="size-10 shrink-0 cursor-pointer overflow-hidden rounded-xl border border-black/10 bg-[#FAFAFA] shadow-2xs transition-transform hover:scale-105 hover:ring-2 hover:ring-[#18181B]"
-                  aria-label={t("rollDialog.swatchViewTooltip")}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element -- Preview ảnh mẫu vải kế thừa từ chất liệu */}
-                  <img src={inheritedImage} alt="" className="size-full object-cover" />
-                </button>
-              </AdminTooltip>
-            ) : selectedColor?.hex ? (
-              <span
-                className="size-10 shrink-0 rounded-xl border border-black/10 shadow-2xs"
-                style={{ backgroundColor: selectedColor.hex }}
-              />
-            ) : null}
-          </div>
-        </AdminField>
+          </AdminField>
 
-        <AdminTextField
-          label={t("rollDialog.field.code")}
-          hint={t("rollDialog.hint.code")}
-          value={code}
-          readOnly
-          disabled
-          placeholder={t("rollDialog.placeholder.code")}
-          inputClassName="font-mono text-xs text-[#71717A] bg-[#FAFAFA]"
-        />
-
-        <AdminTextField
-          label={tMat("field.widthCm")}
-          value={widthRaw}
-          onValueChange={(val) => setWidthRaw(val.replace(/[^0-9]/g, ""))}
-          placeholder={tMat("placeholders.widthCm")}
-          inputMode="numeric"
-          suffix={<span className="pr-1 font-mono text-xs text-[#71717A]">cm</span>}
-        />
-
-        {!roll && (
           <AdminTextField
-            required
-            label={t("rollDialog.field.meters")}
-            hint={widthCm ? t("rollDialog.hint.meters", { width: widthCm }) : undefined}
-            value={metersRaw}
-            onValueChange={(val) => setMetersRaw(val.replace(/[^0-9.,]/g, ""))}
-            placeholder={t("rollDialog.placeholder.meters")}
-            error={shown("meters")}
-            inputMode="decimal"
-            suffix={<span className="pr-1 font-mono text-xs text-[#71717A]">m</span>}
+            label={tMat("field.widthCm")}
+            hint={t("rollDialog.hint.widthCm")}
+            value={widthRaw}
+            onValueChange={(val) => setWidthRaw(val.replace(/[^0-9]/g, ""))}
+            placeholder={tMat("placeholders.widthCm")}
+            inputMode="numeric"
+            suffix={<span className="pr-1 font-mono text-xs text-[#71717A]">cm</span>}
+          />
+
+          {!roll ? (
+            <AdminTextField
+              required
+              label={t("rollDialog.field.meters")}
+              hint={widthCm ? t("rollDialog.hint.meters", { width: widthCm }) : undefined}
+              value={metersRaw}
+              onValueChange={(val) => setMetersRaw(val.replace(/[^0-9.,]/g, ""))}
+              placeholder={t("rollDialog.placeholder.meters")}
+              error={shown("meters")}
+              inputMode="decimal"
+              suffix={<span className="pr-1 font-mono text-xs text-[#71717A]">m</span>}
+            />
+          ) : (
+            <AdminTextField
+              label={t("rollDialog.field.threshold")}
+              hint={t("rollDialog.hint.threshold", { meters: format.number(thresholdSuggestion) })}
+              value={thresholdRaw}
+              onValueChange={(val) => setThresholdRaw(val.replace(/[^0-9.,]/g, ""))}
+              placeholder={String(thresholdSuggestion)}
+              error={shown("threshold")}
+              inputMode="decimal"
+              suffix={<span className="pr-1 font-mono text-xs text-[#71717A]">m</span>}
+            />
+          )}
+        </div>
+
+        {previewImageUrl && (
+          <FabricSwatchPreviewDialog
+            imageUrl={previewImageUrl}
+            onClose={() => setPreviewImageUrl(null)}
           />
         )}
+      </AdminDialog>
 
-        <AdminTextField
-          label={t("rollDialog.field.threshold")}
-          hint={t("rollDialog.hint.threshold", { meters: format.number(thresholdSuggestion) })}
-          value={thresholdRaw}
-          onValueChange={(val) => setThresholdRaw(val.replace(/[^0-9.,]/g, ""))}
-          placeholder={String(thresholdSuggestion)}
-          error={shown("threshold")}
-          inputMode="decimal"
-          className={roll ? "sm:col-span-2" : undefined}
-          suffix={<span className="pr-1 font-mono text-xs text-[#71717A]">m</span>}
-        />
-      </div>
-
-      {previewImageUrl && (
-        <FabricSwatchPreviewDialog
-          imageUrl={previewImageUrl}
-          onClose={() => setPreviewImageUrl(null)}
-        />
-      )}
-    </AdminDialog>
+      {addMaterialOpen && <CreateMaterialDialog onOpenChange={setAddMaterialOpen} />}
+    </>
   );
 }

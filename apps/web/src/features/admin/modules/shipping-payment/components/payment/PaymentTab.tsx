@@ -10,10 +10,10 @@ import { useNotify } from "@/hooks/useNotify";
 import { cn } from "@/lib/utils";
 import {
   ADMIN_ROW_ICON_BUTTON_CLASS,
+  AdminCheckbox,
   AdminField,
   AdminFilterSelect,
   AdminSegmentedControl,
-  AdminSwitch,
   AdminTextField,
   AdminTooltip,
 } from "@/features/admin/core/ui";
@@ -116,10 +116,10 @@ export function PaymentTab({
               inputClassName="font-mono tabular-nums"
             />
             <AdminField label={t("methods.cod.verified")} hint={t("methods.cod.verifiedHint")}>
-              <div className="flex h-10 items-center gap-3">
-                <AdminSwitch checked={cod.verifiedPhoneOnly} onChange={(verifiedPhoneOnly) => setCod({ verifiedPhoneOnly })} label={t("methods.cod.verified")} />
+              <label className="flex h-10 cursor-pointer items-center gap-2.5 select-none">
+                <AdminCheckbox checked={cod.verifiedPhoneOnly} onChange={(verifiedPhoneOnly) => setCod({ verifiedPhoneOnly })} label={t("methods.cod.verified")} />
                 <span className="text-sm text-[#52525B]">{cod.verifiedPhoneOnly ? t("on") : t("off")}</span>
-              </div>
+              </label>
             </AdminField>
           </div>
           <p className="flex items-center gap-1.5 text-xs text-[#71717A]">
@@ -309,7 +309,7 @@ export function PaymentTab({
 
                     <div className="mx-1 h-4 w-px bg-[#E4E4E7] hidden sm:block" aria-hidden />
 
-                    <AdminSwitch
+                    <AdminCheckbox
                       checked={item.enabled}
                       onChange={(enabled) => {
                         setMethod(item.method, { enabled });
@@ -367,9 +367,9 @@ export function PaymentTab({
         <div className="grid items-stretch gap-6 @lg:grid-cols-[minmax(0,1fr)_320px]">
           {/* Bên trái: tiêu đề và nội dung tài khoản ngân hàng */}
           <div className="min-w-0 space-y-4">
-            <header>
+            <header className="border-b border-dashed border-[#E4E4E7] pb-3">
               <h2 className="text-lg font-semibold text-[#09090B]">{t("configuration.bank")}</h2>
-              <p className="mt-1 text-xs text-[#71717A]">{t("configuration.bankDescription")}</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-[#71717A]">{t("configuration.bankDescription")}</p>
             </header>
             {!usesBank && <p className="text-xs text-[#71717A]">{t("bank.unused")}</p>}
             <div className="grid gap-4 @2xl:grid-cols-2">
@@ -503,9 +503,9 @@ export function PaymentTab({
         <div className="grid items-stretch gap-6 @lg:grid-cols-[minmax(0,1fr)_320px]">
           {/* Bên trái: tiêu đề và cấu hình thanh toán quốc tế */}
           <div className="min-w-0 space-y-4">
-            <header>
+            <header className="border-b border-dashed border-[#E4E4E7] pb-3">
               <h2 className="text-lg font-semibold text-[#09090B]">{t("international.title")}</h2>
-              <p className="mt-1 text-xs text-[#71717A]">{t("international.description")}</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-[#71717A]">{t("international.description")}</p>
             </header>
             <ol className="divide-y divide-dashed divide-[#E4E4E7] rounded-xl border border-[#E4E4E7] bg-[#FAFAFA]/60 px-3">
               {/* 1. Chuyển khoản quốc tế (SWIFT / Wise / Remitly) */}
@@ -520,10 +520,11 @@ export function PaymentTab({
                       <p className="mt-0.5 text-xs text-[#71717A]">{t("international.swift.description")}</p>
                     </div>
                   </div>
-                  <AdminSwitch
+                  <AdminCheckbox
                     checked={swift.enabled}
                     onChange={(enabled) => setInternational((cur) => ({ ...cur, swift: { ...cur.swift, enabled } }))}
                     label={t("international.swift.title")}
+                    className="mt-1 shrink-0"
                   />
                 </div>
                 {swift.enabled && (
@@ -564,10 +565,11 @@ export function PaymentTab({
                       <p className="mt-0.5 text-xs text-[#71717A]">{t("international.paypal.description")}</p>
                     </div>
                   </div>
-                  <AdminSwitch
+                  <AdminCheckbox
                     checked={paypal.enabled}
                     onChange={(enabled) => setInternational((cur) => ({ ...cur, paypal: { ...cur.paypal, enabled } }))}
                     label={t("international.paypal.title")}
+                    className="mt-1 shrink-0"
                   />
                 </div>
                 {paypal.enabled && (
@@ -610,11 +612,12 @@ export function PaymentTab({
                       <p className="mt-0.5 text-xs text-[#71717A]">{t("international.cardGateway.description")}</p>
                     </div>
                   </div>
-                  <AdminSwitch
+                  <AdminCheckbox
                     checked={false}
                     disabled
                     onChange={() => undefined}
                     label={t("international.cardGateway.title")}
+                    className="mt-1 shrink-0"
                   />
                 </div>
               </li>

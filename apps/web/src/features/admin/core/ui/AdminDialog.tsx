@@ -219,7 +219,7 @@ export function AdminDialog({
         showCloseButton={false}
         style={{ zIndex: 50 + depth * 10 }}
         className={cn(
-          "admin-shell flex max-h-[92dvh] flex-col gap-0 overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white p-0 text-[#09090B] shadow-[0_24px_48px_-24px_rgba(9,9,11,0.35)] ring-0",
+          "admin-shell admin-floating flex max-h-[92dvh] flex-col gap-0 overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white p-0 text-[#09090B] ring-0",
           SIZE_CLASS[size],
           isStacked && "shadow-[0_32px_64px_-24px_rgba(9,9,11,0.5)] ring-1 ring-black/10",
           className

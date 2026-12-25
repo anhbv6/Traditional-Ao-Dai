@@ -15,12 +15,15 @@ import {
   attributeIdSchema,
   createAttributeGroupSchema,
   createAttributeSchema,
+  reorderAttributeGroupsSchema,
   reorderAttributesSchema,
+  toggleAttributeGroupActiveSchema,
   updateAttributeGroupSchema,
   updateAttributeSchema,
   type AttributeFormValues,
   type AttributeGroupFormValues,
 } from "../schemas/attributes.schemas";
+import { isVariantGroup } from "../utils/attributeMeta";
 
 const ACCESS = ADMIN_MODULE_ACCESS.attributes;
 
@@ -33,7 +36,7 @@ function revalidateAttributes() {
   revalidatePath("/admin/products");
 }
 
-/** Dữ liệu ghi Prisma của một giá trị — mã màu / họ màu chỉ có nghĩa với nhóm màu; SIZE chỉ lưu ký hiệu size */
+/** Dữ liệu ghi Prisma của một giá trị — mã màu / họ màu chỉ có nghĩa với COLOR; imageUrl chỉ dùng cho đặc tính thiết kế */
 function toAttributeData(values: Omit<AttributeFormValues, "groupId" | "code">, code: string, groupCode: string) {
   const isColor = groupCode === "COLOR";
   const isSize = groupCode === "SIZE";
@@ -45,6 +48,7 @@ function toAttributeData(values: Omit<AttributeFormValues, "groupId" | "code">, 
     descriptionEn: isSize ? null : values.descriptionEn || null,
     hex: isColor ? values.hex : null,
     family: isColor ? values.family || null : null,
+    imageUrl: isColor || isSize ? null : values.imageUrl || null,
     isActive: values.isActive,
   };
 }
@@ -193,7 +197,7 @@ export async function reorderAttributesAction(raw: z.input<typeof reorderAttribu
   }
 }
 
-/** Server Action: xóa giá trị — màu / size đang có SKU dùng thì chỉ được ẩn */
+/** Server Action: xóa giá trị — màu / size đang có SKU dùng hoặc đặc tính đang gắn sản phẩm thì chỉ được ẩn */
 export async function deleteAttributeAction(raw: z.input<typeof attributeIdSchema>) {
   const auth = await authorizeAdminAction(ACCESS);
   if (!auth.success) return auth;
@@ -212,7 +216,7 @@ export async function deleteAttributeAction(raw: z.input<typeof attributeIdSchem
         ? await prisma.productVariant.count({ where: { color: { equals: existing.name, mode: "insensitive" } } })
         : existing.group.code === "SIZE"
           ? await prisma.productVariant.count({ where: { size: existing.code } })
-          : 0;
+          : await prisma.productAttribute.count({ where: { attributeValueId: attributeId } });
     if (inUse > 0) return { success: false as const, error: "ATTRIBUTE_IN_USE" };
 
     await prisma.attributeValue.delete({ where: { id: attributeId } });
@@ -231,12 +235,24 @@ export async function deleteAttributeAction(raw: z.input<typeof attributeIdSchem
   }
 }
 
-function toGroupData(values: AttributeGroupFormValues) {
-  return {
+function toGroupData(values: AttributeGroupFormValues, isSystemVariant: boolean) {
+  const base = {
     name: values.name,
     nameEn: values.nameEn || null,
     description: values.description || null,
     descriptionEn: values.descriptionEn || null,
+  };
+  // Nhóm hệ thống (COLOR / SIZE) luôn hiện, áp dụng mọi nhóm hàng và dùng icon cố định
+  if (isSystemVariant) {
+    return base;
+  }
+  return {
+    ...base,
+    icon: values.icon || null,
+    isActive: values.isActive,
+    applicableGroups: Array.from(new Set(values.applicableGroups)),
+    showInFilter: values.showInFilter,
+    allowMultiple: values.allowMultiple,
   };
 }
 
@@ -259,7 +275,7 @@ export async function createAttributeGroupAction(raw: z.input<typeof createAttri
       4
     );
     const created = await prisma.attributeGroup.create({
-      data: { ...toGroupData(values), code, isSystem: false, position: (last?.position ?? -1) + 1 },
+      data: { ...toGroupData(values, false), code, isSystem: false, position: (last?.position ?? -1) + 1 },
       select: { id: true },
     });
     await recordAudit({
@@ -267,7 +283,13 @@ export async function createAttributeGroupAction(raw: z.input<typeof createAttri
       action: "ATTRIBUTE_GROUP_CREATED",
       targetType: "ATTRIBUTE_GROUP",
       targetId: created.id,
-      metadata: { code, name: values.name },
+      metadata: {
+        code,
+        name: values.name,
+        applicableGroups: values.applicableGroups,
+        showInFilter: values.showInFilter,
+        allowMultiple: values.allowMultiple,
+      },
     });
     revalidateAttributes();
     return { success: true as const, data: { id: created.id, ...(await getAdminAttributeDataQuery()) } };
@@ -278,7 +300,7 @@ export async function createAttributeGroupAction(raw: z.input<typeof createAttri
   }
 }
 
-/** Server Action: sửa tên / mô tả nhóm (mã nhóm cố định sau khi cấp để không ảnh hưởng đồng bộ) */
+/** Server Action: sửa thông tin / cấu hình nhóm (mã nhóm cố định sau khi cấp để không ảnh hưởng đồng bộ) */
 export async function updateAttributeGroupAction(raw: z.input<typeof updateAttributeGroupSchema>) {
   const auth = await authorizeAdminAction(ACCESS);
   if (!auth.success) return auth;
@@ -287,19 +309,29 @@ export async function updateAttributeGroupAction(raw: z.input<typeof updateAttri
   const { groupId, ...values } = input.data;
 
   try {
-    const existing = await prisma.attributeGroup.findUnique({ where: { id: groupId }, select: { id: true } });
+    const existing = await prisma.attributeGroup.findUnique({
+      where: { id: groupId },
+      select: { id: true, code: true, isSystem: true },
+    });
     if (!existing) return { success: false as const, error: "ATTRIBUTE_GROUP_NOT_FOUND" };
+    const isSystemVariant = existing.isSystem || isVariantGroup(existing.code);
 
     await prisma.attributeGroup.update({
       where: { id: groupId },
-      data: toGroupData(values),
+      data: toGroupData(values, isSystemVariant),
     });
     await recordAudit({
       actorId: auth.user.id,
       action: "ATTRIBUTE_GROUP_UPDATED",
       targetType: "ATTRIBUTE_GROUP",
       targetId: groupId,
-      metadata: { name: values.name },
+      metadata: {
+        name: values.name,
+        isActive: isSystemVariant ? true : values.isActive,
+        applicableGroups: isSystemVariant ? [] : values.applicableGroups,
+        showInFilter: isSystemVariant ? true : values.showInFilter,
+        allowMultiple: isSystemVariant ? true : values.allowMultiple,
+      },
     });
     revalidateAttributes();
     return { success: true as const, data: await getAdminAttributeDataQuery() };
@@ -310,7 +342,72 @@ export async function updateAttributeGroupAction(raw: z.input<typeof updateAttri
   }
 }
 
-/** Server Action: xóa nhóm do admin thêm — nhóm hệ thống không xóa được, nhóm còn giá trị thì phải xóa giá trị trước */
+/** Server Action: bật / tắt hiển thị nhanh một nhóm đặc tính thiết kế */
+export async function toggleAttributeGroupActiveAction(raw: z.input<typeof toggleAttributeGroupActiveSchema>) {
+  const auth = await authorizeAdminAction(ACCESS);
+  if (!auth.success) return auth;
+  const input = parseActionInput(toggleAttributeGroupActiveSchema, raw);
+  if (!input.success) return input;
+  const { groupId, isActive } = input.data;
+
+  try {
+    const existing = await prisma.attributeGroup.findUnique({
+      where: { id: groupId },
+      select: { id: true, code: true, name: true, isSystem: true },
+    });
+    if (!existing) return { success: false as const, error: "ATTRIBUTE_GROUP_NOT_FOUND" };
+    if (existing.isSystem || isVariantGroup(existing.code)) {
+      return { success: false as const, error: "ATTRIBUTE_GROUP_SYSTEM_LOCKED" };
+    }
+
+    await prisma.attributeGroup.update({ where: { id: groupId }, data: { isActive } });
+    await recordAudit({
+      actorId: auth.user.id,
+      action: "ATTRIBUTE_GROUP_UPDATED",
+      targetType: "ATTRIBUTE_GROUP",
+      targetId: groupId,
+      metadata: { name: existing.name, isActive },
+    });
+    revalidateAttributes();
+    return { success: true as const, data: await getAdminAttributeDataQuery() };
+  } catch (error) {
+    console.error("Lỗi toggleAttributeGroupActiveAction:", error);
+    return { success: false as const, error: "ATTRIBUTE_GROUP_UPDATE_FAILED" };
+  }
+}
+
+/** Server Action: đổi thứ tự hiển thị các nhóm đặc tính thiết kế (giữ COLOR, SIZE ở đầu danh sách) */
+export async function reorderAttributeGroupsAction(raw: z.input<typeof reorderAttributeGroupsSchema>) {
+  const auth = await authorizeAdminAction(ACCESS);
+  if (!auth.success) return auth;
+  const input = parseActionInput(reorderAttributeGroupsSchema, raw);
+  if (!input.success) return input;
+  const { orderedIds } = input.data;
+
+  try {
+    const groups = await prisma.attributeGroup.findMany({
+      where: { id: { in: orderedIds } },
+      select: { id: true, code: true, isSystem: true },
+    });
+    if (groups.length !== orderedIds.length) {
+      return { success: false as const, error: "ATTRIBUTE_GROUP_NOT_FOUND" };
+    }
+    if (groups.some((g) => g.isSystem || isVariantGroup(g.code))) {
+      return { success: false as const, error: "ATTRIBUTE_GROUP_SYSTEM_LOCKED" };
+    }
+
+    await prisma.$transaction(
+      orderedIds.map((id, index) => prisma.attributeGroup.update({ where: { id }, data: { position: index + 2 } }))
+    );
+    revalidateAttributes();
+    return { success: true as const, data: await getAdminAttributeDataQuery() };
+  } catch (error) {
+    console.error("Lỗi reorderAttributeGroupsAction:", error);
+    return { success: false as const, error: "ATTRIBUTE_GROUP_UPDATE_FAILED" };
+  }
+}
+
+/** Server Action: xóa nhóm đặc tính thiết kế — chỉ COLOR/SIZE khóa hệ thống; nhóm còn giá trị phải dọn trước */
 export async function deleteAttributeGroupAction(raw: z.input<typeof attributeGroupIdSchema>) {
   const auth = await authorizeAdminAction(ACCESS);
   if (!auth.success) return auth;
@@ -324,7 +421,9 @@ export async function deleteAttributeGroupAction(raw: z.input<typeof attributeGr
       select: { code: true, name: true, isSystem: true, _count: { select: { values: true } } },
     });
     if (!existing) return { success: false as const, error: "ATTRIBUTE_GROUP_NOT_FOUND" };
-    if (existing.isSystem) return { success: false as const, error: "ATTRIBUTE_GROUP_SYSTEM_LOCKED" };
+    if (existing.isSystem || isVariantGroup(existing.code)) {
+      return { success: false as const, error: "ATTRIBUTE_GROUP_SYSTEM_LOCKED" };
+    }
     if (existing._count.values > 0) return { success: false as const, error: "ATTRIBUTE_GROUP_NOT_EMPTY" };
 
     await prisma.attributeGroup.delete({ where: { id: groupId } });

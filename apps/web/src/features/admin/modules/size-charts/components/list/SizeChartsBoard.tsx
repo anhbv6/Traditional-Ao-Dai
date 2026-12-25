@@ -187,31 +187,25 @@ export function SizeChartsBoard({ charts }: { charts: AdminSizeChartListItem[] }
 
   // Cấu hình danh sách lựa chọn cho bộ lọc
   const groupOptions: AdminFilterOption<GroupFilter>[] = [
-    { value: "ALL", label: `${t("filterAll")} (${charts.length})` },
+    { value: "ALL", label: t("filterAll") },
     ...RELEVANT_GROUPS.map((g) => ({
       value: g,
-      label: `${tSizing(`group.${g}`)} (${charts.filter((c) => c.group === g).length})`,
+      label: tSizing(`group.${g}`),
     })),
   ];
 
   const statusOptions: AdminFilterOption<StatusFilter>[] = [
     { value: "ALL", label: t("filterAll") },
-    { value: "ACTIVE", label: `${t("status.active")} (${charts.filter((c) => c.isActive).length})` },
-    { value: "INACTIVE", label: `${t("status.inactive")} (${charts.filter((c) => !c.isActive).length})` },
+    { value: "ACTIVE", label: t("status.active") },
+    { value: "INACTIVE", label: t("status.inactive") },
   ];
 
   const usageOptions: AdminFilterOption<UsageFilter>[] = [
     { value: "ALL", label: t("filterAllUsage") },
-    {
-      value: "IN_USE",
-      label: `${t("filterUsageInUse")} (${charts.filter((c) => c.productCount > 0 || c.categoryCount > 0).length})`,
-    },
-    {
-      value: "UNUSED",
-      label: `${t("filterUsageUnused")} (${charts.filter((c) => c.productCount === 0 && c.categoryCount === 0).length})`,
-    },
-    { value: "BIGSIZE", label: `${t("filterUsageBigsize")} (${charts.filter((c) => c.hasBigsize).length})` },
-    { value: "EMPTY", label: `${t("filterUsageEmpty")} (${charts.filter((c) => c.sizeLabels.length === 0).length})` },
+    { value: "IN_USE", label: t("filterUsageInUse") },
+    { value: "UNUSED", label: t("filterUsageUnused") },
+    { value: "BIGSIZE", label: t("filterUsageBigsize") },
+    { value: "EMPTY", label: t("filterUsageEmpty") },
   ];
 
   // Header metric tóm tắt

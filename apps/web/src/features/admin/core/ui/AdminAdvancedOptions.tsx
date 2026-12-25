@@ -5,6 +5,7 @@ import { Popover } from "@base-ui/react/popover";
 import { ChevronDown, ChevronRight, SlidersHorizontal, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAnchorPositionMethod } from "@/hooks/useAnchorPositionMethod";
+import { useAdminDialogDepth } from "./AdminDialog";
 
 export interface AdminAdvancedOptionsProps {
   label: string;
@@ -25,6 +26,8 @@ export function AdminAdvancedOptions({
   widthClass = "w-[340px]",
 }: AdminAdvancedOptionsProps) {
   const { positionMethod, captureAnchor } = useAnchorPositionMethod();
+  const dialogDepth = useAdminDialogDepth();
+  const positionerZIndex = dialogDepth > 0 ? 50 + (dialogDepth - 1) * 10 + 5 : 40;
 
   return (
     <Popover.Root onOpenChange={(open, details) => open && captureAnchor(details.event)}>
@@ -54,12 +57,13 @@ export function AdminAdvancedOptions({
           align="end"
           sideOffset={6}
           collisionPadding={12}
-          className="z-50 outline-none"
+          style={{ zIndex: positionerZIndex }}
+          className="outline-none"
         >
           <Popover.Popup
             aria-label={label}
             className={cn(
-              "admin-shell origin-[var(--transform-origin)] rounded-xl border border-[#E4E4E7] bg-white p-4 shadow-[0_16px_40px_-16px_rgba(9,9,11,0.25)] outline-none transition-[opacity,scale] duration-150 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0",
+              "admin-shell admin-floating origin-[var(--transform-origin)] rounded-xl border border-[#E4E4E7] bg-white p-4 outline-none transition-[opacity,scale] duration-150 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0",
               widthClass
             )}
           >

@@ -2,7 +2,7 @@
 
 import { type ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { AdminInfoTip, AdminSearchSelect, AdminSwitch, type SearchSelectOption } from "@/features/admin/core/ui";
+import { AdminCheckboxField, AdminInfoTip, AdminSearchSelect, type SearchSelectOption } from "@/features/admin/core/ui";
 
 export { AdminSearchSelect, type SearchSelectOption };
 
@@ -59,13 +59,7 @@ export function SwitchRow({
 }) {
   return (
     <div className={cn("py-3.5", className)}>
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-[#3F3F46]">{label}</p>
-          {hint && <p className="mt-0.5 text-xs leading-relaxed text-[#71717A]">{hint}</p>}
-        </div>
-        <AdminSwitch checked={checked} onChange={onChange} label={label} disabled={disabled} />
-      </div>
+      <AdminCheckboxField checked={checked} onChange={onChange} label={label} hint={hint} disabled={disabled} />
       {checked && children && <div className="mt-3">{children}</div>}
     </div>
   );

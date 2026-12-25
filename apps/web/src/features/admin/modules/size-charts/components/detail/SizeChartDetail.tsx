@@ -21,11 +21,11 @@ import {
   AdminConfirmDiscardDialog,
   AdminDetailHeader,
   AdminDialog,
+  AdminCheckboxField,
   AdminField,
   AdminFilterSelect,
   AdminImageSlot,
   AdminStatusText,
-  AdminSwitch,
   AdminTextArea,
   AdminTextField,
   AdminTooltip,
@@ -657,21 +657,15 @@ export function SizeChartDetail({ chart }: { chart: AdminSizeChartDetail }) {
                   </div>
                 )}
 
-                {/* Công tắc áp dụng cho cửa hàng (lưu cùng form) */}
-                <div className="flex items-start justify-between gap-3 border-t border-dashed border-[#E4E4E7] pt-3">
-                  <span className="min-w-0">
-                    <span className="block text-sm font-medium text-[#09090B]">{t("field.isActive")}</span>
-                    <span className="mt-0.5 block text-xs text-[#71717A]">
-                      {hasRows ? t("field.isActiveHint") : t("field.isActiveEmpty")}
-                    </span>
-                  </span>
-                  <AdminSwitch
-                    checked={values.isActive}
-                    disabled={!hasRows || busy}
-                    onChange={(checked) => set("isActive", checked)}
-                    label={t("field.isActive")}
-                  />
-                </div>
+                {/* Trạng thái áp dụng cho cửa hàng (lưu cùng form) */}
+                <AdminCheckboxField
+                  checked={values.isActive}
+                  disabled={!hasRows || busy}
+                  onChange={(checked) => set("isActive", checked)}
+                  label={t("field.isActive")}
+                  hint={hasRows ? t("field.isActiveHint") : t("field.isActiveEmpty")}
+                  className="border-t border-dashed border-[#E4E4E7] pt-3"
+                />
 
                 {/* Mục mở dialog chỉnh sửa lưới số đo */}
                 <div className="border-t border-dashed border-[#E4E4E7] pt-3">

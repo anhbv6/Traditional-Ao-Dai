@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { LOCALES } from "@repo/shared";
-import { PRODUCT_GROUPS } from "@repo/shared/sizing";
+import { MEASUREMENT_KEYS, PRODUCT_GROUPS } from "@repo/shared/sizing";
 import { sizeChartGridSchema } from "@/features/admin/modules/size-charts";
 import { SALE_MODES, comboKey } from "../utils/saleModes";
 
@@ -51,6 +51,7 @@ const setItemSchema = z.object({
   labelEn: z.string().trim().max(60),
   quantity: z.number().int().min(1).max(20),
   materialId: z.uuid().nullable(),
+  materialColorId: z.uuid().nullable().default(null),
 });
 
 export const productColorImageSchema = z.object({
@@ -68,7 +69,9 @@ const productFields = z.object({
   saleMode: z.enum(SALE_MODES),
   setItems: z.array(setItemSchema).max(8),
   leadTimeDays: z.number().int().min(1).max(180).nullable(),
+  customMeasurementKeys: z.array(z.enum(MEASUREMENT_KEYS)).max(MEASUREMENT_KEYS.length).default([]),
   materialId: z.uuid().nullable(),
+  materialColorId: z.uuid().nullable().default(null),
   /** Chuỗi rỗng = dùng bảng size mặc định của loại sản phẩm */
   sizeChartId: z.uuid().or(z.literal("")),
   basePrice: z.number("PRODUCT_PRICE_INVALID").int("PRODUCT_PRICE_INVALID").min(0, "PRODUCT_PRICE_INVALID"),

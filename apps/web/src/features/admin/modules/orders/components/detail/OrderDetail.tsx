@@ -28,12 +28,12 @@ const RequestDiscountDialog = dynamic(() => import("../dialog/RequestDiscountDia
 
 function Card({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
   return (
-    <section className={cn(ADMIN_CARD_CLASS, "p-4 sm:p-5")}>
-      <header className="mb-4 flex items-center justify-between gap-3">
+    <section className={cn(ADMIN_CARD_CLASS, "divide-y divide-dashed divide-[#E4E4E7]")}>
+      <header className="flex items-center justify-between gap-3 px-4 py-4 sm:px-5">
         <h2 className="text-lg font-semibold text-[#09090B]">{title}</h2>
         {aside}
       </header>
-      {children}
+      <div className="p-4 sm:p-5">{children}</div>
     </section>
   );
 }

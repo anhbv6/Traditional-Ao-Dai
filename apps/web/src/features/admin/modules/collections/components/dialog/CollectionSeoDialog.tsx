@@ -8,7 +8,6 @@ import {
   ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
   AdminConfirmDiscardDialog,
   AdminDialog,
-  AdminLangSwitch,
   type AdminContentLang,
 } from "@/features/admin/core/ui";
 import {
@@ -18,23 +17,23 @@ import {
 } from "../editor/CollectionSeoField";
 
 /**
- * Dialog SEO của bộ sưu tập — có luồng nháp cục bộ, Hoàn tác & Lưu trực tiếp độc lập với màn chính,
- * kèm cảnh báo khi đóng hoặc hoàn tác lúc đang có thay đổi chưa lưu (`dirty`).
+ * Dialog SEO & đường dẫn của bộ sưu tập — chọn ngôn ngữ ngay trong ô Tiêu đề SEO,
+ * đường dẫn cố định trung lập VI/EN, có luồng Hoàn tác & Lưu trực tiếp độc lập với màn chính.
  */
 export function CollectionSeoDialog({
   open,
   onOpenChange,
+  slug,
   initialValue,
   previewMeta,
-  slugLocked,
   saving,
   onSave,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  slug: string;
   initialValue: CollectionSeoDraft;
   previewMeta: CollectionSeoPreviewMeta;
-  slugLocked: boolean;
   saving: boolean;
   onSave: (next: CollectionSeoDraft) => Promise<boolean>;
 }) {
@@ -48,8 +47,7 @@ export function CollectionSeoDialog({
   const dirty = JSON.stringify(draft) !== JSON.stringify(initialValue);
 
   const handleOpenChange = (next: boolean) => {
-    if (next) return;
-    if (saving) return;
+    if (next || saving) return;
     if (dirty) {
       setConfirmClose(true);
       return;
@@ -68,12 +66,9 @@ export function CollectionSeoDialog({
         open={open}
         onOpenChange={handleOpenChange}
         icon={Search}
-        title={t("editor.sections.seo")}
+        title={t("seoDialog.open")}
         description={t("editor.sections.seoHint")}
         size="lg"
-        headerAside={
-          <AdminLangSwitch value={lang} onChange={setLang} label={t("editor.langTabs.label")} className="mt-1" />
-        }
         footer={
           <>
             {dirty && (
@@ -92,16 +87,17 @@ export function CollectionSeoDialog({
               onClick={handleSave}
               className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}
             >
-              {saving ? t("saving") : t("editor.save")}
+              {saving ? t("editor.saving") : t("editor.save")}
             </button>
           </>
         }
       >
         <CollectionSeoField
+          slug={slug}
           values={draft}
           previewMeta={previewMeta}
-          slugLocked={slugLocked}
           lang={lang}
+          onLangChange={setLang}
           onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
         />
       </AdminDialog>

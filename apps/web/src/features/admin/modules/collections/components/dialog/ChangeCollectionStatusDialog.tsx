@@ -8,6 +8,7 @@ import { useNotify } from "@/hooks/useNotify";
 import {
   ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
   ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
+  AdminCheckboxField,
   AdminDialog,
 } from "@/features/admin/core/ui";
 import { changeCollectionStatusAction, getCollectionStatusImpactAction } from "../../actions/collections.actions";
@@ -19,7 +20,7 @@ import { CollectionStatusBadge } from "../shared/CollectionStatusBadge";
 interface ChangeCollectionStatusDialogProps {
   collection: Pick<
     AdminCollectionItem,
-    "id" | "name" | "status" | "coverImage" | "launchAt" | "productCount" | "showInLookbook"
+    "id" | "name" | "status" | "coverImage" | "launchAt" | "endAt" | "productCount" | "showInLookbook"
   >;
   target: CollectionStatus | null;
   onOpenChange: (open: boolean) => void;
@@ -38,18 +39,9 @@ function OptionRow({
   note?: string;
 }) {
   return (
-    <label className="flex cursor-pointer gap-3 rounded-lg border border-[#E4E4E7] p-3 transition-colors hover:bg-[#FAFAFA]">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        className="mt-0.5 size-4 shrink-0 cursor-pointer accent-[#18181B]"
-      />
-      <span className="min-w-0">
-        <span className="block text-sm font-medium text-[#09090B]">{label}</span>
-        {note && <span className="mt-0.5 block text-xs text-[#71717A]">{note}</span>}
-      </span>
-    </label>
+    <div className="rounded-lg border border-[#E4E4E7] p-3 transition-colors hover:bg-[#FAFAFA]">
+      <AdminCheckboxField checked={checked} onChange={onChange} label={label} hint={note} />
+    </div>
   );
 }
 
@@ -83,9 +75,15 @@ export function ChangeCollectionStatusDialog({
 
   if (!target) return null;
 
-  const blockers = getTransitionBlockers(collection, target);
   const data = impact.data;
+  const activeCount = data ? data.productCount - data.hiddenProducts : undefined;
+  const sellableProductCount =
+    data && activeCount !== undefined ? activeCount + data.readyHiddenProducts : undefined;
+  const blockers = getTransitionBlockers({ ...collection, sellableProductCount }, target);
   const notReady = data ? data.hiddenProducts - data.readyHiddenProducts : 0;
+  // Khi chưa có sản phẩm nào đang bán mà admin bỏ chọn "mở bán luôn sản phẩm sẵn sàng" → chặn mở bán rỗng
+  const wouldLaunchEmpty =
+    target === "ACTIVE" && data !== undefined && activeCount === 0 && data.readyHiddenProducts > 0 && !activateReady;
 
   const handleConfirm = async () => {
     setIsSubmitting(true);
@@ -135,7 +133,7 @@ export function ChangeCollectionStatusDialog({
           </button>
           <button
             type="button"
-            disabled={isSubmitting || blockers.length > 0 || impact.isPending}
+            disabled={isSubmitting || blockers.length > 0 || wouldLaunchEmpty || impact.isPending}
             onClick={handleConfirm}
             className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}
           >
@@ -172,12 +170,20 @@ export function ChangeCollectionStatusDialog({
         ) : data ? (
           <div className="space-y-2">
             {target === "ACTIVE" && data.readyHiddenProducts > 0 && (
-              <OptionRow
-                checked={activateReady}
-                onChange={setActivateReady}
-                label={t("statusDialog.activateReady", { count: data.readyHiddenProducts })}
-                note={notReady > 0 ? t("statusDialog.notReadyNote", { count: notReady }) : undefined}
-              />
+              <>
+                <OptionRow
+                  checked={activateReady}
+                  onChange={setActivateReady}
+                  label={t("statusDialog.activateReady", { count: data.readyHiddenProducts })}
+                  note={notReady > 0 ? t("statusDialog.notReadyNote", { count: notReady }) : undefined}
+                />
+                {wouldLaunchEmpty && (
+                  <p className="flex items-start gap-1.5 text-xs text-rose-700">
+                    <CircleAlert size={13} className="mt-px shrink-0" aria-hidden />
+                    {notify.translateError("COLLECTION_NO_SELLABLE_PRODUCTS")}
+                  </p>
+                )}
+              </>
             )}
             {/* Không có sản phẩm nào bật được thì chỉ báo, không đưa lựa chọn "mở bán 0 sản phẩm" */}
             {target === "ACTIVE" && data.readyHiddenProducts === 0 && notReady > 0 && (

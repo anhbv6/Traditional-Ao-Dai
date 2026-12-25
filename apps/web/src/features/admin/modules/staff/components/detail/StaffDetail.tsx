@@ -22,11 +22,12 @@ import { AdminRightRailSlot } from "@/features/admin/core/layout";
 import {
   ADMIN_CARD_CLASS,
   AdminButton,
+  AdminCheckbox,
+  AdminCheckboxField,
   AdminDetailHeader,
   AdminPaginationBar,
   AdminSegmentedControl,
   AdminStatusText,
-  AdminSwitch,
   AdminTabs,
   AdminTabsContent,
   AdminTabsList,
@@ -78,19 +79,13 @@ function ToggleRow({
   onChange: (checked: boolean) => void;
 }) {
   return (
-    <label className="flex cursor-pointer items-start justify-between gap-3">
-      <span className="min-w-0">
-        <span className="block text-sm font-semibold text-[#09090B]">{label}</span>
-        <span className="mt-0.5 block text-2xs leading-4 text-[#71717A]">{hint}</span>
-      </span>
-      <AdminSwitch
-        checked={checked}
-        disabled={disabled}
-        onChange={onChange}
-        label={label}
-        className="mt-0.5 origin-top-right scale-90"
-      />
-    </label>
+    <AdminCheckboxField
+      checked={checked}
+      disabled={disabled}
+      onChange={onChange}
+      label={label}
+      hint={hint}
+    />
   );
 }
 
@@ -366,44 +361,52 @@ export function StaffDetail({ data, isSelf }: { data: StaffDetailData; isSelf: b
                     const modules = modulesForPermission(permission);
 
                     return (
-                      <li key={permission} className="flex items-start justify-between gap-4 py-3.5 first:pt-0 last:pb-0">
-                        <div className="min-w-0 space-y-1.5">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <p className={cn("text-body font-medium", granted ? "text-[#09090B]" : "text-[#71717A]")}>
-                              {t(`permissions.${permission}`)}
-                            </p>
-                            {changed && (
-                              <span
-                                className={cn(
-                                  "rounded-md px-1.5 py-0.5 text-2xs font-medium",
-                                  granted ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"
-                                )}
-                              >
-                                {granted ? t("detail.willGrant") : t("detail.willRevoke")}
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex flex-wrap gap-1">
-                            {modules.length > 0 ? (
-                              modules.map((mod) => (
+                      <li key={permission} className="py-3.5 first:pt-0 last:pb-0">
+                        <label
+                          className={cn(
+                            "flex items-start gap-3 select-none",
+                            saveDetail.isPending ? "cursor-not-allowed opacity-60" : "cursor-pointer"
+                          )}
+                        >
+                          <AdminCheckbox
+                            checked={granted}
+                            disabled={saveDetail.isPending}
+                            label={t(`permissions.${permission}`)}
+                            onChange={(checked) => togglePermission(permission, checked)}
+                            className="mt-1 shrink-0"
+                          />
+                          <div className="min-w-0 flex-1 space-y-1.5">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className={cn("text-body font-medium", granted ? "text-[#09090B]" : "text-[#71717A]")}>
+                                {t(`permissions.${permission}`)}
+                              </p>
+                              {changed && (
                                 <span
-                                  key={mod}
-                                  className="rounded-md bg-[#F4F4F5] px-1.5 py-0.5 text-2xs text-[#52525B]"
+                                  className={cn(
+                                    "rounded-md px-1.5 py-0.5 text-2xs font-medium",
+                                    granted ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"
+                                  )}
                                 >
-                                  {tNav(mod)}
+                                  {granted ? t("detail.willGrant") : t("detail.willRevoke")}
                                 </span>
-                              ))
-                            ) : (
-                              <span className="text-xs text-[#71717A]">{t("detail.opensReports")}</span>
-                            )}
+                              )}
+                            </div>
+                            <div className="flex flex-wrap gap-1">
+                              {modules.length > 0 ? (
+                                modules.map((mod) => (
+                                  <span
+                                    key={mod}
+                                    className="rounded-md bg-[#F4F4F5] px-1.5 py-0.5 text-2xs text-[#52525B]"
+                                  >
+                                    {tNav(mod)}
+                                  </span>
+                                ))
+                              ) : (
+                                <span className="text-xs text-[#71717A]">{t("detail.opensReports")}</span>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                        <AdminSwitch
-                          checked={granted}
-                          disabled={saveDetail.isPending}
-                          label={t(`permissions.${permission}`)}
-                          onChange={(checked) => togglePermission(permission, checked)}
-                        />
+                        </label>
                       </li>
                     );
                   })}

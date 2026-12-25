@@ -5,6 +5,7 @@ import { Popover } from "@base-ui/react/popover";
 import { Info, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAnchorPositionMethod } from "@/hooks/useAnchorPositionMethod";
+import { useAdminDialogDepth } from "./AdminDialog";
 
 export interface AdminNotice {
   /** `warn`: cảnh báo cần xử lý · `info`: còn thiếu dữ liệu / lưu ý */
@@ -38,6 +39,8 @@ export function AdminNoticeHint({
   className,
 }: AdminNoticeHintProps) {
   const { positionMethod, captureAnchor } = useAnchorPositionMethod();
+  const dialogDepth = useAdminDialogDepth();
+  const positionerZIndex = dialogDepth > 0 ? 50 + (dialogDepth - 1) * 10 + 5 : 40;
   const hasWarn = notices.some((notice) => notice.tone === "warn");
   const hasInfo = notices.length > 0;
 
@@ -76,9 +79,10 @@ export function AdminNoticeHint({
           arrowPadding={12}
           sideOffset={8}
           collisionPadding={12}
-          className="z-50 outline-none"
+          style={{ zIndex: positionerZIndex }}
+          className="outline-none"
         >
-          <Popover.Popup className="admin-shell w-[290px] origin-[var(--transform-origin)] rounded-xl border border-[#D4D4D8] bg-white p-3.5 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.18),0_2px_8px_rgba(0,0,0,0.06)] outline-none transition-[opacity,scale] duration-150 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0">
+          <Popover.Popup className="admin-shell admin-floating w-[290px] origin-[var(--transform-origin)] rounded-xl border border-[#D4D4D8] bg-white p-3.5 outline-none transition-[opacity,scale] duration-150 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0">
             {/* Mũi tên nhỏ tinh tế trỏ về icon trigger */}
             <Popover.Arrow className="size-2.5 rotate-45 border-l border-t border-[#D4D4D8] bg-white data-[side=bottom]:-top-[5px] data-[side=top]:-bottom-[5px] data-[side=top]:border-l-0 data-[side=top]:border-t-0 data-[side=top]:border-r data-[side=top]:border-b" />
 

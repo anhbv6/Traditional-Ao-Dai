@@ -30,9 +30,10 @@ interface ProductsTableProps {
 }
 
 /**
- * Bảng sản phẩm theo AdminDataTable:
- * - Phân chia cột khoa học, rõ ràng: Sản phẩm (ảnh + tên + mã) › Loại sản phẩm › Hình thức bán › Giá › Tồn kho › Trạng thái.
- * - Loại bỏ toàn bộ icon màu mè, chuẩn hóa typography và hiển thị đa ngữ theo đúng ngôn ngữ trang web.
+ * Bảng danh sách sản phẩm chuẩn AdminDataTable:
+ * - Đồng bộ hoàn toàn font sans-serif `text-sm` cho dòng chính, `text-xs` cho dòng phụ (`font-mono` chỉ dùng cho mã SP).
+ * - Mỗi cột giữ đúng 1 nhóm thông tin gọn gàng, không lặp lại cảnh báo tồn kho giữa cột Sản phẩm và cột Tồn kho.
+ * - Cột số liệu (Giá bán, Tồn kho) căn phải theo chuẩn bảng dữ liệu.
  */
 export function ProductsTable({
   products,
@@ -63,7 +64,7 @@ export function ProductsTable({
       key: "category",
       header: t("colCategory"),
       cell: (p) => <ProductCategoryCell product={p} />,
-      className: "w-44 min-w-0",
+      className: "w-48 min-w-0",
     },
     {
       key: "saleMode",
@@ -74,19 +75,24 @@ export function ProductsTable({
     {
       key: "price",
       header: t("colPrice"),
+      align: "right",
       className: "w-36 min-w-0",
       cell: (p) => (
-        <div className="min-w-0">
-          <p className="truncate font-mono text-xs font-semibold tabular-nums text-[#09090B]">
-            {price(p)}
-          </p>
-          <p className="mt-0.5 truncate text-xs invisible select-none">—</p>
-        </div>
+        <span
+          className={
+            p.basePrice > 0
+              ? "block truncate text-sm font-medium tabular-nums text-[#09090B]"
+              : "block text-sm tabular-nums text-[#A1A1AA]"
+          }
+        >
+          {price(p)}
+        </span>
       ),
     },
     {
       key: "stock",
       header: t("colStock"),
+      align: "right",
       className: "w-32 min-w-0",
       cell: (p) => <ProductStockCell product={p} />,
     },
@@ -128,17 +134,17 @@ export function ProductsTable({
           <div className="flex items-start justify-between gap-3">
             <ProductIdentity product={p} />
             <div className="shrink-0">
-              <ProductStatus isActive={p.isActive} inline />
+              <ProductStatus isActive={p.isActive} />
             </div>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pl-[56px] text-xs text-[#71717A]">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pl-[52px] text-xs text-[#71717A]">
             <div className="flex items-center gap-1.5">
               <span className="font-medium text-[#27272A]">{resolveCategoryName(p, locale) || "—"}</span>
               <span>·</span>
               <ProductSaleModeCell product={p} inline />
             </div>
             <div className="flex items-center gap-3">
-              <span className="font-mono font-medium tabular-nums text-[#09090B]">{price(p)}</span>
+              <span className="font-medium tabular-nums text-[#09090B]">{price(p)}</span>
               <ProductStockCell product={p} inline />
             </div>
           </div>

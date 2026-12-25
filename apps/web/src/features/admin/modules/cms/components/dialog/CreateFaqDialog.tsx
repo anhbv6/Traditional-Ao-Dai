@@ -10,10 +10,10 @@ import {
   ADMIN_CONTENT_LANGS,
   ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
   ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
+  AdminCheckboxField,
   AdminDialog,
   AdminField,
   AdminFilterSelect,
-  AdminSwitch,
   AdminTextArea,
   AdminTextField,
   type AdminContentLang,
@@ -215,18 +215,13 @@ export function CreateFaqDialog({
             </div>
           )}
 
-          <label className="flex cursor-pointer items-center justify-between gap-3 border-t border-dashed border-[#E4E4E7] pt-3">
-            <span className="min-w-0">
-              <span className="block text-sm font-medium text-[#09090B]">{t("faqs.field.active")}</span>
-              <span className="mt-0.5 block text-2xs text-[#71717A]">{t("faqs.field.activeHint")}</span>
-            </span>
-            <AdminSwitch
-              checked={values.isActive}
-              onChange={(isActive) => set("isActive", isActive)}
-              label={t("faqs.field.active")}
-              className="origin-right scale-90"
-            />
-          </label>
+          <AdminCheckboxField
+            checked={values.isActive}
+            onChange={(isActive) => set("isActive", isActive)}
+            label={t("faqs.field.active")}
+            hint={t("faqs.field.activeHint")}
+            className="border-t border-dashed border-[#E4E4E7] pt-3"
+          />
         </div>
       </AdminDialog>
 

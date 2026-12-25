@@ -22,10 +22,12 @@ import {
   setCollectionHomepageSchema,
 } from "../schemas/collections.schemas";
 import {
+  daysUntil,
   fromDateInputValue,
   getTransitionBlockers,
   HOMEPAGE_COLLECTION_LIMIT,
   isPublicStatus,
+  toDateInputValue,
 } from "../utils/collectionLifecycle";
 
 const ACCESS = ADMIN_MODULE_ACCESS.collections;
@@ -56,7 +58,7 @@ export async function createCollectionAction(raw: z.input<typeof createCollectio
 
   const input = parseActionInput(createCollectionSchema, raw);
   if (!input.success) return input;
-  const { name } = input.data;
+  const { name, nameEn, season, seasonEn, tagline, taglineEn } = input.data;
 
   try {
     const existingCodes = await prisma.collection.findMany({
@@ -70,7 +72,19 @@ export async function createCollectionAction(raw: z.input<typeof createCollectio
     );
     // Đường dẫn theo mã chung (trung lập VI/EN), VD "bst-0001"
     const slug = code.toLowerCase();
-    const created = await prisma.collection.create({ data: { name, code, slug }, select: { id: true } });
+    const created = await prisma.collection.create({
+      data: {
+        name,
+        nameEn: nameEn || null,
+        season: season || null,
+        seasonEn: seasonEn || null,
+        tagline: tagline || null,
+        taglineEn: taglineEn || null,
+        code,
+        slug,
+      },
+      select: { id: true },
+    });
 
     await recordAudit({
       actorId: auth.user.id,
@@ -115,10 +129,6 @@ export async function saveCollectionAction(raw: z.input<typeof saveCollectionSch
     });
     if (!existing) return { success: false as const, error: "COLLECTION_NOT_FOUND" };
 
-    // Đã công bố: mã nằm trong SKU, slug đã có trên quảng cáo / Google → không đổi nữa
-    if (existing.publishedAt && (values.code !== existing.code || values.slug !== existing.slug)) {
-      return { success: false as const, error: "COLLECTION_CODE_LOCKED" };
-    }
     // Bộ sưu tập đang công khai phải giữ đủ điều kiện đã kiểm tra lúc công bố
     if (isPublicStatus(existing.status) && !values.coverImage) {
       return { success: false as const, error: "COLLECTION_COVER_REQUIRED" };
@@ -138,7 +148,7 @@ export async function saveCollectionAction(raw: z.input<typeof saveCollectionSch
     const found = await prisma.product.count({ where: { id: { in: productIds } } });
     if (found !== productIds.length) return { success: false as const, error: "COLLECTION_PRODUCT_INVALID" };
 
-    // Mã và đường dẫn trung lập cố định sau khi tạo — đổi tên VI/EN không làm gãy link
+    // Mã và đường dẫn trung lập (VD bst-0001) cố định từ lúc tạo — đổi tên VI/EN không bị lẫn ngôn ngữ hay gãy link
     const slug = existing.slug;
 
     const txError = await prisma.$transaction(async (tx) => {
@@ -206,7 +216,7 @@ export async function saveCollectionAction(raw: z.input<typeof saveCollectionSch
 
     return { success: true as const, data: { slug } };
   } catch (error) {
-    if (isUniqueViolation(error)) return { success: false as const, error: "COLLECTION_CODE_DUPLICATE" };
+    if (isUniqueViolation(error)) return { success: false as const, error: "COLLECTION_SLUG_DUPLICATE" };
     console.error("Lỗi saveCollectionAction:", error);
     return { success: false as const, error: "COLLECTION_UPDATE_FAILED" };
   }
@@ -251,20 +261,30 @@ export async function changeCollectionStatusAction(raw: z.input<typeof changeCol
         status: true,
         coverImage: true,
         launchAt: true,
+        endAt: true,
         publishedAt: true,
         _count: { select: { products: true } },
       },
     });
     if (!existing) return { success: false as const, error: "COLLECTION_NOT_FOUND" };
 
-    const blockers = getTransitionBlockers({ ...existing, productCount: existing._count.products }, status);
+    const states = await getCollectionProductStatesQuery(collectionId);
+    const activeCount = states.filter((s) => s.isActive).length;
+    const sellableProductCount = states.filter((s) => s.isActive || s.isReady).length;
+
+    const blockers = getTransitionBlockers(
+      { ...existing, productCount: existing._count.products, sellableProductCount },
+      status
+    );
     if (blockers.length > 0) return { success: false as const, error: blockers[0] };
 
-    const states = await getCollectionProductStatesQuery(collectionId);
     const toActivate =
       status === "ACTIVE" && activateReadyProducts
         ? states.filter((s) => !s.isActive && s.isReady).map((s) => s.id)
         : [];
+    if (status === "ACTIVE" && activeCount === 0 && toActivate.length === 0) {
+      return { success: false as const, error: "COLLECTION_NO_SELLABLE_PRODUCTS" };
+    }
     const skipped =
       status === "ACTIVE" && activateReadyProducts ? states.filter((s) => !s.isActive && !s.isReady).length : 0;
     const toHide =
@@ -273,11 +293,18 @@ export async function changeCollectionStatusAction(raw: z.input<typeof changeCol
         : [];
 
     const now = new Date();
+    // Mở bán thực tế (kể cả mở sớm trước ngày dự kiến): cập nhật ngày mở bán về hôm nay để mốc lịch khớp thực tế
+    const nextLaunchAt =
+      status === "ACTIVE" && (!existing.launchAt || daysUntil(existing.launchAt, now) > 0)
+        ? fromDateInputValue(toDateInputValue(now))
+        : existing.launchAt;
+
     await prisma.$transaction(async (tx) => {
       await tx.collection.update({
         where: { id: collectionId },
         data: {
           status,
+          launchAt: nextLaunchAt,
           publishedAt: existing.publishedAt ?? (isPublicStatus(status) ? now : null),
           archivedAt: status === "ARCHIVED" ? now : null,
           // Hết mùa thì rời trang chủ, nhường chỗ cho mùa đang bán

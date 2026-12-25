@@ -49,7 +49,10 @@ export function getTransitionBlockers(
     status: CollectionStatus;
     coverImage: string | null;
     launchAt: string | Date | null;
+    endAt?: string | Date | null;
     productCount: number;
+    /** Số sản phẩm đang bán hoặc đã đủ điều kiện mở bán (ảnh, giá, SKU) */
+    sellableProductCount?: number;
   },
   target: CollectionStatus
 ): string[] {
@@ -58,10 +61,24 @@ export function getTransitionBlockers(
   const blockers: string[] = [];
   if (target === "COMING_SOON" || target === "ACTIVE") {
     if (!collection.coverImage) blockers.push("COLLECTION_COVER_REQUIRED");
+    // Không công bố / mở bán lại một mùa đã qua ngày kết thúc
+    if (collection.endAt && daysUntil(collection.endAt) < 0) blockers.push("COLLECTION_END_DATE_PASSED");
   }
-  // Sắp ra mắt phải có ngày mở bán để hiện đếm ngược trên banner / quảng cáo
-  if (target === "COMING_SOON" && !collection.launchAt) blockers.push("COLLECTION_LAUNCH_DATE_REQUIRED");
-  if (target === "ACTIVE" && collection.productCount === 0) blockers.push("COLLECTION_PRODUCTS_REQUIRED");
+  // Sắp ra mắt phải có ngày mở bán ở tương lai (từ ngày mai trở đi) để hiện đếm ngược trên banner / quảng cáo
+  if (target === "COMING_SOON") {
+    if (!collection.launchAt) {
+      blockers.push("COLLECTION_LAUNCH_DATE_REQUIRED");
+    } else if (daysUntil(collection.launchAt) <= 0) {
+      blockers.push("COLLECTION_LAUNCH_DATE_MUST_BE_FUTURE");
+    }
+  }
+  if (target === "ACTIVE") {
+    if (collection.productCount === 0) {
+      blockers.push("COLLECTION_PRODUCTS_REQUIRED");
+    } else if (collection.sellableProductCount !== undefined && collection.sellableProductCount === 0) {
+      blockers.push("COLLECTION_NO_SELLABLE_PRODUCTS");
+    }
+  }
 
   return blockers;
 }

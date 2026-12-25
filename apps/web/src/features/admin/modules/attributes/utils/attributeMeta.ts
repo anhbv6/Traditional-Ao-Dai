@@ -1,10 +1,69 @@
-import { CalendarHeart, Hand, MoveVertical, Palette, Ruler, Shirt, Sparkles, Tag, type LucideIcon } from "lucide-react";
+import {
+  CalendarHeart,
+  Crown,
+  Feather,
+  Flower2,
+  Footprints,
+  Gem,
+  Hand,
+  Layers,
+  MoveVertical,
+  Palette,
+  Ribbon,
+  Ruler,
+  Scissors,
+  Shirt,
+  Sparkles,
+  Tag,
+  type LucideIcon,
+} from "lucide-react";
 
-/** Nhóm tạo biến thể SKU — có hành vi riêng (bảng màu, thước size); mọi nhóm khác là đặc tính thiết kế */
+/** Nhóm tạo biến thể SKU — cố định hệ thống (màu, size); mọi nhóm khác là đặc tính thiết kế linh hoạt */
 export const VARIANT_GROUP_CODES = ["COLOR", "SIZE"] as const;
 export const isVariantGroup = (code: string) => (VARIANT_GROUP_CODES as readonly string[]).includes(code);
 
-/** Icon theo mã nhóm hệ thống; nhóm admin thêm dùng icon nhãn chung */
+/** Bộ icon cho phép admin chọn cho từng nhóm đặc tính thiết kế */
+export const GROUP_ICON_KEYS = [
+  "Tag",
+  "Shirt",
+  "Hand",
+  "Sparkles",
+  "MoveVertical",
+  "CalendarHeart",
+  "Scissors",
+  "Layers",
+  "Gem",
+  "Crown",
+  "Flower2",
+  "Feather",
+  "Ribbon",
+  "Footprints",
+] as const;
+
+export type AttributeGroupIconKey = (typeof GROUP_ICON_KEYS)[number];
+
+export const GROUP_ICON_MAP: Record<AttributeGroupIconKey, LucideIcon> = {
+  Tag,
+  Shirt,
+  Hand,
+  Sparkles,
+  MoveVertical,
+  CalendarHeart,
+  Scissors,
+  Layers,
+  Gem,
+  Crown,
+  Flower2,
+  Feather,
+  Ribbon,
+  Footprints,
+};
+
+export function isGroupIconKey(value: unknown): value is AttributeGroupIconKey {
+  return typeof value === "string" && value in GROUP_ICON_MAP;
+}
+
+/** Icon mặc định theo mã nhóm khởi tạo; ưu tiên cột `icon` nếu admin đã chọn riêng */
 export const ATTRIBUTE_GROUP_ICONS: Partial<Record<string, LucideIcon>> = {
   COLOR: Palette,
   SIZE: Ruler,
@@ -15,8 +74,13 @@ export const ATTRIBUTE_GROUP_ICONS: Partial<Record<string, LucideIcon>> = {
   OCCASION: CalendarHeart,
 };
 
-/** Icon cho nhóm admin tự thêm */
+/** Icon mặc định cho nhóm tự thêm khi chưa chọn icon */
 export const DEFAULT_GROUP_ICON: LucideIcon = Tag;
+
+export function resolveGroupIcon(code: string, icon?: string | null): LucideIcon {
+  if (isGroupIconKey(icon)) return GROUP_ICON_MAP[icon];
+  return ATTRIBUTE_GROUP_ICONS[code] ?? DEFAULT_GROUP_ICON;
+}
 
 /** Tên / mô tả nhóm theo ngôn ngữ admin (`en` dùng cột `En`, chưa nhập thì lùi về tiếng Việt) */
 export function localizedGroup(

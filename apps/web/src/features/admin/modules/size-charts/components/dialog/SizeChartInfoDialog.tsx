@@ -11,11 +11,11 @@ import {
   ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
   ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
   AdminConfirmDiscardDialog,
+  AdminCheckboxField,
   AdminDialog,
   AdminField,
   AdminFilterSelect,
   AdminImageSlot,
-  AdminSwitch,
   AdminTextArea,
   AdminTextField,
   AdminUnsavedChangesDialog,
@@ -374,20 +374,13 @@ export function SizeChartInfoDialog({ chart, onOpenChange, onDirtyChange }: Size
 
         {/* Bảng mới chưa có hàng size nên chưa áp dụng được — chỉ bật / tắt khi sửa */}
         {!isNew && (
-          <div className="flex items-start justify-between gap-3">
-            <span className="min-w-0">
-              <span className="block text-sm font-semibold text-[#09090B]">{t("field.isActive")}</span>
-              <span className="mt-0.5 block text-xs text-[#71717A]">
-                {hasRows ? t("field.isActiveHint") : t("field.isActiveEmpty")}
-              </span>
-            </span>
-            <AdminSwitch
-              checked={values.isActive}
-              disabled={!hasRows}
-              onChange={(checked) => set("isActive", checked)}
-              label={t("field.isActive")}
-            />
-          </div>
+          <AdminCheckboxField
+            checked={values.isActive}
+            disabled={!hasRows}
+            onChange={(checked) => set("isActive", checked)}
+            label={t("field.isActive")}
+            hint={hasRows ? t("field.isActiveHint") : t("field.isActiveEmpty")}
+          />
         )}
       </AdminDialog>
 

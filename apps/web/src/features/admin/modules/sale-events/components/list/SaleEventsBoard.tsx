@@ -255,15 +255,17 @@ export function SaleEventsBoard({ data }: { data: SaleEventsBoardData }) {
       />
 
       <div className="space-y-5">
-        <section className={cn(ADMIN_CARD_CLASS, "min-w-0 p-4 sm:p-5")}>
-          <header className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <section className={cn(ADMIN_CARD_CLASS, "min-w-0 divide-y divide-dashed divide-[#E4E4E7]")}>
+          <header className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-4 py-4 sm:px-5">
             <h2 className="flex items-center gap-2 text-lg font-semibold text-[#09090B]">
               <CalendarRange size={18} className="text-[#71717A]" aria-hidden />
               {t("timeline.title")}
             </h2>
             <p className="text-xs text-[#71717A]">{t("timeline.subtitle")}</p>
           </header>
-          <SaleTimeline events={filteredByScopeAndSearch} now={data.now} />
+          <div className="p-4 sm:p-5">
+            <SaleTimeline events={filteredByScopeAndSearch} now={data.now} />
+          </div>
         </section>
 
         <AdminRightRailSlot>
@@ -372,12 +374,13 @@ function InsightsPanel({ insights, className }: { insights: SaleInsight[]; class
   };
 
   return (
-    <section className={cn(ADMIN_CARD_CLASS, "min-w-0 p-4 sm:p-5", className)}>
-      <header className="mb-3 flex items-center justify-between gap-3">
+    <section className={cn(ADMIN_CARD_CLASS, "min-w-0 divide-y divide-dashed divide-[#E4E4E7]", className)}>
+      <header className="flex items-center justify-between gap-3 px-4 py-4 sm:px-5">
         <h2 className="text-lg font-semibold text-[#09090B]">{t("insight.title")}</h2>
         {insights.length > 0 && <span className="font-mono text-xs tabular-nums text-[#71717A]">{insights.length}</span>}
       </header>
 
+      <div className="p-4 sm:p-5">
       {insights.length === 0 ? (
         <p className="flex items-center gap-2 py-4 text-sm text-[#71717A]">
           <CircleCheck size={16} className="text-emerald-600" aria-hidden />
@@ -418,6 +421,7 @@ function InsightsPanel({ insights, className }: { insights: SaleInsight[]; class
           {expanded ? t("insight.less") : t("insight.more", { count: insights.length - LIMIT })}
         </button>
       )}
+      </div>
     </section>
   );
 }

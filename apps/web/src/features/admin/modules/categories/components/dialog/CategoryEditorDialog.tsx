@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { FilePenLine, Library, Lock, Pencil } from "lucide-react";
+import { FilePenLine, Library, Pencil, Undo2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { PRODUCT_GROUPS, PRODUCT_GROUP_TRAITS, type ProductGroup } from "@repo/shared/sizing";
 import { useNotify } from "@/hooks/useNotify";
@@ -11,6 +11,8 @@ import {
   ADMIN_CONTENT_LANGS,
   ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
   ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
+  AdminCheckboxField,
+  AdminConfirmDiscardDialog,
   AdminDialog,
   AdminField,
   AdminFilterSelect,
@@ -104,7 +106,8 @@ export function CategoryEditorDialog({
   const tSizing = useTranslations("AdminPage.sizing");
   const locale = useLocale();
   const notify = useNotify();
-  const [values, setValues] = useState(() => initialValues(node, parent));
+  const baseline = useMemo(() => initialValues(node, parent), [node, parent]);
+  const [values, setValues] = useState(() => baseline);
   const [contentLang, setContentLang] = useState<ContentLang>(locale === "en" ? "en" : "vi");
   const [nameError, setNameError] = useState(false);
   // Thêm mới mặc định nhập bảng riêng; sửa thì theo bảng đang gắn (null = chưa chọn, xem `sizeChartMode` bên dưới)
@@ -114,6 +117,8 @@ export function CategoryEditorDialog({
   const [gridOpen, setGridOpen] = useState(false);
   const [gridError, setGridError] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
 
   const isNew = node === null;
   const isRoot = values.parentId === null;
@@ -140,10 +145,33 @@ export function CategoryEditorDialog({
   });
   // Chuyển sang nhóm gốc khác nhóm hàng thì bảng cũ không dùng được nữa
   const currentChart = node && values.group === node.group ? (currentChartQuery.data ?? null) : null;
-  const sizeChartMode: SizeChartMode = modeChoice ?? (currentChart?.exclusive ? "custom" : "preset");
+  const initialMode: SizeChartMode = isNew ? "custom" : currentChart?.exclusive ? "custom" : "preset";
+  const sizeChartMode: SizeChartMode = modeChoice ?? initialMode;
   const customChart = usesChart && sizeChartMode === "custom";
   // Lưới đang thấy: lưới vừa nhập, hoặc lưới của bảng riêng đang gắn (lưu mà không sửa thì giữ nguyên bảng)
   const shownGrid = grid ?? (currentChart?.exclusive ? currentChart.grid : null);
+
+  const isDirty =
+    JSON.stringify(values) !== JSON.stringify(baseline) ||
+    grid !== null ||
+    (modeChoice !== null && modeChoice !== initialMode);
+
+  const resetDraft = () => {
+    setValues(baseline);
+    setModeChoice(isNew ? "custom" : null);
+    setGrid(null);
+    setNameError(false);
+    setGridError(false);
+  };
+
+  const handleRequestClose = (next: boolean) => {
+    if (next || isSaving) return;
+    if (isDirty) {
+      setConfirmClose(true);
+      return;
+    }
+    onOpenChange(false);
+  };
 
   const set = <K extends keyof CategoryFormValues>(key: K, value: CategoryFormValues[K]) =>
     setValues((prev) => ({ ...prev, [key]: value }));
@@ -254,25 +282,45 @@ export function CategoryEditorDialog({
       : t("editor.createTitle");
 
   return (
-    <AdminDialog
-      open
-      onOpenChange={onOpenChange}
-      title={title}
-      description={t(isRoot ? "editor.rootDescription" : "editor.dialogDescription")}
-      size="2xl"
-      onSubmit={handleSubmit}
-      bodyClassName="space-y-5"
-      footer={
-        <>
-          <button type="button" onClick={() => onOpenChange(false)} className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}>
-            {t("editor.cancel")}
-          </button>
-          <button type="submit" disabled={isSaving} className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}>
-            {isSaving ? t("processing") : !isNew ? t("editor.save") : t("editor.create")}
-          </button>
-        </>
-      }
-    >
+    <>
+      <AdminDialog
+        open
+        onOpenChange={handleRequestClose}
+        title={title}
+        description={t(isRoot ? "editor.rootDescription" : "editor.dialogDescription")}
+        size="2xl"
+        onSubmit={handleSubmit}
+        bodyClassName="space-y-5"
+        footer={
+          <>
+            {!isNew && isDirty && (
+              <button
+                type="button"
+                disabled={isSaving}
+                onClick={() => setConfirmDiscard(true)}
+                className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}
+              >
+                <Undo2 size={15} aria-hidden /> {t("editor.discard")}
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={isSaving}
+              onClick={() => handleRequestClose(false)}
+              className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}
+            >
+              {t("editor.cancel")}
+            </button>
+            <button
+              type="submit"
+              disabled={isSaving || (!isNew && !isDirty)}
+              className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}
+            >
+              {isSaving ? t("processing") : !isNew ? t("editor.save") : t("editor.create")}
+            </button>
+          </>
+        }
+      >
       <div key={contentLang} role="tabpanel" className="grid gap-4 sm:grid-cols-2">
         <AdminTextField
           autoFocus
@@ -307,20 +355,9 @@ export function CategoryEditorDialog({
             className="h-10 w-full"
           />
         </AdminField>
-        {!isNew && (
-          <AdminTextField
-            className={!isRoot ? "sm:col-span-2" : undefined}
-            label={t("field.slug")}
-            value={node.slug}
-            disabled
-            onValueChange={() => {}}
-            inputClassName="font-mono"
-            suffix={<Lock size={13} className="text-[#A1A1AA]" aria-hidden />}
-          />
-        )}
         {isRoot && (
           <AdminField
-            className={isNew ? "sm:col-span-2" : undefined}
+            className="sm:col-span-2"
             required
             label={t("field.group")}
             hint={groupLocked ? t("editor.groupLockedHint") : t("editor.groupHint")}
@@ -477,34 +514,25 @@ export function CategoryEditorDialog({
 
       {/* <DashedDivider /> */}
 
-      <label className="flex cursor-pointer items-start justify-between gap-3">
-        <span className="min-w-0">
-          <span className="block text-sm font-semibold text-[#09090B]">{t("field.isActive")}</span>
-          <span className="mt-0.5 block text-2xs leading-4 text-[#A1A1AA]">{t("field.isActiveHint")}</span>
-        </span>
-        <input
-          type="checkbox"
-          role="switch"
+        <AdminCheckboxField
           checked={values.isActive}
-          onChange={(e) => set("isActive", e.target.checked)}
-          className="peer sr-only"
+          onChange={(checked) => set("isActive", checked)}
+          label={t("field.isActive")}
+          hint={t("field.isActiveHint")}
         />
-        <span
-          aria-hidden
-          className={cn(
-            "relative mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-[#18181B]/25",
-            values.isActive ? "bg-[#18181B]" : "bg-[#E4E4E7]"
-          )}
-        >
-          <span
-            className={cn(
-              "size-4 rounded-full bg-white shadow-xs transition-transform",
-              values.isActive ? "translate-x-[18px]" : "translate-x-0.5"
-            )}
-          />
-        </span>
-      </label>
-    </AdminDialog>
+      </AdminDialog>
+
+      <AdminConfirmDiscardDialog
+        open={confirmDiscard}
+        onOpenChange={setConfirmDiscard}
+        onConfirm={resetDraft}
+      />
+      <AdminConfirmDiscardDialog
+        open={confirmClose}
+        onOpenChange={setConfirmClose}
+        onConfirm={() => onOpenChange(false)}
+      />
+    </>
   );
 }
 

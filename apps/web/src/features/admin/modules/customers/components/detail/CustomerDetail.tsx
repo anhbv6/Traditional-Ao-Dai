@@ -410,8 +410,8 @@ export function CustomerDetail({ data }: { data: AdminCustomerDetail }) {
                     const keys = CUSTOMER_MEASUREMENT_KEYS.filter((key) => profile.values[key] !== undefined);
                     const isCopied = copiedKey === `m:${profile.id}`;
                     return (
-                      <section key={profile.id} className={cn(ADMIN_CARD_CLASS, "p-4 sm:p-5")}>
-                        <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <section key={profile.id} className={cn(ADMIN_CARD_CLASS, "divide-y divide-dashed divide-[#E4E4E7]")}>
+                        <header className="flex flex-wrap items-center justify-between gap-2 px-4 py-3.5 sm:px-5">
                           <div className="flex flex-wrap items-center gap-2">
                             <h3 className="text-body font-semibold text-[#09090B]">{profile.profileName}</h3>
                             {profile.isDefault && (
@@ -439,26 +439,28 @@ export function CustomerDetail({ data }: { data: AdminCustomerDetail }) {
                           </div>
                         </header>
 
-                        {keys.length > 0 ? (
-                          <dl className="grid grid-cols-2 overflow-hidden rounded-xl border border-[#E4E4E7] sm:grid-cols-3 lg:grid-cols-4">
-                            {keys.map((key) => (
-                              <div key={key} className="-mb-px -mr-px border-b border-r border-[#E4E4E7] px-3 py-2.5">
-                                <dt className="text-xs text-[#71717A]">{tm(key)}</dt>
-                                <dd className="mt-0.5 font-mono text-body font-semibold tabular-nums text-[#09090B]">
-                                  {format.number(profile.values[key] ?? 0, { maximumFractionDigits: 1 })}
-                                  <span className="ml-1 font-sans text-xs font-normal text-[#71717A]">
-                                    {key === "weight" ? "kg" : "cm"}
-                                  </span>
-                                </dd>
-                              </div>
-                            ))}
-                          </dl>
-                        ) : (
-                          <p className="text-sm text-[#A1A1AA]">{t("detail.emptyProfile")}</p>
-                        )}
-                        {profile.note && (
-                          <p className="mt-3 border-l-2 border-[#E4E4E7] pl-2.5 text-xs text-[#52525B]">{profile.note}</p>
-                        )}
+                        <div className="p-4 sm:p-5">
+                          {keys.length > 0 ? (
+                            <dl className="grid grid-cols-2 overflow-hidden rounded-xl border border-[#E4E4E7] sm:grid-cols-3 lg:grid-cols-4">
+                              {keys.map((key) => (
+                                <div key={key} className="-mb-px -mr-px border-b border-r border-[#E4E4E7] px-3 py-2.5">
+                                  <dt className="text-xs text-[#71717A]">{tm(key)}</dt>
+                                  <dd className="mt-0.5 font-mono text-body font-semibold tabular-nums text-[#09090B]">
+                                    {format.number(profile.values[key] ?? 0, { maximumFractionDigits: 1 })}
+                                    <span className="ml-1 font-sans text-xs font-normal text-[#71717A]">
+                                      {key === "weight" ? "kg" : "cm"}
+                                    </span>
+                                  </dd>
+                                </div>
+                              ))}
+                            </dl>
+                          ) : (
+                            <p className="text-sm text-[#A1A1AA]">{t("detail.emptyProfile")}</p>
+                          )}
+                          {profile.note && (
+                            <p className="mt-3 border-l-2 border-[#E4E4E7] pl-2.5 text-xs text-[#52525B]">{profile.note}</p>
+                          )}
+                        </div>
                       </section>
                     );
                   })}

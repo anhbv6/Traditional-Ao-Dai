@@ -56,7 +56,7 @@ export function AdminRightRail(props: Omit<AdminUserMenuProps, "variant">) {
       <AdminUserMenu variant="corner" {...props} />
       <div
         ref={context?.setSlotElement}
-        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-20 [scrollbar-width:thin]"
+        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-1 [scrollbar-width:thin]"
       />
     </aside>
   );

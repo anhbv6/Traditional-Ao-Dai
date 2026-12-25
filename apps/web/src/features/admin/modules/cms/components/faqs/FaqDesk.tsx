@@ -18,10 +18,10 @@ import {
   ADMIN_PRIMARY_BUTTON_CLASS,
   ADMIN_ROW_ICON_BUTTON_CLASS,
   ADMIN_SECONDARY_BUTTON_CLASS,
+  AdminCheckboxField,
   AdminDialog,
   AdminField,
   AdminFilterSelect,
-  AdminSwitch,
   AdminTextArea,
   AdminTextField,
   type AdminContentLang,
@@ -462,25 +462,18 @@ function FaqEditor({
               collisionPadding={12}
               className="z-50 outline-none"
             >
-              <Popover.Popup className="admin-shell w-72 origin-[var(--transform-origin)] rounded-xl border border-[#E4E4E7] bg-white p-3.5 shadow-[0_16px_40px_-16px_rgba(9,9,11,0.25)] outline-none transition-[opacity,scale] duration-150 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0">
-                <label className="mb-2.5 flex cursor-pointer items-center justify-between gap-3 border-b border-[#F4F4F5] px-1 pb-3">
-                  <span className="min-w-0">
-                    <span className="block text-sm font-medium text-[#09090B]">{t("faqs.field.active")}</span>
-                    <span className="block text-2xs text-[#71717A]">
-                      {values.isActive ? t("faqs.visible") : t("faqs.hidden")}
-                    </span>
-                  </span>
-                  <AdminSwitch
-                    checked={values.isActive}
-                    onChange={(nextActive) => {
-                      setPopoverOpen(false);
-                      setPendingToggleActive(nextActive);
-                    }}
-                    label={t("faqs.field.active")}
-                    disabled={save.isPending}
-                    className="origin-right scale-90"
-                  />
-                </label>
+              <Popover.Popup className="admin-shell admin-floating w-72 origin-[var(--transform-origin)] rounded-xl border border-[#E4E4E7] bg-white p-3.5 outline-none transition-[opacity,scale] duration-150 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0">
+                <AdminCheckboxField
+                  checked={values.isActive}
+                  onChange={(nextActive) => {
+                    setPopoverOpen(false);
+                    setPendingToggleActive(nextActive);
+                  }}
+                  label={t("faqs.field.active")}
+                  hint={values.isActive ? t("faqs.visible") : t("faqs.hidden")}
+                  disabled={save.isPending}
+                  className="mb-2.5 border-b border-[#F4F4F5] px-1 pb-3"
+                />
                 <Popover.Close
                   onClick={() => setConfirmDelete(true)}
                   className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-rose-600 transition-colors hover:bg-rose-50"

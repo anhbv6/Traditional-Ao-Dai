@@ -1,4 +1,5 @@
-import { type ProductGroup } from "@repo/shared/sizing";
+import { type MeasurementKey, type ProductGroup } from "@repo/shared/sizing";
+import { type AdminAttributeGroup } from "@/features/admin/modules/attributes";
 import { type SaleMode } from "../utils/saleModes";
 
 export interface AdminProductItem {
@@ -47,6 +48,8 @@ export interface ProductSetItem {
   quantity: number;
   /** Chất liệu riêng của món này; null = theo chất liệu chính */
   materialId: string | null;
+  /** Màu cụ thể của chất liệu dùng cho món này; null = theo màu vải chính (nếu kế thừa) hoặc không cố định */
+  materialColorId: string | null;
 }
 
 export interface ProductColorImage {
@@ -81,7 +84,11 @@ export interface AdminProductDetail {
   saleMode: SaleMode;
   setItems: ProductSetItem[];
   leadTimeDays: number | null;
+  /** Danh sách số đo khách cần gửi khi đặt may đo (rỗng = theo bộ mặc định của nhóm hàng) */
+  customMeasurementKeys: MeasurementKey[];
   materialId: string | null;
+  /** Màu cụ thể của chất liệu chính (thuộc Material.colorIds); null = không cố định 1 màu */
+  materialColorId: string | null;
   /** Bảng size gắn riêng; null = theo loại sản phẩm */
   sizeChartId: string | null;
   basePrice: number;
@@ -119,12 +126,22 @@ export interface AdminProductSizeChart {
   sizeLabels: string[];
 }
 
-/** Chất liệu để chọn trong form — kèm thông số kế thừa hiển thị ngay (thanh đo, bảo quản, định mức) */
+/** Một màu vải trong hồ sơ chất liệu (kèm ảnh mẫu vải của đúng màu đó nếu có) */
+export interface AdminProductMaterialColorOption {
+  colorId: string;
+  name: string;
+  nameEn: string | null;
+  hex: string | null;
+  image: string | null;
+}
+
+/** Chất liệu để chọn trong form — kèm bảng màu, ảnh mẫu và thông số kế thừa (thanh đo, bảo quản, định mức) */
 export interface AdminProductMaterialOption {
   id: string;
   code: string;
   name: string;
   cover: string | null;
+  colors: AdminProductMaterialColorOption[];
   composition: { fiber: string; percent: number }[];
   metrics: Record<"stretch" | "thickness" | "drape" | "sheerness" | "sheen", number | null>;
   careCodes: string[];
@@ -155,6 +172,9 @@ export interface AdminProductDesignGroup {
   nameEn: string | null;
   description?: string | null;
   descriptionEn?: string | null;
+  isActive: boolean;
+  applicableGroups: ProductGroup[];
+  allowMultiple: boolean;
 }
 
 /** Dữ liệu tham chiếu cho màn chi tiết sản phẩm */
@@ -164,4 +184,6 @@ export interface AdminProductEditorOptions {
   materials: AdminProductMaterialOption[];
   attributes: AdminProductAttributeOption[];
   designGroups: AdminProductDesignGroup[];
+  /** Nhóm thuộc tính Màu sắc (COLOR) để tái sử dụng dialog tạo màu chuẩn của module Thuộc tính */
+  colorGroup: AdminAttributeGroup | null;
 }

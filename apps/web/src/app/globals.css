@@ -552,6 +552,12 @@
   to { transform: scaleX(1); }
 }
 
+/* Chữ tự trôi ngang mượt mà khi nội dung vượt khung (dùng kèm 2 bản sao cách nhau gap-8 = 2rem) */
+@keyframes marquee-scroll {
+  0%, 15% { transform: translateX(0); }
+  100% { transform: translateX(calc(-50% - 1rem)); }
+}
+
 /* Shared two-pane layout for admin screens. */
 @utility admin-split {
   display: grid;
@@ -764,6 +770,176 @@
     line-height: 1.3;
     color: inherit;
   }
+}
+
+/* Chế độ tối đơn sắc riêng cho khu quản trị (html[data-admin-theme="dark"]) — không ảnh hưởng Storefront */
+html[data-admin-theme="dark"] .admin-shell {
+  color-scheme: dark;
+  color: #FAFAFA;
+  --bg-card: #141417;
+  --bg-secondary: #1F1F23;
+  --border: #27272A;
+  --text-main: #FAFAFA;
+  --text-light: #A1A1AA;
+  --primary-ink: #FAFAFA;
+  --primary-color: #FAFAFA;
+  --accent-color: #A1A1AA;
+}
+
+html[data-admin-theme="dark"] .admin-shell.bg-\[\#FAFAFA\],
+html[data-admin-theme="dark"] .admin-shell .bg-\[\#FAFAFA\],
+html[data-admin-theme="dark"] .admin-shell .bg-\[\#FAFAFA\]\/70,
+html[data-admin-theme="dark"] .admin-shell .bg-\[\#FAFAFA\]\/90 {
+  background-color: #09090B;
+}
+
+html[data-admin-theme="dark"] .admin-shell.bg-white,
+html[data-admin-theme="dark"] .admin-shell .bg-white,
+html[data-admin-theme="dark"] .admin-shell .bg-white\/90,
+html[data-admin-theme="dark"] .admin-shell .bg-white\/80 {
+  background-color: #141417;
+}
+
+html[data-admin-theme="dark"] .admin-shell .bg-\[\#F4F4F5\],
+html[data-admin-theme="dark"] .admin-shell .bg-\[\#F4F4F5\]\/75 {
+  background-color: #1F1F23;
+}
+
+html[data-admin-theme="dark"] .admin-shell .hover\:bg-\[\#FAFAFA\]:hover,
+html[data-admin-theme="dark"] .admin-shell .hover\:bg-\[\#F4F4F5\]:hover {
+  background-color: #1F1F23;
+}
+
+html[data-admin-theme="dark"] .admin-shell .bg-\[\#18181B\] {
+  background-color: #FAFAFA;
+  color: #09090B;
+}
+
+html[data-admin-theme="dark"] .admin-shell .hover\:bg-\[\#09090B\]:hover {
+  background-color: #E4E4E7;
+}
+
+html[data-admin-theme="dark"] .admin-shell .text-\[\#09090B\],
+html[data-admin-theme="dark"] .admin-shell .text-\[\#18181B\],
+html[data-admin-theme="dark"] .admin-shell .hover\:text-\[\#09090B\]:hover {
+  color: #FAFAFA;
+}
+
+html[data-admin-theme="dark"] .admin-shell .text-\[\#27272A\],
+html[data-admin-theme="dark"] .admin-shell .text-\[\#3F3F46\],
+html[data-admin-theme="dark"] .admin-shell .text-\[\#52525B\] {
+  color: #D4D4D8;
+}
+
+html[data-admin-theme="dark"] .admin-shell .text-\[\#71717A\] {
+  color: #A1A1AA;
+}
+
+html[data-admin-theme="dark"] .admin-shell .border-\[\#E4E4E7\],
+html[data-admin-theme="dark"] .admin-shell .border-\[\#F4F4F5\],
+html[data-admin-theme="dark"] .admin-shell .divide-\[\#E4E4E7\] > :not(:last-child),
+html[data-admin-theme="dark"] .admin-shell .divide-\[\#F4F4F5\] > :not(:last-child) {
+  border-color: #27272A;
+}
+
+html[data-admin-theme="dark"] .admin-shell .border-\[\#D4D4D8\],
+html[data-admin-theme="dark"] .admin-shell .hover\:border-\[\#A1A1AA\]:hover {
+  border-color: #3F3F46;
+}
+
+html[data-admin-theme="dark"] .admin-shell .border-\[\#18181B\],
+html[data-admin-theme="dark"] .admin-shell .focus-visible\:border-\[\#18181B\]:focus-visible,
+html[data-admin-theme="dark"] .admin-shell .data-checked\:border-\[\#18181B\][data-checked] {
+  border-color: #FAFAFA;
+}
+
+html[data-admin-theme="dark"] .admin-shell .data-checked\:bg-\[\#18181B\][data-checked] {
+  background-color: #FAFAFA;
+  color: #09090B;
+}
+
+html[data-admin-theme="dark"] .admin-shell .bg-rose-50 {
+  background-color: rgba(244, 63, 94, 0.14);
+}
+html[data-admin-theme="dark"] .admin-shell .text-rose-700,
+html[data-admin-theme="dark"] .admin-shell .text-rose-600 {
+  color: #FDA4AF;
+}
+
+html[data-admin-theme="dark"] .admin-shell .bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.14);
+}
+html[data-admin-theme="dark"] .admin-shell .text-emerald-700 {
+  color: #6EE7B7;
+}
+
+html[data-admin-theme="dark"] .admin-shell .bg-amber-50 {
+  background-color: rgba(245, 158, 11, 0.14);
+}
+html[data-admin-theme="dark"] .admin-shell .text-amber-800,
+html[data-admin-theme="dark"] .admin-shell .text-amber-700 {
+  color: #FCD34D;
+}
+
+/* Chế độ tối cho Popup AppMenu admin (dùng CSS vars cục bộ nên override riêng trực tiếp trên popup) */
+html[data-admin-theme="dark"] .admin-shell[class*="--bg-card"] {
+  --bg-card: #1E1E24;
+  --bg-secondary: #2A2A32;
+  --border: #363640;
+  --text-main: #FAFAFA;
+  --text-light: #A1A1AA;
+  --primary-ink: #FAFAFA;
+  --primary-color: #FAFAFA;
+  --accent-color: #A1A1AA;
+}
+
+/* ============================================================================
+ * 7b. LỚP NỔI ADMIN (.admin-floating) — PHÂN TẦNG RÕ DROPDOWN / POPOVER / DIALOG
+ * ----------------------------------------------------------------------------
+ * Tách biệt dứt khoát lớp nổi khỏi các thẻ nền bên dưới ở cả Sáng và Tối:
+ * - Light: viền sắc hơn 1 bậc (#C4C4CC) + bóng đổ đa tầng sâu + ring mảnh ngoài.
+ * - Dark: nâng sáng bề mặt lên 1 bậc (#1E1E24 > thẻ #141417 > nền #09090B) +
+ *         viền sáng (#464650) + vệt sáng mép trên + bóng đen sâu.
+ * ============================================================================ */
+.admin-shell.admin-floating {
+  border-color: #C4C4CC;
+  box-shadow:
+    0 22px 48px -10px rgba(9, 9, 11, 0.24),
+    0 8px 18px -6px rgba(9, 9, 11, 0.14),
+    0 0 0 1px rgba(9, 9, 11, 0.06);
+}
+
+.admin-floating-arrow {
+  background-color: #FFFFFF;
+  border-color: #C4C4CC;
+}
+
+html[data-admin-theme="dark"] .admin-shell.admin-floating {
+  background-color: #1E1E24;
+  border-color: #464650;
+  --bg-card: #1E1E24;
+  --bg-secondary: #2A2A32;
+  --border: #363640;
+  box-shadow:
+    0 28px 64px -8px rgba(0, 0, 0, 0.88),
+    0 10px 26px -6px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+html[data-admin-theme="dark"] .admin-floating-arrow {
+  background-color: #1E1E24;
+  border-color: #464650;
+}
+
+/* Nền phủ mờ sau Dialog khi ở khu quản trị: đủ đậm để đẩy toàn bộ trang nền lùi ra sau */
+html:has(.admin-shell) [data-slot="dialog-overlay"] {
+  background-color: rgba(9, 9, 11, 0.34);
+  backdrop-filter: blur(3px);
+}
+
+html[data-admin-theme="dark"] [data-slot="dialog-overlay"] {
+  background-color: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(4px);
 }
 
 

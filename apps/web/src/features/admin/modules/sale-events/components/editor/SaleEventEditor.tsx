@@ -20,11 +20,11 @@ import {
   AdminDatePicker,
   AdminDateRangePicker,
   AdminDetailHeader,
+  AdminCheckboxField,
   AdminDialog,
   AdminField,
   AdminLangSwitch,
   AdminSegmentedControl,
-  AdminSwitch,
   AdminTextArea,
   AdminTextField,
   type AdminContentLang,
@@ -129,13 +129,14 @@ function OptionSwitchRow({
   onChange: (checked: boolean) => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 py-3.5 first:pt-1 last:pb-1">
-      <div className="min-w-0">
-        <p className="text-sm font-medium text-[#09090B]">{title}</p>
-        <p className="mt-0.5 text-xs leading-relaxed text-[#71717A]">{description}</p>
-      </div>
-      <AdminSwitch checked={checked} disabled={disabled} onChange={onChange} label={title} className="shrink-0" />
-    </div>
+    <AdminCheckboxField
+      checked={checked}
+      disabled={disabled}
+      onChange={onChange}
+      label={title}
+      hint={description}
+      className="py-3.5 first:pt-1 last:pb-1"
+    />
   );
 }
 
@@ -616,13 +617,13 @@ export function SaleEventEditor({ data }: { data: SaleEventEditorData }) {
 
         <fieldset disabled={readOnly} className="@container min-w-0 space-y-5">
           {/* Khối 1: Thông tin chung (VI/EN · Thời gian · Phạm vi · Giới hạn mỗi khách) */}
-          <section className={cn(ADMIN_CARD_CLASS, "p-5 sm:p-6")}>
-            <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <section className={cn(ADMIN_CARD_CLASS, "divide-y divide-dashed divide-[#E4E4E7]")}>
+            <header className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
               <h2 className="text-lg font-semibold text-[#09090B]">{t("editor.sections.general")}</h2>
               <AdminLangSwitch value={lang} onChange={setLang} label={t("editor.sections.general")} />
             </header>
 
-            <div className="space-y-4">
+            <div className="space-y-4 p-4 sm:p-5">
               <div className="grid gap-4 @xl:grid-cols-[minmax(0,1fr)_220px]">
                 <AdminTextField
                   key={`name-${lang}`}
@@ -834,9 +835,11 @@ export function SaleEventEditor({ data }: { data: SaleEventEditorData }) {
               now={data.now}
             />
 
-            <section className={cn(ADMIN_CARD_CLASS, "p-4 sm:p-5")}>
-              <h2 className="mb-2 text-lg font-semibold text-[#09090B]">{t("editor.sections.options")}</h2>
-              <div className="divide-y divide-dashed divide-[#E4E4E7]">
+            <section className={cn(ADMIN_CARD_CLASS, "divide-y divide-dashed divide-[#E4E4E7]")}>
+              <header className="px-4 py-4 sm:px-5">
+                <h2 className="text-lg font-semibold text-[#09090B]">{t("editor.sections.options")}</h2>
+              </header>
+              <div className="divide-y divide-dashed divide-[#E4E4E7] p-4 sm:p-5">
                 <div className="py-1.5 first:pt-0">
                   <button
                     type="button"

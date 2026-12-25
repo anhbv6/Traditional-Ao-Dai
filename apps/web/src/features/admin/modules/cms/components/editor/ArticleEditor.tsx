@@ -36,11 +36,11 @@ import {
   AdminDialog,
   AdminField,
   AdminFilterSelect,
+  AdminCheckboxField,
   AdminLanguageMenu,
   AdminNoticeHint,
   AdminSegmentedControl,
   AdminStatusText,
-  AdminSwitch,
   AdminTextArea,
   AdminTextField,
   AdminTooltip,
@@ -78,15 +78,15 @@ function Card({
   className?: string;
 }) {
   return (
-    <section className={cn(ADMIN_CARD_CLASS, "p-4 sm:p-5", className)}>
-      <header className={cn("mb-3 flex flex-wrap items-center justify-between gap-3", description && "border-b border-[#F4F4F5] pb-3")}>
-        <div>
+    <section className={cn(ADMIN_CARD_CLASS, "divide-y divide-dashed divide-[#E4E4E7]", className)}>
+      <header className="flex flex-wrap items-start justify-between gap-3 px-4 py-4 sm:px-5">
+        <div className="min-w-0 flex-1">
           <h2 className="text-lg font-semibold text-[#09090B]">{title}</h2>
-          {description && <p className="mt-0.5 text-xs text-[#71717A]">{description}</p>}
+          {description && <p className="mt-0.5 text-xs leading-relaxed text-[#71717A]">{description}</p>}
         </div>
         {aside}
       </header>
-      {children}
+      <div className="p-4 sm:p-5">{children}</div>
     </section>
   );
 }
@@ -103,15 +103,7 @@ function ToggleRow({
   checked: boolean;
   onChange: (checked: boolean) => void;
 }) {
-  return (
-    <label className="flex cursor-pointer items-start justify-between gap-3">
-      <span className="min-w-0">
-        <span className="block text-sm font-semibold text-[#09090B]">{label}</span>
-        <span className="mt-0.5 block text-2xs leading-4 text-[#71717A]">{hint}</span>
-      </span>
-      <AdminSwitch checked={checked} onChange={onChange} label={label} className="mt-0.5 origin-top-right scale-90" />
-    </label>
-  );
+  return <AdminCheckboxField checked={checked} onChange={onChange} label={label} hint={hint} />;
 }
 
 /** Popover mục lục gọn trong thẻ Thân bài — mở khi rê chuột hoặc bấm */
@@ -150,7 +142,7 @@ function TocHint({
           collisionPadding={12}
           className="z-50 outline-none"
         >
-          <Popover.Popup className="admin-shell w-[280px] origin-[var(--transform-origin)] rounded-xl border border-[#D4D4D8] bg-white p-3.5 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.18),0_2px_8px_rgba(0,0,0,0.06)] outline-none transition-[opacity,scale] duration-150 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0">
+          <Popover.Popup className="admin-shell admin-floating w-[280px] origin-[var(--transform-origin)] rounded-xl border border-[#D4D4D8] bg-white p-3.5 outline-none transition-[opacity,scale] duration-150 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0">
             <Popover.Arrow className="size-2.5 rotate-45 border-l border-t border-[#D4D4D8] bg-white data-[side=bottom]:-top-[5px] data-[side=top]:-bottom-[5px] data-[side=top]:border-l-0 data-[side=top]:border-t-0 data-[side=top]:border-r data-[side=top]:border-b" />
             <Popover.Title className="mb-2 flex items-center justify-between text-xs font-semibold text-[#09090B]">
               <span>{title}</span>

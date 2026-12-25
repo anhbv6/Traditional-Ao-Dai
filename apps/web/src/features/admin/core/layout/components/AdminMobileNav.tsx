@@ -8,7 +8,7 @@ import { AdminNavPanel } from "./AdminNavPanel";
 import { type AdminHeaderProps } from "../types/header.types";
 
 /** Menu dạng ngăn kéo cho màn nhỏ: cùng nội dung và kiểu thẻ nổi với sidebar desktop */
-export function AdminMobileNav({ onOpenProfile, onLogout, ...props }: AdminHeaderProps) {
+export function AdminMobileNav({ onOpenProfile, onOpenChangePassword, onLogout, ...props }: AdminHeaderProps) {
   const t = useTranslations("AdminPage.header");
   const [open, setOpen] = useState(false);
 
@@ -36,6 +36,10 @@ export function AdminMobileNav({ onOpenProfile, onLogout, ...props }: AdminHeade
             // Đóng ngăn kéo trước để dialog hồ sơ không nằm chồng lên
             setOpen(false);
             onOpenProfile();
+          }}
+          onOpenChangePassword={() => {
+            setOpen(false);
+            onOpenChangePassword();
           }}
           onLogout={() => {
             setOpen(false);

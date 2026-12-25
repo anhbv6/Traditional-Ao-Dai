@@ -78,7 +78,7 @@ export function CollectionProgressDock({
           collisionPadding={12}
           className="z-50 outline-none"
         >
-          <Popover.Popup className="admin-shell max-h-[calc(100dvh-9rem)] w-[min(340px,calc(100vw-2rem))] origin-bottom-right overflow-y-auto overscroll-contain rounded-2xl border border-[#E4E4E7] bg-white p-4 shadow-[0_24px_48px_-24px_rgba(9,9,11,0.35)] outline-none transition-[opacity,scale] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] data-ending-style:scale-90 data-ending-style:opacity-0 data-starting-style:scale-90 data-starting-style:opacity-0">
+          <Popover.Popup className="admin-shell admin-floating max-h-[calc(100dvh-9rem)] w-[min(340px,calc(100vw-2rem))] origin-bottom-right overflow-y-auto overscroll-contain rounded-2xl border border-[#E4E4E7] bg-white p-4 outline-none transition-[opacity,scale] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] data-ending-style:scale-90 data-ending-style:opacity-0 data-starting-style:scale-90 data-starting-style:opacity-0">
             <div className="mb-4 flex items-center gap-2">
               <Popover.Title className="mr-auto text-lg font-semibold text-[#09090B]">{title}</Popover.Title>
               {aside}

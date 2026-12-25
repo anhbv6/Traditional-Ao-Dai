@@ -21,7 +21,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { AdminSwitch, AdminTooltip } from "@/features/admin/core/ui";
+import { AdminCheckbox, AdminTooltip } from "@/features/admin/core/ui";
 import { ChristmasSnow } from "@/components/effects/ChristmasSnow";
 import { DriftingSeeds } from "@/components/effects/DriftingSeeds";
 import { SummerSunlight } from "@/components/effects/SummerSunlight";
@@ -648,7 +648,7 @@ export function SiteSettingsPreview({
               <div>
                 {activeSeasonEvent && (
                   <label className="inline-flex cursor-pointer items-center gap-2">
-                    <AdminSwitch
+                    <AdminCheckbox
                       checked={activeSeasonEvent.config.enabled}
                       onChange={(enabled) =>
                         activeSeasonEvent.kind === "tet"

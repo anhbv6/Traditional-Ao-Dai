@@ -156,6 +156,9 @@ export function ProductQuickAttributeGroupDialog({
           nameEn: newGroupNameEn.trim() || null,
           description: newGroupDescription.trim() || null,
           descriptionEn: newGroupDescriptionEn.trim() || null,
+          isActive: createdGroup?.isActive ?? true,
+          applicableGroups: createdGroup?.applicableGroups ?? [],
+          allowMultiple: createdGroup?.allowMultiple ?? true,
         };
 
         onGroupCreated?.(newGroupObj);
@@ -226,9 +229,9 @@ export function ProductQuickAttributeGroupDialog({
           });
 
           if (attrRes.success) {
-            const match = attrRes.data.values.find(
-              (v) => v.groupId === currentSelectedGroup.id && v.code === attr.code
-            );
+            const match = [...attrRes.data.values]
+              .reverse()
+              .find((v) => v.groupId === currentSelectedGroup.id && v.name === attr.name);
             if (match) {
               createdAttributes.push({
                 id: match.id,

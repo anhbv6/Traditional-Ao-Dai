@@ -485,6 +485,8 @@ model Product {
   // Theo bộ: các món trong bộ [{ label, labelEn, quantity, materialId }]
   setItems    Json             @default("[]")
   leadTimeDays Int?            // May đo: số ngày may dự kiến
+  // Danh sách mã số đo khách cần gửi khi đặt may đo (rỗng = dùng bộ mặc định của nhóm hàng)
+  customMeasurementKeys String[] @default([])
   basePrice   Decimal          @db.Decimal(12, 2)
   images      String[]
   primaryColorId String?          // ID thuộc tính màu chủ đạo
@@ -505,8 +507,10 @@ model Product {
   sizeChart   SizeChart?       @relation(fields: [sizeChartId], references: [id], onDelete: SetNull)
 
   // Chất liệu chính — thanh đo, bảo quản, định mức vải kế thừa từ hồ sơ chất liệu
-  materialId  String?
-  material    Material?        @relation(fields: [materialId], references: [id], onDelete: SetNull)
+  materialId      String?
+  material        Material?        @relation(fields: [materialId], references: [id], onDelete: SetNull)
+  // Màu cụ thể của chất liệu chính (thuộc Material.colorIds); null = không cố định 1 màu
+  materialColorId String?
 
   attributes  ProductAttribute[]
   variants    ProductVariant[]
@@ -1592,14 +1596,19 @@ model Material {
 // COLOR, SIZE (biến thể SKU, có hành vi riêng) và NECKLINE, SLEEVE, PATTERN_TECHNIQUE, FLAP_LENGTH, OCCASION
 // (đặc tính thiết kế). Admin thêm được nhóm đặc tính thiết kế mới (VD "Chất liệu viền", "Phong cách").
 model AttributeGroup {
-  id            String           @id @default(uuid())
-  code          String           @unique // Mã ổn định, VD "COLOR", "NECKLINE", "PHONG-CACH"
-  name          String
-  nameEn        String?
-  description   String?
-  descriptionEn String?
-  isSystem      Boolean          @default(false)
-  position      Int              @default(0)
+  id               String           @id @default(uuid())
+  code             String           @unique // Mã ổn định, VD "COLOR", "SIZE", "NECKLINE", "AG-0001"
+  name             String
+  nameEn           String?
+  description      String?
+  descriptionEn    String?
+  icon             String?          // Tên icon Lucide tùy chọn (cho nhóm đặc tính thiết kế)
+  isSystem         Boolean          @default(false) // Chỉ true cho 2 nhóm biến thể SKU (COLOR, SIZE)
+  isActive         Boolean          @default(true)  // Ẩn/hiện nhóm đặc tính mà không cần xóa
+  applicableGroups ProductGroup[]   @default([])    // Rỗng = mọi nhóm hàng; có chọn = chỉ hiện cho nhóm đó
+  showInFilter     Boolean          @default(true)  // Hiển thị trong bộ lọc cửa hàng
+  allowMultiple    Boolean          @default(true)  // Cho phép chọn nhiều giá trị trên 1 sản phẩm
+  position         Int              @default(0)
 
   values        AttributeValue[]
 
@@ -1620,6 +1629,7 @@ model AttributeValue {
   descriptionEn String?
   hex           String?        // Chỉ COLOR, VD: "#8B1E3F"
   family        String?        // Chỉ COLOR: họ màu (RED, PINK...) để gom bộ lọc
+  imageUrl      String?        // Ảnh minh họa tùy chọn cho đặc tính thiết kế (kiểu cổ, kiểu tay, họa tiết...)
   isActive      Boolean        @default(true)
   position      Int            @default(0)
 

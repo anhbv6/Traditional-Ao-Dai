@@ -8,11 +8,11 @@ import {
   ADMIN_CONTENT_LANGS,
   ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
   ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
+  AdminCheckboxField,
   AdminConfirmDiscardDialog,
   AdminDialog,
   AdminField,
   AdminFilterSelect,
-  AdminSwitch,
   AdminTextArea,
   AdminTextField,
   type AdminContentLang,
@@ -193,13 +193,12 @@ export function QuickCreateGroupDialog({
           />
         </div>
 
-        <div className="flex items-start justify-between gap-3">
-          <span className="min-w-0">
-            <span className="block text-sm font-semibold text-[#09090B]">{t("field.isActive")}</span>
-            <span className="mt-0.5 block text-xs text-[#71717A]">{t("field.isActiveHint")}</span>
-          </span>
-          <AdminSwitch checked={isActive} onChange={setIsActive} label={t("field.isActive")} />
-        </div>
+        <AdminCheckboxField
+          checked={isActive}
+          onChange={setIsActive}
+          label={t("field.isActive")}
+          hint={t("field.isActiveHint")}
+        />
       </AdminDialog>
 
       <AdminConfirmDiscardDialog

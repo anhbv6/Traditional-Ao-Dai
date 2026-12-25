@@ -1,6 +1,5 @@
 import { z } from "zod";
 import {
-  COLLECTION_CODE_PATTERN,
   COLLECTION_STATUSES,
   MAX_COLLECTION_PRODUCTS,
   MAX_GALLERY_IMAGES,
@@ -24,12 +23,15 @@ const imageUrl = z.string().regex(/^(https:\/\/|\/)/, "VALIDATION_ERROR");
 const optionalText = (max: number) => z.string().trim().max(max, "COLLECTION_TEXT_TOO_LONG");
 const dateInput = z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/, "VALIDATION_ERROR");
 
-const collectionCode = z.string().trim().toUpperCase().regex(COLLECTION_CODE_PATTERN, "COLLECTION_CODE_INVALID").max(20);
-
 export const collectionIdSchema = z.object({ collectionId: z.uuid() });
 
 export const createCollectionSchema = z.object({
   name: z.string().trim().min(1, "COLLECTION_NAME_REQUIRED").max(COLLECTION_TEXT_LIMITS.name, "COLLECTION_TEXT_TOO_LONG"),
+  nameEn: optionalText(COLLECTION_TEXT_LIMITS.name).default(""),
+  season: optionalText(COLLECTION_TEXT_LIMITS.season).default(""),
+  seasonEn: optionalText(COLLECTION_TEXT_LIMITS.season).default(""),
+  tagline: optionalText(COLLECTION_TEXT_LIMITS.tagline).default(""),
+  taglineEn: optionalText(COLLECTION_TEXT_LIMITS.tagline).default(""),
 });
 
 const LIMITS = COLLECTION_TEXT_LIMITS;
@@ -38,12 +40,6 @@ const collectionFields = z.object({
   collectionId: z.uuid(),
   name: z.string().trim().min(1, "COLLECTION_NAME_REQUIRED").max(LIMITS.name, "COLLECTION_TEXT_TOO_LONG"),
   nameEn: optionalText(LIMITS.name),
-  code: collectionCode,
-  slug: z
-    .string()
-    .trim()
-    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "COLLECTION_SLUG_INVALID")
-    .max(LIMITS.slug, "COLLECTION_TEXT_TOO_LONG"),
   tagline: optionalText(LIMITS.tagline),
   taglineEn: optionalText(LIMITS.tagline),
   season: optionalText(LIMITS.season),

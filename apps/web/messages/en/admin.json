@@ -50,9 +50,19 @@
     "defaultAdminName": "Administrator",
     "superAdminRole": "Super Admin",
     "staffRole": "Staff Member",
-    "editProfile": "Edit Account Profile",
+    "editProfile": "Edit profile",
+    "editProfileDesc": "Display name, phone number and avatar",
+    "changePassword": "Change password",
+    "changePasswordDesc": "Update password and secure active sessions",
+    "theme": "Appearance",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "themeLightDesc": "Using monochrome light theme",
+    "themeDarkDesc": "Using monochrome dark theme",
+    "sessionActive": "Active session",
     "backToStore": "Back to Storefront",
-    "logout": "Sign Out",
+    "logout": "Sign out",
+    "logoutDesc": "End your current admin session",
     "loggingOut": "Signing out...",
     "accountMenu": "Admin account",
     "openMenu": "Open admin menu",
@@ -809,6 +819,20 @@
     "roleStaff": "Staff",
     "emailReadonly": "Email is the system identifier and cannot be changed here.",
     "subtitle": "Manage your personal info and password",
+    "profileSubtitle": "Update your avatar, display name, and contact phone number.",
+    "passwordDialogTitle": "Change password",
+    "passwordDialogSubtitle": "Set a new password to keep your admin account secure.",
+    "passwordStrength": {
+      "label": "Password strength",
+      "none": "—",
+      "weak": "Weak",
+      "fair": "Fair",
+      "good": "Good",
+      "strong": "Strong"
+    },
+    "passwordRuleLength": "At least 6 characters",
+    "passwordRuleMatch": "Matches confirmation",
+    "passwordSessionNotice": "After changing your password, all sessions on other devices (including storefront) will be signed out automatically.",
     "avatarHint": "PNG, JPG or WEBP (max 5MB)",
     "title": "Account profile",
     "phone": "Phone number",
@@ -1118,6 +1142,7 @@
       "delete": "Delete question",
       "hide": "Hide",
       "show": "Show",
+      "restore": "Restore",
       "create": "Add question",
       "deleteDialog": {
         "title": "Delete this question?",
@@ -1817,6 +1842,22 @@
     "colStatus": "Status",
     "colActions": "Actions",
     "skuCount": "{count, plural, one {# SKU} other {# SKUs}}",
+    "productCount": "{count, plural, one {# product} other {# products}}",
+    "filter": {
+      "status": "Status",
+      "all": "All",
+      "active": "Active",
+      "hidden": "Hidden",
+      "hiddenNotice": "{count, plural, one {# value is currently hidden} other {# values are currently hidden}} in this group.",
+      "viewHidden": "View & restore"
+    },
+    "groupBadges": {
+      "groupHidden": "Group hidden",
+      "allProductGroups": "All product groups",
+      "multiSelect": "Multi-select",
+      "singleSelect": "Single-select",
+      "filterHidden": "Hidden from store filter"
+    },
     "lowStockSku": "{count, plural, one {# SKU} other {# SKUs}} running low",
     "selectAll": "Select all visible products",
     "selectProduct": "Select {name}",
@@ -1914,6 +1955,7 @@
       "sizeChartCustomSwitch": "Customize a different size chart for this product",
       "sizeChartCustomHint": "By default, size chart is inherited from the category. Enable if this product has a unique fit.",
       "sizeChartFromCategory": "Inherited from: {name}",
+      "sizeChartDefaultOption": "Category default ({name})",
       "sizeChartDetailLink": "View details",
       "sizeChartCreateNew": "Create new size chart",
       "sizeChartSelectPlaceholder": "Select a template size chart",
@@ -1986,7 +2028,13 @@
       "designTraits": "Design Traits",
       "featuredYes": "Featured",
       "featuredNo": "Standard",
-      "readyPending": "{count} requirements pending"
+      "readyPending": "{count} requirements pending",
+      "priceLabel": "Price",
+      "stockLabel": "In stock",
+      "leadTimeLabel": "Tailoring",
+      "soldLabel": "Sold",
+      "skuSub": "{count} SKU",
+      "leadDays": "{days} days"
     },
     "placeholders": {
       "basePrice": "Please enter a price",
@@ -2006,6 +2054,10 @@
       "quantity": "Quantity",
       "material": "Material",
       "materialInherit": "Main material",
+      "color": "Fabric color",
+      "colorInherit": "Main fabric color",
+      "colorInheritNamed": "Main color ({name})",
+      "colorAny": "Any color",
       "viewMaterial": "View fabric {name}",
       "inheritedFromMain": "Inherited from main",
       "remove": "Remove piece",
@@ -2021,7 +2073,11 @@
     "custom": {
       "measurements": "Measurements the customer sends",
       "inherited": "per product group",
-      "days": "days"
+      "days": "days",
+      "presetThreePoint": "3 core measurements",
+      "presetDefault": "Group default",
+      "addMore": "Add more",
+      "hideMore": "Show less"
     },
     "design": {
       "addGroup": "Add new attribute group",
@@ -2034,7 +2090,10 @@
       "none": "Not set",
       "open": "Profile",
       "care": "Care",
-      "yield": "Yield: {top} m/top · {pants} m/pants"
+      "yield": "Yield: {top} m/top · {pants} m/pants",
+      "colorLabel": "Fabric color",
+      "colorAny": "All colors",
+      "noColorsConfigured": "This material has no color palette configured yet."
     },
     "sku": {
       "creationModeLabel": "SKU creation method",
@@ -2066,7 +2125,16 @@
       "rule": "Generated code: {example}",
       "generate": "Generate {count, plural, one {# SKU} other {# SKUs}}",
       "allGenerated": "All combinations exist",
-      "empty": "No SKUs yet. Pick colors and sizes, then generate.",
+      "empty": "No SKUs yet. Pick colors and click \"Sync\" in the table header to generate all variants from the size chart.",
+      "sizeAxisChart": "Size chart",
+      "sizeAxisAttributes": "Default sizes",
+      "syncButtonDiff": "Sync ({diff})",
+      "syncButtonDone": "Synced",
+      "syncTooltip": "Sync variant matrix: add {added} missing SKUs, remove {removed} unused outdated SKUs.",
+      "syncUpToDateTooltip": "All variants match the selected colors and active size chart.",
+      "syncLockedBadge": "{count} outdated (locked)",
+      "syncLockedHint": "{count} SKUs no longer match current colors/sizes but are kept because they have orders or cart items.",
+      "syncSuccess": "Variants synced: added {added}, removed {removed} SKUs.",
       "color": "Color",
       "size": "Size",
       "code": "SKU code",
@@ -2100,7 +2168,20 @@
       "addPhotoWithCount": "Add photo ({count}/2)",
       "addMainAlbumPhotoTitle": "Add photo to primary album",
       "addMainCoverPhotoTitle": "Add cover photo for primary color",
-      "selectVariant": "Select {size}"
+      "selectVariant": "Select {size}",
+      "availableSizesLabel": "Available sizes",
+      "emptyAutoFill": "No variants yet. Select colors above or click Add variant to auto-fill all sizes.",
+      "createColorOption": "Create new color",
+      "createColorAndAdd": "Create new color & add variants",
+      "colorLockedInUse": "This color has SKUs in orders or carts and cannot be changed.",
+      "skuFollowingAuto": "Auto-generated SKU — click the pencil to enter manually",
+      "skuCustomOverride": "Using custom manual SKU",
+      "priceFollowingBase": "Following base price — click the pencil to set a custom price",
+      "priceCustomOverride": "Using custom price for this variant",
+      "enableManualSku": "Enter custom SKU",
+      "revertAutoSku": "Revert to auto-generated SKU",
+      "enableManualPrice": "Set custom price",
+      "revertBasePrice": "Revert to base price"
     },
     "ready": {
       "IMAGES": "Cover + at least 1 description image",
@@ -2186,6 +2267,65 @@
       "materialSection": "Primary fabric material",
       "designSection": "Design traits",
       "selectedTraits": "{count} traits"
+    },
+    "previewGallery": {
+      "region": "Product preview images",
+      "imageError": "Failed to load image",
+      "emptyPhotos": "No photos yet — click to upload cover and detail angles",
+      "slide": "Photo {index}/{total}",
+      "coverBadge": "Cover",
+      "detailBadge": "Photo {index}/{total}",
+      "copyCode": "Copy code {code}",
+      "codeCopied": "Product code copied.",
+      "copyFailed": "Could not copy code.",
+      "managePhotos": "Cover & detail angle photos"
+    },
+    "imagesDialog": {
+      "title": "Cover & detail angle photos"
+    },
+    "advancedDialog": {
+      "title": "Advanced options",
+      "description": "Highlight as a featured product and jump to stock or reviews."
+    },
+    "optionSummary": {
+      "traitsCount": "{count, plural, one {# trait} other {# traits}}",
+      "noMaterial": "No fabric selected",
+      "setItems": "{count, plural, one {# piece} other {# pieces}}",
+      "leadTime": "{days, plural, one {# day tailoring} other {# days tailoring}}",
+      "noPrice": "No price set",
+      "defaultAdvanced": "Default",
+      "stockShort": "{count} in stock"
+    },
+    "publishButton": {
+      "saveFirst": "Save your changes before putting on sale."
+    },
+    "statusChanged": {
+      "activated": "Product put on sale.",
+      "hidden": "Product hidden from store."
+    },
+    "confirm": {
+      "cancel": "Cancel",
+      "hideTitle": "Hide product from store?",
+      "hideDesc": "Customers won't be able to find or purchase «{name}» until you put it back on sale.",
+      "showTitle": "Put this product on sale?",
+      "showDesc": "«{name}» will become publicly visible on the storefront for customers to browse and buy.",
+      "bulkHideTitle": "Hide {count} selected products?",
+      "bulkHideDesc": "These products will be hidden from the storefront until you re-publish them.",
+      "bulkShowTitle": "Publish {count} selected products?",
+      "bulkShowDesc": "Eligible products will become publicly visible on the storefront.",
+      "deleteVariantTitle": "Delete variant «{name}»?",
+      "deleteVariantDesc": "This variant will be removed from the product's SKU list.",
+      "deleteVariantsTitle": "Delete {count} selected variants?",
+      "deleteVariantsDesc": "Selected variants without existing orders will be removed from the SKU list.",
+      "deletePhotoTitle": "Remove this photo?",
+      "deletePhotoDesc": "This photo will be removed from this color's gallery.",
+      "deleteSetItemTitle": "Remove «{name}» from set?",
+      "deleteSetItemDesc": "This piece will be removed from the set composition.",
+      "enableCustomFitTitle": "Enable custom tailoring for «{name}»?",
+      "enableCustomFitDesc": "Customers will be able to order this product with custom measurements.",
+      "disableCustomFitTitle": "Disable custom tailoring for «{name}»?",
+      "disableCustomFitDesc": "This product will only be sold in ready-made sizes.",
+      "deleteConfirm": "Delete"
     },
     "quickAttribute": {
       "dialogTitle": "Add new attribute",
@@ -3294,7 +3434,7 @@
         "note": "Internal note",
         "noteHint": "Pickup time, contact, packing notes…",
         "notePlaceholder": "Please enter a note",
-        "footnote": "Turn carriers on / off with the switch in the list.",
+        "footnote": "Enable or disable carriers using the checkbox in the list.",
         "create": "Add",
         "apply": "Apply"
       }
@@ -3659,13 +3799,17 @@
       "tagline": "Short tagline",
       "description": "Description",
       "accent": "Season accent color",
+      "accentManageLink": "Manage palette",
       "accentCustom": "Pick another color",
       "accentNone": "None",
       "accentClear": "Clear color",
       "autoPushOos": "Push out-of-stock items to the end",
+      "autoPushOosHint": "Moves out-of-stock designs to the bottom so customers see available items first.",
       "launchAt": "Launch date",
       "endAt": "Season end date",
-      "scheduleHint": "A launch date is required to announce \"coming soon\". You get reminders at each date; status never changes automatically.",
+      "scheduleRange": "Launch schedule",
+      "schedulePlaceholder": "Launch date → End date (optional)",
+      "scheduleHint": "Pick a launch date (and optional end date). Announcing \"coming soon\" requires a future launch date.",
       "showOnHomepage": "Show on homepage",
       "homepageArchived": "Archived collections are not shown on the homepage.",
       "homepageOrder": "Homepage order",
@@ -3689,7 +3833,7 @@
       "saved": "Collection saved.",
       "sections": {
         "info": "General information",
-        "infoHint": "Name, code and intro shown on the banner.",
+        "infoHint": "Name, season, schedule and story shown on the collection page.",
         "media": "Images",
         "mediaHint": "Each image has its own phone version; leave empty to reuse the desktop one.",
         "products": "Products",
@@ -3726,7 +3870,8 @@
       "launchOn": "Launches {date}",
       "publishedOn": "Published {date}",
       "archivedOn": "Archived {date}",
-      "saveFirst": "Save your changes before changing status."
+      "saveFirst": "Save your changes before changing status.",
+      "moreActions": "More status actions"
     },
     "media": {
       "cover": "Cover",
@@ -3743,7 +3888,9 @@
       "addLookbook": "Add images",
       "desktop": "Desktop",
       "mobile": "Mobile",
-      "lookbookCount": "{count}/{max} images"
+      "lookbookCount": "{count}/{max} images",
+      "mobileFallbackTitle": "Reuses desktop images when empty",
+      "mobileFallbackHint": "Only upload mobile versions when you want tighter 3:4 or 4:5 portrait framing on small screens."
     },
     "products": {
       "summary": "{count, plural, one {# product} other {# products}} · {selling} on sale · {highlighted} highlighted",
@@ -3771,6 +3918,19 @@
       "cancel": "Cancel",
       "addPicked": "Add to collection"
     },
+    "advancedDialog": {
+      "open": "Advanced options",
+      "title": "Advanced options",
+      "description": "Configure homepage placement, lookbook archiving and product sorting.",
+      "activeSummary": "{count, plural, one {# option enabled} other {# options enabled}}",
+      "noneActive": "No options enabled",
+      "orderInvalid": "Order must be a whole number from 0 to 99."
+    },
+    "productsDialog": {
+      "open": "Add products",
+      "title": "Products in collection",
+      "empty": "No products yet"
+    },
     "seoDialog": {
       "open": "SEO & URL",
       "auto": "Uses the name and tagline",
@@ -3783,6 +3943,9 @@
       "slug": "URL",
       "locked": "Locked",
       "lockedHint": "Published, so it stays the same to keep rankings and ad links.",
+      "fixedHint": "Neutral VI/EN URL fixed at creation so renaming never mixes languages or breaks shared links.",
+      "copyUrl": "Copy URL",
+      "copiedUrl": "URL copied",
       "title": "SEO title",
       "titlePlaceholder": "Please enter SEO title (leave blank to use collection name)",
       "description": "SEO description",
@@ -3986,7 +4149,7 @@
       "sizeChartShort": "Size chart",
       "description": "Product type description",
       "isActive": "Show in store",
-      "isActiveHint": "Turn off to hide this type from menus and filters without deleting data."
+      "isActiveHint": "Uncheck to hide this type from menus and filters without deleting data."
     },
     "deleteDialog": {
       "title": "Delete product type?",
@@ -4024,10 +4187,23 @@
         "noEnglish": "No English version yet",
         "none": "None",
         "group": "Product group",
-        "rootGroup": "Root group"
+        "rootGroup": "Root group",
+        "copy": "Copy slug",
+        "copied": "Copied"
       },
       "chart": {
-        "open": "Open size chart"
+        "open": "Open size chart",
+        "createOptionTitle": "Create new size chart",
+        "createOptionHint": "Enter a dedicated measurement table for this product type right here (supports Excel paste).",
+        "createOptionAction": "Enter new size chart",
+        "pickOptionTitle": "Choose existing size chart",
+        "pickOptionHint": "Reuse an existing template size chart in the same product group.",
+        "pickPlaceholder": "Select a size chart...",
+        "applyAction": "Apply",
+        "noMatchingPreset": "No template size chart in this product group yet.",
+        "managePresets": "Manage size charts",
+        "created": "New size chart created and attached",
+        "attached": "Size chart attached"
       },
       "childrenHint": "Subcategories belonging to {name}"
     },
@@ -4595,15 +4771,51 @@
     "hiddenSuccess": "Value hidden",
     "shownSuccess": "Value shown",
     "skuCount": "{count, plural, one {# SKU} other {# SKUs}}",
+    "productCount": "{count, plural, one {# product} other {# products}}",
+    "filter": {
+      "status": "Status",
+      "all": "All",
+      "active": "Active",
+      "hidden": "Hidden",
+      "hiddenNotice": "{count, plural, one {# value is currently hidden} other {# values are currently hidden}} in this group.",
+      "viewHidden": "View & restore"
+    },
+    "groupBadges": {
+      "groupHidden": "Group hidden",
+      "allProductGroups": "All product groups",
+      "multiSelect": "Multi-select",
+      "singleSelect": "Single-select",
+      "filterHidden": "Hidden from store filter"
+    },
     "section": {
       "variant": "SKU variants",
       "design": "Design traits"
     },
     "status": {
+      "active": "Active",
       "hidden": "Hidden"
     },
+    "color": {
+      "shades": "{count, plural, one {# shade} other {# shades}}"
+    },
     "size": {
-      "tapeHint": "Order on the tape is the order shown on product pages. Click a size to edit."
+      "tapeHint": "Order on the tape matches the storefront. Hover a mark to highlight its row below, click to edit.",
+      "colCode": "Size",
+      "colNote": "Description",
+      "colUsage": "Variants",
+      "colStatus": "Status"
+    },
+    "trait": {
+      "configureGroup": "Configure",
+      "colName": "Trait",
+      "colUsage": "Products",
+      "colStatus": "Status",
+      "unused": "Unused",
+      "scopeLabel": "Scope",
+      "selectionLabel": "Selection",
+      "filterLabel": "Store filter",
+      "filterShown": "Shown",
+      "filterHiddenShort": "Hidden"
     },
     "menu": {
       "label": "Actions for {name}",
@@ -4611,10 +4823,12 @@
       "edit": "Edit",
       "hide": "Hide",
       "show": "Show",
+      "restore": "Restore",
       "moveUp": "Move earlier",
       "moveDown": "Move later",
       "delete": "Delete",
-      "deleteBlocked": "Used by {count, plural, one {# SKU} other {# SKUs}}; hide it instead"
+      "deleteBlocked": "Used by {count, plural, one {# SKU} other {# SKUs}}; hide it instead",
+      "deleteBlockedProducts": "Attached to {count, plural, one {# product} other {# products}}; hide it instead"
     },
     "detailDialog": {
       "title": "Trait details",
@@ -4627,6 +4841,7 @@
       "position": "Display order",
       "positionValue": "Position #{position}",
       "skuUsage": "Products / SKUs",
+      "productUsage": "Linked products",
       "noDescription": "No detailed description.",
       "edit": "Edit",
       "close": "Close"
@@ -4641,12 +4856,16 @@
       "isActive": "In use",
       "colorSection": "Color & Family",
       "colorPresets": "Popular shades",
-      "pickColor": "Pick color"
+      "pickColor": "Pick color",
+      "image": "Illustration image",
+      "optional": "optional",
+      "imageUpload": "Upload"
     },
     "hints": {
       "code": "Stable code within the group; sizes use the exact SKU label (S, XL, 35...).",
       "family": "Groups colors in storefront filters.",
-      "isActive": "Turn off to hide from filters and product forms without deleting.",
+      "isActive": "Uncheck to hide from filters and product forms without deleting.",
+      "image": "Optional visual reference to quickly tell collars, sleeves, or motifs apart.",
       "pickColorHint": "Click swatch to open color picker or enter HEX code.",
       "clickPreset": "Click a shade to quickly apply HEX code and name."
     },
@@ -4704,15 +4923,35 @@
     "groupMenu": {
       "label": "Actions for group {name}",
       "edit": "Edit group",
+      "hide": "Hide group",
+      "show": "Show group",
+      "hiddenSuccess": "Attribute group hidden",
+      "shownSuccess": "Attribute group shown",
       "delete": "Delete group",
-      "deleteBlocked": "Still has values; delete them first"
+      "deleteBlocked": "Still has values; delete them first",
+      "deleteSystemLocked": "System variant group cannot be deleted"
     },
     "groupDialog": {
       "createTitle": "Add attribute group",
       "editTitle": "Edit group: {name}",
-      "description": "A new design attribute group (e.g. Style, Trim). Products can pick several values to filter and describe them.",
+      "description": "Configure a design attribute group (e.g. Style, Trim), applicable product groups, and display behavior.",
       "name": "Group name",
       "nameRequired": "Please enter the group name",
+      "icon": "Group icon",
+      "iconHint": "Choose an icon shown beside this group in the attributes list.",
+      "iconReset": "Default",
+      "applicableGroups": "Applicable product groups",
+      "applicableGroupsHint": "Product forms only show this group for selected product groups. Leave empty to apply to all product groups.",
+      "applicableAllActive": "All product groups (default)",
+      "applicableSelectedCount": "{count, plural, one {# product group selected} other {# product groups selected}}",
+      "selectAll": "Select all",
+      "deselectAll": "Clear",
+      "showInFilter": "Show in storefront filters",
+      "showInFilterHint": "Allow shoppers to filter products by this attribute group on the storefront.",
+      "allowMultiple": "Allow multiple values per product",
+      "allowMultipleHint": "Uncheck if each product should only pick one value from this group (e.g. Flap length).",
+      "isActive": "In use",
+      "isActiveHint": "Uncheck to hide the entire group from new product forms and the storefront without deleting data.",
       "codeHint": "Stable group code, generated from the name. Letters without accents, digits and hyphens only.",
       "codeLocked": "Built-in system group: the code is fixed; only the name and description can change.",
       "placeholders": {
@@ -4829,6 +5068,8 @@
       "signRestock": "Add",
       "signWaste": "Waste",
       "signAdjust": "Recount",
+      "decrease": "Decrease 0.5 m",
+      "increase": "Increase 0.5 m",
       "unitTops": "tops",
       "field": {
         "type": "Action",
@@ -4875,6 +5116,7 @@
       "editTitle": "Edit fabric roll",
       "editDescription": "Meters only change through restock or stocktake to keep the history.",
       "create": "Add roll",
+      "addMaterial": "Add new material",
       "save": "Save changes",
       "saving": "Saving…",
       "discard": "Discard",
@@ -4905,6 +5147,7 @@
       "hint": {
         "color": "From the Color attribute. Add new colors under Catalog › Attributes.",
         "code": "Assigned automatically (e.g. CV-000001), independent of material name or color.",
+        "widthCm": "Width of the fabric bolt in cm (typically 115–150 cm), used to calculate cutting yield.",
         "meters": "Fabric width {width} cm. Measure the whole roll on delivery.",
         "remaining": "To change meters, use Restock or Stocktake in the ⋯ menu.",
         "threshold": "Flag as running low below this. Leave empty = one top + pants by yield.",
@@ -4975,7 +5218,11 @@
       "remainingStock": "Remaining meters",
       "saving": "Saving...",
       "infoTitle": "General Information",
-      "infoHint": "Material, color, code, and alert threshold of the fabric roll.",
+      "infoHint": "Material, color, fabric width, and alert threshold of the fabric roll.",
+      "confirmDeactivateTitle": "Retire this fabric roll?",
+      "confirmDeactivateDesc": "Fabric roll {name} will be marked as retired and hidden from active stock.",
+      "confirmActivateTitle": "Reactivate this fabric roll?",
+      "confirmActivateDesc": "Fabric roll {name} will be reactivated for cutting and stock updates.",
       "saveInfo": "Save information",
       "movementTitle": "Record Stock Movement",
       "movementHint": "Cut for sewing, restock, waste, or stocktake measured meters.",
@@ -5293,7 +5540,14 @@
     "replace": "Change photo",
     "uploading": "Uploading...",
     "remove": "Remove photo",
-    "defaultBadge": "Using default image"
+    "defaultBadge": "Using default image",
+    "add": "Add photos",
+    "moveLeft": "Move left",
+    "moveRight": "Move right",
+    "galleryCount": "{count}/{max} photos",
+    "desktop": "Desktop",
+    "mobile": "Mobile",
+    "deviceSwitch": "Switch device version"
   },
   "feedbackTimeline": {
     "title": "Timeline",

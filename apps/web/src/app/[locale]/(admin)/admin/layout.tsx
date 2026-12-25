@@ -11,7 +11,7 @@ import {
   useAdminLayout,
 } from "@/features/admin/core/layout";
 import { AdminAssistantDock } from "@/features/admin/core/assistant";
-import { AdminProfileDialog } from "@/features/admin/core/session";
+import { AdminChangePasswordDialog, AdminProfileDialog } from "@/features/admin/core/session";
 import { AppLoading } from "@/components/shared/AppLoading";
 
 
@@ -31,8 +31,8 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
     isHydrated,
     isLoggingOut,
     navLinks,
-    isProfileOpen,
-    setIsProfileOpen,
+    accountDialog,
+    setAccountDialog,
     handleLogout,
   } = useAdminLayout();
 
@@ -69,7 +69,8 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
     isSuperAdmin,
     navLinks,
     isLoggingOut,
-    onOpenProfile: () => setIsProfileOpen(true),
+    onOpenProfile: () => setAccountDialog("profile"),
+    onOpenChangePassword: () => setAccountDialog("password"),
     onLogout: handleLogout,
   };
 
@@ -96,10 +97,16 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
         {/* Trợ lý AI nổi góc dưới phải */}
         <AdminAssistantDock />
 
-        {/* Modal sửa hồ sơ tài khoản quản trị viên */}
+        {/* Dialog sửa hồ sơ tài khoản quản trị viên */}
         <AdminProfileDialog
-          open={isProfileOpen}
-          onOpenChange={setIsProfileOpen}
+          open={accountDialog === "profile"}
+          onOpenChange={(open) => setAccountDialog(open ? "profile" : null)}
+        />
+
+        {/* Dialog đổi mật khẩu riêng biệt */}
+        <AdminChangePasswordDialog
+          open={accountDialog === "password"}
+          onOpenChange={(open) => setAccountDialog(open ? "password" : null)}
         />
 
         {/* Loading overlay chung khi đang thực hiện thao tác logout */}

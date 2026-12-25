@@ -4,9 +4,9 @@ import { useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
+  AdminCheckboxField,
   AdminDialog,
   AdminLangSwitch,
-  AdminSwitch,
   AdminTextArea,
   type AdminContentLang,
 } from "@/features/admin/core/ui";
@@ -107,80 +107,56 @@ export function AdvancedOptionsDialog({
         }
       >
         <div className="divide-y divide-dashed divide-[#E4E4E7]">
-          <label className="flex cursor-pointer items-start justify-between gap-4 pb-4">
-            <span className="min-w-0">
-              <span className="block text-sm font-medium text-[#09090B]">{t("theme.clickSpark")}</span>
-              <span className="mt-0.5 block text-xs text-[#71717A]">{t("theme.clickSparkHint")}</span>
-            </span>
-            <AdminSwitch
-              checked={draft.clickSparkEnabled}
-              onChange={(clickSparkEnabled) => setDraft((prev) => ({ ...prev, clickSparkEnabled }))}
-              label={t("theme.clickSpark")}
-            />
-          </label>
+          <AdminCheckboxField
+            checked={draft.clickSparkEnabled}
+            onChange={(clickSparkEnabled) => setDraft((prev) => ({ ...prev, clickSparkEnabled }))}
+            label={t("theme.clickSpark")}
+            hint={t("theme.clickSparkHint")}
+            className="pb-4"
+          />
 
-          <label className="flex cursor-pointer items-start justify-between gap-4 py-4">
-            <span className="min-w-0">
-              <span className="block text-sm font-medium text-[#09090B]">{t("theme.seasonalEffect")}</span>
-              <span className="mt-0.5 block text-xs text-[#71717A]">{t("theme.seasonalEffectHint")}</span>
-            </span>
-            <AdminSwitch
-              checked={draft.seasonalEffectEnabled}
-              onChange={(seasonalEffectEnabled) => setDraft((prev) => ({ ...prev, seasonalEffectEnabled }))}
-              label={t("theme.seasonalEffect")}
-            />
-          </label>
+          <AdminCheckboxField
+            checked={draft.seasonalEffectEnabled}
+            onChange={(seasonalEffectEnabled) => setDraft((prev) => ({ ...prev, seasonalEffectEnabled }))}
+            label={t("theme.seasonalEffect")}
+            hint={t("theme.seasonalEffectHint")}
+            className="py-4"
+          />
 
-          <label className="flex cursor-pointer items-start justify-between gap-4 py-4">
-            <span className="min-w-0">
-              <span className="block text-sm font-medium text-[#09090B]">{t("theme.allowDarkMode")}</span>
-              <span className="mt-0.5 block text-xs text-[#71717A]">{t("theme.allowDarkModeHint")}</span>
-            </span>
-            <AdminSwitch
-              checked={draft.allowDarkMode}
-              onChange={(allowDarkMode) => setDraft((prev) => ({ ...prev, allowDarkMode }))}
-              label={t("theme.allowDarkMode")}
-            />
-          </label>
+          <AdminCheckboxField
+            checked={draft.allowDarkMode}
+            onChange={(allowDarkMode) => setDraft((prev) => ({ ...prev, allowDarkMode }))}
+            label={t("theme.allowDarkMode")}
+            hint={t("theme.allowDarkModeHint")}
+            className="py-4"
+          />
 
           {/* Thanh thông báo đầu trang */}
-          <label className="flex cursor-pointer items-start justify-between gap-4 py-4">
-            <span className="min-w-0">
-              <span className="block text-sm font-medium text-[#09090B]">{t("theme.announcementTitle")}</span>
-              <span className="mt-0.5 block text-xs text-[#71717A]">{t("theme.announcementEnableHint")}</span>
-            </span>
-            <AdminSwitch
-              checked={draft.announcementEnabled}
-              onChange={(announcementEnabled) => setDraft((prev) => ({ ...prev, announcementEnabled }))}
-              label={t("theme.announcementEnable")}
-            />
-          </label>
+          <AdminCheckboxField
+            checked={draft.announcementEnabled}
+            onChange={(announcementEnabled) => setDraft((prev) => ({ ...prev, announcementEnabled }))}
+            label={t("theme.announcementTitle")}
+            hint={t("theme.announcementEnableHint")}
+            ariaLabel={t("theme.announcementEnable")}
+            className="py-4"
+          />
 
-          <label className="flex cursor-pointer items-start justify-between gap-4 py-4">
-            <span className="min-w-0">
-              <span className="block text-sm font-medium text-[#09090B]">{t("social.floatingChat")}</span>
-              <span className="mt-0.5 block text-xs text-[#71717A]">{t("social.floatingChatHint")}</span>
-            </span>
-            <AdminSwitch
-              checked={draft.floatingChatEnabled}
-              onChange={(floatingChatEnabled) => setDraft((prev) => ({ ...prev, floatingChatEnabled }))}
-              label={t("social.floatingChat")}
-            />
-          </label>
+          <AdminCheckboxField
+            checked={draft.floatingChatEnabled}
+            onChange={(floatingChatEnabled) => setDraft((prev) => ({ ...prev, floatingChatEnabled }))}
+            label={t("social.floatingChat")}
+            hint={t("social.floatingChatHint")}
+            className="py-4"
+          />
 
           {/* Chế độ bảo trì cửa hàng */}
           <div className="space-y-3 pt-4">
-            <label className="flex cursor-pointer items-start justify-between gap-4">
-              <span className="min-w-0">
-                <span className="block text-sm font-medium text-[#09090B]">{t("seo.maintenanceToggle")}</span>
-                <span className="mt-0.5 block text-xs text-[#71717A]">{t("seo.maintenanceToggleHint")}</span>
-              </span>
-              <AdminSwitch
-                checked={draft.maintenanceMode}
-                onChange={(maintenanceMode) => setDraft((prev) => ({ ...prev, maintenanceMode }))}
-                label={t("seo.maintenanceToggle")}
-              />
-            </label>
+            <AdminCheckboxField
+              checked={draft.maintenanceMode}
+              onChange={(maintenanceMode) => setDraft((prev) => ({ ...prev, maintenanceMode }))}
+              label={t("seo.maintenanceToggle")}
+              hint={t("seo.maintenanceToggleHint")}
+            />
 
             {draft.maintenanceMode && (
               <div className="space-y-3">

@@ -1,11 +1,13 @@
 "use client";
 
-import { Scissors } from "lucide-react";
+import { useState } from "react";
+import { Plus, Scissors, Undo2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { Link } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
 import {
   ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
+  ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
+  AdminConfirmDiscardDialog,
   AdminDialog,
 } from "@/features/admin/core/ui";
 import {
@@ -14,130 +16,259 @@ import {
   type AdminProductMaterialOption,
 } from "../../types/products.types";
 import { ProductMaterialField } from "../editor/ProductMaterialField";
+import { ProductQuickAttributeGroupDialog } from "./ProductQuickAttributeGroupDialog";
+
+export interface ProductMaterialDesignDraft {
+  materialId: string | null;
+  materialColorId: string | null;
+  attributeIds: string[];
+}
 
 interface ProductMaterialDesignDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  materialId: string | null;
-  onMaterialChange: (materialId: string | null) => void;
+  initialValue: ProductMaterialDesignDraft;
   materials: AdminProductMaterialOption[];
-  attributeIds: string[];
-  onToggleAttribute: (id: string) => void;
   designGroups: AdminProductDesignGroup[];
   attributes: AdminProductAttributeOption[];
+  saving: boolean;
+  onSave: (next: ProductMaterialDesignDraft) => Promise<boolean>;
+  onGroupCreated: (group: AdminProductDesignGroup) => void;
+  onAttributesCreated: (attributes: AdminProductAttributeOption[]) => void;
 }
 
 /**
- * Hộp thoại cấu hình Chất liệu vải chính & Đặc tính thiết kế (mở từ nút Tùy chọn).
- * Gom trọn vẹn hồ sơ vải (thanh đo, xuất xứ, bảo quản) và các chi tiết may đo (cổ, tay, tà, lót)
- * để màn hình chi tiết sản phẩm chính luôn gọn gàng, không bị lặp lại.
+ * Dialog cấu hình Chất liệu vải chính & Đặc tính thiết kế may đo:
+ * có nháp cục bộ, Hoàn tác và Lưu trực tiếp độc lập với màn chính.
  */
 export function ProductMaterialDesignDialog({
   open,
   onOpenChange,
-  materialId,
-  onMaterialChange,
+  initialValue,
   materials,
-  attributeIds,
-  onToggleAttribute,
   designGroups,
   attributes,
+  saving,
+  onSave,
+  onGroupCreated,
+  onAttributesCreated,
 }: ProductMaterialDesignDialogProps) {
   const t = useTranslations("AdminPage.products");
   const locale = useLocale();
+  const [draft, setDraft] = useState<ProductMaterialDesignDraft>(() => ({
+    materialId: initialValue.materialId,
+    materialColorId: initialValue.materialColorId,
+    attributeIds: [...initialValue.attributeIds],
+  }));
+  const [quickGroupOpen, setQuickGroupOpen] = useState(false);
+  const [selectedGroupCode, setSelectedGroupCode] = useState<string | null>(null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
+
+  const sameIds = (a: string[], b: string[]) => {
+    if (a.length !== b.length) return false;
+    const setA = new Set(a);
+    return b.every((id) => setA.has(id));
+  };
+  const dirty =
+    draft.materialId !== initialValue.materialId ||
+    draft.materialColorId !== initialValue.materialColorId ||
+    !sameIds(draft.attributeIds, initialValue.attributeIds);
+
+  const toggleAttribute = (id: string) => {
+    setDraft((prev) => {
+      if (prev.attributeIds.includes(id)) {
+        return { ...prev, attributeIds: prev.attributeIds.filter((a) => a !== id) };
+      }
+      const targetAttr = attributes.find((a) => a.id === id);
+      const targetGroup = targetAttr ? designGroups.find((g) => g.code === targetAttr.group) : undefined;
+      const nextIds =
+        targetGroup && !targetGroup.allowMultiple
+          ? prev.attributeIds.filter((existingId) => {
+              const existingAttr = attributes.find((a) => a.id === existingId);
+              return existingAttr?.group !== targetGroup.code;
+            })
+          : prev.attributeIds;
+      return { ...prev, attributeIds: [...nextIds, id] };
+    });
+  };
+
+  const handleOpenChange = (next: boolean) => {
+    if (next || saving) return;
+    if (dirty) {
+      setConfirmClose(true);
+      return;
+    }
+    onOpenChange(false);
+  };
+
+  const handleSave = async () => {
+    const ok = await onSave(draft);
+    if (ok) onOpenChange(false);
+  };
 
   return (
-    <AdminDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      icon={Scissors}
-      title={t("materialDialog.title")}
-      description={t("materialDialog.description")}
-      size="lg"
-      footer={
-        <button
-          type="button"
-          onClick={() => onOpenChange(false)}
-          className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}
-        >
-          {t("materialDialog.done")}
-        </button>
-      }
-      bodyClassName="space-y-5"
-    >
-      {/* 1. Chất liệu vải chính */}
-      <div>
-        <h3 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-[#71717A]">
-          {t("materialDialog.materialSection")}
-        </h3>
-        <ProductMaterialField
-          value={materialId}
-          onChange={onMaterialChange}
-          materials={materials}
-        />
-      </div>
-
-      {/* 2. Đặc tính thiết kế may đo */}
-      {designGroups.length > 0 && (
-        <div className="border-t border-dashed border-[#E4E4E7] pt-4">
-          <div className="mb-3 flex items-center justify-between">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#71717A]">
-              {t("materialDialog.designSection")}
-            </h3>
-            <span className="text-2xs text-[#71717A]">
-              {t("materialDialog.selectedTraits", { count: attributeIds.length })}
-            </span>
-          </div>
-
-          <div className="space-y-4">
-            {designGroups.map((designGroup) => {
-              const choices = attributes.filter(
-                (a) => a.group === designGroup.code && (a.isActive || attributeIds.includes(a.id))
-              );
-              if (choices.length === 0) return null;
-              return (
-                <div key={designGroup.code} className="grid gap-1.5 sm:grid-cols-[130px_minmax(0,1fr)] sm:gap-3">
-                  <span className="pt-1 text-xs font-medium text-[#3F3F46]">
-                    {locale === "en" && designGroup.nameEn ? designGroup.nameEn : designGroup.name}
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {choices.map((choice) => {
-                      const on = attributeIds.includes(choice.id);
-                      return (
-                        <button
-                          key={choice.id}
-                          type="button"
-                          aria-pressed={on}
-                          onClick={() => onToggleAttribute(choice.id)}
-                          className={cn(
-                            "h-7 cursor-pointer rounded-full border px-3 text-xs font-medium transition-colors",
-                            on
-                              ? "border-[#18181B] bg-[#18181B] text-white"
-                              : "border-[#E4E4E7] bg-white text-[#3F3F46] hover:border-[#A1A1AA]"
-                          )}
-                        >
-                          {choice.name}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          <p className="mt-4 text-2xs text-[#71717A]">
-            {t("design.manage")}{" "}
-            <Link
-              href="/admin/catalog/attributes"
-              target="_blank"
-              className="font-medium text-[#09090B] hover:underline"
+    <>
+      <AdminDialog
+        open={open}
+        onOpenChange={handleOpenChange}
+        icon={Scissors}
+        title={t("materialDialog.title")}
+        description={t("materialDialog.description")}
+        size="xl"
+        bodyClassName="space-y-5"
+        footer={
+          <>
+            {dirty && (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => setConfirmDiscard(true)}
+                className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}
+              >
+                <Undo2 size={15} aria-hidden /> {t("editor.discard")}
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={!dirty || saving}
+              onClick={() => void handleSave()}
+              className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}
             >
-              {t("design.manageLink")}
-            </Link>
-          </p>
+              {saving ? t("editor.saving") : t("editor.save")}
+            </button>
+          </>
+        }
+      >
+        {/* 1. Chất liệu vải chính & màu vải */}
+        <div>
+          <h3 className="mb-2.5 text-sm font-semibold text-[#09090B]">{t("materialDialog.materialSection")}</h3>
+          <ProductMaterialField
+            value={draft.materialId}
+            onChange={(materialId) => setDraft((prev) => ({ ...prev, materialId }))}
+            colorId={draft.materialColorId}
+            onColorChange={(materialColorId) => setDraft((prev) => ({ ...prev, materialColorId }))}
+            materials={materials}
+          />
         </div>
+
+        {/* 2. Đặc tính thiết kế may đo */}
+        {designGroups.length > 0 && (
+          <div className="border-t border-dashed border-[#E4E4E7] pt-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-[#09090B]">{t("materialDialog.designSection")}</h3>
+              <div className="flex items-center gap-1 text-xs">
+                <span className="text-[#71717A]">{t("quickAttribute.missingOptionPrompt")}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedGroupCode(null);
+                    setQuickGroupOpen(true);
+                  }}
+                  className="cursor-pointer font-medium text-[#09090B] hover:underline"
+                >
+                  {t("quickAttribute.addNewAction")}
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              {designGroups.map((designGroup) => {
+                const choices = attributes.filter(
+                  (a) => a.group === designGroup.code && (a.isActive || draft.attributeIds.includes(a.id))
+                );
+                const groupLabel = locale === "en" && designGroup.nameEn ? designGroup.nameEn : designGroup.name;
+                return (
+                  <div
+                    key={designGroup.code}
+                    className="grid items-center gap-1.5 sm:grid-cols-[140px_minmax(0,1fr)] sm:gap-4"
+                  >
+                    <span className="text-sm font-medium text-[#3F3F46]">{groupLabel}</span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {choices.map((choice) => {
+                        const on = draft.attributeIds.includes(choice.id);
+                        return (
+                          <button
+                            key={choice.id}
+                            type="button"
+                            aria-pressed={on}
+                            onClick={() => toggleAttribute(choice.id)}
+                            className={cn(
+                              "h-8 cursor-pointer rounded-full border px-3 text-xs font-medium transition-colors",
+                              on
+                                ? "border-[#18181B] bg-[#18181B] text-white"
+                                : "border-[#E4E4E7] bg-white text-[#3F3F46] hover:border-[#A1A1AA]"
+                            )}
+                          >
+                            {choice.name}
+                          </button>
+                        );
+                      })}
+                      {choices.length === 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedGroupCode(designGroup.code);
+                            setQuickGroupOpen(true);
+                          }}
+                          className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border border-dashed border-[#D4D4D8] px-3 text-xs font-medium text-[#71717A] transition-colors hover:border-[#18181B] hover:text-[#09090B]"
+                        >
+                          <Plus size={12} aria-hidden />
+                          <span>{t("design.addTraitForGroup", { name: groupLabel.toLowerCase() })}</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <p className="mt-4 text-right text-2xs text-[#71717A]">
+              {t("materialDialog.selectedTraits", { count: draft.attributeIds.length })}
+            </p>
+          </div>
+        )}
+      </AdminDialog>
+
+      {quickGroupOpen && (
+        <ProductQuickAttributeGroupDialog
+          groups={designGroups}
+          initialGroupCode={selectedGroupCode}
+          onClose={() => {
+            setQuickGroupOpen(false);
+            setSelectedGroupCode(null);
+          }}
+          onGroupCreated={onGroupCreated}
+          onAttributesCreated={(newAttributes) => {
+            onAttributesCreated(newAttributes);
+            setDraft((prev) => ({
+              ...prev,
+              attributeIds: [
+                ...prev.attributeIds,
+                ...newAttributes.map((a) => a.id).filter((id) => !prev.attributeIds.includes(id)),
+              ],
+            }));
+          }}
+        />
       )}
-    </AdminDialog>
+
+      <AdminConfirmDiscardDialog
+        open={confirmDiscard}
+        onOpenChange={setConfirmDiscard}
+        onConfirm={() =>
+          setDraft({
+            materialId: initialValue.materialId,
+            materialColorId: initialValue.materialColorId,
+            attributeIds: [...initialValue.attributeIds],
+          })
+        }
+      />
+
+      <AdminConfirmDiscardDialog
+        open={confirmClose}
+        onOpenChange={setConfirmClose}
+        onConfirm={() => onOpenChange(false)}
+      />
+    </>
   );
 }

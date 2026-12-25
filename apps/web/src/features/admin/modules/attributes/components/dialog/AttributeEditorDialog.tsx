@@ -9,8 +9,9 @@ import {
   ADMIN_CONTENT_LANGS,
   ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
   ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
+  AdminCheckboxField,
   AdminDialog,
-  AdminSwitch,
+  AdminImageSlot,
   AdminTextField,
   AdminTooltip,
   type AdminContentLang,
@@ -54,6 +55,7 @@ function initialValueForm(group: AdminAttributeGroup, value: AdminAttributeValue
     descriptionEn: value?.descriptionEn ?? "",
     hex: value?.hex ?? (group.code === "COLOR" ? "#C0262D" : ""),
     family: value?.family ?? "",
+    imageUrl: value?.imageUrl ?? "",
     isActive: value?.isActive ?? true,
   };
 }
@@ -236,6 +238,28 @@ function ValueEditorForm({
             onValueChange={(next) => set(fields.description, next)}
             placeholder={t(`placeholders.${lang}.description`)}
           />
+
+          {/* Ảnh tượng trưng tùy chọn — chỉ hiển thị cho đặc tính thiết kế */}
+          {!isColor && (
+            <div className="flex items-center gap-3.5 rounded-xl border border-dashed border-[#E4E4E7] bg-[#FAFAFA]/60 p-3">
+              <AdminImageSlot
+                value={values.imageUrl}
+                onChange={(url) => set("imageUrl", url)}
+                folder="attributes"
+                aspectClass="aspect-square"
+                dashedPlaceholder
+                placeholderText={t("field.imageUpload")}
+                className="w-20 shrink-0"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-[#09090B]">
+                  {t("field.image")}{" "}
+                  <span className="font-normal text-[#71717A]">({t("field.optional")})</span>
+                </p>
+                <p className="mt-0.5 text-xs leading-relaxed text-[#71717A]">{t("hints.image")}</p>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -365,17 +389,13 @@ function ValueEditorForm({
       )}
 
       {/* Trạng thái hiển thị */}
-      <div className="flex items-start justify-between gap-3 pt-1">
-        <span className="min-w-0">
-          <span className="block text-sm font-medium text-[#09090B]">{t("field.isActive")}</span>
-          <span className="mt-0.5 block text-xs leading-4 text-[#71717A]">{t("hints.isActive")}</span>
-        </span>
-        <AdminSwitch
-          checked={values.isActive}
-          onChange={(checked) => set("isActive", checked)}
-          label={t("field.isActive")}
-        />
-      </div>
+      <AdminCheckboxField
+        checked={values.isActive}
+        onChange={(checked) => set("isActive", checked)}
+        label={t("field.isActive")}
+        hint={t("hints.isActive")}
+        className="pt-1"
+      />
     </AdminDialog>
   );
 }

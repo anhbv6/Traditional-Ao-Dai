@@ -1,20 +1,33 @@
 "use client";
 
-import { Check, CircleAlert } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
-import { useNotify } from "@/hooks/useNotify";
+import { AppMenu } from "@/components/shared/AppMenu";
 import { cn } from "@/lib/utils";
 import { type AdminCollectionItem, type CollectionStatus } from "../../types/collections.types";
-import { COLLECTION_STATUSES, COLLECTION_TRANSITIONS, getTransitionBlockers } from "../../utils/collectionLifecycle";
+import { COLLECTION_STATUSES, COLLECTION_TRANSITIONS, daysUntil } from "../../utils/collectionLifecycle";
 import { COLLECTION_STATUS_META } from "../../utils/collectionStatusMeta";
 
-/** Bước tiến theo vòng đời — các bước còn lại (lùi về nháp, mở bán lại) là thao tác phụ */
-const FORWARD: Partial<Record<CollectionStatus, CollectionStatus>> = {
-  DRAFT: "COMING_SOON",
-  COMING_SOON: "ACTIVE",
-  ACTIVE: "ARCHIVED",
-  ARCHIVED: "ACTIVE",
-};
+/**
+ * Chọn thao tác chính mặc định cho nút gộp (Split Button):
+ * - Nháp: đã đặt ngày mở bán ở tương lai → ưu tiên "Công bố sắp ra mắt"; chưa đặt / đã qua mốc → ưu tiên "Mở bán".
+ * - Sắp ra mắt → ưu tiên "Mở bán" ("Rút về nháp" cất vào mũi tên cạnh nút).
+ * - Đang mở bán → "Lưu trữ"; Lưu trữ → "Mở bán".
+ */
+function resolvePrimaryTransition(collection: AdminCollectionItem): CollectionStatus | null {
+  switch (collection.status) {
+    case "DRAFT":
+      return collection.launchAt && daysUntil(collection.launchAt) > 0 ? "COMING_SOON" : "ACTIVE";
+    case "COMING_SOON":
+      return "ACTIVE";
+    case "ACTIVE":
+      return "ARCHIVED";
+    case "ARCHIVED":
+      return "ACTIVE";
+    default:
+      return null;
+  }
+}
 
 interface CollectionLifecyclePanelProps {
   collection: AdminCollectionItem;
@@ -22,10 +35,9 @@ interface CollectionLifecyclePanelProps {
   onChangeStatus: (target: CollectionStatus) => void;
 }
 
-/** Thanh vòng đời: vị trí hiện tại, mốc thời gian, và nút chuyển kèm điều kiện còn thiếu */
+/** Thanh vòng đời: vị trí hiện tại, mốc thời gian, và 1 nút chuyển trạng thái gọn (gộp Split Button khi có 2 hướng chuyển) */
 export function CollectionLifecyclePanel({ collection, isDirty, onChangeStatus }: CollectionLifecyclePanelProps) {
   const t = useTranslations("AdminPage.collections");
-  const notify = useNotify();
   const format = useFormatter();
   const currentIndex = COLLECTION_STATUSES.indexOf(collection.status);
   const date = (value: string | null) =>
@@ -37,14 +49,13 @@ export function CollectionLifecyclePanel({ collection, isDirty, onChangeStatus }
     // Ngày công bố chỉ có nghĩa ở bước mở bán khi đã tới/qua bước này (sắp ra mắt cũng ghi publishedAt)
     ACTIVE:
       collection.publishedAt && currentIndex >= COLLECTION_STATUSES.indexOf("ACTIVE")
-        ? t("lifecycle.publishedOn", { date: date(collection.publishedAt) ?? "" })
+        ? t("lifecycle.publishedOn", { date: date(collection.launchAt ?? collection.publishedAt) ?? "" })
         : null,
     ARCHIVED: collection.archivedAt ? t("lifecycle.archivedOn", { date: date(collection.archivedAt) ?? "" }) : null,
   };
 
-  const forward = FORWARD[collection.status];
-  const transitions = COLLECTION_TRANSITIONS[collection.status];
-  const forwardBlockers = forward ? getTransitionBlockers(collection, forward) : [];
+  const primary = resolvePrimaryTransition(collection);
+  const secondaryTransitions = COLLECTION_TRANSITIONS[collection.status].filter((target) => target !== primary);
 
   return (
     <div>
@@ -87,46 +98,58 @@ export function CollectionLifecyclePanel({ collection, isDirty, onChangeStatus }
         })}
       </ol>
 
-      <div className="mt-4 space-y-2 border-t border-[#F4F4F5] pt-4">
-        {isDirty && <p className="text-xs text-amber-700">{t("lifecycle.saveFirst")}</p>}
+      {primary && (
+        <div className="mt-4 space-y-2 border-t border-[#F4F4F5] pt-4">
+          {isDirty && <p className="text-xs text-amber-700">{t("lifecycle.saveFirst")}</p>}
 
-        {forward && (
-          <>
+          {secondaryTransitions.length > 0 ? (
+            <div className="flex h-9 w-full overflow-hidden rounded-lg bg-[#18181B] text-white">
+              <button
+                type="button"
+                disabled={isDirty}
+                onClick={() => onChangeStatus(primary)}
+                className="inline-flex h-full min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 px-3 text-sm font-medium transition-colors hover:bg-[#09090B] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <span className="truncate">{t(`menu.moveTo.${primary}`)}</span>
+              </button>
+              <AppMenu
+                tone="admin"
+                align="end"
+                sideOffset={6}
+                width={236}
+                positionerZIndex={55}
+                items={secondaryTransitions.map((target) => ({
+                  key: target,
+                  icon: COLLECTION_STATUS_META[target].icon,
+                  label: t(`menu.moveTo.${target}`),
+                  description: t(`statusHint.${target}`),
+                  tone: target === "DRAFT" ? "danger" : "default",
+                  onSelect: () => onChangeStatus(target),
+                }))}
+                trigger={
+                  <button
+                    type="button"
+                    disabled={isDirty}
+                    aria-label={t("lifecycle.moreActions")}
+                    className="grid h-full w-9 shrink-0 cursor-pointer place-items-center border-l border-white/15 transition-colors hover:bg-[#09090B] focus-visible:bg-[#09090B] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <ChevronDown size={15} aria-hidden />
+                  </button>
+                }
+              />
+            </div>
+          ) : (
             <button
               type="button"
               disabled={isDirty}
-              onClick={() => onChangeStatus(forward)}
+              onClick={() => onChangeStatus(primary)}
               className="inline-flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#18181B] text-sm font-medium text-white transition-colors hover:bg-[#09090B] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {t(`menu.moveTo.${forward}`)}
+              {t(`menu.moveTo.${primary}`)}
             </button>
-            {forwardBlockers.length > 0 && (
-              <ul className="space-y-1">
-                {forwardBlockers.map((key) => (
-                  <li key={key} className="flex items-start gap-1.5 text-xs text-[#71717A]">
-                    <CircleAlert size={13} className="mt-px shrink-0 text-amber-600" aria-hidden />
-                    {notify.translateError(key)}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </>
-        )}
-
-        {transitions
-          .filter((target) => target !== forward)
-          .map((target) => (
-            <button
-              key={target}
-              type="button"
-              disabled={isDirty}
-              onClick={() => onChangeStatus(target)}
-              className="inline-flex h-9 w-full cursor-pointer items-center justify-center rounded-lg border border-[#E4E4E7] bg-white text-sm font-medium text-[#3F3F46] transition-colors hover:bg-[#FAFAFA] hover:text-[#09090B] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {t(`menu.moveTo.${target}`)}
-            </button>
-          ))}
-      </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

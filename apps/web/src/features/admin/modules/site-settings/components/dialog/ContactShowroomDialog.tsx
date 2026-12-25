@@ -7,11 +7,11 @@ import { cn } from "@/lib/utils";
 import {
   ADMIN_ROW_ICON_BUTTON_CLASS,
   ADMIN_SECONDARY_BUTTON_CLASS,
+  AdminCheckbox,
   AdminDialog,
   AdminField,
   AdminFilterSelect,
   AdminStatusText,
-  AdminSwitch,
   AdminTextField,
   AdminTooltip,
 } from "@/features/admin/core/ui";
@@ -385,8 +385,8 @@ export function ContactShowroomDialog({
 
                 {selectedLocation.isPrimary ? (
                   <AdminTooltip content={t("brand.locations.primaryAlwaysActive")}>
-                    <span className="inline-flex">
-                      <AdminSwitch
+                    <span className="inline-flex px-1">
+                      <AdminCheckbox
                         checked
                         disabled
                         onChange={() => undefined}
@@ -395,7 +395,7 @@ export function ContactShowroomDialog({
                     </span>
                   </AdminTooltip>
                 ) : (
-                  <AdminSwitch
+                  <AdminCheckbox
                     checked={selectedLocation.isActive}
                     onChange={(isActive) =>
                       commitLocations(

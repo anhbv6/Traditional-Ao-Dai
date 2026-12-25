@@ -5,6 +5,7 @@ import { isProductReadyToActivate } from "@/features/admin/modules/products";
 import {
   type AdminCollectionDetail,
   type AdminCollectionItem,
+  type CollectionColorAttribute,
   type CollectionPickerProduct,
   type CollectionStatusImpact,
 } from "../types/collections.types";
@@ -203,4 +204,33 @@ export async function getCollectionStatusImpactQuery(collectionId: string): Prom
     exclusiveActiveProducts: states.filter((s) => s.isActive && !s.hasOtherActiveCollection).length,
     sharedActiveProducts: states.filter((s) => s.isActive && s.hasOtherActiveCollection).length,
   };
+}
+
+/** Query: bảng màu từ thuộc tính COLOR đang hoạt động để bộ sưu tập dùng chung màu nhấn thương hiệu */
+export async function getCollectionColorAttributesQuery(): Promise<CollectionColorAttribute[]> {
+  try {
+    const rows = await prisma.attributeValue.findMany({
+      where: {
+        isActive: true,
+        hex: { not: null },
+        group: { code: "COLOR" },
+      },
+      select: {
+        id: true,
+        name: true,
+        nameEn: true,
+        hex: true,
+        family: true,
+      },
+      orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+    });
+    return rows.flatMap((row) =>
+      row.hex
+        ? [{ id: row.id, name: row.name, nameEn: row.nameEn, hex: row.hex.toUpperCase(), family: row.family }]
+        : []
+    );
+  } catch (error) {
+    console.error("Lỗi khi query thuộc tính màu cho bộ sưu tập:", error);
+    return [];
+  }
 }

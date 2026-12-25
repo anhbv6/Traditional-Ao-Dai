@@ -151,7 +151,7 @@ export function AdminMultiSelect<T extends string = string>({
             className="z-50 outline-none"
             style={{ width: "var(--anchor-width)", zIndex: dialogDepth > 0 ? 50 + (dialogDepth - 1) * 10 + 5 : 40 }}
           >
-            <Popover.Popup className="admin-shell w-full min-w-full origin-[var(--transform-origin)] rounded-xl border border-[#E4E4E7] bg-white p-2 shadow-[0_16px_40px_-16px_rgba(9,9,11,0.25)] outline-none transition-[opacity,scale] duration-150 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0">
+            <Popover.Popup className="admin-shell admin-floating w-full min-w-full origin-[var(--transform-origin)] rounded-xl border border-[#E4E4E7] bg-white p-2 outline-none transition-[opacity,scale] duration-150 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0">
               {/* Thanh thao tác nhanh */}
               <div className="flex items-center justify-between px-2 py-1 text-xs">
                 <span className="text-2xs text-[#71717A]">

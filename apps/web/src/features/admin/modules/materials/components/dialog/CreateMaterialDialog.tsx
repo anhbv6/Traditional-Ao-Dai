@@ -105,13 +105,6 @@ export function CreateMaterialDialog({ onOpenChange }: { onOpenChange: (open: bo
             missing: !nameEn.trim() ? { languages: ["en"], label: t("editor.langLabel") } : undefined,
           }}
         />
-        <AdminTextField
-          label={t("field.code")}
-          hint={t("hints.code")}
-          value={t("create.autoCode")}
-          disabled
-          inputClassName="font-mono"
-        />
       </fieldset>
       {isLoading && (
         <div role="status" className="absolute inset-0 z-10 grid place-items-center bg-white/85">

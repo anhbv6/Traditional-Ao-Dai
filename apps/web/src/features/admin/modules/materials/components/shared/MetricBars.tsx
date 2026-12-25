@@ -18,7 +18,7 @@ export function MetricBars({ metrics, className }: { metrics: MaterialMetrics; c
         const value = metrics[key];
         return (
           <AdminTooltip key={key} content={`${t(`${key}.label`)}: ${value ?? "—"}/5`}>
-            <div className="flex flex-col items-center gap-1">
+            <div className="flex min-w-0 flex-col items-center gap-1">
               <div className="flex h-7 w-2.5 flex-col-reverse gap-px">
                 {METRIC_LEVELS.map((level) => (
                   <span
@@ -30,7 +30,9 @@ export function MetricBars({ metrics, className }: { metrics: MaterialMetrics; c
                   />
                 ))}
               </div>
-              <span className="text-2xs leading-none tracking-tight text-[#71717A]">{t(`${key}.short`)}</span>
+              <span className="max-w-full truncate text-2xs leading-none tracking-tight text-[#71717A]">
+                {t(`${key}.short`)}
+              </span>
             </div>
           </AdminTooltip>
         );

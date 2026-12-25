@@ -1,6 +1,7 @@
 export * from "./types/header.types";
 export * from "./utils/navigation";
 export * from "./hooks/useAdminLayout";
+export * from "./hooks/useAdminTheme";
 export * from "./components/AdminHeader";
 export * from "./components/AdminSidebar";
 export * from "./components/AdminTodayNotes";

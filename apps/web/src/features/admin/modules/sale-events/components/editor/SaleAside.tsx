@@ -13,12 +13,12 @@ import { type SaleProductRow } from "./SaleProductsCard";
 
 export function AsideCard({ title, aside, children, className }: { title: string; aside?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={cn(ADMIN_CARD_CLASS, "p-4 sm:p-5", className)}>
-      <header className="mb-3 flex items-center justify-between gap-3">
+    <section className={cn(ADMIN_CARD_CLASS, "divide-y divide-dashed divide-[#E4E4E7]", className)}>
+      <header className="flex items-center justify-between gap-3 px-4 py-4 sm:px-5">
         <h2 className="text-lg font-semibold text-[#09090B]">{title}</h2>
         {aside}
       </header>
-      {children}
+      <div className="p-4 sm:p-5">{children}</div>
     </section>
   );
 }

@@ -2,45 +2,33 @@
 
 import { useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
-import {
-  ArrowRightLeft,
-  ChevronRight,
-  Power,
-  PowerOff,
-  Ruler,
-  Shirt,
-  X,
-} from "lucide-react";
+import { ArrowRightLeft, ChevronRight, Plus, Shirt, X } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useNotify } from "@/hooks/useNotify";
-import { Link, useRouter } from "@/i18n/routing";
+import { useRouter } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
 import { AdminRightRailSlot } from "@/features/admin/core/layout";
 import {
   ADMIN_CARD_CLASS,
   ADMIN_PRIMARY_BUTTON_CLASS,
-  ADMIN_SECONDARY_BUTTON_CLASS,
+  AdminConfirmActionDialog,
   AdminDetailHeader,
   AdminDialog,
   AdminField,
   AdminFilterSelect,
-  AdminInfoTip,
+  AdminMeasuringTape,
   AdminStatusText,
   AdminTextField,
   AdminTooltip,
   type AdminStatusTone,
 } from "@/features/admin/core/ui";
+import { CreateMaterialDialog } from "@/features/admin/modules/materials";
 import {
   type AdminFabricRollDetailData,
   type FabricMovementInput,
   type FabricStockStatus,
 } from "../../types/fabrics.types";
-import {
-  parseMeters,
-  resolveFabricStatus,
-  suggestThreshold,
-  topsLeft,
-} from "../../utils/fabricStock";
+import { parseMeters, resolveFabricStatus, suggestThreshold, topsLeft } from "../../utils/fabricStock";
 import { MOVEMENT_ICONS } from "../../utils/movementIcons";
 import {
   recordFabricMovementAction,
@@ -64,15 +52,9 @@ interface FabricDetailProps {
 }
 
 /**
- * Màn hình chi tiết cây vải (mở trang riêng theo chuẩn module Admin như Bộ sưu tập, Chất liệu):
- * - Thanh đầu trang AdminDetailHeader với nút quay về danh sách, mã cây vải, tình trạng tồn và nút lưu nhanh
- * - Cột trái (chính):
- *   + Thẻ "Thông tin cây vải": chuyển ngữ VI/EN, chọn chất liệu, màu, mã, ngưỡng cảnh báo, mẫu áo
- *   + Thẻ "Ghi biến động kho": cắt may, nhập thêm, hao hụt, kiểm kê kèm tính toán trước -> sau
- *   + Thẻ "Lịch sử biến động": bảng toàn bộ nhật ký cắt may và thay đổi số mét của cây vải
- * - Cột phải (phụ):
- *   + Thẻ "Tồn kho & Định mức": thước vải trực quan, số mét còn lại, ước tính số áo dài có thể may
- *   + Thẻ "Vận hành & Mẫu áo": trạng thái hoạt động, ẩn/hiện mẫu áo trên web, ngày nhập kho
+ * Màn hình chi tiết cây vải:
+ * - Cột trái: Thông tin chung (chất liệu, màu, khổ vải, ngưỡng cảnh báo + thước tồn kho chỉ xem) & Lịch sử biến động cây vải
+ * - Cột phải: Tóm tắt mã / thông số / thời gian / tình trạng, 2 thao tác mở dialog và nút Ngưng dùng / Dùng lại ở đáy thẻ
  */
 export function FabricDetail({ data }: FabricDetailProps) {
   const t = useTranslations("AdminPage.fabrics");
@@ -86,7 +68,7 @@ export function FabricDetail({ data }: FabricDetailProps) {
   const [products, setProducts] = useState(data.products);
   const now = data.now;
 
-  // ─── Form Thông tin kho cây vải (chất liệu, màu, khổ vải riêng của cây và ngưỡng cảnh báo) ──
+  // ─── Form Thông tin kho cây vải ───────────────────────────────────────────
   const [materialId, setMaterialId] = useState(roll.materialId);
   const [colorId, setColorId] = useState(roll.colorId ?? "");
   const [widthRaw, setWidthRaw] = useState(roll.widthCm ? String(roll.widthCm) : "");
@@ -95,13 +77,13 @@ export function FabricDetail({ data }: FabricDetailProps) {
   // ─── Dialogs ─────────────────────────────────────────────────────────────
   const [isMovementOpen, setIsMovementOpen] = useState(false);
   const [isProductsDialogOpen, setIsProductsDialogOpen] = useState(false);
+  const [isConfirmToggleOpen, setIsConfirmToggleOpen] = useState(false);
+  const [addMaterialOpen, setAddMaterialOpen] = useState(false);
   const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
 
   const material = data.materials.find((m) => m.id === materialId);
   const color = data.colors.find((c) => c.id === colorId);
-  const availableColors = materialId
-    ? data.colors.filter((c) => material?.colorIds?.includes(c.id))
-    : [];
+  const availableColors = materialId ? data.colors.filter((c) => material?.colorIds?.includes(c.id)) : [];
   const swatchImg =
     material?.colorImages?.find((ci) => ci.colorId === colorId)?.image ||
     material?.colorImages?.find((ci) => ci.colorId === colorId)?.images?.[0] ||
@@ -110,12 +92,14 @@ export function FabricDetail({ data }: FabricDetailProps) {
 
   // Danh sách các mẫu áo sử dụng chất liệu này (tự động theo materialId)
   const relatedProducts = materialId ? products.filter((p) => p.materialId === materialId) : [];
-  const sortedRelatedProducts = relatedProducts;
 
   const parsedWidth = widthRaw.trim() ? Number.parseInt(widthRaw, 10) : null;
   const effectiveWidth = parsedWidth !== null && Number.isFinite(parsedWidth) ? parsedWidth : null;
   const effectiveMetersPerTop = material?.metersPerTop ?? null;
   const effectiveMetersPerPants = material?.metersPerPants ?? null;
+  const thresholdSuggestion = suggestThreshold(effectiveMetersPerTop, effectiveMetersPerPants);
+  const parsedThreshold = thresholdRaw.trim() ? parseMeters(thresholdRaw) : thresholdSuggestion;
+  const previewThreshold = parsedThreshold !== null && parsedThreshold >= 0 ? parsedThreshold : roll.lowStockThreshold;
 
   const localized = (item: { name: string; nameEn: string | null } | undefined) =>
     item ? (locale === "en" && item.nameEn ? item.nameEn : item.name) : "";
@@ -171,6 +155,7 @@ export function FabricDetail({ data }: FabricDetailProps) {
         return;
       }
       setRoll((prev) => ({ ...prev, isActive: res.data.isActive }));
+      setIsConfirmToggleOpen(false);
       notify.success(res.data.isActive ? t("toast.activated") : t("toast.deactivated"));
       router.refresh();
     },
@@ -209,7 +194,6 @@ export function FabricDetail({ data }: FabricDetailProps) {
       return;
     }
 
-    const thresholdSuggestion = suggestThreshold(effectiveMetersPerTop, effectiveMetersPerPants);
     const threshold = thresholdRaw.trim() ? parseMeters(thresholdRaw) : thresholdSuggestion;
     if (threshold === null || threshold < 0) {
       notify.error(t("rollDialog.errors.threshold"));
@@ -250,12 +234,6 @@ export function FabricDetail({ data }: FabricDetailProps) {
     );
   };
 
-  const handleRecordMovementSubmit = (input: FabricMovementInput) => movementMutation.mutate(input);
-
-  const handleToggleActive = () => toggleActiveMutation.mutate();
-
-  const handleToggleProduct = (targetProductId: string) => toggleProductMutation.mutate(targetProductId);
-
   return (
     <div className="space-y-6">
       <AdminDetailHeader
@@ -263,66 +241,29 @@ export function FabricDetail({ data }: FabricDetailProps) {
         backLabel={t("backToList")}
         title={displayName}
         badge={<AdminStatusText tone={STATUS_TONE[status]}>{t(`status.${status}`)}</AdminStatusText>}
-        // subtitle={
-        //   <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#71717A]">
-        //     <span className="font-mono font-medium text-[#09090B]">{roll.code}</span>
-        //     <span>·</span>
-        //     <span>{localized(material)}</span>
-        //     {color && (
-        //       <>
-        //         <span>·</span>
-        //         <span>{localized(color)}</span>
-        //       </>
-        //     )}
-        //     <span>·</span>
-        //     <span>{t("detail.remainingStock")}: <strong className="font-mono text-[#09090B]">{fmt(roll.remainingMeters)} m</strong></span>
-        //   </span>
-        // }
         actions={
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={handleToggleActive}
-              className={cn(ADMIN_SECONDARY_BUTTON_CLASS, "h-9 gap-1.5 px-3 text-xs")}
-            >
-              {roll.isActive ? (
-                <>
-                  <PowerOff size={14} className="text-rose-600" aria-hidden />
-                  <span>{t("menu.deactivate")}</span>
-                </>
-              ) : (
-                <>
-                  <Power size={14} className="text-emerald-700" aria-hidden />
-                  <span>{t("menu.activate")}</span>
-                </>
-              )}
-            </button>
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={() => handleSaveInfo()}
-              className={cn(ADMIN_PRIMARY_BUTTON_CLASS, "h-9 px-4 text-xs")}
-            >
-              {isPending ? t("detail.saving") : t("save")}
-            </button>
-          </div>
+          <button
+            type="button"
+            disabled={isPending}
+            onClick={() => handleSaveInfo()}
+            className={cn(ADMIN_PRIMARY_BUTTON_CLASS, "h-9 px-4 text-xs")}
+          >
+            {saveRollMutation.isPending ? t("detail.saving") : t("save")}
+          </button>
         }
       />
 
       <div className="space-y-6">
         {/* ─── CỘT TRÁI (CHÍNH) ─────────────────────────────────── */}
         <div className="space-y-6">
-          {/* 1. Thẻ Thông tin cây vải */}
-          <section className={cn(ADMIN_CARD_CLASS, "p-4 sm:p-5")}>
-            <header className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#F4F4F5] pb-3">
-              <div>
-                <h2 className="text-base font-semibold text-[#09090B]">{t("detail.infoTitle")}</h2>
-                <p className="mt-0.5 text-xs text-[#71717A]">{t("detail.infoHint")}</p>
-              </div>
+          {/* 1. Thẻ Thông tin chung */}
+          <section className={cn(ADMIN_CARD_CLASS, "divide-y divide-dashed divide-[#E4E4E7]")}>
+            <header className="px-4 py-4 sm:px-5">
+              <h2 className="text-lg font-semibold text-[#09090B]">{t("detail.infoTitle")}</h2>
+              <p className="mt-0.5 text-xs leading-relaxed text-[#71717A]">{t("detail.infoHint")}</p>
             </header>
 
-            <form onSubmit={handleSaveInfo} noValidate className="space-y-4">
+            <form onSubmit={handleSaveInfo} noValidate className="space-y-4 p-4 sm:p-5">
               <div className="grid gap-4 sm:grid-cols-2">
                 <AdminField label={t("rollDialog.field.material")} required>
                   <AdminFilterSelect
@@ -339,14 +280,23 @@ export function FabricDetail({ data }: FabricDetailProps) {
                       }
                     }}
                     placeholder={t("rollDialog.placeholder.material")}
-                    options={data.materials.filter((item) => item.isActive || item.id === roll.materialId).map((item) => ({ value: item.id, label: localized(item) }))}
+                    keepOpen={addMaterialOpen}
+                    maxVisibleOptions={5}
+                    footerAction={{
+                      label: t("rollDialog.addMaterial"),
+                      icon: Plus,
+                      onSelect: () => setAddMaterialOpen(true),
+                    }}
+                    options={data.materials
+                      .filter((item) => item.isActive || item.id === roll.materialId)
+                      .map((item) => ({ value: item.id, label: localized(item) }))}
                     className="h-10 w-full"
                   />
                 </AdminField>
 
                 <AdminField label={t("rollDialog.field.color")}>
                   <div className="flex items-center gap-2">
-                    <div className="flex-1 min-w-0">
+                    <div className="min-w-0 flex-1">
                       <AdminFilterSelect
                         value={colorId}
                         onChange={setColorId}
@@ -359,9 +309,7 @@ export function FabricDetail({ data }: FabricDetailProps) {
                               : t("rollDialog.placeholder.color")
                         }
                         emptyText={
-                          !materialId
-                            ? t("rollDialog.selectMaterialFirst")
-                            : t("rollDialog.noColorsForMaterial")
+                          !materialId ? t("rollDialog.selectMaterialFirst") : t("rollDialog.noColorsForMaterial")
                         }
                         options={availableColors.map((c) => ({
                           value: c.id,
@@ -374,10 +322,10 @@ export function FabricDetail({ data }: FabricDetailProps) {
                                   style={{ backgroundColor: c.hex }}
                                 />
                               )}
-                              <span>{c.name}</span>
+                              <span>{localized(c)}</span>
                             </span>
                           ),
-                          text: c.name,
+                          text: localized(c),
                         }))}
                         className="h-10 w-full"
                       />
@@ -390,7 +338,7 @@ export function FabricDetail({ data }: FabricDetailProps) {
                           className="size-10 shrink-0 cursor-pointer overflow-hidden rounded-xl border border-black/10 bg-[#FAFAFA] shadow-2xs transition-transform hover:scale-105 hover:ring-2 hover:ring-[#18181B]"
                           aria-label={t("rollDialog.swatchViewTooltip")}
                         >
-                          {/* eslint-disable-next-line @next/next/no-img-element -- Preview ảnh mẫu vải kế thừa từ chất liệu (URL linh hoạt) */}
+                          {/* eslint-disable-next-line @next/next/no-img-element -- Preview ảnh mẫu vải kế thừa từ chất liệu */}
                           <img src={swatchImg} alt="" className="size-full object-cover" />
                         </button>
                       </AdminTooltip>
@@ -404,16 +352,8 @@ export function FabricDetail({ data }: FabricDetailProps) {
                 </AdminField>
 
                 <AdminTextField
-                  label={t("rollDialog.field.code")}
-                  hint={t("rollDialog.hint.code")}
-                  value={roll.code}
-                  readOnly
-                  disabled
-                  inputClassName="font-mono text-xs text-[#71717A]"
-                />
-
-                <AdminTextField
                   label={tMat("field.widthCm")}
+                  hint={t("rollDialog.hint.widthCm")}
                   value={widthRaw}
                   onValueChange={(val) => setWidthRaw(val.replace(/[^0-9]/g, ""))}
                   placeholder={tMat("placeholders.widthCm")}
@@ -421,272 +361,226 @@ export function FabricDetail({ data }: FabricDetailProps) {
                   suffix={<span className="pr-1 font-mono text-xs text-[#71717A]">cm</span>}
                 />
 
+                <AdminTextField
+                  label={t("rollDialog.field.threshold")}
+                  hint={t("rollDialog.hint.threshold", { meters: format.number(thresholdSuggestion) })}
+                  value={thresholdRaw}
+                  onValueChange={(val) => setThresholdRaw(val.replace(/[^0-9.,]/g, ""))}
+                  placeholder={String(thresholdSuggestion)}
+                  inputMode="decimal"
+                  suffix={<span className="pr-1 font-mono text-xs text-[#71717A]">m</span>}
+                />
+
+                {/* Thước dây đo tồn kho dùng chung với Thuộc tính kích thước (chỉ xem, không kéo thả) */}
                 <div className="sm:col-span-2">
-                  <div className="mb-2 flex items-center justify-between">
-                    <div className="flex items-center gap-1">
-                      <span className="text-xs font-medium text-[#09090B]">{t("rollDialog.field.threshold")}</span>
-                      <AdminInfoTip content={t("rollDialog.hint.threshold")} />
-                    </div>
-                    {/* <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-semibold text-[#09090B] rounded">
-                        {fmt(Number(thresholdRaw) || 0)} m
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setThresholdRaw(
-                            String(suggestThreshold(material?.metersPerTop ?? null, material?.metersPerPants ?? null))
-                          )
-                        }
-                        className="text-2xs text-amber-700 hover:underline cursor-pointer"
-                      >
-                        {t("detail.suggestThreshold", {
-                          value: fmt(suggestThreshold(material?.metersPerTop ?? null, material?.metersPerPants ?? null)),
-                        })}
-                      </button>
-                    </div> */}
-                  </div>
-                  <div className="rounded-xl px-3">
+                  <AdminMeasuringTape>
                     <FabricMeter
                       remaining={roll.remainingMeters}
                       received={roll.receivedMeters}
-                      threshold={Number(thresholdRaw) || roll.lowStockThreshold}
+                      threshold={previewThreshold}
                       status={status}
                       tops={currentTops}
-                      interactive
-                      showTooltip
-                      onThresholdChange={(newVal) => setThresholdRaw(String(newVal))}
+                      hideTicks
                     />
-                  </div>
+                  </AdminMeasuringTape>
                 </div>
               </div>
-
-              {/* <div className="flex justify-end pt-2">
-                <AdminButton type="submit" variant="primary" disabled={isPending}>
-                  {isPending ? t("detail.saving") : t("detail.saveInfo")}
-                </AdminButton>
-              </div> */}
             </form>
           </section>
 
-          {/* 2. Thẻ Lịch sử biến động cây vải (Timeline nhã nhặn, tự nhiên) */}
-          <section className={cn(ADMIN_CARD_CLASS, "p-4 sm:p-5")}>
-            <header className="mb-4 flex items-center justify-between border-b border-[#F4F4F5] pb-3">
-              <div>
-                <h2 className="text-base font-semibold text-[#09090B]">
-                  {t("detail.historyTitle")} ({roll.movements.length})
-                </h2>
-                <p className="mt-0.5 text-xs text-[#71717A]">{t("detail.historyHint")}</p>
-              </div>
+          {/* 2. Thẻ Lịch sử biến động cây vải */}
+          <section className={cn(ADMIN_CARD_CLASS, "divide-y divide-dashed divide-[#E4E4E7]")}>
+            <header className="px-4 py-4 sm:px-5">
+              <h2 className="text-lg font-semibold text-[#09090B]">{t("detail.historyTitle")}</h2>
+              <p className="mt-0.5 text-xs leading-relaxed text-[#71717A]">{t("detail.historyHint")}</p>
             </header>
 
-            {roll.movements.length === 0 ? (
-              <p className="py-8 text-center text-xs text-[#71717A]">{t("detail.historyEmpty")}</p>
-            ) : (
-              <ul className="space-y-1">
-                {roll.movements.map((m, idx) => {
-                  const Icon = MOVEMENT_ICONS[m.type];
-                  const isLatest = idx === 0;
-                  const isLast = idx === roll.movements.length - 1;
+            <div className="p-4 sm:p-5">
+              {roll.movements.length === 0 ? (
+                <p className="py-8 text-center text-xs text-[#71717A]">{t("detail.historyEmpty")}</p>
+              ) : (
+                <ul className="space-y-1">
+                  {roll.movements.map((m, idx) => {
+                    const Icon = MOVEMENT_ICONS[m.type];
+                    const isLatest = idx === 0;
+                    const isLast = idx === roll.movements.length - 1;
 
-                  return (
-                    <li key={m.id} className="flex items-stretch gap-3 sm:gap-3.5">
-                      {/* Cột trục timeline gióng thẳng tuyệt đối */}
-                      <div className="flex flex-col items-center">
-                        <span
-                          className={cn(
-                            "grid size-6 shrink-0 place-items-center rounded-full border bg-white shadow-2xs transition-colors",
-                            isLatest
-                              ? "border-[#18181B] text-[#09090B]"
-                              : "border-[#E4E4E7] text-[#71717A]"
-                          )}
-                          aria-hidden
-                        >
-                          <Icon size={12} />
-                        </span>
-                        {!isLast && <div className="my-1 w-px flex-1 bg-[#E4E4E7]" aria-hidden />}
-                      </div>
+                    return (
+                      <li key={m.id} className="flex items-stretch gap-3 sm:gap-3.5">
+                        <div className="flex flex-col items-center">
+                          <span
+                            className={cn(
+                              "grid size-6 shrink-0 place-items-center rounded-full border bg-white shadow-2xs transition-colors",
+                              isLatest ? "border-[#18181B] text-[#09090B]" : "border-[#E4E4E7] text-[#71717A]"
+                            )}
+                            aria-hidden
+                          >
+                            <Icon size={12} />
+                          </span>
+                          {!isLast && <div className="my-1 w-px flex-1 bg-[#E4E4E7]" aria-hidden />}
+                        </div>
 
-                      {/* Nội dung biến động */}
-                      <div className={cn("min-w-0 flex-1", !isLast && "pb-4")}>
-                        <div className="flex items-start justify-between gap-4">
-                          {/* Cột trái: Tên hành động, mã đơn, mô tả, người làm & thời gian */}
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="text-xs font-semibold text-[#09090B]">
-                                {t(`movementType.${m.type}`)}
-                              </span>
-                              {m.orderCode && (
-                                <span className="font-mono text-2xs text-[#71717A]">
-                                  · {m.orderCode}
+                        <div className={cn("min-w-0 flex-1", !isLast && "pb-4")}>
+                          <div className="flex items-start justify-between gap-4">
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="text-xs font-semibold text-[#09090B]">
+                                  {t(`movementType.${m.type}`)}
                                 </span>
+                                {m.orderCode && (
+                                  <span className="font-mono text-2xs text-[#71717A]">· {m.orderCode}</span>
+                                )}
+                              </div>
+
+                              {m.note && (
+                                <p className="mt-1 line-clamp-2 break-words pr-2 text-xs leading-relaxed text-[#52525B]">
+                                  {m.note}
+                                </p>
                               )}
+
+                              <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-2xs text-[#A1A1AA]">
+                                <span>{m.actorName}</span>
+                                <span>·</span>
+                                <time dateTime={m.createdAt}>
+                                  {format.dateTime(new Date(m.createdAt), { dateStyle: "short", timeStyle: "short" })}
+                                </time>
+                                <span>·</span>
+                                <span>{format.relativeTime(new Date(m.createdAt), new Date(now))}</span>
+                              </p>
                             </div>
 
-                            {m.note && (
-                              <p className="mt-1 line-clamp-2 pr-2 text-xs leading-relaxed text-[#52525B] break-words">
-                                {m.note}
-                              </p>
-                            )}
-
-                            <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-2xs text-[#A1A1AA]">
-                              <span>{m.actorName}</span>
-                              <span>·</span>
-                              <time dateTime={m.createdAt}>
-                                {format.dateTime(new Date(m.createdAt), { dateStyle: "short", timeStyle: "short" })}
-                              </time>
-                              <span>·</span>
-                              <span>{format.relativeTime(new Date(m.createdAt), new Date(now))}</span>
-                            </p>
-                          </div>
-
-                          {/* Cột phải: Số mét biến động đứng cuối, thẳng hàng và không bị sát */}
-                          <div className="shrink-0 pt-0.5 text-right font-mono">
-                            <span
-                              className={cn(
-                                "block text-xs font-semibold tabular-nums",
-                                m.delta > 0 ? "text-emerald-700" : "text-[#09090B]"
-                              )}
-                            >
-                              {m.delta > 0 ? "+" : m.delta < 0 ? "−" : "±"}
-                              {fmt(Math.abs(m.delta))} m
-                            </span>
+                            <div className="shrink-0 pt-0.5 text-right font-mono">
+                              <span
+                                className={cn(
+                                  "block text-xs font-semibold tabular-nums",
+                                  m.delta > 0 ? "text-emerald-700" : "text-[#09090B]"
+                                )}
+                              >
+                                {m.delta > 0 ? "+" : m.delta < 0 ? "−" : "±"}
+                                {fmt(Math.abs(m.delta))} m
+                              </span>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
           </section>
         </div>
 
-        {/* ─── CỘT PHẢI (SIDEBAR) ─────────────── */}
+        {/* ─── CỘT PHẢI (PREVIEW) ─────────────── */}
         <AdminRightRailSlot>
-          <aside className="w-full space-y-6">
-          {/* Card: Thông tin cây vải (Dạng xem trước đồng nhất với Thông tin vận hành) */}
-          <section className={cn(ADMIN_CARD_CLASS, "p-4 sm:p-5")}>
-            <div className="flex items-center justify-between pb-3">
-              {/* <div> */}
-                <h2 className="text-base font-semibold text-[#09090B]">{t("detail.stockTitle")}</h2>
-                {/* <p className="mt-0.5 text-xs text-[#71717A]">{t("detail.stockHint")}</p>
-              </div> */}
-              {/* <span className="font-mono text-xs font-semibold text-[#09090B] bg-[#F4F4F5] px-2 py-0.5 rounded">
-                {roll.code}
-              </span> */}
-            </div>
+          <aside className="w-full">
+            <section className={cn(ADMIN_CARD_CLASS, "divide-y divide-dashed divide-[#E4E4E7]")}>
+              <header className="px-5 py-4">
+                <h2 className="text-lg font-semibold text-[#09090B]">{t("detail.stockTitle")}</h2>
+              </header>
 
-            <div className="text-xs">
-              <div className="flex items-center justify-between gap-3 py-2.5">
-                <span className="shrink-0 text-[#71717A]">{t("rollDialog.field.name")}</span>
-                <AdminTooltip content={material ? (color ? `${localized(material)} · ${localized(color)}` : localized(material)) : "—"}>
-                  <span className="max-w-[65%] truncate text-right font-medium text-[#09090B] cursor-default">
-                    {material ? (color ? `${localized(material)} · ${localized(color)}` : localized(material)) : "—"}
-                  </span>
-                </AdminTooltip>
-              </div>
-              <div className="flex items-center justify-between py-2.5">
-                <span className="text-[#71717A]">{t("rollDialog.field.code")}</span>
-                <span className="font-mono font-medium text-[#09090B]">{roll.code}</span>
-              </div>
-              <div className="flex items-center justify-between py-2.5">
-                <span className="text-[#71717A]">{t("rollDialog.field.material")}</span>
-                <span className="font-medium text-[#09090B]">{localized(material) || "—"}</span>
-              </div>
-              {material && (
+              <div className="px-5 py-2 text-xs">
                 <div className="flex items-center justify-between py-2.5">
-                  <span className="text-[#71717A]">{t("column.materialSpecs")}</span>
-                  <span className="font-mono text-[#09090B]">
-                    {effectiveWidth && effectiveMetersPerTop ? t("rollDialog.specsSummary", { width: effectiveWidth, quota: fmt(effectiveMetersPerTop) }) : "—"}
-                  </span>
+                  <span className="text-[#71717A]">{t("rollDialog.field.code")}</span>
+                  <span className="font-mono font-medium text-[#09090B]">{roll.code}</span>
                 </div>
-              )}
-              <div className="flex items-center justify-between py-2.5">
-                <span className="text-[#71717A]">{t("detail.threshold")}</span>
-                <span className="font-mono font-semibold text-[#09090B]">{fmt(Number(thresholdRaw) || roll.lowStockThreshold)} m</span>
-              </div>
-              <div className="flex items-center justify-between py-2.5">
-                <span className="text-[#71717A]">{t("detail.createdAt")}</span>
-                <span className="font-mono text-[#09090B]">{format.dateTime(new Date(roll.receivedAt), { dateStyle: "short" })}</span>
-              </div>
-              <div className="flex items-center justify-between py-2.5">
-                <span className="text-[#71717A]">{t("detail.updatedAt")}</span>
-                <span className="text-[#09090B]">{format.relativeTime(new Date(roll.updatedAt), new Date(now))}</span>
-              </div>
-              <div className="flex items-center justify-between py-2.5">
-                <span className="text-[#71717A]">{t("column.status")}</span>
-                <div className="flex items-center gap-2">
-                  <span className={cn("font-medium", roll.isActive ? "text-emerald-700" : "text-[#71717A]")}>
-                    {roll.isActive ? t("toast.activated") : t("toast.deactivated")}
-                  </span>
-                  {/* <button
-                    type="button"
-                    disabled={isPending}
-                    onClick={handleToggleActive}
-                    className="cursor-pointer text-2xs text-[#71717A] underline hover:text-[#09090B]"
-                  >
-                    {roll.isActive ? t("menu.deactivate") : t("menu.activate")}
-                  </button> */}
-                </div>
-              </div>
-
-              {/* Action: Ghi biến động kho & Mẫu áo sử dụng chất liệu này */}
-              <div className="border-t border-[#F4F4F5] pt-2.5">
-                <button
-                  type="button"
-                  onClick={() => setIsMovementOpen(true)}
-                  className="group -mx-1.5 flex w-[calc(100%+0.75rem)] cursor-pointer items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-[#F4F4F5]"
-                >
-                  <span className="grid size-9 shrink-0 place-items-center rounded-full border border-[#E4E4E7] bg-white text-[#52525B] shadow-2xs transition-colors group-hover:border-[#D4D4D8] group-hover:text-[#09090B]">
-                    <ArrowRightLeft size={16} aria-hidden />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-semibold text-[#09090B]">{t("movement.title")}</p>
-                    <p className="truncate text-2xs text-[#71717A]">{t("detail.movementActionHint")}</p>
-                  </div>
-                  <ChevronRight size={15} className="text-[#A1A1AA] transition-transform group-hover:translate-x-0.5" aria-hidden />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setIsProductsDialogOpen(true)}
-                  className="group -mx-1.5 mt-1 flex w-[calc(100%+0.75rem)] cursor-pointer items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-[#F4F4F5]"
-                >
-                  <span className="grid size-9 shrink-0 place-items-center rounded-full border border-[#E4E4E7] bg-white text-[#52525B] shadow-2xs transition-colors group-hover:border-[#D4D4D8] group-hover:text-[#09090B]">
-                    <Shirt size={16} aria-hidden />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-semibold text-[#09090B]">{t("rollDialog.relatedProductsTitle")}</p>
-                    <p className="truncate text-2xs text-[#71717A]">
-                      {t("detail.relatedProductsActionHint", { count: sortedRelatedProducts.length })}
-                    </p>
-                  </div>
-                  <ChevronRight size={15} className="text-[#A1A1AA] transition-transform group-hover:translate-x-0.5" aria-hidden />
-                </button>
-
                 {material && (
-                  <Link
-                    href={`/admin/catalog/materials/${material.id}`}
-                    className="group -mx-1.5 mt-1 flex w-[calc(100%+0.75rem)] items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-[#F4F4F5]"
-                  >
-                    <span className="grid size-9 shrink-0 place-items-center rounded-full border border-[#E4E4E7] bg-white text-[#52525B] shadow-2xs transition-colors group-hover:border-[#D4D4D8] group-hover:text-[#09090B]">
-                      <Ruler size={16} aria-hidden />
+                  <div className="flex items-center justify-between py-2.5">
+                    <span className="text-[#71717A]">{t("column.materialSpecs")}</span>
+                    <span className="font-mono text-[#09090B]">
+                      {effectiveWidth && effectiveMetersPerTop
+                        ? t("rollDialog.specsSummary", { width: effectiveWidth, quota: fmt(effectiveMetersPerTop) })
+                        : "—"}
                     </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-semibold text-[#09090B]">{localized(material)}</p>
-                      <p className="truncate text-2xs text-[#71717A]">
-                        {effectiveWidth && effectiveMetersPerTop
-                          ? t("rollDialog.specsSummary", { width: effectiveWidth, quota: fmt(effectiveMetersPerTop) })
-                          : "—"}
-                      </p>
-                    </div>
-                    <ChevronRight size={15} className="text-[#A1A1AA] transition-transform group-hover:translate-x-0.5" aria-hidden />
-                  </Link>
+                  </div>
                 )}
+                <div className="flex items-center justify-between py-2.5">
+                  <span className="text-[#71717A]">{t("detail.createdAt")}</span>
+                  <span className="font-mono text-[#09090B]">
+                    {format.dateTime(new Date(roll.receivedAt), { dateStyle: "short" })}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between py-2.5">
+                  <span className="text-[#71717A]">{t("detail.updatedAt")}</span>
+                  <span className="text-[#09090B]">{format.relativeTime(new Date(roll.updatedAt), new Date(now))}</span>
+                </div>
+                <div className="flex items-center justify-between py-2.5">
+                  <span className="text-[#71717A]">{t("column.status")}</span>
+                  <AdminStatusText tone={STATUS_TONE[status]}>{t(`status.${status}`)}</AdminStatusText>
+                </div>
               </div>
-            </div>
-          </section>
+
+              {/* Thao tác nhanh mở dialog: Điều chỉnh tồn kho & Mẫu áo sử dụng chất liệu */}
+              <div className="px-5 py-3">
+                <div className="divide-y divide-dashed divide-[#E4E4E7]">
+                  <div className="pb-1">
+                    <button
+                      type="button"
+                      onClick={() => setIsMovementOpen(true)}
+                      className="group -mx-2 flex w-[calc(100%+1rem)] cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-left outline-none transition-colors hover:bg-[#FAFAFA] focus-visible:bg-[#FAFAFA]"
+                    >
+                      <span className="grid size-8 shrink-0 place-items-center rounded-full border border-[#E4E4E7] bg-white text-[#52525B] transition-colors group-hover:text-[#09090B]">
+                        <ArrowRightLeft size={15} aria-hidden />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-medium text-[#09090B]">{t("movement.title")}</span>
+                        <span className="block truncate text-xs text-[#71717A]">{t("detail.movementActionHint")}</span>
+                      </span>
+                      <ChevronRight
+                        size={16}
+                        aria-hidden
+                        className="shrink-0 text-[#A1A1AA] transition-transform group-hover:translate-x-0.5 group-hover:text-[#09090B]"
+                      />
+                    </button>
+                  </div>
+
+                  <div className="pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setIsProductsDialogOpen(true)}
+                      className="group -mx-2 flex w-[calc(100%+1rem)] cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-left outline-none transition-colors hover:bg-[#FAFAFA] focus-visible:bg-[#FAFAFA]"
+                    >
+                      <span className="grid size-8 shrink-0 place-items-center rounded-full border border-[#E4E4E7] bg-white text-[#52525B] transition-colors group-hover:text-[#09090B]">
+                        <Shirt size={15} aria-hidden />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-medium text-[#09090B]">
+                          {t("rollDialog.relatedProductsTitle")}
+                        </span>
+                        <span className="block truncate text-xs text-[#71717A]">
+                          {t("detail.relatedProductsActionHint", { count: relatedProducts.length })}
+                        </span>
+                      </span>
+                      <ChevronRight
+                        size={16}
+                        aria-hidden
+                        className="shrink-0 text-[#A1A1AA] transition-transform group-hover:translate-x-0.5 group-hover:text-[#09090B]"
+                      />
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Nút Ngưng dùng / Dùng lại cây vải ở cuối thẻ Preview (đồng bộ với màn Sản phẩm) */}
+              <div className="px-5 py-3.5">
+                <button
+                  type="button"
+                  disabled={isPending}
+                  onClick={() => setIsConfirmToggleOpen(true)}
+                  className={
+                    roll.isActive
+                      ? "inline-flex h-9 w-full cursor-pointer items-center justify-center rounded-lg border border-[#E4E4E7] bg-white text-sm font-medium text-[#3F3F46] transition-colors hover:bg-[#FAFAFA] hover:text-[#09090B] disabled:cursor-not-allowed disabled:opacity-50"
+                      : "inline-flex h-9 w-full cursor-pointer items-center justify-center rounded-lg bg-[#18181B] text-sm font-medium text-white transition-colors hover:bg-[#09090B] disabled:cursor-not-allowed disabled:opacity-50"
+                  }
+                >
+                  {toggleActiveMutation.isPending
+                    ? t("detail.saving")
+                    : roll.isActive
+                      ? t("menu.deactivate")
+                      : t("menu.activate")}
+                </button>
+              </div>
+            </section>
           </aside>
         </AdminRightRailSlot>
       </div>
@@ -699,7 +593,7 @@ export function FabricDetail({ data }: FabricDetailProps) {
           initialType="CUT"
           now={now}
           onOpenChange={setIsMovementOpen}
-          onSubmit={handleRecordMovementSubmit}
+          onSubmit={(input) => movementMutation.mutate(input)}
         />
       )}
 
@@ -707,14 +601,30 @@ export function FabricDetail({ data }: FabricDetailProps) {
         <FabricRelatedProductsDialog
           open={isProductsDialogOpen}
           onOpenChange={setIsProductsDialogOpen}
-          products={sortedRelatedProducts}
+          products={relatedProducts}
           colorId={null}
           isPending={isPending}
-          onToggleProduct={handleToggleProduct}
+          onToggleProduct={(targetProductId) => toggleProductMutation.mutate(targetProductId)}
         />
       )}
 
-      {/* Dialog xem ảnh chi tiết khi click vào ảnh swatch nhỏ */}
+      <AdminConfirmActionDialog
+        open={isConfirmToggleOpen}
+        onOpenChange={setIsConfirmToggleOpen}
+        tone={roll.isActive ? "danger" : "default"}
+        pending={toggleActiveMutation.isPending}
+        title={roll.isActive ? t("detail.confirmDeactivateTitle") : t("detail.confirmActivateTitle")}
+        description={
+          roll.isActive
+            ? t("detail.confirmDeactivateDesc", { name: displayName })
+            : t("detail.confirmActivateDesc", { name: displayName })
+        }
+        confirmLabel={roll.isActive ? t("menu.deactivate") : t("menu.activate")}
+        onConfirm={() => toggleActiveMutation.mutate()}
+      />
+
+      {addMaterialOpen && <CreateMaterialDialog onOpenChange={setAddMaterialOpen} />}
+
       {previewImageUrl && (
         <AdminDialog
           open={Boolean(previewImageUrl)}
@@ -729,11 +639,7 @@ export function FabricDetail({ data }: FabricDetailProps) {
         >
           <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-[#F4F4F5]">
             {/* eslint-disable-next-line @next/next/no-img-element -- Preview ảnh mẫu vải phóng to */}
-            <img
-              src={previewImageUrl}
-              alt=""
-              className="size-full select-none object-cover"
-            />
+            <img src={previewImageUrl} alt="" className="size-full select-none object-cover" />
             <div className="absolute right-3 top-3 z-10 flex items-center gap-1.5">
               <button
                 type="button"

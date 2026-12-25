@@ -7,6 +7,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { useAnchorPositionMethod } from "@/hooks/useAnchorPositionMethod";
+import { useAdminDialogDepth } from "./AdminDialog";
 
 type IsoDay = string;
 
@@ -38,6 +39,8 @@ export interface AdminDateRangePickerProps {
   /** Giới hạn ngày sớm / muộn nhất được phép chọn (`YYYY-MM-DD`) */
   min?: IsoDay;
   max?: IsoDay;
+  /** Cho phép chỉ chọn ngày bắt đầu mà bỏ trống ngày kết thúc (VD lịch mở bán không ấn định ngày hết mùa) */
+  allowOpenEnd?: boolean;
   placeholder?: string;
   invalid?: boolean;
   disabled?: boolean;
@@ -54,6 +57,7 @@ export function AdminDateRangePicker({
   onChange,
   min,
   max,
+  allowOpenEnd = false,
   placeholder = "dd/mm/yyyy → dd/mm/yyyy",
   invalid,
   disabled,
@@ -65,6 +69,8 @@ export function AdminDateRangePicker({
   const [hovered, setHovered] = useState<IsoDay | null>(null);
   const [leftView, setLeftView] = useState<CalendarView>(() => viewOf(start || min || todayIso()));
   const { positionMethod, captureAnchor } = useAnchorPositionMethod();
+  const dialogDepth = useAdminDialogDepth();
+  const positionerZIndex = dialogDepth > 0 ? 50 + (dialogDepth - 1) * 10 + 5 : 40;
 
   const outOfRange = (day: IsoDay) => (!!min && day < min) || (!!max && day > max);
 
@@ -75,9 +81,9 @@ export function AdminDateRangePicker({
       setHovered(null);
       setLeftView(viewOf(start || min || todayIso()));
     } else {
-      // Nếu người dùng mới bấm 1 mốc rồi đóng lịch thì giữ 1 ngày đơn (start = end)
+      // Nếu người dùng mới bấm 1 mốc rồi đóng lịch: giữ mở đầu nếu `allowOpenEnd`, ngược lại chọn 1 ngày đơn
       if (draftStart) {
-        onChange({ start: draftStart, end: draftStart });
+        onChange({ start: draftStart, end: allowOpenEnd ? "" : draftStart });
         setDraftStart(null);
       }
       setHovered(null);
@@ -248,10 +254,11 @@ export function AdminDateRangePicker({
             align="start"
             sideOffset={6}
             collisionPadding={12}
-            className="z-[80] outline-none"
+            style={{ zIndex: positionerZIndex }}
+            className="outline-none"
           >
             {/* Gióng đều theo bề rộng input (`--anchor-width`), giới hạn trong [460px, 620px] trên desktop để input lớn không bị giãn thô và input nhỏ không bị bóp nát */}
-            <Popover.Popup className="admin-shell w-[min(calc(100vw-24px),max(var(--anchor-width),280px))] sm:w-[clamp(460px,var(--anchor-width),620px)] max-w-[calc(100vw-24px)] origin-[var(--transform-origin)] rounded-xl border border-[#E4E4E7] bg-white p-3 shadow-[0_16px_40px_-16px_rgba(9,9,11,0.25)] outline-none transition-[opacity,scale] duration-150 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0">
+            <Popover.Popup className="admin-shell admin-floating w-[min(calc(100vw-24px),max(var(--anchor-width),280px))] sm:w-[clamp(460px,var(--anchor-width),620px)] max-w-[calc(100vw-24px)] origin-[var(--transform-origin)] rounded-xl border border-[#E4E4E7] bg-white p-3 outline-none transition-[opacity,scale] duration-150 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-0 sm:divide-x sm:divide-dashed sm:divide-[#E4E4E7]">
                 <div className="min-w-0 sm:pr-3">{renderMonth(leftView, "left")}</div>
                 <div className="min-w-0 sm:pl-3">{renderMonth(rightView, "right")}</div>
@@ -269,7 +276,20 @@ export function AdminDateRangePicker({
                 >
                   {t("clear")}
                 </button>
-                {min && max ? (
+                {allowOpenEnd && draftStart ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onChange({ start: draftStart, end: "" });
+                      setDraftStart(null);
+                      setHovered(null);
+                      setOpen(false);
+                    }}
+                    className="cursor-pointer rounded-md px-2 py-1 text-xs font-semibold text-[#09090B] transition-colors hover:bg-[#F4F4F5]"
+                  >
+                    {formatDay(draftStart)} → …
+                  </button>
+                ) : min && max ? (
                   <button
                     type="button"
                     onClick={() => {

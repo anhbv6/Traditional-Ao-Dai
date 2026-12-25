@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import {
   CollectionEditor,
   getAdminCollectionDetailQuery,
+  getCollectionColorAttributesQuery,
   getCollectionPickerProductsQuery,
   getHomepageCollectionUsageQuery,
 } from "@/features/admin/modules/collections";
@@ -19,14 +20,20 @@ export default async function AdminCollectionEditorPage({ params }: { params: Pr
   const collection = /^[0-9a-f-]{36}$/i.test(id) ? await getAdminCollectionDetailQuery(id) : null;
   if (!collection) notFound();
 
-  const [products, homepageUsedByOthers] = await Promise.all([
+  const [products, homepageUsedByOthers, colorAttributes] = await Promise.all([
     getCollectionPickerProductsQuery(),
     getHomepageCollectionUsageQuery(collection.id),
+    getCollectionColorAttributesQuery(),
   ]);
 
   return (
     <AdminPage>
-      <CollectionEditor collection={collection} products={products} homepageUsedByOthers={homepageUsedByOthers} />
+      <CollectionEditor
+        collection={collection}
+        products={products}
+        homepageUsedByOthers={homepageUsedByOthers}
+        colorAttributes={colorAttributes}
+      />
     </AdminPage>
   );
 }

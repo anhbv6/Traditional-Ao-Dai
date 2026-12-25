@@ -117,7 +117,7 @@ export function TailoringBoard({ data }: { data: TailoringBoardData }) {
               }}
               options={[
                 { value: "ALL" as const, label: t("filter.all") },
-                ...TAILORING_STAGES.map((value) => ({ value, label: `${t(`stage.${value}`)} (${stageCounts[value]})` })),
+                ...TAILORING_STAGES.map((value) => ({ value, label: t(`stage.${value}`) })),
               ]}
               className="w-full sm:w-60"
             />

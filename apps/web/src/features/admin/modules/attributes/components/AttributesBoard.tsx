@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
-import { MoreHorizontal, Pencil, Plus, Tags, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Eye, EyeOff, MoreHorizontal, Pencil, Plus, Tags, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { AppMenu, type AppMenuEntry } from "@/components/shared/AppMenu";
 import { useNotify } from "@/hooks/useNotify";
@@ -11,26 +11,28 @@ import { AdminRightRailSlot } from "@/features/admin/core/layout";
 import {
   ADMIN_CARD_CLASS,
   ADMIN_ROW_ICON_BUTTON_CLASS,
-  AdminListPanel,
   AdminButton,
+  AdminFilterSelect,
+  AdminListPanel,
 } from "@/features/admin/core/ui";
 import {
   deleteAttributeAction,
   deleteAttributeGroupAction,
+  reorderAttributeGroupsAction,
   reorderAttributesAction,
+  toggleAttributeGroupActiveAction,
   updateAttributeAction,
 } from "../actions/attributes.actions";
-import { type AdminAttributeData, type AdminAttributeGroup } from "../types/attributes.types";
+import {
+  type AdminAttributeData,
+  type AdminAttributeGroup,
+} from "../types/attributes.types";
 import { isVariantGroup, localizedGroup } from "../utils/attributeMeta";
 import { AttributeGroupIcon } from "./AttributeGroupIcon";
 import { ColorPalette, SizeTape, TraitGrid, type ValueHandlers } from "./AttributeValueViews";
 import { type AttributeDeleteTarget } from "./dialog/AttributeDeleteDialog";
 import { type AttributeEditorTarget } from "./dialog/AttributeEditorDialog";
-import { type AdminAttributeValue } from "../types/attributes.types";
 
-const AttributeDetailDialog = dynamic(() =>
-  import("./dialog/AttributeDetailDialog").then((m) => m.AttributeDetailDialog)
-);
 const AttributeEditorDialog = dynamic(() =>
   import("./dialog/AttributeEditorDialog").then((m) => m.AttributeEditorDialog)
 );
@@ -38,10 +40,14 @@ const AttributeDeleteDialog = dynamic(() =>
   import("./dialog/AttributeDeleteDialog").then((m) => m.AttributeDeleteDialog)
 );
 
+type StatusFilter = "all" | "active" | "hidden";
+
 /**
- * Màn thuộc tính: thanh trái chọn nhóm (biến thể SKU: màu, size · đặc tính thiết kế: cổ, tay, họa tiết, tà, dịp và các
- * nhóm admin tự thêm — nút "Thêm nhóm thuộc tính" cuối thanh), bên phải hiển thị theo bản chất từng nhóm — bảng màu,
- * thước size, thẻ đặc tính. Menu ⋯ cạnh tên nhóm: sửa nhóm, xóa nhóm (chỉ nhóm tự thêm và đã trống).
+ * Màn thuộc tính:
+ * - Cột phải: chọn nhóm (2 nhóm biến thể SKU cố định COLOR/SIZE · các nhóm đặc tính thiết kế linh hoạt: sửa, ẩn/hiện,
+ *   lên/xuống, xóa khi trống, thêm nhóm mới).
+ * - Khung chính: thanh tìm kiếm + lọc trạng thái gọn, dải tóm tắt cấu hình nhóm (nếu có) và hiển thị theo bản chất
+ *   từng nhóm (bảng màu, thước size, lưới thẻ đặc tính).
  */
 export function AttributesBoard({ initialData }: { initialData: AdminAttributeData }) {
   const t = useTranslations("AdminPage.attributes");
@@ -52,10 +58,10 @@ export function AttributesBoard({ initialData }: { initialData: AdminAttributeDa
   const [groups, setGroups] = useState(initialData.groups);
   const [values, setValues] = useState(initialData.values);
   const [groupId, setGroupId] = useState(() => initialData.groups[0]?.id ?? "");
-  const [search, _setSearch] = useState("");
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
 
   const [editorTarget, setEditorTarget] = useState<AttributeEditorTarget | null>(null);
-  const [detailValue, setDetailValue] = useState<AdminAttributeValue | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AttributeDeleteTarget | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -63,15 +69,18 @@ export function AttributesBoard({ initialData }: { initialData: AdminAttributeDa
   // Nhóm đang chọn bị xóa → quay về nhóm đầu
   const group = groups.find((item) => item.id === groupId) ?? groups[0];
   const groupValues = group ? values.filter((value) => value.groupId === group.id) : [];
-  const visible = keyword
-    ? groupValues.filter((value) =>
-        `${value.name} ${value.nameEn ?? ""} ${value.code} ${value.hex ?? ""}`.toLowerCase().includes(keyword)
-      )
-    : groupValues;
-  const countOf = (target: AdminAttributeGroup) => values.filter((value) => value.groupId === target.id).length;
+  const visible = groupValues.filter((value) => {
+    if (statusFilter === "active" && !value.isActive) return false;
+    if (statusFilter === "hidden" && value.isActive) return false;
+    if (!keyword) return true;
+    return `${value.name} ${value.nameEn ?? ""} ${value.code} ${value.hex ?? ""}`.toLowerCase().includes(keyword);
+  });
+
+  const variantGroups = groups.filter((item) => isVariantGroup(item.code));
+  const designGroups = groups.filter((item) => !isVariantGroup(item.code));
   const sections = [
-    { key: "variant", groups: groups.filter((item) => isVariantGroup(item.code)) },
-    { key: "design", groups: groups.filter((item) => !isVariantGroup(item.code)) },
+    { key: "variant", groups: variantGroups },
+    { key: "design", groups: designGroups },
   ] as const;
 
   /** Lưu xong ở dialog / action — thay cả nhóm lẫn giá trị */
@@ -80,8 +89,38 @@ export function AttributesBoard({ initialData }: { initialData: AdminAttributeDa
     setValues(data.values);
   };
 
+  const handleToggleGroupActive = async (target: AdminAttributeGroup) => {
+    const nextActive = !target.isActive;
+    const res = await toggleAttributeGroupActiveAction({ groupId: target.id, isActive: nextActive });
+    if (!res.success) {
+      notify.error(res.error, "ATTRIBUTE_GROUP_UPDATE_FAILED");
+      return;
+    }
+    applyData(res.data);
+    notify.success(nextActive ? t("groupMenu.shownSuccess") : t("groupMenu.hiddenSuccess"));
+  };
+
+  const handleMoveGroup = async (target: AdminAttributeGroup, direction: -1 | 1) => {
+    const index = designGroups.findIndex((item) => item.id === target.id);
+    const swapTarget = designGroups[index + direction];
+    if (index < 0 || !swapTarget) return;
+
+    const orderedDesign = [...designGroups];
+    orderedDesign.splice(index, 1);
+    orderedDesign.splice(index + direction, 0, target);
+
+    const previous = groups;
+    setGroups([...variantGroups, ...orderedDesign]);
+    const res = await reorderAttributeGroupsAction({ orderedIds: orderedDesign.map((item) => item.id) });
+    if (!res.success) {
+      setGroups(previous);
+      notify.error(res.error, "ATTRIBUTE_GROUP_UPDATE_FAILED");
+      return;
+    }
+    applyData(res.data);
+  };
+
   const handlers: ValueHandlers = {
-    onView: (value) => setDetailValue(value),
     onEdit: (value) => {
       if (group) setEditorTarget({ type: "value", group, value });
     },
@@ -97,6 +136,7 @@ export function AttributesBoard({ initialData }: { initialData: AdminAttributeDa
         descriptionEn: value.descriptionEn ?? "",
         hex: value.hex ?? "",
         family: value.family ?? "",
+        imageUrl: value.imageUrl ?? "",
         isActive: !value.isActive,
       });
       if (!res.success) {
@@ -153,32 +193,66 @@ export function AttributesBoard({ initialData }: { initialData: AdminAttributeDa
     }
   };
 
-  const groupMenu = (target: AdminAttributeGroup): AppMenuEntry[] => [
-    {
-      key: "edit",
-      label: t("groupMenu.edit"),
-      icon: Pencil,
-      onSelect: () => setEditorTarget({ type: "group", group: target }),
-    },
-    // Nhóm hệ thống (màu, size, đặc tính có sẵn) không xóa được; nhóm tự thêm phải trống mới xóa
-    ...(target.isSystem
-      ? []
-      : [
-          { type: "separator" as const, key: "sep" },
-          {
-            key: "delete",
-            label: t("groupMenu.delete"),
-            description: target.valueCount > 0 ? t("groupMenu.deleteBlocked") : undefined,
-            icon: Trash2,
-            tone: "danger" as const,
-            disabled: target.valueCount > 0,
-            onSelect: () => setDeleteTarget({ type: "group", group: target }),
-          },
-        ]),
-  ];
+  const groupMenu = (target: AdminAttributeGroup): AppMenuEntry[] => {
+    const isLockedSystem = target.isSystem || isVariantGroup(target.code);
+    const deleteDisabled = isLockedSystem || target.valueCount > 0;
+    const deleteReason = isLockedSystem
+      ? t("groupMenu.deleteSystemLocked")
+      : target.valueCount > 0
+        ? t("groupMenu.deleteBlocked")
+        : undefined;
+    const designIndex = designGroups.findIndex((item) => item.id === target.id);
+
+    return [
+      {
+        key: "edit",
+        label: t("groupMenu.edit"),
+        icon: Pencil,
+        onSelect: () => setEditorTarget({ type: "group", group: target }),
+      },
+      ...(!isLockedSystem
+        ? [
+            {
+              key: "toggle",
+              label: target.isActive ? t("groupMenu.hide") : t("groupMenu.show"),
+              icon: target.isActive ? EyeOff : Eye,
+              onSelect: () => handleToggleGroupActive(target),
+            },
+            { type: "separator" as const, key: "sep-move" },
+            {
+              key: "up",
+              label: t("menu.moveUp"),
+              icon: ArrowUp,
+              disabled: designIndex <= 0,
+              onSelect: () => handleMoveGroup(target, -1),
+            },
+            {
+              key: "down",
+              label: t("menu.moveDown"),
+              icon: ArrowDown,
+              disabled: designIndex < 0 || designIndex >= designGroups.length - 1,
+              onSelect: () => handleMoveGroup(target, 1),
+            },
+          ]
+        : []),
+      { type: "separator", key: "sep-delete" },
+      {
+        key: "delete",
+        label: t("groupMenu.delete"),
+        description: deleteReason,
+        icon: Trash2,
+        tone: "danger",
+        disabled: deleteDisabled,
+        onSelect: () => setDeleteTarget({ type: "group", group: target }),
+      },
+    ];
+  };
 
   const current = group ? localizedGroup(group, locale) : null;
-  const viewProps = { values: visible, reorderDisabled: keyword.length > 0, ...handlers };
+  const hiddenInGroupCount = groupValues.filter((value) => !value.isActive).length;
+  const isFiltered = keyword.length > 0 || statusFilter !== "all";
+  const emptyText = isFiltered ? t("noResults") : t("empty");
+  const viewProps = { values: visible, reorderDisabled: isFiltered, ...handlers };
 
   return (
     <>
@@ -186,6 +260,20 @@ export function AttributesBoard({ initialData }: { initialData: AdminAttributeDa
         icon={Tags}
         title={tPage("title")}
         description={tPage("description")}
+        search={{ value: search, onChange: setSearch, placeholder: t("searchPlaceholder") }}
+        filters={
+          <AdminFilterSelect<StatusFilter>
+            label={t("filter.status")}
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={[
+              { value: "all", label: t("filter.all") },
+              { value: "active", label: t("filter.active") },
+              { value: "hidden", label: t("filter.hidden") },
+            ]}
+            className="w-full"
+          />
+        }
         actions={
           current && group ? (
             <AdminButton
@@ -199,7 +287,7 @@ export function AttributesBoard({ initialData }: { initialData: AdminAttributeDa
       />
 
       <AdminRightRailSlot>
-        {/* Màn nhỏ (< xl): dải chip cuộn ngang; từ xl: thẻ dọc trong cột phải AdminRightRail */}
+        {/* Màn nhỏ (< xl): dải chip cuộn ngang; từ xl: thẻ dọc ngay dưới Tìm kiếm & Bộ lọc ở cột phải */}
         <nav aria-label={t("groupsLabel")} className={cn(ADMIN_CARD_CLASS, "w-full min-w-0 p-2 xl:p-3")}>
           <div className="flex gap-1 overflow-x-auto xl:flex-col xl:overflow-visible">
             {sections.map((section, sectionIndex) => (
@@ -212,28 +300,60 @@ export function AttributesBoard({ initialData }: { initialData: AdminAttributeDa
                 </p>
                 {section.groups.map((item) => {
                   const active = item.id === group?.id;
+                  const itemName = localizedGroup(item, locale).name;
                   return (
-                    <button
+                    <div
                       key={item.id}
-                      type="button"
-                      aria-current={active ? "page" : undefined}
-                      onClick={() => setGroupId(item.id)}
                       className={cn(
-                        "flex h-9 shrink-0 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors",
-                        active ? "bg-[#F4F4F5] font-medium text-[#09090B]" : "text-[#52525B] hover:bg-[#FAFAFA]"
+                        "flex h-9 shrink-0 items-center rounded-lg transition-colors",
+                        active ? "bg-[#F4F4F5]" : "hover:bg-[#FAFAFA]",
+                        !item.isActive && "opacity-60"
                       )}
                     >
-                      <AttributeGroupIcon
-                        code={item.code}
-                        size={15}
-                        className={active ? "text-[#09090B]" : "text-[#A1A1AA]"}
-                        aria-hidden
+                      <button
+                        type="button"
+                        aria-current={active ? "page" : undefined}
+                        onClick={() => {
+                          setGroupId(item.id);
+                          setSearch("");
+                          setStatusFilter("all");
+                        }}
+                        className={cn(
+                          "flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2.5 pl-2.5 pr-1 text-sm outline-none",
+                          active ? "font-medium text-[#09090B]" : "text-[#52525B]"
+                        )}
+                      >
+                        <AttributeGroupIcon
+                          code={item.code}
+                          icon={item.icon}
+                          size={15}
+                          className={active ? "text-[#09090B]" : "text-[#A1A1AA]"}
+                          aria-hidden
+                        />
+                        <span className="whitespace-nowrap xl:flex-1 xl:truncate xl:text-left">{itemName}</span>
+                        {!item.isActive && (
+                          <span className="shrink-0 rounded bg-rose-50 px-1.5 py-px text-2xs font-medium text-rose-700">
+                            {t("status.hidden")}
+                          </span>
+                        )}
+                      </button>
+                      <AppMenu
+                        tone="admin"
+                        width={236}
+                        align="end"
+                        sideOffset={4}
+                        items={groupMenu(item)}
+                        trigger={
+                          <button
+                            type="button"
+                            aria-label={t("groupMenu.label", { name: itemName })}
+                            className={cn(ADMIN_ROW_ICON_BUTTON_CLASS, "mr-1 size-7 shrink-0")}
+                          >
+                            <MoreHorizontal size={15} />
+                          </button>
+                        }
                       />
-                      <span className="whitespace-nowrap xl:flex-1 xl:truncate xl:text-left">
-                        {localizedGroup(item, locale).name}
-                      </span>
-                      <span className="font-mono text-2xs tabular-nums text-[#A1A1AA]">{countOf(item)}</span>
-                    </button>
+                    </div>
                   );
                 })}
               </div>
@@ -251,56 +371,38 @@ export function AttributesBoard({ initialData }: { initialData: AdminAttributeDa
         </nav>
       </AdminRightRailSlot>
 
-      <section className="min-w-0 space-y-4">
-          <header className="flex items-start gap-3">
-            <div className="min-w-0">
-              <h2 className="text-lg font-semibold text-[#09090B]">{current?.name}</h2>
-              {current?.description && <p className="text-xs text-[#71717A]">{current.description}</p>}
-            </div>
-            {group && (
-              <AppMenu
-                tone="admin"
-                width={232}
-                align="end"
-                sideOffset={4}
-                items={groupMenu(group)}
-                trigger={
-                  <button
-                    type="button"
-                    aria-label={t("groupMenu.label", { name: current?.name ?? "" })}
-                    className={cn(ADMIN_ROW_ICON_BUTTON_CLASS, "ml-auto")}
-                  >
-                    <MoreHorizontal size={18} />
-                  </button>
-                }
-              />
-            )}
-          </header>
+      <section className="min-w-0 space-y-3">
+        {statusFilter === "active" && hiddenInGroupCount > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-[#E4E4E7] bg-white px-4 py-2.5 text-xs text-[#52525B]">
+            <span>{t("filter.hiddenNotice", { count: hiddenInGroupCount })}</span>
+            <button
+              type="button"
+              onClick={() => setStatusFilter("hidden")}
+              className="cursor-pointer font-medium text-[#09090B] underline-offset-2 hover:underline"
+            >
+              {t("filter.viewHidden")}
+            </button>
+          </div>
+        )}
 
-          {visible.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-[#E4E4E7] bg-white py-14 text-center text-sm text-[#71717A]">
-              {keyword ? t("noResults") : t("empty")}
-            </p>
-          ) : group?.code === "COLOR" ? (
-            <ColorPalette {...viewProps} />
-          ) : group?.code === "SIZE" ? (
-            <SizeTape {...viewProps} />
-          ) : (
-            <TraitGrid {...viewProps} />
-          )}
-        </section>
-
-      {detailValue && group && (
-        <AttributeDetailDialog
-          value={detailValue}
-          group={group}
-          onClose={() => setDetailValue(null)}
-          onEdit={(val) => {
-            setDetailValue(null);
-            setEditorTarget({ type: "value", group, value: val });
-          }}
-        />
-      )}
+        {group && !isVariantGroup(group.code) ? (
+          <TraitGrid
+            {...viewProps}
+            group={group}
+            emptyText={emptyText}
+            onEditGroup={(target) => setEditorTarget({ type: "group", group: target })}
+            onToggleGroupActive={handleToggleGroupActive}
+          />
+        ) : visible.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-[#E4E4E7] bg-white py-14 text-center text-sm text-[#71717A]">
+            {emptyText}
+          </p>
+        ) : group?.code === "COLOR" ? (
+          <ColorPalette {...viewProps} />
+        ) : (
+          <SizeTape {...viewProps} />
+        )}
+      </section>
 
       {editorTarget && (
         <AttributeEditorDialog

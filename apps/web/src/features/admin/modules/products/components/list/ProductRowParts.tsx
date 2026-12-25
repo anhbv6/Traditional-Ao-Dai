@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, EyeOff, MoreHorizontal, Pencil, Scissors, Shirt } from "lucide-react";
+import { Eye, EyeOff, MoreHorizontal, Pencil, Scissors, Shirt, Star } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { AppMenu } from "@/components/shared/AppMenu";
 import { Link } from "@/i18n/routing";
@@ -9,11 +9,7 @@ import { ADMIN_ROW_ICON_BUTTON_CLASS, AdminStatusText } from "@/features/admin/c
 import { type AdminProductItem } from "../../types/products.types";
 import { groupAllowsCustom } from "../../utils/saleModes";
 
-/**
- * Lấy tên theo ngôn ngữ trang web:
- * - Tiếng Việt ('vi'): lấy tiếng Việt, thiếu thì lùi về tiếng Anh.
- * - Tiếng Anh ('en') hoặc khác: lấy tiếng Anh, thiếu thì lùi về tiếng Việt.
- */
+/** Lấy tên sản phẩm theo ngôn ngữ hiện hành của trang quản trị */
 export function resolveProductName(product: AdminProductItem, locale: string): string {
   if (locale === "vi") {
     return product.name || product.nameEn || "";
@@ -35,97 +31,73 @@ export function resolveMaterialName(product: AdminProductItem, locale: string): 
   return product.materialNameEn || product.materialName || "";
 }
 
-/** Ảnh đại diện 3:4 — chuẩn dáng áo dài, viền nhẹ nhàng tinh tế */
+/** Ảnh đại diện 3:4 — chuẩn dáng áo dài */
 export function ProductThumb({ product, className }: { product: AdminProductItem; className?: string }) {
   const image = product.images?.[0];
 
   return (
     <span
       className={cn(
-        "relative grid aspect-[3/4] w-11 shrink-0 place-items-center overflow-hidden rounded-lg bg-[#F4F4F5] border border-[#E4E4E7]/80 shadow-2xs transition-transform group-hover/thumb:scale-105",
+        "relative grid aspect-[3/4] w-10 shrink-0 place-items-center overflow-hidden rounded-lg border border-[#E4E4E7]/80 bg-[#F4F4F5] shadow-2xs transition-transform group-hover/thumb:scale-105",
         className
       )}
     >
       {image ? (
-        // eslint-disable-next-line @next/next/no-img-element -- ảnh từ URL tùy ý (blob xem trước / avatar / ảnh do admin nhập), không tối ưu được bằng next/image
+        // eslint-disable-next-line @next/next/no-img-element -- ảnh từ URL tùy ý (blob xem trước / Cloudinary do admin nhập)
         <img src={image} alt="" className="size-full object-cover" />
       ) : (
-        <Shirt size={16} className="text-[#A1A1AA]" aria-hidden />
+        <Shirt size={15} className="text-[#A1A1AA]" aria-hidden />
       )}
     </span>
   );
 }
 
-/** Trạng thái hiển thị (Đang bán / Tạm ẩn) — gióng thẳng 2 hàng */
-export function ProductStatus({ isActive, inline = false }: { isActive: boolean; inline?: boolean }) {
+/** Trạng thái hiển thị (Đang bán / Tạm ẩn) — gọn 1 dòng tự nhiên */
+export function ProductStatus({ isActive }: { isActive: boolean }) {
   const t = useTranslations("AdminPage.products");
 
-  if (inline) {
-    return (
-      <AdminStatusText tone={isActive ? "success" : "neutral"}>
-        {isActive ? t("active") : t("hidden")}
-      </AdminStatusText>
-    );
-  }
-
   return (
-    <div className="min-w-0">
-      <p className="truncate">
-        <AdminStatusText tone={isActive ? "success" : "neutral"}>
-          {isActive ? t("active") : t("hidden")}
-        </AdminStatusText>
-      </p>
-      <p className="mt-0.5 truncate text-xs invisible select-none">—</p>
-    </div>
+    <AdminStatusText tone={isActive ? "success" : "neutral"}>
+      {isActive ? t("active") : t("hidden")}
+    </AdminStatusText>
   );
 }
 
-/** Cột Sản phẩm: Ảnh + Tên (link chi tiết) + Mã & Biến thể SKU & Cảnh báo sắp hết */
+/** Cột Sản phẩm: Ảnh + Tên (kèm ★ nổi bật nếu có) + Mã sản phẩm — tách sạch thông tin tồn/SKU sang cột Tồn kho */
 export function ProductIdentity({ product }: { product: AdminProductItem }) {
   const t = useTranslations("AdminPage.products");
   const locale = useLocale();
   const displayName = resolveProductName(product, locale);
 
-  const isCustomMode = product.saleMode === "CUSTOM";
-  const isLowStock = !isCustomMode && product.lowStockVariants > 0 && product.totalStock > 0;
-  const isOutOfStock = !isCustomMode && product.totalStock === 0 && product.variantsCount > 0;
-
   return (
-    <div className="group/item flex items-center gap-3 min-w-0">
+    <div className="group/item flex min-w-0 items-center gap-3">
       <Link href={`/admin/products/${product.id}`} className="group/thumb shrink-0">
         <ProductThumb product={product} />
       </Link>
       <div className="min-w-0 flex-1">
-        <Link
-          href={`/admin/products/${product.id}`}
-          className="block truncate text-body font-medium text-[#09090B] transition-colors hover:text-[#18181B] hover:underline"
-          title={displayName}
-        >
-          {displayName}
-        </Link>
-        <p className="mt-0.5 truncate text-xs text-[#71717A]">
-          <span className="font-mono">{product.code}</span>
-          <span className="mx-1.5 text-[#D4D4D8]">·</span>
-          <span>{t("skuCount", { count: product.variantsCount })}</span>
-          {isLowStock && (
-            <>
-              <span className="mx-1.5 text-[#D4D4D8]">·</span>
-              <span className="text-amber-700">{t("lowStockSku", { count: product.lowStockVariants })}</span>
-            </>
+        <div className="flex items-center gap-1.5">
+          <Link
+            href={`/admin/products/${product.id}`}
+            className="block truncate text-sm font-medium text-[#09090B] transition-colors hover:underline"
+            title={displayName}
+          >
+            {displayName}
+          </Link>
+          {product.isFeatured && (
+            <Star
+              size={12}
+              className="shrink-0 fill-[#18181B] text-[#18181B]"
+              aria-label={t("field.isFeatured")}
+            />
           )}
-          {isOutOfStock && (
-            <>
-              <span className="mx-1.5 text-[#D4D4D8]">·</span>
-              <span className="text-rose-600">{t("outOfStock")}</span>
-            </>
-          )}
-        </p>
+        </div>
+        <p className="mt-0.5 truncate font-mono text-xs text-[#71717A]">{product.code}</p>
       </div>
     </div>
   );
 }
 
-/** Cột Loại sản phẩm: Tên loại + Chất liệu vải (không màu mè) — gióng thẳng 2 hàng */
+/** Cột Loại sản phẩm: Tên loại + Chất liệu vải (nếu có) */
 export function ProductCategoryCell({ product }: { product: AdminProductItem }) {
   const locale = useLocale();
   const categoryName = resolveCategoryName(product, locale);
@@ -133,17 +105,19 @@ export function ProductCategoryCell({ product }: { product: AdminProductItem }) 
 
   return (
     <div className="min-w-0">
-      <p className="truncate text-body font-medium text-[#09090B]" title={categoryName || undefined}>
+      <p className="truncate text-sm text-[#27272A]" title={categoryName || undefined}>
         {categoryName || "—"}
       </p>
-      <p className="mt-0.5 truncate text-xs text-[#71717A]" title={materialName || undefined}>
-        {materialName || <span className="invisible select-none">—</span>}
-      </p>
+      {materialName && (
+        <p className="mt-0.5 truncate text-xs text-[#71717A]" title={materialName}>
+          {materialName}
+        </p>
+      )}
     </div>
   );
 }
 
-/** Cột Hình thức bán: Text thuần túy, không dùng icon rườm rà — gióng thẳng 2 hàng */
+/** Cột Hình thức bán: đồng bộ text-sm, dòng phụ chỉ hiện khi nhận thêm may đo */
 export function ProductSaleModeCell({ product, inline = false }: { product: AdminProductItem; inline?: boolean }) {
   const t = useTranslations("AdminPage.products");
   const modeLabel = t(`mode.${product.saleMode}.label`);
@@ -160,43 +134,34 @@ export function ProductSaleModeCell({ product, inline = false }: { product: Admi
 
   return (
     <div className="min-w-0">
-      <p className="truncate text-body font-medium text-[#27272A]" title={modeLabel}>
+      <p className="truncate text-sm text-[#27272A]" title={modeLabel}>
         {modeLabel}
       </p>
-      <p className="mt-0.5 truncate text-xs text-[#71717A]">
-        {canCustomFit ? t("mode.acceptsCustom") : <span className="invisible select-none">—</span>}
-      </p>
+      {canCustomFit && <p className="mt-0.5 truncate text-xs text-[#71717A]">{t("mode.acceptsCustom")}</p>}
     </div>
   );
 }
 
-/** Cột Tồn kho: Căn đầu (trái) đồng bộ với bảng, chỉ 2 hàng */
+/** Cột Tồn kho (căn phải, đồng bộ font sans-serif text-sm tabular-nums): gom toàn bộ tồn & trạng thái SKU về 1 chỗ */
 export function ProductStockCell({ product, inline = false }: { product: AdminProductItem; inline?: boolean }) {
   const t = useTranslations("AdminPage.products");
   const isOutOfStock = product.totalStock === 0 && product.variantsCount > 0;
+  const isLowStock = product.lowStockVariants > 0 && product.totalStock > 0;
   const isNoSku = product.variantsCount === 0;
 
   if (product.saleMode === "CUSTOM") {
-    if (inline) {
-      return <span className="font-mono text-xs text-[#71717A]">—</span>;
-    }
-    return (
-      <div className="min-w-0">
-        <p className="truncate font-mono text-xs font-medium text-[#71717A]">—</p>
-        <p className="mt-0.5 truncate text-xs invisible select-none">—</p>
-      </div>
-    );
+    return <span className={cn("tabular-nums text-[#A1A1AA]", inline ? "text-xs" : "text-sm")}>—</span>;
   }
 
   if (inline) {
     return (
       <span
         className={cn(
-          "font-mono font-medium tabular-nums text-[#09090B]",
+          "text-xs font-medium tabular-nums text-[#09090B]",
           isOutOfStock && "text-rose-600"
         )}
       >
-        {product.totalStock}
+        {product.totalStock} · {t("skuCount", { count: product.variantsCount })}
       </span>
     );
   }
@@ -205,7 +170,7 @@ export function ProductStockCell({ product, inline = false }: { product: AdminPr
     <div className="min-w-0">
       <p
         className={cn(
-          "truncate font-mono text-xs font-semibold tabular-nums text-[#09090B]",
+          "truncate text-sm font-medium tabular-nums text-[#09090B]",
           isOutOfStock && "text-rose-600"
         )}
       >
@@ -216,8 +181,10 @@ export function ProductStockCell({ product, inline = false }: { product: AdminPr
           <span className="font-medium text-rose-600">{t("outOfStock")}</span>
         ) : isNoSku ? (
           <span className="text-amber-700">{t("noSku")}</span>
+        ) : isLowStock ? (
+          <span className="text-amber-700">{t("lowStockSku", { count: product.lowStockVariants })}</span>
         ) : (
-          <span className="invisible select-none">—</span>
+          <span>{t("skuCount", { count: product.variantsCount })}</span>
         )}
       </p>
     </div>
@@ -232,7 +199,7 @@ interface ProductRowActionsProps {
   onPreview?: (product: AdminProductItem) => void;
 }
 
-/** Menu ⋯ của một dòng: xem chi tiết, sửa sản phẩm, ẩn / hiện, bật / tắt nhận may đo */
+/** Menu ⋯ của một dòng: xem nhanh, sửa sản phẩm, ẩn / mở bán, bật / tắt nhận may đo */
 export function ProductRowActions({
   product,
   disabled,

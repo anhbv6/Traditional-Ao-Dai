@@ -143,7 +143,7 @@ export function AdminSearchSelect({
           >
             <Popover.Popup
               initialFocus={inputRef}
-              className="admin-shell w-[var(--anchor-width)] min-w-[220px] origin-[var(--transform-origin)] overflow-hidden rounded-xl border border-[#E4E4E7] bg-white shadow-[0_16px_40px_-16px_rgba(9,9,11,0.25)] outline-none transition-[opacity,scale] duration-150 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0"
+              className="admin-shell admin-floating w-[var(--anchor-width)] min-w-[220px] origin-[var(--transform-origin)] overflow-hidden rounded-xl border border-[#E4E4E7] bg-white outline-none transition-[opacity,scale] duration-150 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0"
             >
               <div className="flex items-center gap-2 border-b border-[#E4E4E7] px-2.5 py-2">
                 <Search size={14} className="shrink-0 text-[#71717A]" aria-hidden />

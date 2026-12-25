@@ -58,10 +58,6 @@ export function CategoryTreeBoard({
   // Đang lọc thì chỉ thấy một phần anh em cùng cấp — tắt đổi thứ tự để không xếp sai
   const isFiltering = search.trim().length > 0 || groupFilter !== "ALL";
   const visibleTree = filterTreeByGroup(filterTree(tree, search), groupFilter);
-  const groupCounts = PRODUCT_GROUPS.map((group) => ({
-    group,
-    count: tree.flatMap((root) => [root, ...root.children]).filter((node) => node.group === group).length,
-  }));
 
   /** Lưu thứ tự đã cập nhật lạc quan; lỗi thì trả cây về `previous` */
   const saveOrder = async (parentId: string | null, ordered: AdminCategoryNode[], previous: AdminCategoryNode[]) => {
@@ -168,9 +164,9 @@ export function CategoryTreeBoard({
             onChange={setGroupFilter}
             options={[
               { value: "ALL" as const, label: t("filterAll") },
-              ...groupCounts.map(({ group, count }) => ({
+              ...PRODUCT_GROUPS.map((group) => ({
                 value: group,
-                label: `${tSizing(`group.${group}`)} (${count})`,
+                label: tSizing(`group.${group}`),
               })),
             ]}
             className="w-full"

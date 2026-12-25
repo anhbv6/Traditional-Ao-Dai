@@ -30,6 +30,7 @@ interface AdminDashboardProps {
  */
 export function AdminDashboard({ user }: AdminDashboardProps) {
   const t = useTranslations("AdminPage.dashboard");
+  const tNav = useTranslations("AdminPage.nav");
   const tHeader = useTranslations("AdminPage.header");
   const locale = useLocale();
   const access = {
@@ -57,9 +58,10 @@ export function AdminDashboard({ user }: AdminDashboardProps) {
     <AdminPage>
       <AdminPageHeader
         icon={LayoutDashboard}
-        eyebrow={today}
+        eyebrow={tNav("dashboard")}
         title={t("greeting", { name: user.name || tHeader("defaultAdminName") })}
         description={t("description")}
+        meta={today}
       />
 
       {!hasAnyAccess ? (

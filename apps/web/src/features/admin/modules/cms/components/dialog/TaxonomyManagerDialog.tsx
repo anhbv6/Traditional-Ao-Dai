@@ -12,8 +12,8 @@ import {
   ADMIN_PRIMARY_BUTTON_CLASS,
   ADMIN_ROW_ICON_BUTTON_CLASS,
   ADMIN_SECONDARY_BUTTON_CLASS,
+  AdminCheckbox,
   AdminDialog,
-  AdminSwitch,
   AdminTooltip,
   type AdminContentLang,
 } from "@/features/admin/core/ui";
@@ -244,13 +244,12 @@ export function TaxonomyManagerDialog({
                     <div className="flex shrink-0 items-center gap-1">
                       {"isActive" in item && (
                         <AdminTooltip content={t("taxonomyManager.categoryVisibility", { name: displayName(item) })}>
-                          <span className="inline-flex">
-                            <AdminSwitch
+                          <span className="inline-flex px-1">
+                            <AdminCheckbox
                               checked={item.isActive}
                               disabled={visibilityMutation.isPending}
                               onChange={(isActive) => visibilityMutation.mutate({ categoryId: item.id, isActive })}
                               label={t("taxonomyManager.categoryVisibility", { name: displayName(item) })}
-                              className="scale-90"
                             />
                           </span>
                         </AdminTooltip>

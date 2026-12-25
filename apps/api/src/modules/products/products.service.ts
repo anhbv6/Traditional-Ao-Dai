@@ -232,7 +232,7 @@ export async function getPublicProduct(slug: string): Promise<CatalogProductDeta
       select: {
         ...catalogSelect,
         attributes: {
-          where: { attributeValue: { isActive: true } },
+          where: { attributeValue: { isActive: true, group: { isActive: true } } },
           orderBy: [{ attributeValue: { group: { position: 'asc' } } }, { attributeValue: { position: 'asc' } }],
           select: {
             attributeValue: {

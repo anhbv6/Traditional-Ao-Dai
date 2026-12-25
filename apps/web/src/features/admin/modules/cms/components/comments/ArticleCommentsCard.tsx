@@ -257,11 +257,11 @@ export function ArticleCommentsCard({ comments, feedback }: { comments: AdminArt
 
   return (
     <>
-      <section className={cn(ADMIN_CARD_CLASS, "p-4 sm:p-5")}>
-        <header className="mb-3 flex flex-wrap items-start justify-between gap-2 border-b border-[#E4E4E7] pb-3">
-          <div>
+      <section className={cn(ADMIN_CARD_CLASS, "divide-y divide-dashed divide-[#E4E4E7]")}>
+        <header className="flex flex-wrap items-start justify-between gap-3 px-4 py-4 sm:px-5">
+          <div className="min-w-0 flex-1">
             <h2 className="text-lg font-semibold text-[#09090B]">{t("editor.sections.comments")}</h2>
-            <p className="mt-0.5 text-xs text-[#71717A]">{t("editor.commentsDescription")}</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-[#71717A]">{t("editor.commentsDescription")}</p>
           </div>
           <Link
             href={`/admin/reviews/articles?search=${encodeURIComponent(feedback.title)}`}
@@ -273,6 +273,7 @@ export function ArticleCommentsCard({ comments, feedback }: { comments: AdminArt
             <ExternalLink size={12} className="text-[#A1A1AA]" aria-hidden />
           </Link>
         </header>
+        <div className="p-4 sm:p-5">
         <ArticleFeedbackSummary {...feedback} />
 
         {comments.length === 0 ? (
@@ -335,6 +336,7 @@ export function ArticleCommentsCard({ comments, feedback }: { comments: AdminArt
             ))}
           </ul>
         )}
+        </div>
       </section>
 
       <ReplyCommentDialog

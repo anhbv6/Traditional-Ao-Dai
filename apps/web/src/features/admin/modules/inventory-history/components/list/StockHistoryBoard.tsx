@@ -180,8 +180,8 @@ export function StockHistoryBoard({ data }: { data: StockHistoryData }) {
       ) : (
         <div className="space-y-4">
           {days.map((day) => (
-            <section key={day.key} className={cn(ADMIN_CARD_CLASS, "p-4 sm:p-5")}>
-              <header className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-dashed border-[#E4E4E7] pb-3">
+            <section key={day.key} className={cn(ADMIN_CARD_CLASS, "divide-y divide-dashed divide-[#E4E4E7]")}>
+              <header className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-4 py-3.5 sm:px-5">
                 <h2 className="text-body font-semibold text-[#09090B] first-letter:uppercase">{dayLabel(day.key)}</h2>
                 <p className="flex flex-wrap items-center gap-x-2 font-mono text-xs tabular-nums text-[#71717A]">
                   {(["PIECE", "METER"] as const)
@@ -199,11 +199,13 @@ export function StockHistoryBoard({ data }: { data: StockHistoryData }) {
                 </p>
               </header>
 
-              <ol className="relative mt-4 ml-3 space-y-4 border-l border-dashed border-[#E4E4E7] pl-6 sm:ml-[72px]">
-                {day.events.map((event) => (
-                  <StockEventRow key={event.id} event={event} />
-                ))}
-              </ol>
+              <div className="p-4 sm:p-5">
+                <ol className="relative ml-3 space-y-4 border-l border-dashed border-[#E4E4E7] pl-6 sm:ml-[72px]">
+                  {day.events.map((event) => (
+                    <StockEventRow key={event.id} event={event} />
+                  ))}
+                </ol>
+              </div>
             </section>
           ))}
 

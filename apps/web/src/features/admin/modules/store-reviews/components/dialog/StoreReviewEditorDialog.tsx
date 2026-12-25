@@ -15,9 +15,9 @@ import {
   ADMIN_DIALOG_BODY_CLASS,
   ADMIN_DIALOG_PRIMARY_BUTTON_CLASS,
   ADMIN_DIALOG_SECONDARY_BUTTON_CLASS,
+  AdminCheckbox,
   AdminDialog,
   AdminDialogFooter,
-  AdminSwitch,
   AdminTextArea,
   AdminTextField,
   type AdminContentLang,
@@ -270,8 +270,8 @@ export function StoreReviewEditorDialog({
 
               {!isEdit && (
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#F4F4F5] pt-3">
-                  <div className="flex items-center gap-2 text-xs text-[#3F3F46]">
-                    <AdminSwitch
+                  <label className="flex cursor-pointer items-center gap-2 text-xs text-[#3F3F46] select-none">
+                    <AdminCheckbox
                       checked={isApproved}
                       onChange={(next) => {
                         setIsApproved(next);
@@ -280,17 +280,22 @@ export function StoreReviewEditorDialog({
                       label={t("editor.field.approveNow")}
                     />
                     <span>{t("editor.field.approveNow")}</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-xs text-[#3F3F46]"
-                    title={featuredLimitReached ? t("editor.hint.featuredLimit", { max: MAX_FEATURED_STORE_REVIEWS }) : undefined}>
-                    <AdminSwitch
+                  </label>
+                  <label
+                    className={cn(
+                      "flex items-center gap-2 text-xs text-[#3F3F46] select-none",
+                      !isApproved || featuredLimitReached ? "cursor-not-allowed opacity-60" : "cursor-pointer"
+                    )}
+                    title={featuredLimitReached ? t("editor.hint.featuredLimit", { max: MAX_FEATURED_STORE_REVIEWS }) : undefined}
+                  >
+                    <AdminCheckbox
                       checked={isFeatured}
                       disabled={!isApproved || featuredLimitReached}
                       onChange={setIsFeatured}
                       label={t("editor.field.featureNow")}
                     />
                     <span>{t("editor.field.featureNow")}</span>
-                  </div>
+                  </label>
                 </div>
               )}
 

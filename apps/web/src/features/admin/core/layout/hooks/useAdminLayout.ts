@@ -8,14 +8,18 @@ import { useAdminSession, useAdminSessionCache } from "@/features/admin/core/ses
 import { ADMIN_MODULE_ACCESS, canAccess } from "../../session/permissions";
 import { findAdminModuleByPath, getAdminNavEntries } from "../utils/navigation";
 import { executeAdminLogout } from "@/features/admin/core/auth";
-import { type AdminLayoutState } from "../types/header.types";
+import { type AdminAccountDialogMode, type AdminLayoutState } from "../types/header.types";
+import { useAdminTheme } from "./useAdminTheme";
 
 export function useAdminLayout(): AdminLayoutState {
   const router = useRouter();
   const pathname = usePathname();
   const tNav = useTranslations("AdminPage.nav");
-  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [accountDialog, setAccountDialog] = useState<AdminAccountDialogMode>(null);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  // Đồng bộ chủ đề sáng / tối riêng của khu quản trị ngay khi mount layout
+  useAdminTheme();
 
   // 1. Kiểm tra trang đăng nhập
   const isLoginPage = Boolean(pathname?.includes("/admin/login"));
@@ -54,8 +58,8 @@ export function useAdminLayout(): AdminLayoutState {
     isHydrated: !isLoading,
     isLoggingOut,
     navLinks,
-    isProfileOpen,
-    setIsProfileOpen,
+    accountDialog,
+    setAccountDialog,
     handleLogout,
   };
 }

@@ -102,9 +102,18 @@ export type AppMenuTone = "default" | "admin";
  * Popup render qua portal nên tự gắn `admin-shell` để dùng font Inter và luôn sáng.
  */
 const ADMIN_SURFACE_CLASS = cn(
-  "admin-shell rounded-xl p-1.5 font-(family-name:--font-admin) shadow-[0_12px_32px_-12px_rgba(9,9,11,0.2)]",
+  "admin-shell admin-floating rounded-xl p-1.5 font-(family-name:--font-admin)",
   "[--bg-card:#FFFFFF] [--bg-secondary:#F4F4F5] [--border:#E4E4E7] [--text-main:#09090B] [--text-light:#71717A]",
   "[--primary-ink:#09090B] [--primary-color:#18181B] [--accent-color:#71717A]",
+);
+
+/** Mũi tên định vị đơn sắc cho dropdown admin: cùng nền & viền nổi để nhìn rõ hộp bật ra từ trigger */
+const ADMIN_ARROW_CLASS = cn(
+  "admin-floating-arrow pointer-events-none size-2.5 rotate-45",
+  "data-[side=bottom]:-top-[5.5px] data-[side=bottom]:border-l data-[side=bottom]:border-t",
+  "data-[side=top]:-bottom-[5.5px] data-[side=top]:border-b data-[side=top]:border-r",
+  "data-[side=left]:-right-[5.5px] data-[side=left]:border-r data-[side=left]:border-t",
+  "data-[side=right]:-left-[5.5px] data-[side=right]:border-b data-[side=right]:border-l",
 );
 /* Khoảng hở 2px giữa các mục: nền "đang chọn" và nền hover / focus bàn phím của hai mục kề nhau không dính liền */
 const ADMIN_ITEM_CLASS = "min-h-9 rounded-lg px-3 not-first:mt-0.5";
@@ -264,7 +273,13 @@ export function AppMenu({
       );
     }
     return (
-      <Menu.Item key={entry.key} onClick={entry.onSelect} disabled={entry.disabled} className={itemClass}>
+      <Menu.Item
+        key={entry.key}
+        onClick={entry.onSelect}
+        disabled={entry.disabled}
+        closeOnClick={entry.closeOnClick ?? true}
+        className={itemClass}
+      >
         {renderItemContent(entry, false)}
       </Menu.Item>
     );
@@ -323,9 +338,9 @@ export function AppMenu({
               className,
             )}
           >
-            {/* Vạch đỏ đô ở đỉnh + mũi tên thoi — khung chung floatingSurface (đồng bộ AppPopover / AppDialog) */}
+            {/* Vạch đỏ đô ở đỉnh + mũi tên định vị — admin dùng mũi tên đơn sắc cùng bề mặt nổi (.admin-floating) */}
             {isAdmin ? null : <span aria-hidden="true" className={FLOATING_TOP_BAR_CLASS} />}
-            {showArrow && !isAdmin ? <Menu.Arrow className={FLOATING_ARROW_CLASS} /> : null}
+            {showArrow ? <Menu.Arrow className={isAdmin ? ADMIN_ARROW_CLASS : FLOATING_ARROW_CLASS} /> : null}
 
             {header ? (
               <div className={cn("border-b border-[var(--border)]", isAdmin ? "-mx-1.5 mb-1.5 px-4 pb-3 pt-2" : "px-4 pb-3 pt-2.5")}>
