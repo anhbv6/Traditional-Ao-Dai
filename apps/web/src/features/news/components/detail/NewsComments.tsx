@@ -89,7 +89,7 @@ export function NewsComments({ engagement }: NewsCommentsProps) {
     });
     setContent("");
     setSortKey("newest");
-    showToast.success(t("submitted"));
+    showToast.action(t("submitted"));
   };
 
   return (

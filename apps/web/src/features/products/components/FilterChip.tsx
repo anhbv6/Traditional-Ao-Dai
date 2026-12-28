@@ -28,11 +28,11 @@ export function FilterChip({
       onClick={onToggle}
       disabled={isEmpty}
       className={cn(
-        'inline-flex min-h-8.5 cursor-pointer items-center justify-center gap-2 rounded-[3px] border px-2.5 py-1 text-xs transition-colors duration-200',
+        'inline-flex min-h-8 cursor-pointer items-center justify-center gap-1.5 rounded-[3px] border px-2.5 py-1 text-[12.5px] transition-colors duration-200',
         selected
           ? 'border-[var(--primary-color)] bg-[var(--primary-color)] font-medium text-white'
-          : 'border-[var(--border)] bg-[var(--bg-card)] text-[var(--text-main)] hover:border-[var(--primary-color)]/70 hover:text-[var(--primary-ink)]',
-        'disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-[var(--border)] disabled:hover:text-[var(--text-main)]',
+          : 'border-[var(--border)] bg-[var(--bg-card)] text-[var(--text-main)]/80 hover:border-[var(--primary-color)]/70 hover:text-[var(--primary-ink)]',
+        'disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-[var(--border)] disabled:hover:text-[var(--text-main)]/80',
         className
       )}
     >

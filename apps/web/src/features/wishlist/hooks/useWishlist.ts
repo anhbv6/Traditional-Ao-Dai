@@ -49,11 +49,11 @@ export function useWishlist() {
    */
   const handleDropToCart = (item: WishlistItem) => {
     if (item.purchaseType === "custom") {
-      showToast.info(t("toast.customDropped", { name: item.name }));
+      showToast.action(t("toast.customDropped", { name: item.name }), undefined, "info");
       return false;
     }
     addToCart(item);
-    showToast.success(t("toast.addedToCart"), `${item.name} · ${QUICK_ADD_SIZE}`);
+    showToast.action(t("toast.addedToCart"), `${item.name} · ${QUICK_ADD_SIZE}`);
     return true;
   };
 
@@ -61,11 +61,11 @@ export function useWishlist() {
 
   const handleAddAllToCart = () => {
     if (readyItems.length === 0) {
-      showToast.info(t("toast.nothingToAdd"));
+      showToast.action(t("toast.nothingToAdd"), undefined, "info");
       return;
     }
     readyItems.forEach(addToCart);
-    showToast.success(t("toast.addedAllToCart", { count: readyItems.length }));
+    showToast.action(t("toast.addedAllToCart", { count: readyItems.length }));
   };
 
   return {

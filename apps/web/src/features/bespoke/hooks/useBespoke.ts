@@ -144,7 +144,7 @@ export function useBespoke() {
       measurementValues,
       bespoke: config,
     });
-    showToast.success(t("cart.added"), `${styleLabel} · ${t(`options.fabric.${config.fabric}.label`)}`);
+    showToast.action(t("cart.added"), `${styleLabel} · ${t(`options.fabric.${config.fabric}.label`)}`);
   };
 
   const colorHex = COLORS.find((color) => color.id === config.color)?.hex ?? COLORS[0].hex;

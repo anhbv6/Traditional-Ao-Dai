@@ -30,8 +30,11 @@ export default async function DetailProductsPage({ params }: DetailProductsProps
 
   return (
     <ClientMessages namespaces={CLIENT_NAMESPACES.productDetail}>
-      <Container as="section">
-        <Breadcrumbs lastLabel={detail.product.name[locale]} />
+      <Container as="section" spacing="none" className="pb-(--page-y) pt-2 sm:pt-3">
+        {/* Giữ đường dẫn bám ngay dưới header khi cuộn trang chi tiết */}
+        <div className="sticky top-(--site-header-h) z-30 -mx-(--page-gutter) mb-4 bg-[var(--bg-main)]/95 px-(--page-gutter) py-2.5 backdrop-blur-sm lg:mx-0 lg:px-0">
+          <Breadcrumbs lastLabel={detail.product.name[locale]} className="mb-0" />
+        </div>
         <ProductDetail detail={detail} locale={locale} />
       </Container>
     </ClientMessages>

@@ -1199,6 +1199,8 @@
       "mainDescription": "Article title, slug, category, and short summary.",
       "contentDescription": "Write the article body, format headings, and preview the layout.",
       "commentsDescription": "Reader feedback summary and comment moderation.",
+      "detailsDescription": "Author metadata, article link, and publishing options.",
+      "coverDescription": "16:9 cover image shown at the top of the article and on news cards.",
       "tocEmpty": "No section headings yet. Start a line with \"## \" to generate the table of contents.",
       "sections": {
         "main": "General information",
@@ -1930,6 +1932,7 @@
     },
     "sections": {
       "general": "General information",
+      "generalDescription": "Display name, product category, and detailed store description.",
       "saleMode": "Sale mode",
       "design": "Material & design",
       "traits": "Specifications & Attributes",
@@ -2251,6 +2254,7 @@
     },
     "saleEvents": {
       "title": "Sale campaigns",
+      "description": "Running, scheduled, or paused sale campaigns applying to this product.",
       "manage": "Manage",
       "empty": "This product is not part of any running or scheduled sale campaign.",
       "applying": "Active price",
@@ -2570,10 +2574,12 @@
       "generate": "Generate a random code",
       "sections": {
         "general": "General information",
+        "generalDescription": "Coupon code, display name, and validity period.",
         "code": "Code & description",
         "discount": "Discount",
         "limits": "Dates & limits",
-        "options": "Options"
+        "options": "Options",
+        "optionsDescription": "Discount value, eligibility rules, and usage limits."
       },
       "options": {
         "activeTitle": "Enable coupon",
@@ -2963,8 +2969,10 @@
       "langMissing": "Not translated",
       "sections": {
         "general": "General information",
+        "generalDescription": "Campaign name, badge label, schedule, and eligible product scope.",
         "discount": "Discount",
         "options": "Options",
+        "optionsDescription": "Default discount and product exclusion rules.",
         "display": "Display",
         "displayHint": "Internal name plus the badge customers see on product photos.",
         "offer": "Offer",
@@ -3844,6 +3852,7 @@
         "seo": "SEO",
         "seoHint": "Title and description shown in search results.",
         "lifecycle": "Progress",
+        "lifecycleHint": "Publishing status, assigned products, and SEO settings.",
         "schedule": "Schedule",
         "warnings": "Needs attention"
       },
@@ -4172,7 +4181,8 @@
         "general": "General information",
         "overview": "Overview",
         "children": "Subcategories",
-        "sizeChart": "Size chart"
+        "sizeChart": "Size chart",
+        "sizeChartUnusedHint": "Sizing behavior inherited from this category's product group."
       },
       "stats": {
         "products": "Products",
@@ -4406,7 +4416,8 @@
         "generalDescription": "Chart name, product group, tailoring config, and customer measuring guide.",
         "guide": "Measuring guide",
         "bigsize": "Bigsize & tailoring surcharge",
-        "grid": "Size chart"
+        "grid": "Size chart",
+        "gridDescription": "Measurement matrix by size displayed on the product size guide."
       },
       "noNote": "No note yet",
       "noGuide": "No measuring guide yet",

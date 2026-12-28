@@ -429,7 +429,7 @@ export function ProductEditor({
       <div className="space-y-5">
         {/* Cột chính: Thông tin chung + Chương trình sale */}
         <div className="min-w-0 space-y-5">
-          <Section title={t("sections.general")}>
+          <Section title={t("sections.general")} description={t("sections.generalDescription")}>
             <div className="grid gap-4 sm:grid-cols-2">
               <AdminTextField
                 key={`name-${lang}`}
@@ -485,6 +485,7 @@ export function ProductEditor({
           {/* Chương trình sale chuyển ra cột nội dung chính */}
           <Section
             title={t("saleEvents.title")}
+            description={t("saleEvents.description")}
             aside={
               <Link
                 href="/admin/sale-events"

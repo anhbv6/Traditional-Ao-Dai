@@ -1199,6 +1199,8 @@
       "mainDescription": "Tiêu đề, đường dẫn, chuyên mục và mô tả ngắn của bài viết.",
       "contentDescription": "Soạn thân bài, định dạng tiêu đề mục và xem trước hiển thị.",
       "commentsDescription": "Thống kê phản hồi và kiểm duyệt bình luận của độc giả.",
+      "detailsDescription": "Tác giả, đường dẫn bài viết và tùy chọn xuất bản.",
+      "coverDescription": "Ảnh đại diện tỷ lệ 16:9 hiển thị ở đầu bài viết và thẻ tin.",
       "tocEmpty": "Chưa có tiêu đề mục. Dùng tiền tố \"## \" ở đầu dòng để tạo mục lục tự động.",
       "sections": {
         "main": "Thông tin chung",
@@ -1930,6 +1932,7 @@
     },
     "sections": {
       "general": "Thông tin chung",
+      "generalDescription": "Tên hiển thị, phân loại sản phẩm và mô tả chi tiết cho cửa hàng.",
       "saleMode": "Hình thức bán",
       "design": "Chất liệu & thiết kế",
       "traits": "Đặc tính",
@@ -2251,6 +2254,7 @@
     },
     "saleEvents": {
       "title": "Chương trình sale",
+      "description": "Các đợt giảm giá đang chạy, sắp diễn ra hoặc tạm dừng áp dụng cho sản phẩm này.",
       "manage": "Quản lý",
       "empty": "Sản phẩm chưa nằm trong chương trình sale nào đang chạy hoặc sắp diễn ra.",
       "applying": "Đang áp dụng",
@@ -2570,10 +2574,12 @@
       "generate": "Sinh mã ngẫu nhiên",
       "sections": {
         "general": "Thông tin chung",
+        "generalDescription": "Mã phát hành, tên hiển thị và thời gian hiệu lực của mã giảm giá.",
         "code": "Mã & mô tả",
         "discount": "Mức giảm",
         "limits": "Thời gian & giới hạn",
-        "options": "Tùy chọn"
+        "options": "Tùy chọn",
+        "optionsDescription": "Mức giảm, điều kiện áp dụng và giới hạn lượt dùng."
       },
       "options": {
         "activeTitle": "Kích hoạt coupon",
@@ -2963,8 +2969,10 @@
       "langMissing": "Chưa dịch",
       "sections": {
         "general": "Thông tin chung",
+        "generalDescription": "Tên chiến dịch, nhãn hiển thị, khung giờ và phạm vi sản phẩm áp dụng.",
         "discount": "Mức giảm",
         "options": "Tùy chọn",
+        "optionsDescription": "Mức giảm mặc định và quy tắc loại trừ sản phẩm.",
         "display": "Hiển thị",
         "displayHint": "Tên để quản lý và nhãn khách thấy trên ảnh sản phẩm.",
         "offer": "Ưu đãi",
@@ -3844,6 +3852,7 @@
         "seo": "SEO",
         "seoHint": "Tiêu đề và mô tả hiện trên kết quả tìm kiếm.",
         "lifecycle": "Tiến trình",
+        "lifecycleHint": "Trạng thái hiển thị, gắn sản phẩm và cấu hình SEO của bộ sưu tập.",
         "schedule": "Lịch",
         "warnings": "Cần chú ý"
       },
@@ -4172,7 +4181,8 @@
         "general": "Thông tin chung",
         "overview": "Tổng quan",
         "children": "Loại con",
-        "sizeChart": "Bảng size"
+        "sizeChart": "Bảng size",
+        "sizeChartUnusedHint": "Quy chuẩn kích cỡ kế thừa theo nhóm hàng áp dụng cho loại sản phẩm này."
       },
       "stats": {
         "products": "Sản phẩm",
@@ -4406,7 +4416,8 @@
         "generalDescription": "Tên bảng, nhóm hàng, cấu hình may đo và hướng dẫn tự đo cho khách.",
         "guide": "Hướng dẫn đo",
         "bigsize": "Bigsize & phụ phí may đo",
-        "grid": "Bảng size"
+        "grid": "Bảng size",
+        "gridDescription": "Ma trận khoảng số đo theo từng cỡ hiển thị trên trang sản phẩm."
       },
       "noNote": "Chưa có ghi chú",
       "noGuide": "Chưa có hướng dẫn đo",

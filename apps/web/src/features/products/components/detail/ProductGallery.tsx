@@ -1,8 +1,11 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
+import useEmblaCarousel from 'embla-carousel-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react';
+import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -12,22 +15,28 @@ const EASE = [0.22, 1, 0.36, 1] as const;
  * khung chọn và ảnh phóng to đuổi theo bằng spring trên `transform` (chạy GPU, không tính lại layout).
  * Bảng zoom / khung chọn chỉ hiện – ẩn bằng opacity.
  */
-/** Bảng zoom hiện / ẩn: mờ dần + phóng nhẹ từ mép trái (phía ảnh gốc), cùng đường cong ease-out mềm */
+/** Bảng zoom hiện / ẩn: mờ dần + nhích nhẹ từ phía ảnh gốc (không dùng scale để ảnh giữ nét 1:1) */
 const FADE_CLASS =
-  'origin-left transition-[opacity,scale,visibility] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]';
-const LENS_FADE_CLASS = 'transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]';
+  'transition-[opacity,translate,visibility] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]';
+const LENS_FADE_CLASS = 'transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]';
 /** Spring đuổi theo con trỏ: trượt mượt, hơi trễ; giảm chấn trên mức tới hạn để không nảy / rung */
-const FOLLOW_SPRING = { stiffness: 110, damping: 20, mass: 0.6 };
+const FOLLOW_SPRING = { stiffness: 120, damping: 22, mass: 0.55 };
 
-/** Độ phóng của bảng zoom — khung chọn trên ảnh chiếm 1/ZOOM chiều rộng / cao của ảnh */
-const ZOOM = 2.5;
-/** Bề rộng bảng zoom so với ảnh gốc — cùng tỉ lệ và kích thước với ảnh gốc để 2 khung cân xứng chuẩn xác */
-const ZOOM_PANEL_CLASS = 'w-full';
-const LENS = 1 / ZOOM;
+/**
+ * Ảnh chính tỉ lệ dọc 4:5 (rộng/cao = 0.8), còn bảng zoom dạng hình vuông 1:1 gọn (~300px):
+ * - Phóng ngang `ZOOM_X = 2`, phóng dọc `ZOOM_Y = 2.5` (giữ đúng tỉ lệ gốc 4:5 bên trong ô vuông, không cắt méo).
+ * - Khung chọn trên ảnh chiếm `LENS_X = 1/2` ngang và `LENS_Y = 1/2.5` dọc → tự thành đúng ô vuông 1:1 khớp tuyệt đối.
+ */
+const ZOOM_X = 2;
+const ZOOM_Y = 2.5;
+const LENS_X = 1 / ZOOM_X;
+const LENS_Y = 1 / ZOOM_Y;
+/** Bảng zoom vuông nhỏ gọn nằm sát bên phải ảnh gốc (cách 6px) */
+const ZOOM_PANEL_CLASS = 'w-[58%] max-w-[300px]';
 
 const toPercent = (value: number) => `${value * 100}%`;
-/** Vị trí góc trên-trái của khung chọn (tỉ lệ 0..1 của khung ảnh), giữ khung chọn nằm trọn trong ảnh */
-const clampLens = (value: number) => Math.min(Math.max(value - LENS / 2, 0), 1 - LENS);
+/** Vị trí góc trên-trái của khung chọn (tỉ lệ 0..1), giữ khung chọn nằm trọn trong ảnh */
+const clampLens = (value: number, lens: number) => Math.min(Math.max(value - lens / 2, 0), 1 - lens);
 
 interface ProductGalleryProps {
   galleryImages: string[];
@@ -40,10 +49,14 @@ interface ProductGalleryProps {
   imageFrameRef?: React.Ref<HTMLDivElement>;
   /** Ghim khi cuộn trang chi tiết (mặc định: true, modal preview: false) */
   isSticky?: boolean;
+  /** Co giãn khớp chính xác chiều cao cột thông tin bên cạnh để đầu và đáy 2 khối thẳng hàng trong 1 màn */
+  fillHeight?: boolean;
   /** Bật khung phóng to khi rê chuột desktop (mặc định: true, modal preview: false) */
   enableZoom?: boolean;
   /** Thu nhỏ nhẹ khoảng cách và layout khi nằm trong modal xem trước */
   compact?: boolean;
+  /** Phần tử nổi ở góc trên bên phải trong khung ảnh chính (VD nút yêu thích) */
+  topRightSlot?: React.ReactNode;
   className?: string;
 }
 
@@ -67,16 +80,51 @@ export default function ProductGallery({
   defaultImageSrc,
   imageFrameRef,
   isSticky = true,
+  fillHeight = false,
   enableZoom = true,
   compact = false,
+  topRightSlot,
   className,
 }: ProductGalleryProps) {
+  const t = useTranslations('Product.gallery');
   const currentSrc = galleryImages[activeImageIndex] || defaultImageSrc;
   const reduceMotion = useReducedMotion();
   // Chỉ bật / tắt zoom mới re-render; vị trí con trỏ đi qua motion value
   const [isZooming, setIsZooming] = useState(false);
   // Khung ảnh đo một lần khi rê vào (tránh getBoundingClientRect + matchMedia ở mọi pointermove)
   const frameRectRef = useRef<DOMRect | null>(null);
+
+  // Thanh ảnh thu nhỏ dạng slide trượt (Embla Carousel) — hiển thị đúng tối đa 5 ảnh, trượt gọn từng ảnh
+  const [thumbViewportRef, thumbEmblaApi] = useEmblaCarousel({
+    align: 'start',
+    containScroll: 'trimSnaps',
+    slidesToScroll: 1,
+  });
+  const [thumbNav, setThumbNav] = useState({ prev: false, next: false });
+
+  useEffect(() => {
+    if (!thumbEmblaApi) return;
+    const syncNav = () => {
+      setThumbNav({
+        prev: thumbEmblaApi.canScrollPrev(),
+        next: thumbEmblaApi.canScrollNext(),
+      });
+    };
+    thumbEmblaApi.on('select', syncNav);
+    thumbEmblaApi.on('reInit', syncNav);
+    // Đọc trạng thái ban đầu qua callback rAF để không gọi setState đồng bộ trong effect
+    const rafId = window.requestAnimationFrame(syncNav);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      thumbEmblaApi.off('select', syncNav);
+      thumbEmblaApi.off('reInit', syncNav);
+    };
+  }, [thumbEmblaApi]);
+
+  useEffect(() => {
+    if (!thumbEmblaApi) return;
+    thumbEmblaApi.scrollTo(activeImageIndex);
+  }, [thumbEmblaApi, activeImageIndex]);
 
   // Vị trí giữ lại sau khi rời chuột để khung chọn / bảng zoom mờ dần tại chỗ (không nhảy về góc)
   const pointX = useMotionValue(0.3);
@@ -85,16 +133,16 @@ export default function ProductGallery({
   const springY = useSpring(pointY, FOLLOW_SPRING);
   const followX = reduceMotion ? pointX : springX;
   const followY = reduceMotion ? pointY : springY;
-  // Khung chọn rộng LENS khung ảnh → dịch x khung ảnh = x / LENS = x * ZOOM lần bề rộng của chính nó
-  const lensX = useTransform(followX, (v) => toPercent(v * ZOOM));
-  const lensY = useTransform(followY, (v) => toPercent(v * ZOOM));
-  // Ảnh phóng rộng ZOOM bảng zoom → dịch -x * ZOOM bảng = -x lần bề rộng của chính nó
+  // Khung chọn rộng LENS_X × cao LENS_Y khung ảnh → dịch theo phần trăm kích thước của chính khung chọn
+  const lensX = useTransform(followX, (v) => toPercent(v * ZOOM_X));
+  const lensY = useTransform(followY, (v) => toPercent(v * ZOOM_Y));
+  // Ảnh phóng rộng ZOOM_X × cao ZOOM_Y bảng zoom → dịch -v lần kích thước của chính ảnh phóng
   const zoomX = useTransform(followX, (v) => toPercent(-v));
   const zoomY = useTransform(followY, (v) => toPercent(-v));
 
   const updatePoint = (event: React.PointerEvent<HTMLDivElement>, rect: DOMRect) => {
-    pointX.set(clampLens((event.clientX - rect.left) / rect.width));
-    pointY.set(clampLens((event.clientY - rect.top) / rect.height));
+    pointX.set(clampLens((event.clientX - rect.left) / rect.width, LENS_X));
+    pointY.set(clampLens((event.clientY - rect.top) / rect.height, LENS_Y));
   };
 
   /** Chỉ zoom bằng chuột trên desktop — rê vào: đo khung, đặt khung chọn ngay tại con trỏ (không trượt từ chỗ cũ) */
@@ -125,38 +173,53 @@ export default function ProductGallery({
     <div
       className={cn(
         "min-w-0 w-full",
-        isSticky && "lg:sticky lg:top-28 lg:z-30 lg:max-w-[calc((100vh-9rem)/1.2)] lg:self-start",
+        fillHeight && "flex flex-col lg:h-full",
+        isSticky &&
+          !fillHeight &&
+          "lg:sticky lg:top-[calc(var(--site-header-h)_+_3.25rem)] lg:z-20 lg:w-[min(460px,calc((100dvh_-_var(--site-header-h)_-_13.5rem)_*_0.8_+_3rem))] lg:self-start",
         className
       )}
     >
       {/* Lớp ngoài KHÔNG cắt: clip-path của hiệu ứng mở màn sẽ cắt mất bảng zoom nằm bên ngoài khung ảnh */}
-      <div className="relative z-20">
+      <div className={cn("relative z-20", fillHeight && "lg:flex lg:min-h-0 lg:flex-1 lg:flex-col")}>
         <motion.div
           ref={imageFrameRef}
-          className="group relative"
+          className={cn(
+            "group relative bg-[var(--bg-card)]",
+            compact || fillHeight ? "px-3 sm:px-4" : "px-4 sm:px-6",
+            fillHeight && "lg:flex lg:min-h-0 lg:flex-1 lg:flex-col"
+          )}
           initial={{ clipPath: 'inset(100% 0% 0% 0%)' }}
           animate={{ clipPath: 'inset(0% 0% 0% 0%)' }}
           transition={{ duration: 1.2, ease: EASE }}
-          onPointerEnter={enableZoom ? handlePointerEnter : undefined}
-          onPointerMove={enableZoom ? handlePointerMove : undefined}
-          onPointerLeave={enableZoom ? handlePointerLeave : undefined}
         >
-          <div className={`relative aspect-[1.05/1] overflow-hidden bg-[var(--bg-secondary)] ${enableZoom && isZooming ? 'cursor-crosshair' : ''}`}>
+          {/* Khung ảnh tỉ lệ dọc 4:5 (viền trắng hai bên, xén nhẹ trên/dưới) giúp ảnh 3:4 không bị kéo giãn gây mờ */}
+          <div
+            className={cn(
+              "relative aspect-[4/5] w-full overflow-hidden bg-[var(--bg-secondary)]",
+              fillHeight && "lg:aspect-auto lg:min-h-[420px] lg:flex-1",
+              enableZoom && isZooming && "cursor-crosshair"
+            )}
+            onPointerEnter={enableZoom ? handlePointerEnter : undefined}
+            onPointerMove={enableZoom ? handlePointerMove : undefined}
+            onPointerLeave={enableZoom ? handlePointerLeave : undefined}
+          >
             <AnimatePresence initial={false} mode="popLayout">
               <motion.div
                 key={currentSrc}
                 className="absolute inset-0"
-                initial={{ opacity: 0, scale: 1.05 }}
-                animate={{ opacity: 1, scale: 1 }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.7, ease: EASE }}
+                transition={{ duration: 0.45, ease: EASE }}
               >
                 <Image
                   src={currentSrc}
                   alt={imageAlt}
                   fill
+                  unoptimized
                   loading="eager"
-                  sizes="(max-width: 1024px) 100vw, 44vw"
+                  sizes="(max-width: 1024px) 100vw, 560px"
                   className="object-cover"
                 />
               </motion.div>
@@ -166,71 +229,108 @@ export default function ProductGallery({
             {enableZoom && (
               <motion.div
                 aria-hidden="true"
-                className={`pointer-events-none absolute left-0 top-0 z-[5] hidden border border-[var(--primary-color)]/50 bg-white/25 will-change-transform md:block ${LENS_FADE_CLASS} ${
+                className={`pointer-events-none absolute left-0 top-0 z-[5] hidden border border-[var(--primary-color)]/55 bg-white/20 md:block ${LENS_FADE_CLASS} ${
                   isZooming ? 'opacity-100' : 'opacity-0'
                 }`}
-                style={{ x: lensX, y: lensY, width: toPercent(LENS), height: toPercent(LENS) }}
+                style={{ x: lensX, y: lensY, width: toPercent(LENS_X), height: toPercent(LENS_Y) }}
               />
             )}
-          </div>
 
+            {/* Nút nổi góc trên phải trong ảnh (VD trái tim yêu thích) — tạm tắt lens khi rê lên nút */}
+            {topRightSlot ? (
+              <div
+                className="absolute right-2.5 top-2.5 z-10"
+                onPointerEnter={(event) => {
+                  event.stopPropagation();
+                  handlePointerLeave();
+                }}
+              >
+                {topRightSlot}
+              </div>
+            ) : null}
+          </div>
         </motion.div>
 
-        {/* Bảng phóng to bên ngoài, bên phải ảnh — cùng tỉ lệ khung ảnh nên vùng hiển thị khớp đúng khung chọn.
-            Luôn gắn sẵn trên desktop (chỉ ẩn bằng opacity) để ảnh độ phân giải cao tải trước, rê vào là thấy ngay. */}
+        {/* Bảng phóng to vuông gọn sát bên phải ảnh gốc (cách 6px).
+            Dùng unoptimized để giữ đúng độ phân giải gốc (không qua bước nén lại WebP q=75 của Next). */}
         {enableZoom && (
           <div
             aria-hidden="true"
-            className={`pointer-events-none absolute left-[calc(100%+1.5rem)] top-0 z-40 hidden aspect-[1.05/1] ${ZOOM_PANEL_CLASS} overflow-hidden border-[3px] border-[var(--bg-card)] bg-[var(--bg-card)] outline outline-1 outline-[var(--primary-color)]/35 shadow-[0_24px_60px_-24px_rgba(42,10,18,0.35)] md:block ${FADE_CLASS} ${
-              isZooming ? 'visible scale-100 opacity-100' : 'invisible scale-[0.96] opacity-0'
+            className={`pointer-events-none absolute left-full top-0 z-40 ml-1.5 hidden aspect-square ${ZOOM_PANEL_CLASS} overflow-hidden border-[3px] border-[var(--bg-card)] bg-[var(--bg-card)] outline outline-1 outline-[var(--border)] shadow-[0_20px_50px_-24px_rgba(42,10,18,0.32)] md:block ${FADE_CLASS} ${
+              isZooming ? 'visible translate-x-0 opacity-100' : 'invisible -translate-x-1.5 opacity-0'
             }`}
           >
             <motion.div
-              className="absolute left-0 top-0 will-change-transform"
-              style={{ x: zoomX, y: zoomY, width: toPercent(ZOOM), height: toPercent(ZOOM) }}
+              className="absolute left-0 top-0"
+              style={{ x: zoomX, y: zoomY, width: toPercent(ZOOM_X), height: toPercent(ZOOM_Y) }}
             >
-              <Image src={currentSrc} alt="" fill sizes="1600px" quality={90} loading="lazy" className="object-cover" />
+              <Image src={currentSrc} alt="" fill unoptimized sizes="1200px" loading="eager" className="object-cover" />
             </motion.div>
           </div>
         )}
       </div>
 
-      <div className={cn("grid grid-cols-4 gap-2.5", compact ? "mt-3 gap-2" : "mt-4 sm:mt-5 sm:gap-4")}>
-        {galleryImages.map((image, index) => {
-          const isActive = activeImageIndex === index;
-          return (
-            <motion.button
-              key={`${image}-${index}`}
+      {/* Dải ảnh thu nhỏ dạng slide trượt: hiển thị tối đa 5 ảnh cùng lúc, ảnh thứ 6 trở đi ẩn để trượt */}
+      {galleryImages.length > 1 ? (
+        <div className={cn("relative shrink-0", compact ? "mt-2.5" : "mt-3")}>
+          <div ref={thumbViewportRef} className="overflow-hidden">
+            <div className="flex gap-2">
+              {galleryImages.map((image, index) => {
+                const isActive = activeImageIndex === index;
+                return (
+                  <button
+                    key={`${image}-${index}`}
+                    type="button"
+                    onClick={() => onActiveImageIndexChange(index)}
+                    aria-label={`${productName} ${index + 1}`}
+                    aria-current={isActive}
+                    className={cn(
+                      "group/thumb relative aspect-square shrink-0 grow-0 basis-[calc((100%_-_2rem)_/_5)] cursor-pointer overflow-hidden bg-[var(--bg-secondary)] transition-colors",
+                      isActive
+                        ? "border-2 border-[var(--primary-color)]"
+                        : "border border-transparent hover:border-[var(--border)]"
+                    )}
+                  >
+                    <Image
+                      src={image}
+                      alt=""
+                      fill
+                      unoptimized
+                      sizes="100px"
+                      className={cn(
+                        "object-cover transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/thumb:scale-105",
+                        isActive ? "opacity-100" : "opacity-65 group-hover/thumb:opacity-100"
+                      )}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {thumbNav.prev ? (
+            <button
               type="button"
-              onClick={() => onActiveImageIndexChange(index)}
-              aria-label={`${productName} ${index + 1}`}
-              aria-current={isActive}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.5 + index * 0.08, ease: EASE }}
-              className="group/thumb relative aspect-square cursor-pointer overflow-hidden bg-[var(--bg-secondary)]"
+              onClick={() => thumbEmblaApi?.scrollPrev()}
+              aria-label={t('previous')}
+              className="absolute left-1 top-1/2 z-10 grid size-7 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-[var(--border)] bg-[var(--bg-card)]/95 text-[var(--text-main)] shadow-sm transition-colors hover:border-[var(--primary-color)] hover:text-[var(--primary-ink)]"
             >
-              <Image
-                src={image}
-                alt=""
-                fill
-                sizes="(max-width: 768px) 22vw, 140px"
-                className={`object-cover transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/thumb:scale-105 ${
-                  isActive ? 'opacity-100' : 'opacity-60 group-hover/thumb:opacity-100'
-                }`}
-              />
-              {/* Khung viền đỏ đô trượt sang thumbnail đang chọn */}
-              {isActive ? (
-                <motion.span
-                  layoutId={compact ? "preview-gallery-thumb-frame" : "gallery-thumb-frame"}
-                  className="pointer-events-none absolute inset-0 border-2 border-[var(--primary-color)]"
-                  transition={{ type: 'spring', stiffness: 380, damping: 34 }}
-                />
-              ) : null}
-            </motion.button>
-          );
-        })}
-      </div>
+              <ChevronLeft size={15} strokeWidth={1.8} />
+            </button>
+          ) : null}
+
+          {thumbNav.next ? (
+            <button
+              type="button"
+              onClick={() => thumbEmblaApi?.scrollNext()}
+              aria-label={t('next')}
+              className="absolute right-1 top-1/2 z-10 grid size-7 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-[var(--border)] bg-[var(--bg-card)]/95 text-[var(--text-main)] shadow-sm transition-colors hover:border-[var(--primary-color)] hover:text-[var(--primary-ink)]"
+            >
+              <ChevronRight size={15} strokeWidth={1.8} />
+            </button>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

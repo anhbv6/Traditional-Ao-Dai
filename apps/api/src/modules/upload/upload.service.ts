@@ -20,7 +20,8 @@ export async function uploadImage(
   }
 
   const isProductImage = folder === 'products'
-  const result = await uploadToCloudinary(file.buffer, folder, isProductImage ? 'webp' : undefined)
+  const shouldConvertWebp = isProductImage || folder === 'reviews'
+  const result = await uploadToCloudinary(file.buffer, folder, shouldConvertWebp ? 'webp' : undefined)
 
   if (isProductImage && !isProductImageRatio(result.width, result.height)) {
     await deleteFromCloudinary(result.public_id)

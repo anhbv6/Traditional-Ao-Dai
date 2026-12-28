@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 import {
@@ -23,10 +23,12 @@ import { ProductCard } from './ProductCard';
 import { ProductMobileFilterSheet } from './ProductMobileFilterSheet';
 import { ProductsToolbar } from './ProductsToolbar';
 import { ProductListControls } from './ProductListControls';
+import { QuickTailorDrawer } from './QuickTailorDrawer';
 import { ActionButton } from '@/components/shared/ActionButton';
 import { ActiveFilters, FilterSidebar } from './FilterSidebar';
 import { useProducts } from '../hooks/useProducts';
 import { type GridSize } from '../types/products.types';
+import { type CatalogCard } from '../utils/catalogView';
 import { parseVndString } from '@/features/cart';
 
 const gridClassName: Record<GridSize, string> = {
@@ -95,6 +97,7 @@ export function ProductsCollection({
 
   const catalogTotalCount = filters.categories.reduce((sum, root) => sum + root.count, 0);
   const hasActiveFilters = activeFilterCount > 0 || searchQuery.trim().length > 0;
+  const [tailoringProduct, setTailoringProduct] = useState<CatalogCard | null>(null);
 
   const renderPaginationItems = () => {
     const pages: (number | 'start' | 'end')[] = [1];
@@ -161,6 +164,12 @@ export function ProductsCollection({
 
   const listControls = (
     <ProductListControls
+      sizes={filters.sizes}
+      selectedSizes={selectedSizes}
+      onSizeChange={(nextSizes) => {
+        setSelectedSizes(nextSizes);
+        resetPageAndScroll();
+      }}
       sortKey={sortKey}
       onSortChange={(key) => {
         setSortKey(key);
@@ -258,7 +267,6 @@ export function ProductsCollection({
                         description={product.description[locale]}
                         price={product.price[locale]}
                         priceValue={product.numericPrice}
-                        chooseVariant
                         slug={product.id}
                         originalPrice={product.originalPrice?.[locale]}
                         originalPriceValue={
@@ -269,6 +277,7 @@ export function ProductsCollection({
                         material={locale === 'en' ? product.materialEn || product.material : product.material}
                         purchaseType={product.purchaseType}
                         productHref={`/products/${product.id}`}
+                        onCustomTailor={product.purchaseType === 'custom' ? () => setTailoringProduct(product) : undefined}
                       />
                     </motion.div>
                   ))}
@@ -323,6 +332,8 @@ export function ProductsCollection({
           </Pagination>
         ) : null}
       </div>
+
+      <QuickTailorDrawer product={tailoringProduct} locale={locale} onClose={() => setTailoringProduct(null)} />
     </div>
   );
 }

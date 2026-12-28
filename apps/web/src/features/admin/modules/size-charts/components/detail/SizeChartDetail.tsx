@@ -556,7 +556,7 @@ export function SizeChartDetail({ chart }: { chart: AdminSizeChartDetail }) {
           </Card>
 
           {/* Bảng size (ma trận chỉ xem; thao tác sửa lưới đặt ở cột phải) */}
-          <Card title={t("detail.sections.grid")}>
+          <Card title={t("detail.sections.grid")} description={t("detail.sections.gridDescription")}>
             <SizeChartTable chart={chart} />
           </Card>
         </div>

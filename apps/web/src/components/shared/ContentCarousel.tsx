@@ -21,6 +21,10 @@ interface ContentCarouselProps<T> {
   slideClassName?: string;
   /** Đặt 0 để tắt tự trôi */
   autoplayMs?: number;
+  /** Tuỳ chỉnh kiểu chữ / màu sắc tiêu đề */
+  titleClassName?: string;
+  /** Hiện đường kẻ phân cách dưới tiêu đề (mặc định true) */
+  showDivider?: boolean;
   className?: string;
 }
 
@@ -41,6 +45,8 @@ export function ContentCarousel<T>({
   renderItem,
   slideClassName = 'basis-[78%] sm:basis-1/2 lg:basis-1/3',
   autoplayMs = DEFAULT_AUTOPLAY_MS,
+  titleClassName,
+  showDivider = true,
   className,
 }: ContentCarouselProps<T>) {
   const [emblaRef, emblaApi] = useEmblaCarousel({ align: 'start', loop: true, duration: 36 });
@@ -90,34 +96,43 @@ export function ContentCarousel<T>({
       onFocusCapture={() => setIsPaused(true)}
       onBlurCapture={() => setIsPaused(false)}
     >
-      <div className="flex items-end justify-between gap-4 pb-3">
+      <div className={cn('flex items-end justify-between gap-4', showDivider && 'pb-3')}>
         <div className="min-w-0">
           {eyebrow ? (
-            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[3px] text-[var(--accent-color)] sm:text-[11px]">{eyebrow}</p>
+            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[3px] text-(--accent-color) sm:text-[11px]">{eyebrow}</p>
           ) : null}
-          <h2 className="font-[family-name:var(--font-playfair)] text-[1.5rem] font-semibold leading-tight text-[var(--primary-ink)] sm:text-[1.75rem] lg:text-[2rem]">
+          <h2
+            className={cn(
+              'font-(family-name:--font-playfair) text-[1.5rem] font-semibold leading-tight text-(--primary-ink) sm:text-[1.75rem] lg:text-[2rem]',
+              titleClassName
+            )}
+          >
             {title}
           </h2>
         </div>
 
         {canSlide ? (
           <div className="flex shrink-0 items-center gap-3 sm:gap-4">
-            <p className="hidden text-xs tabular-nums tracking-[1.5px] text-[var(--text-light)] sm:block" aria-live="polite">
-              <span className="font-semibold text-[var(--primary-ink)]">{pad(selectedIndex + 1)}</span>
-              <span className="mx-1.5 text-[var(--border)]">/</span>
+            <p className="hidden text-xs tabular-nums tracking-[1.5px] text-(--text-light) sm:block" aria-live="polite">
+              <span className="font-semibold text-(--primary-ink)">{pad(selectedIndex + 1)}</span>
+              <span className="mx-1.5 text-(--border)">/</span>
               {pad(snapCount)}
             </p>
             <SliderNav onPrev={scrollPrev} onNext={scrollNext} />
           </div>
         ) : null}
       </div>
-      {/* Hoạ tiết phân cách dùng chung thay vạch kẻ đen — đồng bộ tiêu đề khối trang Tin tức */}
-      <SectionOrnament fullWidth />
+      {/* Hoạ tiết phân cách dùng chung (ẩn khi showDivider=false) */}
+      {showDivider ? <SectionOrnament fullWidth /> : null}
 
       {/* Viewport: overflow ẩn; con trỏ "nắm" gợi ý kéo được */}
       <div
         ref={emblaRef}
-        className={cn('mt-6 overflow-hidden sm:mt-8', canSlide && 'cursor-grab active:cursor-grabbing')}
+        className={cn(
+          'overflow-hidden',
+          showDivider ? 'mt-6 sm:mt-8' : 'mt-5 sm:mt-6',
+          canSlide && 'cursor-grab active:cursor-grabbing'
+        )}
         aria-roledescription="carousel"
         aria-label={title}
       >

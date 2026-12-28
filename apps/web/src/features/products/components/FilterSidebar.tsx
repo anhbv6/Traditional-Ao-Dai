@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { ChevronDown, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { formatVnd } from '@repo/shared';
@@ -83,15 +83,96 @@ export interface FilterSidebarProps extends FilterGroupsProps {
  * ghim bám ngay dưới header (`lg:sticky lg:top-(--site-header-h)`), thẳng hàng với thanh công cụ bên phải.
  */
 export function FilterSidebar({ searchQuery, onSearchChange, ...groupProps }: FilterSidebarProps) {
+  const asideRef = useRef<HTMLElement>(null);
+  const searchHeaderRef = useRef<HTMLDivElement>(null);
+
+  // Giữ cả khối Search + Bộ lọc bám sát header đồng bộ thanh công cụ bên phải:
+  // cache các thông số đo (headerHeight, minHeight, viewportLimit) trong ResizeObserver thay vì đọc
+  // getComputedStyle / offsetHeight ở mỗi nhịp scroll, và gom cập nhật trong rAF để tránh reflow gây giật.
+  useEffect(() => {
+    const aside = asideRef.current;
+    const grid = aside?.parentElement;
+    if (!aside || !grid) return;
+
+    let headerHeight = 72;
+    let minHeight = 67;
+    let viewportLimit = window.innerHeight - headerHeight;
+    let isVisible = false;
+    let lastPx = -1;
+    let rafId = 0;
+
+    const measureMetrics = () => {
+      isVisible = aside.offsetParent !== null;
+      if (!isVisible) {
+        if (lastPx !== -1) {
+          aside.style.maxHeight = '';
+          lastPx = -1;
+        }
+        return;
+      }
+      headerHeight =
+        parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--site-header-h')) || 72;
+      minHeight = searchHeaderRef.current?.offsetHeight ?? 67;
+      viewportLimit = window.innerHeight - headerHeight;
+    };
+
+    const syncMaxHeight = () => {
+      rafId = 0;
+      if (!isVisible) return;
+
+      const gridRect = grid.getBoundingClientRect();
+      const nextPx = Math.floor(
+        gridRect.top <= headerHeight && gridRect.bottom < window.innerHeight
+          ? Math.max(minHeight, gridRect.bottom - headerHeight)
+          : viewportLimit
+      );
+
+      if (nextPx !== lastPx) {
+        aside.style.maxHeight = `${nextPx}px`;
+        lastPx = nextPx;
+      }
+    };
+
+    const scheduleSync = () => {
+      if (rafId === 0) rafId = window.requestAnimationFrame(syncMaxHeight);
+    };
+
+    const handleResize = () => {
+      measureMetrics();
+      scheduleSync();
+    };
+
+    measureMetrics();
+    syncMaxHeight();
+    window.addEventListener('scroll', scheduleSync, { passive: true });
+    window.addEventListener('resize', handleResize, { passive: true });
+    const observer = new ResizeObserver(handleResize);
+    observer.observe(grid);
+
+    return () => {
+      if (rafId !== 0) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', scheduleSync);
+      window.removeEventListener('resize', handleResize);
+      observer.disconnect();
+      aside.style.maxHeight = '';
+    };
+  }, []);
+
   return (
-    <aside className="hidden lg:sticky lg:top-(--site-header-h) lg:z-20 lg:flex lg:max-h-[calc(100dvh-var(--site-header-h))] lg:flex-col lg:self-start lg:bg-[var(--bg-main)]">
-      <div className="shrink-0 border-b border-[var(--border)] bg-[var(--bg-main)] pb-3.5 pt-3">
+    <aside
+      ref={asideRef}
+      className="hidden lg:sticky lg:top-(--site-header-h) lg:z-20 lg:flex lg:max-h-[calc(100dvh-var(--site-header-h))] lg:flex-col lg:self-start lg:bg-[var(--bg-main)]"
+    >
+      <div
+        ref={searchHeaderRef}
+        className="shrink-0 border-b border-[var(--border)] bg-[var(--bg-main)] pb-3.5 pt-3"
+      >
         <ProductSearchInput value={searchQuery} onChange={onSearchChange} />
       </div>
 
       <div
         data-lenis-prevent
-        className="min-h-0 flex-1 overflow-y-auto overscroll-auto! pb-6 pr-2.5 [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin]"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-6 pr-2.5 [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin]"
       >
         <FilterGroups {...groupProps} />
       </div>
@@ -363,10 +444,10 @@ export function FilterGroups({
                 aria-pressed={selectedCategory === null}
                 onClick={() => selectCategory(null)}
                 className={cn(
-                  'flex min-h-8.5 w-full cursor-pointer items-center rounded-[3px] px-2 py-1 text-left text-sm transition-colors',
+                  'flex min-h-8 w-full cursor-pointer items-center rounded-[3px] px-2.5 py-1 text-left text-[13.5px] transition-colors',
                   selectedCategory === null
-                    ? 'bg-[var(--primary-color)]/[0.06] font-semibold text-[var(--primary-ink)]'
-                    : 'text-[var(--text-main)] hover:bg-[var(--bg-secondary)]/55 hover:text-[var(--primary-ink)]'
+                    ? 'bg-[var(--primary-color)]/[0.06] font-medium text-[var(--primary-ink)]'
+                    : 'text-[var(--text-main)]/80 hover:bg-[var(--bg-secondary)]/55 hover:text-[var(--text-main)]'
                 )}
               >
                 <span>{tc('allCategories')}</span>
@@ -385,19 +466,19 @@ export function FilterGroups({
                     aria-pressed={isRootSelected}
                     onClick={() => selectCategory(isRootSelected ? null : root.slug)}
                     className={cn(
-                      'flex min-h-8.5 w-full cursor-pointer items-center rounded-[3px] px-2 py-1 text-left text-sm transition-colors',
+                      'flex min-h-8 w-full cursor-pointer items-center rounded-[3px] px-2.5 py-1 text-left text-[13.5px] transition-colors',
                       isRootSelected
-                        ? 'bg-[var(--primary-color)]/[0.06] font-semibold text-[var(--primary-ink)]'
+                        ? 'bg-[var(--primary-color)]/[0.06] font-medium text-[var(--primary-ink)]'
                         : hasSelectedChild
-                          ? 'font-medium text-[var(--primary-ink)] hover:bg-[var(--bg-secondary)]/55'
-                          : 'text-[var(--text-main)] hover:bg-[var(--bg-secondary)]/55 hover:text-[var(--primary-ink)]'
+                          ? 'font-medium text-[var(--text-main)] hover:bg-[var(--bg-secondary)]/55'
+                          : 'text-[var(--text-main)]/80 hover:bg-[var(--bg-secondary)]/55 hover:text-[var(--text-main)]'
                     )}
                   >
                     <span className="truncate">{root.name[locale]}</span>
                   </button>
 
                   {showChildren && (
-                    <ul className="ml-3 mt-0.5 space-y-0.5 border-l border-[var(--border)] pl-2.5">
+                    <ul className="ml-3.5 mt-0.5 space-y-0.5 border-l border-[var(--border)] pl-2.5">
                       {root.children.map((child) => {
                         const isChildSelected = selectedCategory === child.slug;
                         return (
@@ -407,9 +488,9 @@ export function FilterGroups({
                               aria-pressed={isChildSelected}
                               onClick={() => selectCategory(isChildSelected ? root.slug : child.slug)}
                               className={cn(
-                                'flex min-h-8 w-full cursor-pointer items-center rounded-[3px] px-2 py-1 text-left text-[13px] transition-colors',
+                                'flex min-h-7.5 w-full cursor-pointer items-center rounded-[3px] px-2 py-1 text-left text-[12.5px] transition-colors',
                                 isChildSelected
-                                  ? 'bg-[var(--primary-color)]/[0.06] font-semibold text-[var(--primary-ink)]'
+                                  ? 'bg-[var(--primary-color)]/[0.06] font-medium text-[var(--primary-ink)]'
                                   : 'text-[var(--text-light)] hover:bg-[var(--bg-secondary)]/55 hover:text-[var(--text-main)]'
                               )}
                             >
@@ -490,7 +571,12 @@ export function FilterGroups({
         activeCount={priceLimit < priceCeiling ? 1 : 0}
         onClear={() => applyPrice(priceCeiling)}
       >
-        <p className="text-sm font-medium text-[var(--text-main)]">
+        <p
+          className={cn(
+            'text-[13px]',
+            priceLimit < priceCeiling ? 'font-medium text-[var(--primary-ink)]' : 'text-[var(--text-light)]'
+          )}
+        >
           {priceLimit < priceCeiling ? t('priceUpTo', { max: formatVnd(priceLimit, locale) }) : t('priceAll')}
         </p>
         <input
@@ -501,9 +587,9 @@ export function FilterGroups({
           value={priceLimit}
           aria-label={t('priceTitle')}
           onChange={(event) => applyPrice(Number(event.target.value))}
-          className="mt-3 h-1 w-full cursor-pointer accent-[var(--primary-color)]"
+          className="mt-2.5 h-1 w-full cursor-pointer accent-[var(--primary-color)]"
         />
-        <div className="mt-2.5 flex items-center justify-between text-xs text-[var(--text-light)]">
+        <div className="mt-2 flex items-center justify-between text-[11px] text-[var(--text-light)]/85">
           {pricePresets.map((preset) => (
             <button
               key={preset}
@@ -537,16 +623,16 @@ export function FilterGroups({
                   aria-pressed={selected}
                   onClick={() => toggleValue(color.code, selectedColors, setSelectedColors)}
                   className={cn(
-                    'flex min-h-9 cursor-pointer items-center gap-2 rounded-[3px] border px-2 py-1 text-left text-xs transition-colors',
+                    'flex min-h-8.5 cursor-pointer items-center gap-2 rounded-[3px] border px-2 py-1 text-left text-[12.5px] transition-colors',
                     selected
-                      ? 'border-[var(--primary-color)] bg-[var(--primary-color)]/[0.06] font-semibold text-[var(--primary-ink)]'
-                      : 'border-transparent text-[var(--text-main)] hover:border-[var(--border)] hover:bg-[var(--bg-card)]'
+                      ? 'border-[var(--primary-color)]/60 bg-[var(--primary-color)]/[0.06] font-medium text-[var(--primary-ink)]'
+                      : 'border-transparent text-[var(--text-main)]/80 hover:border-[var(--border)] hover:bg-[var(--bg-card)] hover:text-[var(--text-main)]'
                   )}
                 >
                   <span
                     aria-hidden="true"
                     className={cn(
-                      'size-4 shrink-0 rounded-full border border-black/15 transition-shadow',
+                      'size-3.5 shrink-0 rounded-full shadow-[0_1px_3px_rgba(0,0,0,0.28)] transition-shadow',
                       selected && 'ring-2 ring-[var(--primary-color)] ring-offset-1 ring-offset-[var(--bg-main)]'
                     )}
                     style={{ backgroundColor: color.hex }}
@@ -654,17 +740,17 @@ export function FilterSection({
   const t = useTranslations('ProductsPage.filter');
 
   return (
-    <section className="border-b border-[var(--border)]/80 py-3.5 last:border-b-0">
+    <section className="border-b border-[var(--border)]/75 py-4 last:border-b-0">
       <div className="flex items-center gap-2">
         <button
           type="button"
           aria-expanded={isOpen}
           onClick={() => setIsOpen(!isOpen)}
-          className="flex min-h-7 flex-1 cursor-pointer items-center gap-2 text-left text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-main)] transition-colors hover:text-[var(--primary-ink)]"
+          className="flex min-h-7 flex-1 cursor-pointer items-center gap-2 text-left font-[family-name:var(--font-playfair)] text-[15px] font-semibold tracking-normal text-[var(--text-main)] transition-colors hover:text-[var(--primary-ink)]"
         >
           <span>{title}</span>
           {showActiveCount && activeCount > 0 ? (
-            <span className="text-[11px] font-medium tracking-normal text-[var(--primary-ink)] tabular-nums">
+            <span className="font-[family-name:var(--font-lora)] text-[11px] font-medium text-[var(--primary-ink)] tabular-nums">
               ({activeCount})
             </span>
           ) : null}
@@ -672,7 +758,7 @@ export function FilterSection({
             size={15}
             strokeWidth={1.6}
             className={cn(
-              'ml-auto shrink-0 text-[var(--text-light)] transition-transform duration-300',
+              'ml-auto shrink-0 text-[var(--text-light)]/75 transition-transform duration-300',
               isOpen && 'rotate-180'
             )}
           />
@@ -694,7 +780,7 @@ export function FilterSection({
         )}
       >
         <div className="overflow-hidden">
-          <div className="pt-2.5">{children}</div>
+          <div className="pt-2">{children}</div>
         </div>
       </div>
     </section>

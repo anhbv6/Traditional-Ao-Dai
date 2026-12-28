@@ -16,8 +16,10 @@ interface RelatedProductsProps {
 export default function RelatedProducts({ relatedProducts, title }: RelatedProductsProps) {
   return (
     <ContentCarousel
-      className="mt-12 pt-10 sm:mt-14 lg:mt-16 lg:pt-12"
+      className="mt-16 sm:mt-20"
       title={title}
+      titleClassName="text-2xl sm:text-2xl lg:text-2xl text-(--text-main)"
+      showDivider={false}
       items={relatedProducts}
       getKey={(item) => item.id}
       slideClassName="basis-[46%] sm:basis-1/3 md:basis-1/4 lg:basis-1/5"

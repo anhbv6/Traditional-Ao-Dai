@@ -1,8 +1,27 @@
 import { Router } from 'express'
 import { validate } from '../../core/middlewares/validate'
 import { rateLimit } from '../../core/middlewares/rateLimit'
+import { optionalAuth, requireAuth } from '../../core/middlewares/authGuard'
 import { listProductsQuerySchema, productFiltersQuerySchema, productSlugSchema } from './products.schema'
 import { listProducts, listProductFilters, getProduct } from './products.controller'
+import {
+  createProductReviewReplySchema,
+  createProductReviewSchema,
+  listProductReviewsSchema,
+  productReviewParamsSchema,
+  productReviewReplyParamsSchema,
+  voteProductReviewReplySchema,
+  voteProductReviewSchema,
+} from './productReviews.schema'
+import {
+  createProductReview,
+  createProductReviewReply,
+  deleteProductReview,
+  deleteProductReviewReply,
+  listProductReviews,
+  voteProductReview,
+  voteProductReviewReply,
+} from './productReviews.controller'
 
 const router = Router()
 
@@ -214,6 +233,296 @@ router.get(
   validate(productFiltersQuerySchema),
   rateLimit({ name: 'public-product-filters', max: 120, windowSec: 60 }),
   listProductFilters
+)
+
+/**
+ * @openapi
+ * /api/products/{slug}/reviews:
+ *   get:
+ *     summary: Danh sách đánh giá & phản hồi công khai của sản phẩm (phân trang, lọc sao, thống kê phân bố)
+ *     description: |
+ *       Trả về danh sách đánh giá đã duyệt (`APPROVED`) kèm bình luận phản hồi cấp 1 (cả phản hồi của tiệm Thiên Canh lẫn khách hàng),
+ *       thống kê phân bố sao 1–5 (`summary`), phân trang (`meta`).
+ *       Nếu gửi kèm access token storefront (`Authorization: Bearer <token>`), API bổ sung `myVote`, `isMine` và khối `viewer`
+ *       (quyền đánh giá + các món hàng thuộc đơn đã giao đủ điều kiện gắn nhãn "Đã mua sản phẩm").
+ *     tags: [Product Reviews]
+ *     parameters:
+ *       - in: path
+ *         name: slug
+ *         required: true
+ *         schema: { type: string }
+ *       - in: query
+ *         name: page
+ *         schema: { type: integer, minimum: 1, default: 1 }
+ *       - in: query
+ *         name: limit
+ *         schema: { type: integer, minimum: 1, maximum: 50, default: 10 }
+ *       - in: query
+ *         name: rating
+ *         schema: { type: integer, minimum: 1, maximum: 5 }
+ *         description: Lọc theo đúng số sao (1–5)
+ *       - in: query
+ *         name: hasMedia
+ *         schema: { type: boolean }
+ *         description: Lọc chỉ lấy đánh giá có ảnh/video thực tế (`true`)
+ *       - in: query
+ *         name: verifiedOnly
+ *         schema: { type: boolean }
+ *         description: Lọc chỉ lấy đánh giá đã xác thực mua hàng (`true`)
+ *       - in: query
+ *         name: sort
+ *         schema: { type: string, enum: [newest, highest, lowest, helpful], default: newest }
+ *     responses:
+ *       200:
+ *         description: PRODUCT_REVIEWS_FOUND
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/PublicProductReviewsResponse' }
+ *       400:
+ *         description: VALIDATION_ERROR (`INVALID_PAGE`, `INVALID_LIMIT`, `REVIEW_RATING_INVALID`, `INVALID_BOOLEAN_PARAM`, `INVALID_REVIEW_SORT`)
+ *       404: { description: PRODUCT_NOT_FOUND }
+ *       429: { description: TOO_MANY_REQUESTS }
+ *   post:
+ *     summary: Khách hàng gửi đánh giá sản phẩm (bắt buộc đăng nhập, mặc định chờ duyệt)
+ *     description: |
+ *       Yêu cầu phiên storefront (`Bearer`). Hệ thống tự động đối chiếu đơn hàng `DELIVERED` của khách để gắn nhãn
+ *       **Đã mua sản phẩm** và snapshot biến thể (không tin trường từ client). Đánh giá mới ở trạng thái `PENDING`
+ *       chờ kiểm duyệt ở Admin để chống spam.
+ *     tags: [Product Reviews]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: slug
+ *         required: true
+ *         schema: { type: string }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema: { $ref: '#/components/schemas/CreateProductReviewRequest' }
+ *     responses:
+ *       201: { description: PRODUCT_REVIEW_CREATED }
+ *       400: { description: VALIDATION_ERROR / ORDER_NOT_DELIVERED_FOR_REVIEW }
+ *       401: { description: AUTHENTICATION_TOKEN_REQUIRED / TOKEN_EXPIRED / INVALID_TOKEN }
+ *       403: { description: ACCOUNT_INACTIVE }
+ *       404: { description: PRODUCT_NOT_FOUND / ORDER_ITEM_NOT_FOUND }
+ *       409: { description: ORDER_ITEM_ALREADY_REVIEWED / REVIEW_ALREADY_SUBMITTED }
+ *       429: { description: TOO_MANY_REQUESTS }
+ */
+router.get(
+  '/:slug/reviews',
+  validate(listProductReviewsSchema),
+  rateLimit({ name: 'public-product-reviews', max: 120, windowSec: 60 }),
+  optionalAuth,
+  listProductReviews
+)
+
+router.post(
+  '/:slug/reviews',
+  validate(createProductReviewSchema),
+  rateLimit({ name: 'create-product-review', max: 10, windowSec: 600 }),
+  requireAuth,
+  createProductReview
+)
+
+/**
+ * @openapi
+ * /api/products/{slug}/reviews/{reviewId}:
+ *   delete:
+ *     summary: Khách hàng tự xóa đánh giá của chính mình (xóa mềm & cập nhật lại điểm sao)
+ *     tags: [Product Reviews]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: slug
+ *         required: true
+ *         schema: { type: string }
+ *       - in: path
+ *         name: reviewId
+ *         required: true
+ *         schema: { type: string, format: uuid }
+ *     responses:
+ *       200: { description: PRODUCT_REVIEW_DELETED }
+ *       401: { description: AUTHENTICATION_TOKEN_REQUIRED }
+ *       403: { description: FORBIDDEN_REVIEW_ACTION / ACCOUNT_INACTIVE }
+ *       404: { description: PRODUCT_NOT_FOUND / PRODUCT_REVIEW_NOT_FOUND }
+ *       429: { description: TOO_MANY_REQUESTS }
+ */
+router.delete(
+  '/:slug/reviews/:reviewId',
+  validate(productReviewParamsSchema),
+  rateLimit({ name: 'delete-product-review', max: 20, windowSec: 300 }),
+  requireAuth,
+  deleteProductReview
+)
+
+/**
+ * @openapi
+ * /api/products/{slug}/reviews/{reviewId}/vote:
+ *   put:
+ *     summary: Bình chọn Hữu ích / Không hữu ích (hoặc bỏ chọn) cho đánh giá sản phẩm
+ *     description: Truyền `vote` là `LIKE`, `DISLIKE` hoặc `null`. Gửi lặp lại cùng giá trị hiện tại sẽ tự động gỡ bình chọn.
+ *     tags: [Product Reviews]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: slug
+ *         required: true
+ *         schema: { type: string }
+ *       - in: path
+ *         name: reviewId
+ *         required: true
+ *         schema: { type: string, format: uuid }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema: { $ref: '#/components/schemas/ProductReviewVoteRequest' }
+ *     responses:
+ *       200:
+ *         description: PRODUCT_REVIEW_VOTE_UPDATED
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/ProductReviewVoteResponse' }
+ *       400:
+ *         description: "VALIDATION_ERROR (INVALID_VOTE_VALUE)"
+ *       401: { description: AUTHENTICATION_TOKEN_REQUIRED }
+ *       403: { description: ACCOUNT_INACTIVE }
+ *       404: { description: PRODUCT_NOT_FOUND / PRODUCT_REVIEW_NOT_FOUND }
+ *       429: { description: TOO_MANY_REQUESTS }
+ */
+router.put(
+  '/:slug/reviews/:reviewId/vote',
+  validate(voteProductReviewSchema),
+  rateLimit({ name: 'vote-product-review', max: 60, windowSec: 60 }),
+  requireAuth,
+  voteProductReview
+)
+
+/**
+ * @openapi
+ * /api/products/{slug}/reviews/{reviewId}/replies:
+ *   post:
+ *     summary: Khách hàng gửi bình luận phản hồi 1 cấp dưới một đánh giá đã duyệt
+ *     description: Hỗ trợ `@tag` một phản hồi khác trong cùng đánh giá qua `replyToReplyId`. Phản hồi của khách mặc định ở trạng thái `PENDING` chờ duyệt.
+ *     tags: [Product Reviews]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: slug
+ *         required: true
+ *         schema: { type: string }
+ *       - in: path
+ *         name: reviewId
+ *         required: true
+ *         schema: { type: string, format: uuid }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema: { $ref: '#/components/schemas/CreateProductReviewReplyRequest' }
+ *     responses:
+ *       201: { description: PRODUCT_REVIEW_REPLY_CREATED }
+ *       400:
+ *         description: "VALIDATION_ERROR (PRODUCT_REVIEW_REPLY_REQUIRED, REVIEW_REPLY_TOO_SHORT, REVIEW_REPLY_TOO_LONG)"
+ *       401: { description: AUTHENTICATION_TOKEN_REQUIRED }
+ *       403: { description: ACCOUNT_INACTIVE }
+ *       404: { description: PRODUCT_NOT_FOUND / PRODUCT_REVIEW_NOT_FOUND / PRODUCT_REVIEW_REPLY_NOT_FOUND }
+ *       429: { description: TOO_MANY_REQUESTS }
+ */
+router.post(
+  '/:slug/reviews/:reviewId/replies',
+  validate(createProductReviewReplySchema),
+  rateLimit({ name: 'create-product-review-reply', max: 20, windowSec: 600 }),
+  requireAuth,
+  createProductReviewReply
+)
+
+/**
+ * @openapi
+ * /api/products/{slug}/reviews/{reviewId}/replies/{replyId}:
+ *   delete:
+ *     summary: Khách hàng tự xóa phản hồi của chính mình
+ *     tags: [Product Reviews]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: slug
+ *         required: true
+ *         schema: { type: string }
+ *       - in: path
+ *         name: reviewId
+ *         required: true
+ *         schema: { type: string, format: uuid }
+ *       - in: path
+ *         name: replyId
+ *         required: true
+ *         schema: { type: string, format: uuid }
+ *     responses:
+ *       200: { description: PRODUCT_REVIEW_REPLY_DELETED }
+ *       401: { description: AUTHENTICATION_TOKEN_REQUIRED }
+ *       403: { description: FORBIDDEN_REVIEW_ACTION / ACCOUNT_INACTIVE }
+ *       404: { description: PRODUCT_NOT_FOUND / PRODUCT_REVIEW_REPLY_NOT_FOUND }
+ *       429: { description: TOO_MANY_REQUESTS }
+ */
+router.delete(
+  '/:slug/reviews/:reviewId/replies/:replyId',
+  validate(productReviewReplyParamsSchema),
+  rateLimit({ name: 'delete-product-review-reply', max: 20, windowSec: 300 }),
+  requireAuth,
+  deleteProductReviewReply
+)
+
+/**
+ * @openapi
+ * /api/products/{slug}/reviews/{reviewId}/replies/{replyId}/vote:
+ *   put:
+ *     summary: Bình chọn Hữu ích / Không hữu ích (hoặc bỏ chọn) cho bình luận phản hồi
+ *     tags: [Product Reviews]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: slug
+ *         required: true
+ *         schema: { type: string }
+ *       - in: path
+ *         name: reviewId
+ *         required: true
+ *         schema: { type: string, format: uuid }
+ *       - in: path
+ *         name: replyId
+ *         required: true
+ *         schema: { type: string, format: uuid }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema: { $ref: '#/components/schemas/ProductReviewVoteRequest' }
+ *     responses:
+ *       200:
+ *         description: PRODUCT_REVIEW_REPLY_VOTE_UPDATED
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/ProductReviewVoteResponse' }
+ *       400:
+ *         description: "VALIDATION_ERROR (INVALID_VOTE_VALUE)"
+ *       401: { description: AUTHENTICATION_TOKEN_REQUIRED }
+ *       403: { description: ACCOUNT_INACTIVE }
+ *       404: { description: PRODUCT_NOT_FOUND / PRODUCT_REVIEW_REPLY_NOT_FOUND }
+ *       429: { description: TOO_MANY_REQUESTS }
+ */
+router.put(
+  '/:slug/reviews/:reviewId/replies/:replyId/vote',
+  validate(voteProductReviewReplySchema),
+  rateLimit({ name: 'vote-product-review-reply', max: 60, windowSec: 60 }),
+  requireAuth,
+  voteProductReviewReply
 )
 
 /**

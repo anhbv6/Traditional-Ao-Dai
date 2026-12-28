@@ -37,7 +37,7 @@ export const CLIENT_NAMESPACES = {
   newsDetail: ["Common", "Breadcrumbs", "NewsPage"],
   notifications: ["Common", "NotificationsPage"],
   products: ["Common", "Product", "ProductsPage", "WishlistPage"],
-  productDetail: ["Common", "Breadcrumbs", "Product", "ProductsPage", "WishlistPage"],
+  productDetail: ["Common", "Errors", "Breadcrumbs", "Product", "ProductsPage", "WishlistPage"],
   wishlist: ["Common", "CartPage", "Product", "ProductsPage", "WishlistPage"],
 } as const satisfies Record<string, readonly string[]>;
 

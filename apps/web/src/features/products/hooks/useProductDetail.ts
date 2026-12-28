@@ -117,7 +117,7 @@ export function useProductDetail(
       quantity,
     });
 
-    showToast.success(
+    showToast.action(
       t('cartAdded'),
       [product.name, selectedColor, `${t('sizeLabel')} ${selectedSize}`, `×${quantity}`].filter(Boolean).join(' · ')
     );

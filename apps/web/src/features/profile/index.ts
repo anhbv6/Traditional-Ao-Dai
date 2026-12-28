@@ -9,3 +9,4 @@ export * from "./components/setting/SettingTab";
 export * from "./constants/profileSections";
 export * from "./types/profile.types";
 export * from "./hooks/useProfile";
+export { useMeasurementStore } from "./store/measurementStore";

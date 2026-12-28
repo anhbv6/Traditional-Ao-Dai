@@ -226,6 +226,41 @@ export interface CatalogAppliedFilters {
   sort: CatalogSortOption
 }
 
+export const PRODUCT_REVIEW_SORT_OPTIONS = ['newest', 'highest', 'lowest', 'helpful'] as const
+export type ProductReviewSortOption = (typeof PRODUCT_REVIEW_SORT_OPTIONS)[number]
+
+export const HELPFUL_VOTE_VALUES = ['LIKE', 'DISLIKE'] as const
+export type HelpfulVoteValue = (typeof HELPFUL_VOTE_VALUES)[number]
+
+export const REVIEW_MEDIA_TYPES = ['IMAGE', 'VIDEO'] as const
+export type ReviewMediaType = (typeof REVIEW_MEDIA_TYPES)[number]
+
+export const PRODUCT_REVIEW_DEFAULT_LIMIT = 10
+export const PRODUCT_REVIEW_MAX_LIMIT = 50
+export const PRODUCT_REVIEW_MAX_MEDIA = 5
+
+export interface CatalogReviewMedia {
+  id: string
+  type: ReviewMediaType
+  url: string
+  thumbnailUrl: string | null
+}
+
+export interface CatalogReviewReply {
+  id: string
+  author: string | null
+  authorAvatar: string | null
+  isShopReply: boolean
+  content: string
+  replyToAuthor: string | null
+  replyToReplyId: string | null
+  likeCount: number
+  dislikeCount: number
+  myVote: HelpfulVoteValue | null
+  isMine: boolean
+  createdAt: string
+}
+
 export interface CatalogReview {
   id: string
   author: string | null
@@ -237,6 +272,93 @@ export interface CatalogReview {
   date: string
   images: string[]
   shopReply: string | null
+}
+
+export interface CatalogReviewItem {
+  id: string
+  author: string | null
+  authorAvatar: string | null
+  rating: number
+  title: string | null
+  content: string | null
+  variant: string | null
+  isCustomFit: boolean
+  verified: boolean
+  status: 'PENDING' | 'APPROVED'
+  likeCount: number
+  dislikeCount: number
+  replyCount: number
+  myVote: HelpfulVoteValue | null
+  isMine: boolean
+  createdAt: string
+  media: CatalogReviewMedia[]
+  replies: CatalogReviewReply[]
+}
+
+export interface CatalogReviewSummary {
+  average: number
+  totalCount: number
+  withMediaCount: number
+  verifiedCount: number
+  breakdown: Record<'1' | '2' | '3' | '4' | '5', number>
+}
+
+export interface CatalogReviewEligibleOrderItem {
+  orderItemId: string
+  orderCode: string
+  variantLabel: string | null
+  isCustomFit: boolean
+  deliveredAt: string
+}
+
+export interface CatalogReviewViewer {
+  isAuthenticated: boolean
+  canReview: boolean
+  myPendingReviewCount: number
+  eligibleOrderItems: CatalogReviewEligibleOrderItem[]
+}
+
+export interface PublicProductReviews {
+  summary: CatalogReviewSummary
+  reviews: CatalogReviewItem[]
+  viewer: CatalogReviewViewer
+}
+
+export interface CatalogReviewListQuery {
+  page?: number
+  limit?: number
+  rating?: number
+  hasMedia?: boolean
+  verifiedOnly?: boolean
+  sort?: ProductReviewSortOption
+}
+
+export interface CreateProductReviewPayload {
+  rating: number
+  title?: string
+  comment: string
+  orderItemId?: string
+  media?: Array<{
+    type?: ReviewMediaType
+    url: string
+    thumbnailUrl?: string
+  }>
+}
+
+export interface CreateProductReviewReplyPayload {
+  content: string
+  replyToReplyId?: string
+}
+
+export interface ProductReviewVotePayload {
+  vote: HelpfulVoteValue | null
+}
+
+export interface ProductReviewVoteResult {
+  targetId: string
+  myVote: HelpfulVoteValue | null
+  likeCount: number
+  dislikeCount: number
 }
 
 export interface CatalogProductDetail {

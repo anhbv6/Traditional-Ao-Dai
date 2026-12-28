@@ -2,12 +2,21 @@ import { type ApiResponse } from "@repo/shared";
 import {
   CATALOG_DEFAULT_LIMIT,
   CATALOG_DEFAULT_PAGE,
+  PRODUCT_REVIEW_DEFAULT_LIMIT,
   type CatalogFiltersQuery,
   type CatalogListQuery,
   type CatalogPaginationMeta,
   type CatalogProductDetail,
+  type CatalogReviewItem,
+  type CatalogReviewListQuery,
+  type CatalogReviewReply,
+  type CreateProductReviewPayload,
+  type CreateProductReviewReplyPayload,
+  type HelpfulVoteValue,
+  type ProductReviewVoteResult,
   type PublicCatalog,
   type PublicProductFilters,
+  type PublicProductReviews,
 } from "@repo/shared/catalog";
 import { apiClient, HttpError } from "@/lib/api-client";
 
@@ -122,4 +131,119 @@ export async function fetchPublicProduct(slug: string): Promise<CatalogProductDe
     if (error instanceof HttpError && error.status === 404) return null;
     throw error;
   }
+}
+
+/** Lấy danh sách đánh giá & phản hồi công khai của sản phẩm (kèm thống kê phân bố sao và quyền người xem) */
+export async function fetchProductReviews(
+  slug: string,
+  query?: CatalogReviewListQuery,
+  signal?: AbortSignal
+): Promise<{ data: PublicProductReviews; meta: CatalogPaginationMeta }> {
+  const params = new URLSearchParams();
+  if (query?.page !== undefined) params.set("page", String(query.page));
+  if (query?.limit !== undefined) params.set("limit", String(query.limit));
+  if (query?.rating !== undefined) params.set("rating", String(query.rating));
+  if (query?.hasMedia !== undefined) params.set("hasMedia", String(query.hasMedia));
+  if (query?.verifiedOnly !== undefined) params.set("verifiedOnly", String(query.verifiedOnly));
+  if (query?.sort) params.set("sort", query.sort);
+  const qs = params.toString();
+
+  const result = await apiClient.get<ApiResponse<PublicProductReviews>>(
+    `/api/products/${encodeURIComponent(slug)}/reviews${qs ? `?${qs}` : ""}`,
+    { signal }
+  );
+  if (result.status !== "success" || !result.data) throw new Error("PRODUCT_REVIEWS_LOAD_FAILED");
+  const totalItems = result.meta?.totalItems ?? result.data.reviews.length;
+  const page = result.meta?.page ?? query?.page ?? 1;
+  const limit = result.meta?.limit ?? query?.limit ?? PRODUCT_REVIEW_DEFAULT_LIMIT;
+  const totalPages = result.meta?.totalPages ?? (totalItems === 0 ? 0 : Math.ceil(totalItems / limit));
+  return {
+    data: result.data,
+    meta: {
+      page,
+      limit,
+      totalItems,
+      totalPages,
+      hasNextPage: totalPages > 0 && page < totalPages,
+      hasPrevPage: page > 1 && totalPages > 0,
+    },
+  };
+}
+
+/** Gửi đánh giá mới cho sản phẩm (bắt buộc đăng nhập, mặc định chờ duyệt) */
+export async function createProductReviewApi(
+  slug: string,
+  payload: CreateProductReviewPayload
+): Promise<{ data: CatalogReviewItem; message: string }> {
+  const result = await apiClient.post<ApiResponse<CatalogReviewItem>>(
+    `/api/products/${encodeURIComponent(slug)}/reviews`,
+    payload
+  );
+  if (result.status !== "success" || !result.data) throw new Error(result.message || "DEFAULT_ERROR");
+  return { data: result.data, message: result.message ?? "PRODUCT_REVIEW_CREATED" };
+}
+
+/** Tự xóa mềm đánh giá của chính mình */
+export async function deleteProductReviewApi(slug: string, reviewId: string): Promise<{ message: string }> {
+  const result = await apiClient.delete<ApiResponse<{ id: string }>>(
+    `/api/products/${encodeURIComponent(slug)}/reviews/${encodeURIComponent(reviewId)}`
+  );
+  if (result.status !== "success") throw new Error(result.message || "DEFAULT_ERROR");
+  return { message: result.message ?? "PRODUCT_REVIEW_DELETED" };
+}
+
+/** Bình chọn Hữu ích / Không hữu ích (hoặc gỡ) cho đánh giá sản phẩm */
+export async function voteProductReviewApi(
+  slug: string,
+  reviewId: string,
+  vote: HelpfulVoteValue | null
+): Promise<ProductReviewVoteResult> {
+  const result = await apiClient.put<ApiResponse<ProductReviewVoteResult>>(
+    `/api/products/${encodeURIComponent(slug)}/reviews/${encodeURIComponent(reviewId)}/vote`,
+    { vote }
+  );
+  if (result.status !== "success" || !result.data) throw new Error(result.message || "DEFAULT_ERROR");
+  return result.data;
+}
+
+/** Gửi bình luận phản hồi 1 cấp dưới đánh giá (bắt buộc đăng nhập, mặc định chờ duyệt) */
+export async function createProductReviewReplyApi(
+  slug: string,
+  reviewId: string,
+  payload: CreateProductReviewReplyPayload
+): Promise<{ data: CatalogReviewReply; message: string }> {
+  const result = await apiClient.post<ApiResponse<CatalogReviewReply>>(
+    `/api/products/${encodeURIComponent(slug)}/reviews/${encodeURIComponent(reviewId)}/replies`,
+    payload
+  );
+  if (result.status !== "success" || !result.data) throw new Error(result.message || "DEFAULT_ERROR");
+  return { data: result.data, message: result.message ?? "PRODUCT_REVIEW_REPLY_CREATED" };
+}
+
+/** Tự xóa mềm phản hồi của chính mình */
+export async function deleteProductReviewReplyApi(
+  slug: string,
+  reviewId: string,
+  replyId: string
+): Promise<{ message: string }> {
+  const result = await apiClient.delete<ApiResponse<{ id: string }>>(
+    `/api/products/${encodeURIComponent(slug)}/reviews/${encodeURIComponent(reviewId)}/replies/${encodeURIComponent(replyId)}`
+  );
+  if (result.status !== "success") throw new Error(result.message || "DEFAULT_ERROR");
+  return { message: result.message ?? "PRODUCT_REVIEW_REPLY_DELETED" };
+}
+
+/** Bình chọn Hữu ích / Không hữu ích (hoặc gỡ) cho phản hồi dưới đánh giá */
+export async function voteProductReviewReplyApi(
+  slug: string,
+  reviewId: string,
+  replyId: string,
+  vote: HelpfulVoteValue | null
+): Promise<ProductReviewVoteResult> {
+  const result = await apiClient.put<ApiResponse<ProductReviewVoteResult>>(
+    `/api/products/${encodeURIComponent(slug)}/reviews/${encodeURIComponent(reviewId)}/replies/${encodeURIComponent(replyId)}/vote`,
+    { vote }
+  );
+  if (result.status !== "success" || !result.data) throw new Error(result.message || "DEFAULT_ERROR");
+  return result.data;
 }

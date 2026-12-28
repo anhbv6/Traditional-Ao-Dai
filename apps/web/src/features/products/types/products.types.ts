@@ -76,9 +76,15 @@ export interface DisplayProduct {
   imageAlt: string;
   category: string;
   purchaseType: string;
+  /** Quy cách bán: một món, theo bộ, hoặc may đo riêng */
+  saleMode?: "SINGLE" | "SET" | "CUSTOM";
+  /** Các món trong bộ (chỉ có khi sản phẩm bán theo bộ `SET`) */
+  setItems?: Array<{ label: string; quantity: number }>;
   material: string;
   sizes: string[];
   colors: DisplayColor[];
+  /** Các đặc tính thiết kế (kiểu tay áo, kỹ thuật họa tiết, chiều dài tà, dịp sử dụng…) */
+  attributes?: Array<{ id: string; label: string; value: string }>;
   longDescription: string;
   secondaryDescription: string;
   rating: string;

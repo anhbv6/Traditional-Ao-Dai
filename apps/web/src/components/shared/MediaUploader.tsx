@@ -19,6 +19,8 @@ export interface MediaUploaderProps {
   onItemsChange: (items: MediaItem[]) => void;
   /** Nhãn — kiểu chữ giống TextField */
   label?: ReactNode;
+  /** Tùy chỉnh class cho nhãn (VD dùng chữ thường gọn trong dialog) */
+  labelClassName?: string;
   /** Số tệp tối đa — mặc định 5 */
   maxFiles?: number;
   /** Dung lượng tối đa mỗi ảnh (MB) — mặc định 5 */
@@ -45,6 +47,7 @@ export function MediaUploader({
   items,
   onItemsChange,
   label,
+  labelClassName,
   maxFiles = 5,
   maxImageMB = 5,
   maxVideoMB = 30,
@@ -110,7 +113,7 @@ export function MediaUploader({
     <div className={cn("w-full", className)}>
       {label ? (
         <div className="mb-2 flex items-baseline justify-between gap-3">
-          <span className={LABEL_CLASS}>{label}</span>
+          <span className={cn(LABEL_CLASS, labelClassName)}>{label}</span>
           <span className="text-xs tabular-nums text-[var(--text-light)]">
             {items.length}/{maxFiles}
           </span>
@@ -163,15 +166,15 @@ export function MediaUploader({
             onDragLeave={() => setIsDragging(false)}
             onDrop={handleDrop}
             className={cn(
-              "flex cursor-pointer flex-col items-center justify-center gap-1.5 border border-dashed border-[var(--border)] bg-[var(--bg-main)] text-center text-[var(--text-light)] transition-colors duration-300 hover:border-[var(--primary-color)] hover:text-[var(--primary-ink)]",
-              items.length === 0 ? "col-span-4 px-4 py-6" : "aspect-square",
+              "flex cursor-pointer flex-col items-center justify-center gap-1 border border-dashed border-[var(--border)] bg-[var(--bg-main)] text-center text-[var(--text-light)] transition-colors duration-300 hover:border-[var(--primary-color)] hover:text-[var(--primary-ink)]",
+              items.length === 0 ? "col-span-4 px-4 py-5" : "aspect-square",
               isDragging && "border-[var(--primary-color)] bg-[var(--primary-color)]/5 text-[var(--primary-ink)]",
             )}
           >
-            <ImagePlus size={items.length === 0 ? 22 : 18} strokeWidth={1.5} />
+            <ImagePlus size={items.length === 0 ? 20 : 18} strokeWidth={1.5} />
             {items.length === 0 ? (
               <>
-                <span className="text-sm text-[var(--text-main)]">{acceptsVideo ? t("dropTitle") : t("dropTitleImage")}</span>
+                <span className="text-[13px] font-medium text-[var(--text-main)]">{acceptsVideo ? t("dropTitle") : t("dropTitleImage")}</span>
                 <span className="text-xs">
                   {acceptsVideo ? t("dropHint", { image: maxImageMB, video: maxVideoMB, max: maxFiles }) : t("dropHintImage", { image: maxImageMB, max: maxFiles })}
                 </span>

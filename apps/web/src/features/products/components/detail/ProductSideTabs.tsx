@@ -15,6 +15,7 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 interface ProductSideTabsProps {
   value: ProductSideTabKey;
   onValueChange: (value: ProductSideTabKey) => void;
+  slug?: string;
   locale: 'vi' | 'en';
   reviews: CatalogReview[];
   reviewCount: number;
@@ -28,7 +29,16 @@ interface ProductSideTabsProps {
  * Tab thông tin luôn được giữ trong DOM (`keepMounted`) để không mất trạng thái đang chọn
  * và để thanh mua nhanh trên mobile vẫn theo dõi được hàng nút mua.
  */
-export default function ProductSideTabs({ value, onValueChange, locale, infoPanel, reviews, reviewCount, rating }: ProductSideTabsProps) {
+export default function ProductSideTabs({
+  value,
+  onValueChange,
+  slug = '',
+  locale,
+  infoPanel,
+  reviews,
+  reviewCount,
+  rating,
+}: ProductSideTabsProps) {
   const t = useTranslations('Product.details');
 
   return (
@@ -64,7 +74,13 @@ export default function ProductSideTabs({ value, onValueChange, locale, infoPane
       </TabsContent>
       <TabsContent value="reviews" className="w-full pt-5 text-sm text-[var(--text-main)]">
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: EASE }}>
-          <ProductReviews locale={locale} reviews={reviews} reviewCount={reviewCount} rating={rating} />
+          <ProductReviews
+            slug={slug}
+            locale={locale}
+            initialReviews={reviews}
+            initialReviewCount={reviewCount}
+            initialRating={rating}
+          />
         </motion.div>
       </TabsContent>
     </Tabs>

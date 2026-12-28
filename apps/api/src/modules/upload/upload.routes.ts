@@ -2,6 +2,7 @@ import { Router } from 'express'
 import multer from 'multer'
 import { MAX_IMAGE_BYTES } from '@repo/shared'
 import { requireAnyAuth } from '../../core/middlewares/authGuard'
+import { rateLimit } from '../../core/middlewares/rateLimit'
 import { validate } from '../../core/middlewares/validate'
 import { uploadSingleImage } from './upload.controller'
 import { uploadQuerySchema } from './upload.schema'
@@ -97,8 +98,9 @@ const upload = multer({
  */
 router.post(
   '/',
-  requireAnyAuth,
   validate(uploadQuerySchema),
+  rateLimit({ name: 'upload-image', max: 30, windowSec: 600 }),
+  requireAnyAuth,
   upload.single('image'),
   uploadSingleImage
 )

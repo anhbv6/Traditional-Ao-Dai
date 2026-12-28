@@ -42,6 +42,8 @@ type ProductCardProps = {
   /** Hiện nút yêu thích (tim) — tắt ở trang Yêu thích vì mọi thẻ ở đó đều đã thích */
   showWishlist?: boolean;
   chooseVariant?: boolean;
+  /** Xử lý riêng khi bấm "Đặt may đo" (VD mở panel đặt may nhanh ngay tại danh sách) */
+  onCustomTailor?: () => void;
 };
 
 const MAX_SWATCHES = 4;
@@ -76,6 +78,7 @@ export function ProductCard({
   productHref,
   showWishlist = true,
   chooseVariant = false,
+  onCustomTailor,
 }: ProductCardProps) {
   const t = useTranslations('Product');
   const { toggleWithUndo } = useWishlistUndo();
@@ -128,12 +131,22 @@ export function ProductCard({
     e.preventDefault();
     e.stopPropagation();
 
-    if (isCustom || chooseVariant) {
+    if (isCustom) {
+      if (onCustomTailor) {
+        onCustomTailor();
+        return;
+      }
+      router.push(targetHref);
+      return;
+    }
+
+    if (chooseVariant) {
       router.push(targetHref);
       return;
     }
 
     const size = sizes.includes('M') ? 'M' : (sizes[0] ?? 'M');
+    const color = colorSwatches[0]?.name;
     useCartStore.getState().addItem({
       name,
       slug: itemSlug,
@@ -141,9 +154,10 @@ export function ProductCard({
       price: itemPrice,
       originalPrice: originalPriceValue,
       size,
+      color,
     });
     flyToCart(currentImageSrc, imageFrameRef.current);
-    showToast.success(t('cartAdded'), `${name} · ${t('sizeLabel')} ${size}`);
+    showToast.action(t('cartAdded'), `${name} · ${t('sizeLabel')} ${size}`);
   };
 
   const handleToggleWishlist = (e: React.MouseEvent) => {
@@ -212,11 +226,33 @@ export function ProductCard({
         <button
           type="button"
           onClick={handleAddToCart}
-          className="absolute inset-x-0 bottom-0 hidden min-h-11 translate-y-full cursor-pointer items-center justify-center gap-2.5 bg-[var(--bg-card)]/95 text-[11px] font-semibold uppercase tracking-[2px] text-[var(--text-main)] backdrop-blur-sm transition-[translate,background-color,color] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[var(--primary-color)] hover:text-white focus-visible:translate-y-0 group-hover:translate-y-0 lg:flex"
+          className="peer absolute inset-x-0 bottom-0 hidden min-h-11 translate-y-full cursor-pointer items-center justify-center gap-2.5 bg-[var(--bg-card)]/95 text-[11px] font-semibold uppercase tracking-[2px] text-[var(--text-main)] backdrop-blur-sm transition-[translate,background-color,color] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[var(--primary-color)] hover:text-white focus-visible:translate-y-0 group-hover:translate-y-0 lg:flex"
         >
           {isCustom ? <Scissors size={14} strokeWidth={1.6} /> : <ShoppingBag size={14} strokeWidth={1.6} />}
           {isCustom ? t('customTailor') : t('addToCart')}
         </button>
+
+        {/* Chấm màu góc dưới phải trong ảnh — đổ bóng dịu không viền để nổi trên cả ảnh sáng/tối, trượt lên cùng nút khi rê chuột */}
+        {colorSwatches.length > 0 ? (
+          <ul
+            aria-label={t('colorsLabel')}
+            className="pointer-events-none absolute bottom-2 right-2 z-10 flex items-center gap-1.5 transition-[translate] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] lg:bottom-2.5 lg:right-2.5 lg:group-hover:-translate-y-11 lg:peer-focus-visible:-translate-y-11"
+          >
+            {colorSwatches.slice(0, MAX_SWATCHES).map((swatch) => (
+              <li
+                key={swatch.name}
+                title={swatch.name}
+                className="pointer-events-auto size-2.5 rounded-full shadow-[0_2px_6px_rgba(0,0,0,0.42),0_0_5px_rgba(255,255,255,0.28)] sm:size-3"
+                style={{ backgroundColor: swatch.hex }}
+              />
+            ))}
+            {extraSwatches > 0 ? (
+              <li className="text-[10px] font-medium leading-none text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.75)]">
+                +{extraSwatches}
+              </li>
+            ) : null}
+          </ul>
+        ) : null}
       </div>
 
       <div className="pt-4 max-lg:flex max-lg:flex-1 max-lg:flex-col max-lg:px-2.5 max-lg:pb-3 max-lg:pt-3 sm:max-lg:px-3.5 sm:max-lg:pb-4">
@@ -232,18 +268,8 @@ export function ProductCard({
           </AppTooltip>
         </h3>
 
-        {/* Mobile: chất liệu + chấm màu chung một hàng, giá + nút giỏ dồn xuống đáy thẻ cho các thẻ cùng hàng thẳng nhau */}
-        <div className="mt-1 flex items-center justify-between gap-2 lg:hidden">
-          {subline ? <p className="min-w-0 truncate text-xs text-[var(--text-light)]">{subline}</p> : <span />}
-          {colorSwatches.length > 0 ? (
-            <ul className="flex shrink-0 items-center gap-1" aria-label={t('colorsLabel')}>
-              {colorSwatches.slice(0, 3).map((swatch) => (
-                <li key={swatch.name} title={swatch.name} className="size-2 rounded-full ring-1 ring-black/10" style={{ backgroundColor: swatch.hex }} />
-              ))}
-              {colorSwatches.length > 3 ? <li className="text-[10px] text-[var(--text-light)]">+{colorSwatches.length - 3}</li> : null}
-            </ul>
-          ) : null}
-        </div>
+        {/* Mobile: chất liệu dưới tên, giá + nút giỏ dồn xuống đáy thẻ cho các thẻ cùng hàng thẳng nhau */}
+        {subline ? <p className="mt-1 truncate text-xs text-[var(--text-light)] lg:hidden">{subline}</p> : null}
         <div className="mt-auto flex items-end justify-between gap-2 pt-2.5 lg:hidden">
           <p className="min-w-0 leading-tight">
             <span className="block whitespace-nowrap text-[14px] font-semibold text-[var(--primary-ink)] sm:text-[15px]">{price}</span>
@@ -268,8 +294,8 @@ export function ProductCard({
 
         {subline ? <p className="mt-1 hidden truncate text-[13px] text-[var(--text-light)] lg:block">{subline}</p> : null}
 
-        {/* Desktop: giá + màu một hàng */}
-        <div className="mt-2.5 hidden flex-wrap items-center justify-between gap-x-3 gap-y-2 lg:flex">
+        {/* Desktop: giá bán */}
+        <div className="mt-2.5 hidden lg:block">
           <p className="flex items-baseline gap-x-1.5 whitespace-nowrap text-[13px] sm:gap-x-2 sm:text-[15px]">
             <span className="font-semibold text-[var(--primary-ink)]">{price}</span>
             {originalPrice ? <span className="text-[11px] text-[var(--text-light)]/70 line-through sm:text-xs">{originalPrice}</span> : null}
@@ -277,14 +303,6 @@ export function ProductCard({
               <span className="text-[11px] font-semibold text-[var(--sale-gold)] [font-variant-numeric:lining-nums] sm:text-xs">−{discountPercent}%</span>
             ) : null}
           </p>
-          {colorSwatches.length > 0 ? (
-            <ul className="flex shrink-0 items-center gap-1" aria-label={t('colorsLabel')}>
-              {colorSwatches.slice(0, MAX_SWATCHES).map((swatch) => (
-                <li key={swatch.name} title={swatch.name} className="size-2.5 rounded-full ring-1 ring-black/10" style={{ backgroundColor: swatch.hex }} />
-              ))}
-              {extraSwatches > 0 ? <li className="ml-0.5 text-[10px] text-[var(--text-light)]">+{extraSwatches}</li> : null}
-            </ul>
-          ) : null}
         </div>
       </div>
     </article>

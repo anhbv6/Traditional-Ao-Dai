@@ -590,7 +590,7 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
 
           <AdminRightRailSlot>
             <aside className="w-full min-w-0 space-y-6">
-            <Card title={t("editor.sections.details")}>
+            <Card title={t("editor.sections.details")} description={t("editor.detailsDescription")}>
               <dl className="text-xs">
                 <div className="flex items-start justify-between gap-3 py-2.5">
                   <dt className="shrink-0 text-[#71717A]">{t("articles.column.author")}</dt>
@@ -658,7 +658,7 @@ export function ArticleEditor({ data }: { data: ArticleEditorData }) {
               </div>
             </Card>
 
-            <Card title={t("editor.sections.cover")}>
+            <Card title={t("editor.sections.cover")} description={t("editor.coverDescription")}>
               <div className="max-w-xl">
                 <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onFile} />
                 <div className="relative aspect-[16/9] overflow-hidden rounded-xl border border-dashed border-[#D4D4D8] bg-[#FAFAFA]">

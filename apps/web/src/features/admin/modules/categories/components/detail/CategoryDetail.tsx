@@ -387,7 +387,7 @@ export function CategoryDetail({ node, roots, sizeCharts, sizeChart }: CategoryD
           )}
 
           {!isRoot && !usesChart && (
-            <Card title={t("detail.sections.sizeChart")}>
+            <Card title={t("detail.sections.sizeChart")} subtitle={t("detail.sections.sizeChartUnusedHint")}>
               <p className="text-sm text-[#52525B]">{t("editor.noSizeChart")}</p>
               <p className="mt-2 text-xs text-[#71717A]">
                 {[

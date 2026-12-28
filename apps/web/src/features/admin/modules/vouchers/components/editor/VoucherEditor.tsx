@@ -376,8 +376,11 @@ export function VoucherEditor({ data }: { data: VoucherEditorData }) {
         )}
 
         <section className={cn(ADMIN_CARD_CLASS, "divide-y divide-dashed divide-[#E4E4E7]")}>
-          <header className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
-            <h2 className="text-lg font-semibold text-[#09090B]">{t("editor.sections.general")}</h2>
+          <header className="flex flex-wrap items-start justify-between gap-3 px-4 py-4 sm:px-5">
+            <div className="min-w-0 flex-1">
+              <h2 className="text-lg font-semibold text-[#09090B]">{t("editor.sections.general")}</h2>
+              <p className="mt-0.5 text-xs leading-relaxed text-[#71717A]">{t("editor.sections.generalDescription")}</p>
+            </div>
             <AdminLangSwitch value={lang} onChange={setLang} label={t("editor.sections.general")} />
           </header>
 
@@ -565,6 +568,7 @@ export function VoucherEditor({ data }: { data: VoucherEditorData }) {
             <section className={cn(ADMIN_CARD_CLASS, "divide-y divide-dashed divide-[#E4E4E7]")}>
               <header className="px-4 py-4 sm:px-5">
                 <h2 className="text-lg font-semibold text-[#09090B]">{t("editor.sections.options")}</h2>
+                <p className="mt-0.5 text-xs leading-relaxed text-[#71717A]">{t("editor.sections.optionsDescription")}</p>
               </header>
               <div className="divide-y divide-dashed divide-[#E4E4E7] p-4 sm:p-5">
                 {/* Mục bấm mở dialog cấu hình Mức giảm */}

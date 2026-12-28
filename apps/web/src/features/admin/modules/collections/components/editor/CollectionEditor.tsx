@@ -743,7 +743,11 @@ export function CollectionEditor({
 
         <AdminRightRailSlot>
           <aside className="hidden w-full space-y-4 xl:block">
-            <Section title={t("editor.sections.lifecycle")} aside={<CollectionNoticeHint notices={warnings} />}>
+            <Section
+              title={t("editor.sections.lifecycle")}
+              description={t("editor.sections.lifecycleHint")}
+              aside={<CollectionNoticeHint notices={warnings} />}
+            >
               <CollectionLifecyclePanel collection={saved} isDirty={isDirty} onChangeStatus={setStatusTarget} />
               {renderRailActions()}
             </Section>
