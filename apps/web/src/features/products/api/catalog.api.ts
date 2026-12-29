@@ -50,6 +50,8 @@ function buildCatalogSearchParams(query?: CatalogListQuery): string {
   return qs ? `?${qs}` : "";
 }
 
+const CATALOG_CACHE_TAG = "catalog";
+
 /**
  * Lấy danh sách sản phẩm công khai kèm thông tin phân trang `meta` và bộ lọc động `filters`.
  */
@@ -57,12 +59,13 @@ export async function fetchPublicCatalogPage(
   query?: CatalogListQuery,
   signal?: AbortSignal
 ): Promise<{ data: PublicCatalog; meta: CatalogPaginationMeta }> {
+  const hasFreeTextQuery = Boolean(query?.q?.trim());
   const result = await apiClient.get<ApiResponse<PublicCatalog>>(
     `/api/products${buildCatalogSearchParams(query)}`,
     {
       skipAuth: true,
       signal,
-      next: { revalidate: 30 },
+      ...(hasFreeTextQuery ? { cache: "no-store" } : { next: { revalidate: 30, tags: [CATALOG_CACHE_TAG] } }),
     }
   );
   if (result.status !== "success" || !result.data) throw new Error("CATALOG_LOAD_FAILED");
@@ -109,7 +112,7 @@ export async function fetchPublicProductFilters(
     {
       skipAuth: true,
       signal,
-      next: { revalidate: 60 },
+      next: { revalidate: 60, tags: [CATALOG_CACHE_TAG] },
     }
   );
   if (result.status !== "success" || !result.data) throw new Error("PRODUCT_FILTERS_LOAD_FAILED");
@@ -123,7 +126,7 @@ export async function fetchPublicProduct(slug: string): Promise<CatalogProductDe
       `/api/products/${encodeURIComponent(slug)}`,
       {
         skipAuth: true,
-        next: { revalidate: 30 },
+        next: { revalidate: 30, tags: [CATALOG_CACHE_TAG, `product:${slug}`] },
       }
     );
     return result.status === "success" ? (result.data ?? null) : null;

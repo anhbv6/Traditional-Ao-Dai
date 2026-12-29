@@ -64,7 +64,7 @@ export function ProductMobileFilterSheet({ activeFilterCount, onClearAll, result
           <div className="pt-4 empty:hidden">
             <ActiveFilters {...groupProps} />
           </div>
-          <FilterGroups {...groupProps} />
+          <FilterGroups {...groupProps} showSizeFilter />
         </div>
 
         <div className="grid grid-cols-[auto_1fr] items-center gap-4 border-t border-[var(--border)] bg-[var(--bg-main)] px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">

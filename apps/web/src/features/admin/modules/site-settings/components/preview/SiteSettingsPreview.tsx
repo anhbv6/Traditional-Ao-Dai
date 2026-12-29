@@ -5,6 +5,7 @@ import Image from "next/image";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowUpRight,
+  BookOpen,
   CalendarRange,
   ChevronRight,
   Flower2,
@@ -37,6 +38,7 @@ import {
   type SiteThemeSettings,
 } from "../../types/siteSettings.types";
 import { formatLocationAddress } from "../../data/siteSettings.defaults";
+import { AboutPageDialog } from "../dialog/AboutPageDialog";
 import { AdvancedOptionsDialog } from "../dialog/AdvancedOptionsDialog";
 import { AnnouncementBarDialog } from "../dialog/AnnouncementBarDialog";
 import { ContactShowroomDialog } from "../dialog/ContactShowroomDialog";
@@ -49,7 +51,7 @@ const INTENSITY_DENSITY: Record<EffectIntensity, number> = {
   HIGH: 1.4,
 };
 
-type ActiveDialog = "contact" | "advanced" | "announcement" | "seo" | "tetEvent" | "christmasEvent" | null;
+type ActiveDialog = "contact" | "about" | "advanced" | "announcement" | "seo" | "tetEvent" | "christmasEvent" | null;
 
 interface PreviewPalette {
   icon: typeof Palette;
@@ -404,6 +406,13 @@ export function SiteSettingsPreview({
 
   const seoSummary = settings.seo.metaTitleVi.trim() || t("options.seoEmpty");
 
+  const aboutParts = [
+    settings.about.titleVi.trim() || settings.about.storyVi.trim(),
+    settings.about.gallery.length > 0 ? t("options.aboutGalleryCount", { count: settings.about.gallery.length }) : "",
+  ].filter(Boolean);
+  const aboutSummary =
+    aboutParts.join(" · ") || (settings.about.imageUrl ? t("options.aboutCustomImageOnly") : t("options.aboutEmpty"));
+
   const formatIsoVi = (day: string) => (day ? `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}` : "");
 
   const formatEventSummary = (cfg: SiteThemeSettings["tetEvent"]) => {
@@ -711,6 +720,16 @@ export function SiteSettingsPreview({
             </div>
             <div className="py-1" style={{ borderColor: palette.border }}>
               <PreviewOptionRow
+                icon={BookOpen}
+                label={t("about.title")}
+                description={aboutSummary}
+                borderColor={palette.border}
+                mutedColor={palette.muted}
+                onClick={() => setActiveDialog("about")}
+              />
+            </div>
+            <div className="py-1" style={{ borderColor: palette.border }}>
+              <PreviewOptionRow
                 icon={Search}
                 label={t("seo.title")}
                 description={seoSummary}
@@ -769,6 +788,18 @@ export function SiteSettingsPreview({
             ...base,
             brand: { ...base.brand, ...patch.brand },
             social: { ...base.social, ...patch.social },
+          }))
+        }
+      />
+      <AboutPageDialog
+        open={activeDialog === "about"}
+        onOpenChange={(open) => !open && setActiveDialog(null)}
+        value={savedSettings.about}
+        saving={savingDialog}
+        onSave={(patch) =>
+          onSaveDialog((base) => ({
+            ...base,
+            about: { ...base.about, ...patch },
           }))
         }
       />

@@ -7,8 +7,8 @@ import {
   type PublicProductFilters,
 } from '@repo/shared/catalog';
 import { Container } from '@/components/layout/Container';
-import { PageIntro } from '@/components/shared/PageIntro';
 import {
+  CatalogUnavailableState,
   fetchPublicCatalogPage,
   fetchPublicProductFilters,
   ProductEventBanner,
@@ -117,35 +117,81 @@ function buildInitialQuery(
 }
 
 async function Products({ searchParams }: PageProps) {
-  const params = await searchParams;
-  const [t, baseFilters] = await Promise.all([getTranslations('ProductsPage'), fetchPublicProductFilters()]);
-  const initialQuery = buildInitialQuery(params, baseFilters);
+  const [params, t] = await Promise.all([searchParams, getTranslations('ProductsPage')]);
 
-  const hasScope = Boolean(initialQuery.category?.length || initialQuery.collection?.length || initialQuery.onSale);
-  const [catalogPage, scopedFilters] = await Promise.all([
-    fetchPublicCatalogPage(initialQuery),
-    hasScope
-      ? fetchPublicProductFilters({
-          category: initialQuery.category,
-          collection: initialQuery.collection,
-          onSale: initialQuery.onSale,
-        })
-      : Promise.resolve(baseFilters),
-  ]);
+  // Đọc phạm vi ban đầu trước để chỉ gọi /api/products/filters 1 lần thay vì gọi thừa 2 lần
+  const rawCategory = pickParam(params.category);
+  const rawCollection = splitList(pickParam(params.collection));
+  const onSale =
+    pickParam(params.sale) === '1' || pickParam(params.onSale) === 'true' || pickParam(params.onSale) === '1';
+
+  let scopedFilters: PublicProductFilters;
+  let catalogPage: Awaited<ReturnType<typeof fetchPublicCatalogPage>>;
+  let initialQuery: CatalogListQuery;
+
+  try {
+    const initialFilterScope = {
+      ...(rawCategory ? { category: [rawCategory] } : {}),
+      ...(rawCollection.length > 0 ? { collection: rawCollection } : {}),
+      ...(onSale ? { onSale: true } : {}),
+    };
+    const firstFilters = await fetchPublicProductFilters(
+      Object.keys(initialFilterScope).length > 0 ? initialFilterScope : undefined
+    );
+    initialQuery = buildInitialQuery(params, firstFilters);
+
+    // Chỉ gọi lại filters trong trường hợp hiếm gặp của link cũ `?category=<collection-slug>`
+    const resolvedCategory = initialQuery.category?.[0];
+    const isLegacyCollectionAlias = Boolean(rawCategory && !resolvedCategory && initialQuery.collection?.length);
+
+    const [loadedCatalog, finalFilters] = await Promise.all([
+      fetchPublicCatalogPage(initialQuery),
+      isLegacyCollectionAlias
+        ? fetchPublicProductFilters({
+            collection: initialQuery.collection,
+            ...(onSale ? { onSale: true } : {}),
+          })
+        : Promise.resolve(firstFilters),
+    ]);
+
+    catalogPage = loadedCatalog;
+    scopedFilters = finalFilters;
+  } catch (error) {
+    console.error('Lỗi tải danh sách sản phẩm SSR:', error instanceof Error ? error.message : error);
+    return (
+      <ClientMessages namespaces={CLIENT_NAMESPACES.products}>
+        <Container as="section" spacing="none" className="pt-5 pb-(--page-y) sm:pt-7">
+          <div className="pt-0.5">
+            <h1 className="font-[family-name:var(--font-playfair)] text-[1.625rem] font-semibold leading-[1.18] text-(--text-main) sm:text-[2rem]">
+              {t('banner.title')}
+            </h1>
+            <p className="mt-1.5 max-w-2xl text-[13.5px] leading-6 text-(--text-light) sm:text-sm">
+              {t('banner.subtitle')}
+            </p>
+          </div>
+          <div className="mt-10">
+            <CatalogUnavailableState />
+          </div>
+        </Container>
+      </ClientMessages>
+    );
+  }
 
   const activeSale = scopedFilters.sale ?? catalogPage.data.sale;
+  const serverNowIso = new Date().toISOString();
 
   return (
     <ClientMessages namespaces={CLIENT_NAMESPACES.products}>
       {activeSale && <ProductEventBanner sale={activeSale} />}
-      <Container as="section">
-        <PageIntro eyebrow={t('banner.eyebrow')} title={t('banner.title')} subtitle={t('banner.subtitle')} />
+      <Container as="section" spacing="none" className="pt-5 pb-(--page-y) sm:pt-7">
         <ProductsCollection
           key={JSON.stringify(initialQuery)}
           initialProducts={catalogPage.data.products}
+          initialCollections={catalogPage.data.collections}
           initialMeta={catalogPage.meta}
           initialFilters={scopedFilters}
           initialQuery={initialQuery}
+          serverNowIso={serverNowIso}
         />
       </Container>
     </ClientMessages>

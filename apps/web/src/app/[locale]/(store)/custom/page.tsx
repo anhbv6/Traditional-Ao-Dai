@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { Container } from '@/components/layout/Container';
@@ -24,7 +25,9 @@ export default function CustomPage() {
   return (
     <ClientMessages namespaces={CLIENT_NAMESPACES.custom}>
       <Container as="section" width="full">
-        <BespokeExperience />
+        <Suspense fallback={null}>
+          <BespokeExperience />
+        </Suspense>
       </Container>
     </ClientMessages>
   );

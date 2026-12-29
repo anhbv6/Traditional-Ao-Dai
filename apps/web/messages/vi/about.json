@@ -1,120 +1,35 @@
 {
   "meta": {
-    "title": "Về Thiên Canh — Canh vải dưới trời mây, khâu tay từng tấc lụa",
-    "description": "Câu chuyện của tiệm áo dài Thiên Canh: bắt đầu từ vùng cao Tây Bắc, canh sợi vải chuẩn xác và khâu tay theo số đo, dáng vai, thói quen cử động của riêng bạn."
+    "title": "Giới thiệu | Thiên Canh",
+    "description": "Giới thiệu tiệm áo dài may đo Thiên Canh: nguồn gốc, quy cách may theo số đo và hình ảnh thực tế tại xưởng."
   },
-  "hero": {
-    "eyebrow": "Câu chuyện thương hiệu",
-    "title": "Thiên Canh",
-    "subtitle": "Canh vải dưới trời mây, khâu tay từng tấc lụa.",
-    "imageAlt": "Nghệ nhân đo may áo dài truyền thống",
-    "primaryAction": "Đặt lịch may đo",
-    "since": "Từ vùng cao Tây Bắc",
-    "badges": {
-      "grain": "Canh sợi vải chuẩn từng milimet",
-      "measure": "Hạ kéo theo số đo của riêng bạn",
-      "handStitch": "Khâu tay từng mũi"
-    }
-  },
-  "pain": {
-    "eyebrow": "Vấn đề của tà áo dài truyền thống",
-    "title": "Tại sao áo dài mua sẵn thường gây khó chịu?",
-    "description": "Nhiều phụ nữ ngần ngại mặc áo dài vì cảm giác bó khít, khó thở khi ngồi hoặc căng nách khi vận động. Thiên Canh giải quyết những nỗi lo đó bằng kỹ thuật cắt đo cải tiến.",
-    "cards": {
-      "armhole": {
-        "title": "Căng nách khó chịu",
-        "fix": "Hạ và mở rộng góc nách 1,5–2cm, giữ đường vai gọn để giơ tay thoải mái mà áo không bị kéo."
-      },
-      "belly": {
-        "title": "Lộ khuyết điểm eo bụng",
-        "fix": "Tinh chỉnh độ rủ thân trước và hạ điểm xẻ tà vừa đủ, che khéo vùng bụng khi ngồi hay cúi."
-      },
-      "fit": {
-        "title": "Phom dáng chung chung",
-        "fix": "Cắt rập riêng theo 12 số đo của chính bạn, thử áo và chỉnh lại trước khi hoàn thiện."
-      }
-    },
-    "problemLabel": "Vấn đề thường gặp",
-    "fixLabel": "Cách Thiên Canh xử lý"
-  },
-  "manifesto": {
-    "eyebrow": "Triết lý của chúng tôi",
-    "text": "Một tà áo dài đẹp là khi người mặc quên rằng mình đang mặc nó — chỉ còn lại sự tự tin, thoải mái và nét duyên rất riêng.",
-    "author": "Linh An — Người sáng lập Thiên Canh"
-  },
-  "cta": {
-    "eyebrow": "Bắt đầu cùng Thiên Canh",
-    "title": "Tà áo của riêng bạn, bắt đầu từ một buổi trò chuyện",
-    "description": "Hẹn lịch tư vấn miễn phí tại xưởng hoặc trực tuyến — chúng tôi lắng nghe, đo đạc và phác thảo cùng bạn.",
-    "primaryAction": "Đặt lịch tư vấn",
-    "secondaryAction": "Câu hỏi thường gặp"
-  },
+  "eyebrow": "Giới thiệu",
+  "title": "Thiên Canh",
   "story": {
-    "eyebrow": "Về Thiên Canh",
-    "title": "Vì sao tiệm tên là Thiên Canh",
-    "paragraphs": {
-      "origin": "Khác với những xưởng may công nghiệp hối hả nơi phố thị, mỗi tà áo dài của Thiên Canh được bắt đầu từ sự tĩnh lặng của vùng cao Tây Bắc.",
-      "craft": "Tại Thiên Canh, không có những chiếc áo rập khuôn hàng loạt. Mỗi tấm lụa được hạ kéo đều dựa trên chính số đo, dáng vai và thói quen cử động của riêng bạn. Chậm rãi, cần mẫn và trọn vẹn tâm huyết trong từng mũi khâu tay."
-    },
-    "meanings": {
-      "sky": {
-        "word": "Thiên",
-        "title": "Trời mây Tây Bắc",
-        "text": "Nơi khởi nguồn của tiệm – giữa vùng cao quanh năm mây phủ, không khí tĩnh lặng và trong trẻo."
-      },
-      "grain": {
-        "word": "Canh",
-        "title": "Canh vải thiên",
-        "text": "Kỹ thuật cắt vải xéo 45 độ tinh tế nhất trong nghề may áo dài, giúp tà áo có độ rũ tự nhiên và ôm trọn đường cong cơ thể mà không gây gò bó."
-      },
-      "watch": {
-        "word": "Canh",
-        "title": "Canh khuya / Canh cửi",
-        "text": "Hình ảnh người thợ vùng cao cần mẫn, thức khuya dậy sớm bên ánh đèn và bàn may, chăm chút từng đường kim mũi đột cho kịp ngày vui của khách."
-      }
-    },
-    "nameLabel": "Hai chữ trong một cái tên",
-    "canhLabel": "Hai tầng nghĩa của chữ Canh",
-    "imageAlt": "Tà áo dài lụa Thiên Canh dưới nắng vùng cao",
-    "imageCaption": "Lụa được canh sợi trước khi hạ kéo"
+    "headingFallback": "Giới thiệu tiệm",
+    "emptyImage": "Ảnh giới thiệu tiệm đang được cập nhật.",
+    "emptyStory": "Lời giới thiệu tiệm đang được cập nhật.",
+    "tailorAction": "Đặt may đo",
+    "shopAction": "Xem sản phẩm"
   },
-  "atelier": {
-    "eyebrow": "Nghệ nhân & Xưởng may",
-    "title": "Sự tỉ mỉ đứng sau từng tà áo",
-    "description": "Mỗi chiếc áo dài của Thiên Canh đều đi qua đôi tay điêu luyện của những người thợ lành nghề nhất.",
-    "stories": {
-      "founder": {
-        "imageAlt": "Người sáng lập Thiên Canh",
-        "role": "Người sáng lập & Thiết kế",
-        "title": "Chị Linh An",
-        "story": "Ý tưởng của tôi là giữ lại nhịp chậm của nghề: canh đúng sợi vải, hạ kéo theo đúng người mặc và khâu tay đến mũi cuối cùng."
-      },
-      "tailor": {
-        "imageAlt": "Thợ may ráp áo dài",
-        "role": "Thợ may ráp chính (15 năm kinh nghiệm)",
-        "title": "Cô Mai Hạnh",
-        "story": "Một tà áo dài đẹp nằm ở từng đường kim mũi chỉ thẳng tắp và cách điều phối độ giãn của thớ lụa khi may các đường cong uốn lượn."
-      },
-      "cutting": {
-        "imageAlt": "Nghệ nhân cắt rập",
-        "role": "Nghệ nhân cắt rập & Tạo phom",
-        "title": "Chú Hoàng Nam",
-        "story": "Canh vải là bước định hình linh hồn chiếc áo. Một nhát kéo lệch vài milimet cũng có thể làm mất đi độ rũ tự nhiên của tà áo."
-      }
+  "pillars": {
+    "heading": "Điểm chính tại tiệm",
+    "comfort": {
+      "title": "Mặc nhẹ, dễ cử động",
+      "description": "Hạ và mở vòng nách vừa đủ, chỉnh độ rủ thân trước để bạn ngồi hay đi lại cả ngày không bị căng tức."
     },
-    "metrics": {
-      "checks": {
-        "value": "3 lượt",
-        "label": "Kiểm tra chất lượng"
-      },
-      "years": {
-        "value": "15+ năm",
-        "label": "Kinh nghiệm thợ may"
-      },
-      "consulting": {
-        "value": "1-1",
-        "label": "Tư vấn số đo cá nhân"
-      }
+    "fit": {
+      "title": "May theo 12 số đo riêng",
+      "description": "Cắt rập theo đúng số đo cơ thể tại tiệm hoặc đo từ xa, kèm chỉnh sửa phom miễn phí lần đầu khi nhận áo."
+    },
+    "fabric": {
+      "title": "Chất liệu rõ nguồn gốc",
+      "description": "Mỗi dòng lụa, gấm, đũi đều ghi rõ xuất xứ, thành phần sợi và mùa mặc phù hợp trước khi chọn cắt.",
+      "action": "Xem thư mục vải"
     }
+  },
+  "gallery": {
+    "heading": "Góc xưởng & đường may",
+    "empty": "Hình ảnh thực tế tại xưởng đang được cập nhật."
   }
 }

@@ -1,7 +1,7 @@
 "use server";
 
 import { type z } from "zod";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { Prisma } from "@repo/db";
 import { formatVnd, toVnd, type Locale } from "@repo/shared";
 import { PRODUCT_GROUP_TRAITS, type ProductGroup } from "@repo/shared/sizing";
@@ -42,6 +42,10 @@ function revalidateProducts(productId?: string) {
   revalidatePath("/admin/products");
   if (productId) revalidatePath(`/admin/products/${productId}`);
   revalidatePath("/admin/inventory/skus");
+  // Xóa cache catalog storefront ngay sau khi admin cập nhật sản phẩm / giá / tồn kho
+  updateTag("catalog");
+  revalidatePath("/vi/products");
+  revalidatePath("/en/products");
 }
 
 /** Lỗi trùng khóa unique của Prisma (mã sản phẩm, slug hoặc SKU) */
@@ -593,6 +597,9 @@ export async function createProductSizeChartAction(raw: z.input<typeof createPro
 
     revalidatePath("/admin/catalog/size-charts");
     revalidatePath("/admin/products");
+    updateTag("catalog");
+    revalidatePath("/vi/products");
+    revalidatePath("/en/products");
 
     return {
       success: true as const,

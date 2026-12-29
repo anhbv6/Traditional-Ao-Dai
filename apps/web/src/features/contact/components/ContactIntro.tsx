@@ -19,11 +19,11 @@ export function ContactIntro({ brand, social }: { brand?: SiteBrandSettings; soc
   const zalo = social ? social.zaloUrl : CONTACT_CHANNELS.zaloHref;
 
   return (
-    <Container as="section" spacing="section" className="pt-(--page-y)">
+    <Container as="section" spacing="none" className="pt-5 pb-(--section-y) sm:pt-7">
       <PageIntro eyebrow={t('eyebrow')} title={t('title')} subtitle={t('subtitle')} />
 
       <Reveal delay={0.12}>
-        <dl className={`mt-10 grid divide-y divide-[var(--border)] border-y border-[var(--text-main)]/80 sm:mt-14 sm:divide-x sm:divide-y-0 ${zalo ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
+        <dl className={`mt-7 grid divide-y divide-[var(--border)] border-y border-[var(--text-main)]/80 sm:mt-10 sm:divide-x sm:divide-y-0 ${zalo ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
           <ContactInfoItem icon={Phone} label={t('phone.label')} value={phone} note={t('phone.note')} href={`tel:${phone.replace(/[^\d+]/g, '')}`} />
           {zalo && <ContactInfoItem icon={ZaloIcon} iconSize={26} pulseDelay={0.9} label={t('zalo.label')} value={social ? 'Zalo OA' : t('zalo.value')} note={t('zalo.note')} href={zalo} external />}
           <ContactInfoItem icon={Mail} pulseDelay={1.8} label={t('email.label')} value={email} note={t('email.note')} href={`mailto:${email}`} />

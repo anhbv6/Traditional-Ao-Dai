@@ -2,7 +2,7 @@
 
 import { type z } from "zod";
 import { type Prisma } from "@repo/db";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { prisma } from "../../../core/server/db.server";
 import { authorizeAdminAction } from "../../../core/server/adminAuth.server";
 import { recordAudit } from "../../../core/server/audit.server";
@@ -25,6 +25,9 @@ const ACCESS = ADMIN_MODULE_ACCESS.categories;
 function revalidateCategories() {
   revalidatePath("/admin/catalog/categories");
   revalidatePath("/admin/products");
+  updateTag("catalog");
+  revalidatePath("/vi/products");
+  revalidatePath("/en/products");
 }
 
 /** Sinh đường dẫn trung lập ngôn ngữ `cat-0001` — không phụ thuộc tên VI/EN */

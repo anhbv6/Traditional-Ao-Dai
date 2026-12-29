@@ -1,7 +1,7 @@
 "use server";
 
 import { type z } from "zod";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { type Prisma } from "@repo/db";
 import { prisma } from "../../../core/server/db.server";
 import { authorizeAdminAction } from "../../../core/server/adminAuth.server";
@@ -35,6 +35,9 @@ const ACCESS = ADMIN_MODULE_ACCESS.collections;
 function revalidateCollections(collectionId?: string) {
   revalidatePath("/admin/catalog/collections");
   if (collectionId) revalidatePath(`/admin/catalog/collections/${collectionId}`);
+  updateTag("catalog");
+  revalidatePath("/vi/products");
+  revalidatePath("/en/products");
 }
 
 function isUniqueViolation(error: unknown) {

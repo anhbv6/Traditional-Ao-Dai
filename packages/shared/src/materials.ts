@@ -153,8 +153,14 @@ export function resolveMaterialAvailability(rollCount: number, tops: number | nu
   return tops <= MATERIAL_LIMITED_TOPS ? 'LIMITED' : 'AVAILABLE'
 }
 
-/** Màu cây vải đang có trong kho (tên màu đã lưu ở cây vải) */
-export type MaterialSwatchDto = { name: string }
+/** Màu vải công khai trong thư mục vải (kèm mã màu hex & ảnh mẫu nếu admin đã gắn) */
+export type MaterialSwatchDto = {
+  id: string
+  name: string
+  hex: string | null
+  image: string | null
+  inStock: boolean
+}
 
 /** Một chất liệu trong thư mục vải — nội dung đã chọn theo ngôn ngữ yêu cầu */
 export type PublicMaterialDto = {
@@ -172,6 +178,8 @@ export type PublicMaterialDto = {
   careNote: string | null
   widthCm: number | null
   availability: MaterialAvailability
-  /** Các màu đang có sẵn (không trùng) */
+  /** Các màu đang có sẵn (tên chuỗi, giữ tương thích ngược) */
   colors: string[]
+  /** Bảng màu đầy đủ (tên + mã hex + ảnh mẫu theo màu + còn vải sẵn hay không) */
+  swatches: MaterialSwatchDto[]
 }

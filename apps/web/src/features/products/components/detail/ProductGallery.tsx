@@ -193,60 +193,56 @@ export default function ProductGallery({
           animate={{ clipPath: 'inset(0% 0% 0% 0%)' }}
           transition={{ duration: 1.2, ease: EASE }}
         >
-          {/* Khung ảnh tỉ lệ dọc 4:5 (viền trắng hai bên, xén nhẹ trên/dưới) giúp ảnh 3:4 không bị kéo giãn gây mờ */}
+          {/* Bọc ngoài để nút góc trên phải nằm CÙNG CẤP (không phải con) với vùng lắng nghe zoom —
+              nhờ vậy rê chuột lên nút tim / giỏ hàng chỉ gửi 1 pointerleave sạch, không bị pointermove nổi bọt làm giật lens */}
           <div
             className={cn(
               "relative aspect-[4/5] w-full overflow-hidden bg-[var(--bg-secondary)]",
-              fillHeight && "lg:aspect-auto lg:min-h-[420px] lg:flex-1",
-              enableZoom && isZooming && "cursor-crosshair"
+              fillHeight && "lg:aspect-auto lg:min-h-[420px] lg:flex-1"
             )}
-            onPointerEnter={enableZoom ? handlePointerEnter : undefined}
-            onPointerMove={enableZoom ? handlePointerMove : undefined}
-            onPointerLeave={enableZoom ? handlePointerLeave : undefined}
           >
-            <AnimatePresence initial={false} mode="popLayout">
-              <motion.div
-                key={currentSrc}
-                className="absolute inset-0"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.45, ease: EASE }}
-              >
-                <Image
-                  src={currentSrc}
-                  alt={imageAlt}
-                  fill
-                  unoptimized
-                  loading="eager"
-                  sizes="(max-width: 1024px) 100vw, 560px"
-                  className="object-cover"
+            <div
+              className={cn("absolute inset-0", enableZoom && isZooming && "cursor-crosshair")}
+              onPointerEnter={enableZoom ? handlePointerEnter : undefined}
+              onPointerMove={enableZoom ? handlePointerMove : undefined}
+              onPointerLeave={enableZoom ? handlePointerLeave : undefined}
+            >
+              <AnimatePresence initial={false} mode="popLayout">
+                <motion.div
+                  key={currentSrc}
+                  className="absolute inset-0"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.45, ease: EASE }}
+                >
+                  <Image
+                    src={currentSrc}
+                    alt={imageAlt}
+                    fill
+                    unoptimized
+                    loading="eager"
+                    sizes="(max-width: 1024px) 100vw, 560px"
+                    className="object-cover"
+                  />
+                </motion.div>
+              </AnimatePresence>
+
+              {/* Khung chọn vùng đang phóng to — trượt êm theo con trỏ, mờ dần khi vào / ra */}
+              {enableZoom && (
+                <motion.div
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute left-0 top-0 z-[5] hidden border border-[var(--primary-color)]/55 bg-white/20 md:block ${LENS_FADE_CLASS} ${
+                    isZooming ? 'opacity-100' : 'opacity-0'
+                  }`}
+                  style={{ x: lensX, y: lensY, width: toPercent(LENS_X), height: toPercent(LENS_Y) }}
                 />
-              </motion.div>
-            </AnimatePresence>
+              )}
+            </div>
 
-            {/* Khung chọn vùng đang phóng to — trượt êm theo con trỏ, mờ dần khi vào / ra */}
-            {enableZoom && (
-              <motion.div
-                aria-hidden="true"
-                className={`pointer-events-none absolute left-0 top-0 z-[5] hidden border border-[var(--primary-color)]/55 bg-white/20 md:block ${LENS_FADE_CLASS} ${
-                  isZooming ? 'opacity-100' : 'opacity-0'
-                }`}
-                style={{ x: lensX, y: lensY, width: toPercent(LENS_X), height: toPercent(LENS_Y) }}
-              />
-            )}
-
-            {/* Nút nổi góc trên phải trong ảnh (VD trái tim yêu thích) — tạm tắt lens khi rê lên nút */}
+            {/* Nút nổi góc trên phải (giỏ hàng + yêu thích) nằm độc lập trên lớp zoom */}
             {topRightSlot ? (
-              <div
-                className="absolute right-2.5 top-2.5 z-10"
-                onPointerEnter={(event) => {
-                  event.stopPropagation();
-                  handlePointerLeave();
-                }}
-              >
-                {topRightSlot}
-              </div>
+              <div className="absolute right-2.5 top-2.5 z-10">{topRightSlot}</div>
             ) : null}
           </div>
         </motion.div>

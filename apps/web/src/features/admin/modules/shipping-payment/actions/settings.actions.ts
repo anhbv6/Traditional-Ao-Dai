@@ -152,6 +152,7 @@ export async function saveShippingPaymentSettings(raw: unknown) {
       });
     });
     updateTag(STOREFRONT_SETTINGS_TAG);
+    revalidatePath("/", "layout");
     revalidatePath("/admin/settings/shipping-payment");
     revalidatePath("/admin/settings/general");
     return {

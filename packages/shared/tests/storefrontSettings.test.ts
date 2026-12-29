@@ -91,3 +91,22 @@ test('resolves seasonal and event dates at midnight in Vietnam', () => {
   assert.equal(resolveStorefrontSeason(theme, new Date('2026-12-25T17:00:00Z')), 'WINTER')
   assert.equal(resolveStorefrontSeason(theme, new Date('2026-12-28T17:00:00Z')), 'DEFAULT')
 })
+
+test('normalizes about gallery items and drops invalid URLs without losing text', () => {
+  const settings = normalizeStorefrontSettings({
+    about: {
+      titleVi: 'Vì sao có tên Thiên Canh',
+      gallery: [
+        { imageUrl: '/images/ex5.jpg', captionVi: 'Canh thớ lụa' },
+        { imageUrl: 'javascript:alert(1)', captionVi: 'Không hợp lệ' },
+        { imageUrl: 'https://res.cloudinary.com/demo/image/upload/a.jpg', captionVi: 'Khâu tay', captionEn: 'Hand stitch' },
+      ],
+    },
+  })
+
+  assert.equal(settings.about.titleVi, 'Vì sao có tên Thiên Canh')
+  assert.equal(settings.about.gallery.length, 2)
+  assert.equal(settings.about.gallery[0]?.imageUrl, '/images/ex5.jpg')
+  assert.equal(settings.about.gallery[0]?.captionEn, '')
+  assert.equal(settings.about.gallery[1]?.captionEn, 'Hand stitch')
+})

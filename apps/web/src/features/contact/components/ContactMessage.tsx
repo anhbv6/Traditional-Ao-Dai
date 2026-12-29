@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { useTranslations } from 'next-intl';
 import { Container } from '@/components/layout/Container';
 import { Reveal } from '@/components/shared/Reveal';
@@ -33,7 +34,9 @@ export function ContactMessage() {
 
         <Reveal delay={0.12}>
           {/* Lời dặn đặt ngay đầu form để người sắp điền đọc được trước khi nhập */}
-          <ContactForm intro={t('description')} />
+          <Suspense fallback={null}>
+            <ContactForm intro={t('description')} />
+          </Suspense>
         </Reveal>
       </Container>
     </section>

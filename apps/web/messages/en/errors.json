@@ -448,5 +448,7 @@
   "PRODUCT_REVIEW_CREATED": "Your review has been submitted and is awaiting moderation.",
   "PRODUCT_REVIEW_DELETED": "Your review has been deleted.",
   "PRODUCT_REVIEW_REPLY_CREATED": "Your reply has been submitted and is awaiting moderation.",
-  "PRODUCT_REVIEW_REPLY_DELETED": "Your reply has been deleted."
+  "PRODUCT_REVIEW_REPLY_DELETED": "Your reply has been deleted.",
+  "SEARCH_RESULTS_FOUND": "Search results loaded.",
+  "SEARCH_TRACKED": "Search keyword tracked."
 }

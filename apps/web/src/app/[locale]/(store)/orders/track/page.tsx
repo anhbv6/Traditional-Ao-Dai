@@ -22,8 +22,8 @@ export default async function OrderTrackPage({ searchParams }: PageProps) {
 
   return (
     <ClientMessages namespaces={CLIENT_NAMESPACES.orders}>
-      <Container as="section">
-        <PageIntro eyebrow={t("eyebrow")} title={t("title")} subtitle={t("subtitle")} className="mb-10" />
+      <Container as="section" spacing="none" className="pt-5 pb-(--page-y) sm:pt-7">
+        <PageIntro eyebrow={t("eyebrow")} title={t("title")} subtitle={t("subtitle")} className="mb-7 sm:mb-8" />
         <MagicLinkTracking token={typeof token === "string" ? token : ""} />
       </Container>
     </ClientMessages>

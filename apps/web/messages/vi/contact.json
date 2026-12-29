@@ -52,6 +52,8 @@
     },
     "message": "Lời nhắn",
     "messagePlaceholder": "Ví dụ: Mình cần một bộ áo dài cưới màu đỏ, mặc vào tháng 12…",
+    "fabricInquiry": "Tôi muốn hỏi thêm về mẫu vải {fabric} (cảm giác mặc, màu thực tế và gửi mẫu thử).",
+    "fabricInquiryWithColor": "Tôi muốn hỏi thêm về mẫu vải {fabric}, màu {color} (cảm giác mặc và gửi mẫu thử).",
     "privacy": "Thông tin chỉ dùng để liên hệ tư vấn, không chia sẻ cho bên thứ ba.",
     "submit": "Gửi lời nhắn",
     "sending": "Đang gửi…",

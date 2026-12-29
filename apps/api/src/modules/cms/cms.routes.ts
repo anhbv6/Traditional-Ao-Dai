@@ -103,6 +103,7 @@ router.get('/articles/:slug', validate(articleBySlugSchema), rateLimit({ name: '
  *                       type: object
  *                       properties:
  *                         brand: { type: object }
+ *                         about: { type: object }
  *                         theme:
  *                           type: object
  *                           properties:

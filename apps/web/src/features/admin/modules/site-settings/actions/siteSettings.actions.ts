@@ -22,8 +22,8 @@ const wardsInputSchema = z.object({
 });
 
 function diffSections(prev: SiteSettingsValue | null, next: SiteSettingsValue): string[] {
-  if (!prev) return ["theme", "brand", "social", "seo"];
-  const keys = ["theme", "brand", "social", "seo"] as const;
+  if (!prev) return ["theme", "brand", "about", "social", "seo"];
+  const keys = ["theme", "brand", "about", "social", "seo"] as const;
   return keys.filter((key) => JSON.stringify(prev[key]) !== JSON.stringify(next[key]));
 }
 

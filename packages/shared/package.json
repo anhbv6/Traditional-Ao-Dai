@@ -15,7 +15,8 @@
     "./materials": "./src/materials.ts",
     "./promotions": "./src/promotions.ts",
     "./shipping-payment": "./src/shippingPayment.ts",
-    "./storefront-settings": "./src/storefrontSettings.ts"
+    "./storefront-settings": "./src/storefrontSettings.ts",
+    "./search": "./src/search.ts"
   },
   "typesVersions": {
     "*": {
@@ -43,6 +44,9 @@
       ],
       "storefront-settings": [
         "./src/storefrontSettings.ts"
+      ],
+      "search": [
+        "./src/search.ts"
       ]
     }
   },

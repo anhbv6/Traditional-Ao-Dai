@@ -1,4 +1,5 @@
 export * from "./components/ProductsCollection";
+export * from "./components/CatalogUnavailableState";
 export * from "./components/ProductDetailClient";
 export * from "./components/ProductDetail";
 export * from "./components/ProductPreviewView";
@@ -14,4 +15,5 @@ export * from "./store/searchHistoryStore";
 export { productCatalog, mockProducts } from "./data/mockProducts";
 export { mockDetailProducts } from "./data/detailMockProduct";
 export { fetchPublicCatalog, fetchPublicCatalogPage, fetchPublicProduct, fetchPublicProductFilters } from "./api/catalog.api";
+export { fetchHeaderSearch, trackHeaderSearch } from "./api/search.api";
 export { toCatalogCard, type CatalogCard } from "./utils/catalogView";

@@ -3,8 +3,9 @@
 import React from "react";
 import { MessageCircleQuestion, Search } from "lucide-react";
 import { MotionConfig, motion } from "motion/react";
+import { useTranslations } from "next-intl";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { PageIntro } from "@/components/shared/PageIntro";
+import { PageIntro, type PageIntroCrumb } from "@/components/shared/PageIntro";
 import { TextField } from "@/components/shared/TextField";
 import { useFaqs } from "../hooks/useFaqs";
 import { FaqAccordionItem } from "./FaqAccordionItem";
@@ -19,14 +20,33 @@ const EASE = [0.22, 1, 0.36, 1] as const;
  * Mobile / tablet: ô tìm kiếm rồi tab chủ đề vuốt ngang. Cuối trang: lối sang Liên hệ / hotline.
  */
 export function FaqsExperience() {
+  const tc = useTranslations("Common");
   const { t, searchQuery, setSearchQuery, activeCategory, selectCategory, resetFilters, openId, toggleOpen, categories, groups, resultCount } =
     useFaqs();
 
+  const activeTopicLabel =
+    activeCategory !== "all" ? categories.find((item) => item.id === activeCategory)?.label : null;
+
+  const crumbs: PageIntroCrumb[] = activeTopicLabel
+    ? [
+        { key: "home", label: tc("home"), href: "/" },
+        { key: "faqs", label: t("eyebrow"), onClick: () => selectCategory("all") },
+        { key: `topic-${activeCategory}`, label: activeTopicLabel },
+      ]
+    : [
+        { key: "home", label: tc("home"), href: "/" },
+        { key: "faqs", label: t("eyebrow") },
+      ];
+
   return (
     <MotionConfig reducedMotion="user">
-      <PageIntro eyebrow={t("eyebrow")} title={t("title")} subtitle={t("subtitle")} />
+      <PageIntro
+        crumbs={crumbs}
+        title={activeTopicLabel ?? t("title")}
+        subtitle={activeTopicLabel ? null : t("subtitle")}
+      />
 
-      <div className="mt-10 grid gap-6 sm:mt-14 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12 xl:grid-cols-[17rem_minmax(0,1fr)] xl:gap-20">
+      <div className="mt-7 grid gap-6 sm:mt-10 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12 xl:grid-cols-[17rem_minmax(0,1fr)] xl:gap-20">
         <aside className="lg:sticky lg:top-24 lg:self-start">
           <TextField
             type="search"

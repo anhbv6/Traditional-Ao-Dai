@@ -18,7 +18,7 @@ export function TermsContent() {
     <>
       <PageIntro eyebrow={t("eyebrow")} title={t("title")} subtitle={t("subtitle")} />
 
-      <div className="mt-12 grid gap-10 border-t border-[var(--border)] pt-10 sm:mt-16 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-16">
+      <div className="mt-7 grid gap-10 border-t border-[var(--border)] pt-7 sm:mt-10 sm:pt-8 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-16">
         {/* Mục lục */}
         <TermsToc label={t("tocLabel")} sections={sections.map(({ id, title }) => ({ id, title }))} />
 

@@ -81,6 +81,8 @@ export interface DisplayProduct {
   /** Các món trong bộ (chỉ có khi sản phẩm bán theo bộ `SET`) */
   setItems?: Array<{ label: string; quantity: number }>;
   material: string;
+  /** Mã chất liệu (VD `VAI-LUA-TO-TAM`) để mở trực tiếp hồ sơ vải ở Thư mục vải */
+  materialCode?: string | null;
   sizes: string[];
   colors: DisplayColor[];
   /** Các đặc tính thiết kế (kiểu tay áo, kỹ thuật họa tiết, chiều dài tà, dịp sử dụng…) */
@@ -110,6 +112,8 @@ export interface RelatedProductItem {
   colors: DisplayColor[];
   sizes: string[];
   material: string;
+  /** Mã chất liệu (VD `VAI-LUA-TO-TAM`) để mở trực tiếp hồ sơ vải ở Thư mục vải */
+  materialCode?: string | null;
   purchaseType: string;
 }
 

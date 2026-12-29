@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { AnimatePresence, motion, type Variants } from 'motion/react';
-import { Maximize2, Ruler, Scissors, ShoppingBag } from 'lucide-react';
+import { Scissors, ShoppingBag } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Rating, RoundedStar } from '@smastrom/react-rating';
 import '@smastrom/react-rating/style.css';
@@ -30,12 +30,14 @@ interface ProductInfoProps {
   onBuyNow?: () => void;
   /** Mở drawer đặt may nhanh (chỉ hàng may đo) */
   onCustomTailor?: () => void;
-  /** Mở hộp thoại bảng kích thước phóng to đầy đủ */
-  onOpenSizeGuide?: () => void;
   /** Bảng kích thước hiển thị trực tiếp trong phần nội dung sản phẩm */
   inlineSizeGuide?: React.ReactNode;
-  /** Ẩn thông số & đặc tính trong cột chính (khi đã chuyển sang thẻ giấy note ghim bên phải) */
+  /** Ẩn thông số, mô tả & đặc tính trong cột chính (khi đã chuyển sang phiếu thông số ghim bên phải) */
   hideSpecs?: boolean;
+  /** Ẩn nút "Thêm vào giỏ hàng" lớn ở hàng đáy (khi đã đưa thành icon đặt cạnh tim trên ảnh) */
+  hideAddToCart?: boolean;
+  /** Tổng số lượt đánh giá dạng số nguyên để hiển thị gọn cạnh điểm sao */
+  reviewCount?: number;
   /** Giá của size đang chọn (VND) */
   selectedPrice: { price: number; originalPrice?: number };
   canPurchase?: boolean;
@@ -79,9 +81,10 @@ export default function ProductInfo({
   onAddToCart,
   onBuyNow,
   onCustomTailor,
-  onOpenSizeGuide,
   inlineSizeGuide,
   hideSpecs = false,
+  hideAddToCart = false,
+  reviewCount,
   selectedPrice,
   canPurchase = true,
   selectableSizes = product.sizes,
@@ -108,6 +111,8 @@ export default function ProductInfo({
   }, [previewMode]);
 
   const isCustomProduct = product.purchaseType === 'custom';
+  const numericReviewCount =
+    reviewCount !== undefined ? reviewCount : Number(product.reviewCount.match(/\d+/)?.[0] ?? 0);
   const priceText = product.variants || product.sizePrices ? formatVnd(selectedPrice.price, locale) : product.price;
   const originalPriceText = product.variants || product.sizePrices
     ? selectedPrice.originalPrice
@@ -130,7 +135,7 @@ export default function ProductInfo({
         variants={stagger}
         initial="hidden"
         animate="show"
-        className={cn("flex flex-1 flex-col", !compact && "justify-between gap-5")}
+        className={cn("flex flex-col", compact ? "gap-3.5" : "gap-6")}
       >
         {/* Nhóm 1: Tiêu đề, đánh giá, giá & mô tả */}
         <div>
@@ -158,146 +163,76 @@ export default function ProductInfo({
             ) : null}
           </motion.div>
 
-          {/* Chỉ hiện mô tả ngắn nếu khác với mô tả chi tiết */}
-          {product.description && product.longDescription && product.description !== product.longDescription ? (
+          {/* Chỉ hiện mô tả ngắn nếu khác với mô tả chi tiết (chỉ ở chế độ preview không có phiếu phải) */}
+          {!hideSpecs && product.description && product.longDescription && product.description !== product.longDescription ? (
             <motion.p variants={rise} className={cn("text-[var(--text-light)]", compact ? "mt-1 text-[13px]" : "mt-1.5 text-sm")}>
               {product.description}
             </motion.p>
           ) : null}
 
-          <motion.div variants={rise} className={cn("flex flex-wrap items-center gap-2 text-[13px] text-[var(--text-light)]", compact ? "mt-1.5" : "mt-2.5")}>
-            <Rating style={{ maxWidth: 78 }} value={parseFloat(product.rating) || 0} itemStyles={ratingStyles} readOnly />
-            <span className="font-semibold text-[var(--text-main)]">{product.rating}</span>
-            {onShowReviews && !previewMode ? (
-              <button
-                type="button"
-                onClick={onShowReviews}
-                className="cursor-pointer underline-offset-4 transition-colors hover:text-[var(--primary-ink)] hover:underline"
-              >
-                ({product.reviewCount})
-              </button>
-            ) : (
-              <span>({product.reviewCount})</span>
-            )}
-          </motion.div>
-
-          {/* Giá: đổi size có giá khác -> giá mới "lăn" lên */}
-          <motion.div variants={rise} className={cn("flex h-9 items-baseline gap-3 overflow-hidden", compact ? "mt-2" : "mt-3")} aria-live="polite">
-            <AnimatePresence mode="popLayout" initial={false}>
-              <motion.span
-                key={priceText}
-                initial={{ y: '100%', opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                exit={{ y: '-100%', opacity: 0 }}
-                transition={{ duration: 0.45, ease: EASE }}
-                className={cn("font-semibold text-[var(--primary-ink)]", compact ? "text-[1.25rem]/8" : "text-[1.5rem]/9")}
-              >
-                {priceText}
-              </motion.span>
-              {originalPriceText ? (
+          {/* Giá nối liền với đánh giá sao (gọn trên 1 hàng, bỏ chữ "Dựa trên ...") */}
+          <motion.div
+            variants={rise}
+            className={cn("flex flex-wrap items-center gap-x-3 gap-y-1.5", compact ? "mt-2" : "mt-2.5")}
+          >
+            <div className="flex h-9 items-baseline gap-2.5 overflow-hidden" aria-live="polite">
+              <AnimatePresence mode="popLayout" initial={false}>
                 <motion.span
-                  key={`o-${originalPriceText}`}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  className="text-sm text-[var(--text-light)]/70 line-through"
+                  key={priceText}
+                  initial={{ y: '100%', opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  exit={{ y: '-100%', opacity: 0 }}
+                  transition={{ duration: 0.45, ease: EASE }}
+                  className={cn("font-semibold text-[var(--primary-ink)]", compact ? "text-[1.25rem]/8" : "text-[1.5rem]/9")}
                 >
-                  {originalPriceText}
+                  {priceText}
                 </motion.span>
-              ) : null}
-            </AnimatePresence>
+                {originalPriceText ? (
+                  <motion.span
+                    key={`o-${originalPriceText}`}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="text-sm text-[var(--text-light)]/70 line-through"
+                  >
+                    {originalPriceText}
+                  </motion.span>
+                ) : null}
+              </AnimatePresence>
+            </div>
+
+            <span aria-hidden="true" className="h-3.5 w-px bg-(--border)" />
+
+            <div className="flex items-center gap-1.5 text-[13px] text-[var(--text-light)]">
+              <Rating style={{ maxWidth: 74 }} value={parseFloat(product.rating) || 0} itemStyles={ratingStyles} readOnly />
+              <span className="font-semibold tabular-nums text-[var(--text-main)]">{product.rating}</span>
+              {onShowReviews && !previewMode ? (
+                <button
+                  type="button"
+                  onClick={onShowReviews}
+                  className="cursor-pointer tabular-nums underline-offset-4 transition-colors hover:text-[var(--primary-ink)] hover:underline"
+                >
+                  ({numericReviewCount})
+                </button>
+              ) : (
+                <span className="tabular-nums">({numericReviewCount})</span>
+              )}
+            </div>
           </motion.div>
 
-          {product.longDescription || product.description ? (
+          {!hideSpecs && (product.longDescription || product.description) ? (
             <motion.p variants={rise} className={cn("max-w-3xl text-[var(--text-main)]/90", compact ? "mt-2 text-[13px] leading-relaxed text-[#5C4D52]" : "mt-3.5 text-sm leading-7")}>
               {product.longDescription || product.description}
             </motion.p>
           ) : null}
         </div>
 
-        {/* Nhóm 2: Bảng kích thước đặt trực tiếp tại chỗ */}
-        {inlineSizeGuide ? (
-          <motion.div variants={rise}>
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <h2 className="font-(family-name:--font-lora) text-[13px] font-semibold text-(--text-main)">
-                {t('details.sizeGuide')}
-              </h2>
-              {onOpenSizeGuide ? (
-                <button
-                  type="button"
-                  onClick={onOpenSizeGuide}
-                  className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-(--primary-ink) transition-opacity hover:opacity-75"
-                >
-                  <Maximize2 size={12} strokeWidth={1.8} />
-                  <span>{t('details.expandSizeGuide')}</span>
-                </button>
-              ) : null}
-            </div>
-            <div className="scrollbar-brand max-h-[250px] overflow-y-auto">{inlineSizeGuide}</div>
-          </motion.div>
-        ) : null}
-
-        {/* Thông số cơ bản & đặc tính thiết kế (giữ lại cho chế độ preview khi không có thẻ note bên phải) */}
-        {!hideSpecs ? (
-          <>
-            <motion.dl
-              variants={rise}
-              className={cn(
-                "grid grid-cols-2 gap-x-6 gap-y-1.5 text-[var(--text-light)]",
-                compact
-                  ? "mt-3.5 rounded-xl border border-[#E8DFD8] bg-[#F7F2EE]/70 p-3 text-[12px]"
-                  : "mt-4 text-[13px]"
-              )}
-            >
-              <div>
-                <dt className="inline font-medium text-[var(--text-main)]">{t('details.sku')}:</dt>{" "}
-                <dd className="inline font-mono">{product.sku || product.id}</dd>
-              </div>
-              <div>
-                <dt className="inline font-medium text-[var(--text-main)]">{t('details.category')}:</dt>{" "}
-                <dd className="inline">{product.category}</dd>
-              </div>
-              <div>
-                <dt className="inline font-medium text-[var(--text-main)]">{t('materialLabel')}:</dt>{" "}
-                <dd className="inline">{product.material}</dd>
-              </div>
-              <div>
-                <dt className="inline font-medium text-[var(--text-main)]">{t('purchaseTypeLabel')}:</dt>{" "}
-                <dd className="inline">{t(`purchaseTypes.${product.purchaseType}`)}</dd>
-              </div>
-            </motion.dl>
-
-            {product.attributes && product.attributes.length > 0 ? (
-              <motion.ul
-                variants={rise}
-                className={cn(
-                  "grid grid-cols-1 gap-x-6 gap-y-1.5 text-[13px] sm:grid-cols-2",
-                  compact ? "mt-3 text-[12px]" : "mt-4"
-                )}
-              >
-                {product.attributes.map((attribute) => (
-                  <li key={attribute.id} className="flex items-start gap-2 leading-5">
-                    <span
-                      aria-hidden="true"
-                      className="mt-[7px] size-1.5 shrink-0 rounded-full bg-[var(--primary-color)]/65"
-                    />
-                    <span className="min-w-0">
-                      <span className="text-[var(--text-light)]">{attribute.label}:</span>{" "}
-                      <span className="font-medium text-[var(--text-main)]">{attribute.value}</span>
-                    </span>
-                  </li>
-                ))}
-              </motion.ul>
-            ) : null}
-          </>
-        ) : null}
-
-        {/* Nhóm 3: Màu sắc · Kích thước · Số lượng dàn đều thoáng trên 1 hàng */}
+        {/* Nhóm 2: Màu sắc · Kích thước · Số lượng đặt trên bảng size theo đúng luồng chọn mua */}
         {optionGroupCount > 0 ? (
           <motion.div
             variants={rise}
             className={cn(
-              "flex flex-wrap items-start gap-y-6",
+              "flex flex-wrap items-start gap-y-5",
               optionGroupCount >= 3 ? "gap-x-10" : "gap-x-12",
               compact && "mt-3.5"
             )}
@@ -396,6 +331,68 @@ export default function ProductInfo({
             ) : null}
           </motion.div>
         ) : null}
+
+        {/* Nhóm 3: Bảng kích thước tham chiếu ngay bên dưới (không tiêu đề, không nút mở rộng) */}
+        {inlineSizeGuide ? (
+          <motion.div variants={rise}>
+            <div className="scrollbar-brand max-h-[250px] overflow-y-auto">{inlineSizeGuide}</div>
+          </motion.div>
+        ) : null}
+
+        {/* Thông số cơ bản & đặc tính thiết kế (giữ lại cho chế độ preview khi không có thẻ note bên phải) */}
+        {!hideSpecs ? (
+          <>
+            <motion.dl
+              variants={rise}
+              className={cn(
+                "grid grid-cols-2 gap-x-6 gap-y-1.5 text-[var(--text-light)]",
+                compact
+                  ? "mt-3.5 rounded-xl border border-[#E8DFD8] bg-[#F7F2EE]/70 p-3 text-[12px]"
+                  : "mt-4 text-[13px]"
+              )}
+            >
+              <div>
+                <dt className="inline font-medium text-[var(--text-main)]">{t('details.sku')}:</dt>{" "}
+                <dd className="inline font-mono">{product.sku || product.id}</dd>
+              </div>
+              <div>
+                <dt className="inline font-medium text-[var(--text-main)]">{t('details.category')}:</dt>{" "}
+                <dd className="inline">{product.category}</dd>
+              </div>
+              <div>
+                <dt className="inline font-medium text-[var(--text-main)]">{t('materialLabel')}:</dt>{" "}
+                <dd className="inline">{product.material}</dd>
+              </div>
+              <div>
+                <dt className="inline font-medium text-[var(--text-main)]">{t('purchaseTypeLabel')}:</dt>{" "}
+                <dd className="inline">{t(`purchaseTypes.${product.purchaseType}`)}</dd>
+              </div>
+            </motion.dl>
+
+            {product.attributes && product.attributes.length > 0 ? (
+              <motion.ul
+                variants={rise}
+                className={cn(
+                  "grid grid-cols-1 gap-x-6 gap-y-1.5 text-[13px] sm:grid-cols-2",
+                  compact ? "mt-3 text-[12px]" : "mt-4"
+                )}
+              >
+                {product.attributes.map((attribute) => (
+                  <li key={attribute.id} className="flex items-start gap-2 leading-5">
+                    <span
+                      aria-hidden="true"
+                      className="mt-[7px] size-1.5 shrink-0 rounded-full bg-[var(--primary-color)]/65"
+                    />
+                    <span className="min-w-0">
+                      <span className="text-[var(--text-light)]">{attribute.label}:</span>{" "}
+                      <span className="font-medium text-[var(--text-main)]">{attribute.value}</span>
+                    </span>
+                  </li>
+                ))}
+              </motion.ul>
+            ) : null}
+          </>
+        ) : null}
       </motion.div>
 
       {/* Hàng thao tác mua neo sát đáy cột thông tin, thẳng hàng với đáy dải ảnh thu nhỏ */}
@@ -408,18 +405,7 @@ export default function ProductInfo({
           className="pt-1"
         >
           {isCustomProduct ? (
-            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-              {onOpenSizeGuide && !inlineSizeGuide ? (
-                <ActionButton
-                  variant="dialog"
-                  size="md"
-                  icon={<Ruler size={15} strokeWidth={1.6} />}
-                  onClick={onOpenSizeGuide}
-                  className="min-h-11 flex-1 px-4 sm:flex-none"
-                >
-                  {t('details.sizeGuide')}
-                </ActionButton>
-              ) : null}
+            <div className="flex flex-wrap justify-end items-center gap-2.5 sm:gap-3">
               <ActionButton
                 variant="confirm"
                 size="md"
@@ -431,29 +417,19 @@ export default function ProductInfo({
               </ActionButton>
             </div>
           ) : (
-            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-              {onOpenSizeGuide && !inlineSizeGuide ? (
+            <div className="flex flex-wrap justify-end items-center gap-2.5 sm:gap-3">
+              {!hideAddToCart ? (
                 <ActionButton
                   variant="dialog"
                   size="md"
-                  icon={<Ruler size={15} strokeWidth={1.6} />}
-                  onClick={onOpenSizeGuide}
-                  className="min-h-11 px-4"
+                  icon={<ShoppingBag size={15} strokeWidth={1.6} />}
+                  disabled={!canPurchase}
+                  onClick={handleAddToCart}
+                  className="min-h-11 flex-1 sm:min-w-44 sm:flex-none"
                 >
-                  {t('details.sizeGuide')}
+                  {t('addToCart')}
                 </ActionButton>
               ) : null}
-
-              <ActionButton
-                variant="dialog"
-                size="md"
-                icon={<ShoppingBag size={15} strokeWidth={1.6} />}
-                disabled={!canPurchase}
-                onClick={handleAddToCart}
-                className="min-h-11 flex-1 sm:min-w-44 sm:flex-none"
-              >
-                {t('addToCart')}
-              </ActionButton>
 
               {onBuyNow ? (
                 <ActionButton
@@ -461,7 +437,10 @@ export default function ProductInfo({
                   size="md"
                   disabled={!canPurchase}
                   onClick={onBuyNow}
-                  className="min-h-11 flex-1 sm:min-w-36 sm:flex-none"
+                  className={cn(
+                    "min-h-11 flex-1 sm:flex-none",
+                    hideAddToCart ? "sm:min-w-52" : "sm:min-w-36"
+                  )}
                 >
                   {t('buyNow')}
                 </ActionButton>

@@ -32,6 +32,7 @@ export async function ProductDetail({ detail, locale }: { detail: CatalogProduct
       quantity: item.quantity,
     })),
     material: product.material[locale],
+    materialCode: product.material.code ?? null,
     sizes: product.sizes,
     colors: card.colors,
     attributes: attributes.map((attr) => ({

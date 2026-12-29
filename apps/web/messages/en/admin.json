@@ -5873,6 +5873,9 @@
       "announcementEnabledEmpty": "Enabled · no message yet",
       "announcementDisabled": "Disabled",
       "seoEmpty": "No custom meta title yet",
+      "aboutEmpty": "No intro photo or story yet",
+      "aboutCustomImageOnly": "Custom intro photo set",
+      "aboutGalleryCount": "{count, plural, one {# workshop photo} other {# workshop photos}}",
       "done": "Done"
     },
     "events": {
@@ -6082,6 +6085,32 @@
         "youtube": "Please enter YouTube URL",
         "zalo": "Please enter Zalo OA URL",
         "messenger": "Please enter Messenger URL"
+      }
+    },
+    "about": {
+      "title": "About page",
+      "description": "Update the featured photo, intro story, and workshop photos shown on /about.",
+      "image": "Featured photo",
+      "imageHint": "Recommended 4:3 landscape photo of the atelier, workshop, or signature ao dai.",
+      "uploadImage": "Upload intro photo (4:3)",
+      "headingVi": "Intro heading (Vietnamese)",
+      "headingEn": "Intro heading (English)",
+      "storyVi": "Intro story (Vietnamese)",
+      "storyEn": "Intro story (English)",
+      "storyHint": "Start a new line to separate short paragraphs on the About page.",
+      "galleryTitle": "Workshop & craft photos (up to 4)",
+      "galleryHint": "Show real stitching details, fabric rolls, or the atelier space on the About page.",
+      "gallerySlot": "Photo {index}",
+      "uploadSlot": "Upload photo (4:3)",
+      "captionVi": "Short caption (Vietnamese)",
+      "captionEn": "Short caption (English)",
+      "placeholder": {
+        "headingVi": "E.g. Vì sao có tên Thiên Canh",
+        "headingEn": "E.g. Why Thiên Canh",
+        "storyVi": "Write 1–2 short paragraphs about the workshop…",
+        "storyEn": "Write 1–2 short paragraphs about the workshop…",
+        "captionVi": "E.g. Khâu tay viền cổ và nút bấm giữ phom",
+        "captionEn": "E.g. Hand-finishing collars and snaps to hold shape"
       }
     },
     "seo": {

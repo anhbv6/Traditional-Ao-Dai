@@ -5873,6 +5873,9 @@
       "announcementEnabledEmpty": "Đang bật · chưa nhập nội dung",
       "announcementDisabled": "Đang tắt",
       "seoEmpty": "Chưa tùy chỉnh tiêu đề SEO",
+      "aboutEmpty": "Chưa nhập ảnh & lời giới thiệu",
+      "aboutCustomImageOnly": "Đã đổi ảnh giới thiệu",
+      "aboutGalleryCount": "{count} ảnh xưởng",
       "done": "Xong"
     },
     "events": {
@@ -6082,6 +6085,32 @@
         "youtube": "Vui lòng nhập đường dẫn YouTube",
         "zalo": "Vui lòng nhập đường dẫn Zalo OA",
         "messenger": "Vui lòng nhập đường dẫn Messenger"
+      }
+    },
+    "about": {
+      "title": "Trang Giới thiệu",
+      "description": "Chỉnh ảnh đại diện, lời giới thiệu và ảnh xưởng hiển thị trên trang /about.",
+      "image": "Ảnh giới thiệu tiệm",
+      "imageHint": "Khuyến nghị ảnh ngang tỉ lệ 4:3, chụp tiệm, xưởng may hoặc tà áo đại diện.",
+      "uploadImage": "Tải ảnh giới thiệu (4:3)",
+      "headingVi": "Tiêu đề giới thiệu (tiếng Việt)",
+      "headingEn": "Tiêu đề giới thiệu (tiếng Anh)",
+      "storyVi": "Lời giới thiệu (tiếng Việt)",
+      "storyEn": "Lời giới thiệu (tiếng Anh)",
+      "storyHint": "Xuống dòng để tách thành từng đoạn ngắn dễ đọc trên trang Giới thiệu.",
+      "galleryTitle": "Ảnh thực tế tại tiệm / xưởng may (tối đa 4 ảnh)",
+      "galleryHint": "Hiển thị cận cảnh đường may, sấp vải hoặc không gian tiệm trên trang Giới thiệu.",
+      "gallerySlot": "Ảnh {index}",
+      "uploadSlot": "Tải ảnh (4:3)",
+      "captionVi": "Chú thích 1 dòng (tiếng Việt)",
+      "captionEn": "Chú thích 1 dòng (tiếng Anh)",
+      "placeholder": {
+        "headingVi": "VD: Vì sao có tên Thiên Canh",
+        "headingEn": "E.g. Why Thiên Canh",
+        "storyVi": "Nhập 1–2 đoạn ngắn kể về nguồn gốc và cách làm áo dài của tiệm…",
+        "storyEn": "Enter 1–2 short paragraphs about the workshop and tailoring craft…",
+        "captionVi": "VD: Khâu tay viền cổ và nút bấm giữ phom",
+        "captionEn": "E.g. Hand-finishing collars and snaps to hold shape"
       }
     },
     "seo": {

@@ -2,10 +2,13 @@ import type { SiteSettingsValue } from "@repo/shared/storefront-settings";
 
 export {
   EFFECT_INTENSITIES,
+  MAX_ABOUT_GALLERY_ITEMS,
   SEASON_THEMES,
   type EffectIntensity,
   type SeasonalEventConfig,
   type SeasonTheme,
+  type SiteAboutGalleryItem,
+  type SiteAboutSettings,
   type SiteBrandSettings,
   type SiteSeoOpsSettings,
   type SiteSettingsValue,

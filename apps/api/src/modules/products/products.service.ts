@@ -37,6 +37,9 @@ const publicCollectionWhere = {
   status: { in: ['ACTIVE', 'COMING_SOON'] },
 } satisfies Prisma.CollectionWhereInput
 
+const isPublicCollection = (collection: { deletedAt: Date | null; status: string }) =>
+  !collection.deletedAt && (collection.status === 'ACTIVE' || collection.status === 'COMING_SOON')
+
 const catalogSelect = {
   id: true,
   slug: true,
@@ -121,6 +124,8 @@ const catalogSelect = {
       collection: {
         select: {
           slug: true,
+          name: true,
+          nameEn: true,
           status: true,
           deletedAt: true,
           autoPushOosToBottom: true,
@@ -341,7 +346,7 @@ function toProduct(row: CatalogRow, variants: CatalogVariant[]): CatalogProduct 
       ? { ...text(row.material.name, row.material.nameEn), code: row.material.code }
       : { ...text(null, null), code: null },
     collectionSlugs: row.collections
-      .filter(({ collection }) => !collection.deletedAt && collection.status === 'ACTIVE')
+      .filter(({ collection }) => isPublicCollection(collection))
       .map(({ collection }) => collection.slug),
     price,
     originalPrice,
@@ -379,18 +384,22 @@ interface IndexedCatalogEntry {
   materialTokens: Set<string>
   /** Kích thước viết hoa để khớp lọc size không phân biệt hoa thường */
   sizeTokens: Set<string>
-  /** Mã thuộc tính thiết kế (viết hoa) */
+  /** Khóa ghép `GROUP_CODE:VALUE_CODE` (viết hoa) tránh trùng mã giá trị `AV-0001` giữa các nhóm đặc tính */
+  attributeKeysUpper: Set<string>
+  /** Mã thuộc tính đơn (viết hoa) — giữ tương thích ngược cho URL cũ không có prefix nhóm */
   attributeCodesUpper: Set<string>
   /** Thứ tự thủ công & nổi bật trong từng bộ sưu tập đang ACTIVE */
   collectionPlacement: Map<string, { position: number; isHighlighted: boolean }>
-  /** Các vùng văn bản chuẩn hóa phục vụ tính điểm tìm kiếm */
+  /** Các vùng văn bản chuẩn hóa phục vụ tính điểm tìm kiếm (đồng bộ với /api/search) */
   searchFields: {
     code: string
     name: string
     category: string
     material: string
+    collections: string
     colors: string
     attributes: string
+    saleMode: string
     description: string
   }
 }
@@ -423,24 +432,38 @@ function buildIndexedEntry(
 
   const sizeTokens = new Set<string>(product.sizes.map((s) => s.trim().toUpperCase()))
 
+  const attributeKeysUpper = new Set<string>()
   const attributeCodesUpper = new Set<string>()
   const attributeNames: string[] = []
   for (const { attributeValue } of row.attributes) {
-    if (attributeValue.group.isSystem) continue
-    attributeCodesUpper.add(attributeValue.code.toUpperCase())
     attributeNames.push(attributeValue.name)
     if (attributeValue.nameEn) attributeNames.push(attributeValue.nameEn)
+    if (attributeValue.group.isSystem) continue
+    const valueUpper = attributeValue.code.toUpperCase()
+    const groupUpper = attributeValue.group.code.toUpperCase()
+    attributeKeysUpper.add(`${groupUpper}:${valueUpper}`)
+    attributeCodesUpper.add(valueUpper)
   }
 
   const collectionPlacement = new Map<string, { position: number; isHighlighted: boolean }>()
+  const collectionNames: string[] = []
   for (const link of row.collections) {
-    if (!link.collection.deletedAt && link.collection.status === 'ACTIVE') {
+    if (isPublicCollection(link.collection)) {
       collectionPlacement.set(link.collection.slug.toLowerCase(), {
         position: link.position,
         isHighlighted: link.isHighlighted,
       })
+      collectionNames.push(link.collection.name, link.collection.slug)
+      if (link.collection.nameEn) collectionNames.push(link.collection.nameEn)
     }
   }
+
+  const saleKeywords =
+    row.saleMode === 'CUSTOM' || row.isCustomFit
+      ? 'may do theo so do custom tailor bespoke'
+      : row.saleMode === 'SET'
+        ? 'theo bo set nguyen bo co san'
+        : 'co san hang san ready to wear'
 
   return {
     row,
@@ -450,6 +473,7 @@ function buildIndexedEntry(
     colorTokens,
     materialTokens,
     sizeTokens,
+    attributeKeysUpper,
     attributeCodesUpper,
     collectionPlacement,
     searchFields: {
@@ -458,17 +482,21 @@ function buildIndexedEntry(
       category: normalizeSearchText(
         `${row.category.name} ${row.category.nameEn ?? ''} ${row.category.parent?.name ?? ''} ${row.category.parent?.nameEn ?? ''}`
       ),
-      material: normalizeSearchText(`${row.material?.name ?? ''} ${row.material?.nameEn ?? ''}`),
-      colors: normalizeSearchText(product.colors.map((c) => `${c.name} ${c.nameEn ?? ''}`).join(' ')),
+      material: normalizeSearchText(`${row.material?.code ?? ''} ${row.material?.name ?? ''} ${row.material?.nameEn ?? ''}`),
+      collections: normalizeSearchText(collectionNames.join(' ')),
+      colors: normalizeSearchText(
+        row.variants.flatMap((v) => [v.color ?? '', v.colorValue?.name ?? '', v.colorValue?.nameEn ?? '']).join(' ')
+      ),
       attributes: normalizeSearchText(attributeNames.join(' ')),
+      saleMode: saleKeywords,
       description: normalizeSearchText(`${row.description ?? ''} ${row.descriptionEn ?? ''}`),
     },
   }
 }
 
 /**
- * Chấm điểm mức độ khớp từ khóa tìm kiếm (AND theo từng từ, ưu tiên tên/mã > danh mục/chất liệu > mô tả).
- * Trả về 0 nếu bất kỳ từ khóa nào không xuất hiện trong sản phẩm.
+ * Chấm điểm mức độ khớp từ khóa tìm kiếm (AND theo từng từ, ưu tiên tên/mã > danh mục/BST/chất liệu > mô tả).
+ * Đồng bộ hoàn toàn trường so khớp với `GET /api/search`.
  */
 function scoreSearchMatch(entry: IndexedCatalogEntry, rawQuery: string): number {
   const normalized = normalizeSearchText(rawQuery)
@@ -476,7 +504,7 @@ function scoreSearchMatch(entry: IndexedCatalogEntry, rawQuery: string): number 
   const tokens = normalized.split(' ').filter(Boolean)
   if (tokens.length === 0) return 1
 
-  const { code, name, category, material, colors, attributes, description } = entry.searchFields
+  const { code, name, category, material, collections, colors, attributes, saleMode, description } = entry.searchFields
   let score = 0
 
   if (code === normalized) score += 200
@@ -487,9 +515,11 @@ function scoreSearchMatch(entry: IndexedCatalogEntry, rawQuery: string): number 
     if (code.includes(token)) tokenScore = Math.max(tokenScore, 60)
     if (name.includes(token)) tokenScore = Math.max(tokenScore, 50)
     if (category.includes(token)) tokenScore = Math.max(tokenScore, 30)
+    if (collections.includes(token)) tokenScore = Math.max(tokenScore, 30)
     if (material.includes(token)) tokenScore = Math.max(tokenScore, 28)
     if (colors.includes(token)) tokenScore = Math.max(tokenScore, 22)
     if (attributes.includes(token)) tokenScore = Math.max(tokenScore, 20)
+    if (saleMode.includes(token)) tokenScore = Math.max(tokenScore, 18)
     if (description.includes(token)) tokenScore = Math.max(tokenScore, 10)
     if (tokenScore === 0) return 0
     score += tokenScore
@@ -501,6 +531,7 @@ function scoreSearchMatch(entry: IndexedCatalogEntry, rawQuery: string): number 
 /**
  * Gom các mã thuộc tính khách yêu cầu theo từng nhóm (`AttributeGroup`) để áp dụng đúng luật lọc:
  * cùng nhóm = OR (VD Cổ trụ HOẶC Cổ tròn), khác nhóm = AND (VD Cổ trụ VÀ Tay dài).
+ * Hỗ trợ chuẩn khóa ghép `GROUP_CODE:VALUE_CODE` (không bao giờ trùng giữa các nhóm) và tương thích mã đơn cũ.
  */
 function groupRequestedAttributes(
   requestedCodes: string[],
@@ -510,17 +541,29 @@ function groupRequestedAttributes(
   for (const entry of entries) {
     for (const { attributeValue } of entry.row.attributes) {
       if (!attributeValue.group.isSystem) {
-        codeToGroup.set(attributeValue.code.toUpperCase(), attributeValue.group.code)
+        const key = attributeValue.code.toUpperCase()
+        if (!codeToGroup.has(key)) {
+          codeToGroup.set(key, attributeValue.group.code.toUpperCase())
+        }
       }
     }
   }
   const grouped = new Map<string, Set<string>>()
   for (const rawCode of requestedCodes) {
-    const upper = rawCode.toUpperCase()
-    const groupCode = codeToGroup.get(upper) ?? `__UNKNOWN__:${upper}`
-    const bucket = grouped.get(groupCode) ?? new Set<string>()
-    bucket.add(upper)
-    grouped.set(groupCode, bucket)
+    const upper = rawCode.trim().toUpperCase()
+    if (!upper) continue
+    const colonIdx = upper.indexOf(':')
+    if (colonIdx > 0 && colonIdx < upper.length - 1) {
+      const groupCode = upper.slice(0, colonIdx)
+      const bucket = grouped.get(groupCode) ?? new Set<string>()
+      bucket.add(upper)
+      grouped.set(groupCode, bucket)
+    } else {
+      const groupCode = codeToGroup.get(upper) ?? `__UNKNOWN__:${upper}`
+      const bucket = grouped.get(groupCode) ?? new Set<string>()
+      bucket.add(upper)
+      grouped.set(groupCode, bucket)
+    }
   }
   return grouped
 }
@@ -579,8 +622,10 @@ function matchesCatalogFilters(
   }
 
   if (groupedAttributes.size > 0) {
-    for (const codesInGroup of groupedAttributes.values()) {
-      const ok = [...codesInGroup].some((code) => entry.attributeCodesUpper.has(code))
+    for (const tokensInGroup of groupedAttributes.values()) {
+      const ok = [...tokensInGroup].some((token) =>
+        token.includes(':') ? entry.attributeKeysUpper.has(token) : entry.attributeCodesUpper.has(token)
+      )
       if (!ok) return false
     }
   }
@@ -1252,16 +1297,18 @@ export async function getPublicProduct(slug: string): Promise<CatalogProductDeta
       orderBy: { soldCount: 'desc' },
       select: catalogSelect,
     }),
-    prisma.sizeChart.findMany({
-      where: { id: { in: sizeChartIds }, isActive: true },
-      select: {
-        id: true,
-        measurementGuide: true,
-        measurementGuideEn: true,
-        columns: { orderBy: { position: 'asc' }, select: { key: true } },
-        rows: { orderBy: { position: 'asc' }, select: { sizeLabel: true, values: true } },
-      },
-    }),
+    sizeChartIds.length > 0
+      ? prisma.sizeChart.findMany({
+          where: { id: { in: sizeChartIds }, isActive: true },
+          select: {
+            id: true,
+            measurementGuide: true,
+            measurementGuideEn: true,
+            columns: { orderBy: { position: 'asc' }, select: { key: true } },
+            rows: { orderBy: { position: 'asc' }, select: { sizeLabel: true, values: true } },
+          },
+        })
+      : Promise.resolve([]),
     prisma.review.findMany({
       where: { productId: row.id, status: 'APPROVED', deletedAt: null },
       take: 30,

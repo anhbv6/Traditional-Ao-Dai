@@ -2,7 +2,24 @@
   "banner": {
     "eyebrow": "Shop",
     "title": "Thiên Canh Áo Dài",
-    "subtitle": "Ready-to-wear and made-to-measure áo dài — in mulberry silk, brocade and chiffon, for weddings, Tết and every day you want to dress well."
+    "subtitle": "Ready-to-wear and made-to-measure áo dài in mulberry silk, brocade and chiffon."
+  },
+  "header": {
+    "collectionEyebrow": "Collection",
+    "liveNow": "Available now",
+    "comingSoon": "Coming soon",
+    "endsOn": "Until {date}",
+    "launchesOn": "Launches {date}",
+    "exploreCollection": "Explore collection",
+    "exploreCollectionCount": "Explore {count} pieces",
+    "viewAllProducts": "View all products",
+    "prevCollection": "Previous collection",
+    "nextCollection": "Next collection",
+    "goToCollection": "Go to {name}",
+    "searchCrumb": "Search",
+    "searchTitle": "Results for “{query}”",
+    "saleCrumb": "Offers",
+    "saleTitle": "Current offers"
   },
   "filter": {
     "title": "Filters",
@@ -13,6 +30,7 @@
     "purchaseTypeTitle": "Purchase Type",
     "colorTitle": "Colors",
     "materialTitle": "Materials",
+    "attributesTitle": "Attributes",
     "sizeTitle": "Sizes",
     "onSaleOnly": "On sale",
     "freeSize": "Free size",
@@ -85,5 +103,10 @@
         "imageAlt": "Woman in a pale green silk áo dài holding lilies by a lake"
       }
     }
+  },
+  "unavailable": {
+    "title": "Unable to load products right now",
+    "description": "Our store connection was briefly interrupted. Please try reloading in a moment.",
+    "retry": "Try again"
   }
 }

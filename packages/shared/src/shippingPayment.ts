@@ -181,6 +181,14 @@ export interface CheckoutPickupLocation {
   addressEn: string
 }
 
+export interface PublicBankTransferInfo {
+  bankBin: string
+  bankName: string
+  accountNumber: string
+  accountName: string
+  qrUrl: string
+}
+
 export interface PublicShippingPayment {
   pickup: { enabled: boolean; locations: CheckoutPickupLocation[]; note: string }
   delivery: {
@@ -196,6 +204,7 @@ export interface PublicShippingPayment {
     methods: SharedPaymentMethodConfig[]
     cod: SharedCodRule
     deposit: SharedDepositRule
+    bank: PublicBankTransferInfo | null
     international: { swiftEnabled: boolean; paypalEnabled: boolean }
   }
 }

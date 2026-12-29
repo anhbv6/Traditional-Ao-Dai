@@ -7,14 +7,16 @@ import {
 } from 'lucide-react';
 
 import { getLocale, getTranslations } from 'next-intl/server';
-import { localizedSetting } from '@repo/shared/storefront-settings';
-import { getStorefrontSettings } from '@/lib/storefront-settings.server';
+import { type CatalogFilterCategory } from '@repo/shared/catalog';
+import { formatLocationAddress, localizedSetting } from '@repo/shared/storefront-settings';
+import { fetchPublicProductFilters } from '@/features/products';
+import { NewsletterForm } from '@/features/newsletter';
 import { Link } from '@/i18n/routing';
+import { getStorefrontPublicConfig } from '@/lib/storefront-settings.server';
 import { Logo } from '../header/Logo';
 import { Show } from '../Show';
-import { SocialLinks } from './SocialLinks';
 import { QRBank } from './QRBank';
-import { NewsletterForm } from '@/features/newsletter';
+import { SocialLinks } from './SocialLinks';
 
 type FooterLink = {
   label: string;
@@ -24,11 +26,16 @@ type FooterLink = {
 type FooterColumn = {
   title: string;
   links: FooterLink[];
+  emptyText?: string;
 };
 
-const showroomMapUrl = 'https://www.google.com/maps/search/?api=1&query=Thien+Canh+showroom+Vietnam';
+const MAX_FOOTER_CATEGORIES = 6;
 
-function FooterLinkList({ links }: { links: FooterLink[] }) {
+function FooterLinkList({ links, emptyText }: { links: FooterLink[]; emptyText?: string }) {
+  if (links.length === 0) {
+    return emptyText ? <p className="text-sm leading-6 text-muted-foreground">{emptyText}</p> : null;
+  }
+
   return (
     <ul className="grid gap-2.5">
       {links.map((link) => (
@@ -45,47 +52,111 @@ function FooterLinkList({ links }: { links: FooterLink[] }) {
   );
 }
 
+/** Lấy tối đa 6 danh mục thật từ Admin (ưu tiên danh mục con có sản phẩm, rồi đến danh mục gốc) */
+function buildCategoryLinks(categories: CatalogFilterCategory[], locale: string): FooterLink[] {
+  const pickName = (name: { vi: string; en: string }) =>
+    locale === 'en' ? name.en || name.vi : name.vi || name.en;
+
+  const links: FooterLink[] = [];
+  const seen = new Set<string>();
+
+  for (const parent of categories) {
+    for (const child of parent.children) {
+      if (links.length >= MAX_FOOTER_CATEGORIES) return links;
+      if (seen.has(child.slug)) continue;
+      seen.add(child.slug);
+      links.push({
+        label: pickName(child.name),
+        href: `/products?category=${encodeURIComponent(child.slug)}`,
+      });
+    }
+  }
+
+  for (const parent of categories) {
+    if (links.length >= MAX_FOOTER_CATEGORIES) return links;
+    if (seen.has(parent.slug)) continue;
+    seen.add(parent.slug);
+    links.push({
+      label: pickName(parent.name),
+      href: `/products?category=${encodeURIComponent(parent.slug)}`,
+    });
+  }
+
+  return links;
+}
+
 export async function Footer() {
-  const [t, locale, settings] = await Promise.all([getTranslations('Footer'), getLocale(), getStorefrontSettings()]);
+  const [t, locale, { site: settings, shippingPayment }, productFilters] = await Promise.all([
+    getTranslations('Footer'),
+    getLocale(),
+    getStorefrontPublicConfig(),
+    fetchPublicProductFilters({ includeEmpty: false }).catch(() => null),
+  ]);
+
   const brand = settings?.brand;
-  const tagline = brand && localizedSetting(brand.taglineVi, brand.taglineEn, locale);
-  const summary = brand && localizedSetting(brand.footerSummaryVi, brand.footerSummaryEn, locale);
-  const address = brand && localizedSetting(brand.addressVi, brand.addressEn, locale);
-  const hours = brand && localizedSetting(brand.workingHoursVi, brand.workingHoursEn, locale);
+  const brandName = (brand && localizedSetting(brand.nameVi, brand.nameEn, locale)) || 'Thiên Canh';
+  const tagline = brand ? localizedSetting(brand.taglineVi, brand.taglineEn, locale) : '';
+  const summary = brand ? localizedSetting(brand.footerSummaryVi, brand.footerSummaryEn, locale) : '';
+
+  const primaryLocation = brand?.locations.find((item) => item.isPrimary) ?? brand?.locations[0];
+  const address = brand
+    ? (primaryLocation ? formatLocationAddress(primaryLocation, locale === 'en' ? 'en' : 'vi') : '') ||
+      localizedSetting(brand.addressVi, brand.addressEn, locale)
+    : '';
+  const hotline = brand ? primaryLocation?.hotline || brand.hotline : '';
+  const email = brand ? brand.supportEmail : '';
+  const hours = brand
+    ? (primaryLocation && localizedSetting(primaryLocation.workingHoursVi, primaryLocation.workingHoursEn, locale)) ||
+      localizedSetting(brand.workingHoursVi, brand.workingHoursEn, locale)
+    : '';
+  const mapsUrl =
+    primaryLocation?.googleMapsUrl ||
+    brand?.googleMapsUrl ||
+    (address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}` : '');
+  const hasContactInfo = Boolean(address || hotline || email || hours || brand?.taxCode);
+
+  const dynamicCategoryLinks = productFilters ? buildCategoryLinks(productFilters.categories, locale) : [];
 
   const columns: FooterColumn[] = [
     {
       title: t('customerCare.title'),
       links: [
-        { label: t('customerCare.sizeGuide'), href: '/faqs#size-guide' },
+        { label: t('customerCare.faqs'), href: '/faqs' },
         { label: t('customerCare.returnPolicy'), href: '/alterations-returns' },
-        { label: t('customerCare.customFit'), href: '/products?service=custom-fit' },
-        { label: t('customerCare.careGuide'), href: '/news/cach-giat-bao-quan-ao-dai' },
+        { label: t('customerCare.customFit'), href: '/custom' },
         { label: t('customerCare.fabrics'), href: '/fabrics' },
+        { label: t('customerCare.trackOrder'), href: '/track-order' },
       ],
     },
     {
       title: t('company.title'),
       links: [
         { label: t('company.story'), href: '/about' },
-        { label: t('company.careers'), href: '/about#careers' },
-        { label: t('company.partners'), href: '/contact#agency' },
+        { label: t('company.news'), href: '/news' },
+        { label: t('company.contact'), href: '/contact' },
         { label: t('legal.privacy'), href: '/terms#privacy' },
         { label: t('legal.terms'), href: '/terms' },
       ],
     },
     {
       title: t('quickLinks.title'),
-      links: [
-        { label: t('quickLinks.wedding'), href: '/products?category=ao-dai-cuoi' },
-        { label: t('quickLinks.modern'), href: '/products?category=ao-dai-cach-tan' },
-        { label: t('quickLinks.silk'), href: '/products?category=ao-dai-lua-to-tam' },
-        { label: t('quickLinks.accessories'), href: '/products?category=phu-kien-ao-dai' },
-        { label: t('quickLinks.custom'), href: '/products?keyword=ao-dai-may-do' },
-        { label: t('quickLinks.handEmbroidery'), href: '/products?keyword=ao-dai-theu-tay' },
-      ],
+      links: dynamicCategoryLinks,
+      emptyText: t('quickLinks.empty'),
     },
   ];
+
+  const bank = shippingPayment?.payment.bank ?? null;
+  const social = settings?.social;
+  const hasSocialLinks = Boolean(
+    social &&
+      (social.facebookUrl ||
+        social.tiktokUrl ||
+        social.instagramUrl ||
+        social.zaloUrl ||
+        social.youtubeUrl ||
+        social.messengerUrl),
+  );
+  const showRightRail = Boolean(bank) || hasSocialLinks;
 
   return (
     <footer className="mt-auto border-t border-accent/30 bg-background">
@@ -111,32 +182,70 @@ export async function Footer() {
         </section>
       </Show>
 
-      <section className="mx-auto grid w-full gap-8 px-5 py-10 sm:px-8 lg:grid-cols-[1fr_1.7fr_0.3fr] lg:px-12 lg:py-12">
+      <section
+        className={`mx-auto grid w-full gap-8 px-5 py-10 sm:px-8 lg:px-12 lg:py-12 ${
+          showRightRail ? 'lg:grid-cols-[1fr_1.7fr_0.3fr]' : 'lg:grid-cols-[1fr_1.7fr]'
+        }`}
+      >
         <div className="max-w-md">
           <Logo textLogo />
-          <p className="mt-4 font-[family-name:var(--font-dancing)] text-2xl leading-snug text-primary-ink">
-            {tagline || t('brand.tagline')}
-          </p>
-          {summary && <p className="mt-2 whitespace-pre-line text-sm leading-6 text-muted-foreground">{summary}</p>}
-          <div className="mt-5 grid gap-3 text-sm leading-6 text-muted-foreground">
-            <a className="flex gap-3 transition-colors hover:text-primary-ink" href={brand?.googleMapsUrl || (address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}` : showroomMapUrl)} target="_blank" rel="noreferrer">
-              <MapPin className="mt-1 h-4 w-4 min-w-4 text-primary-ink" strokeWidth={1.7} />
-              <span>{address || t('brand.address')}</span>
-            </a>
-            <a className="flex items-center gap-3 transition-colors hover:text-primary-ink" href={`tel:${brand?.hotline.replace(/[^\d+]/g, '') || t('brand.hotlineValue')}`}>
-              <Phone className="h-4 w-4 min-w-4 text-primary-ink" strokeWidth={1.7} />
-              <span>{brand?.hotline || t('brand.hotline')}</span>
-            </a>
-            <a className="flex items-center gap-3 transition-colors hover:text-primary-ink" href={`mailto:${brand?.supportEmail || t('brand.emailValue')}`}>
-              <Mail className="h-4 w-4 min-w-4 text-primary-ink" strokeWidth={1.7} />
-              <span>{brand?.supportEmail || t('brand.email')}</span>
-            </a>
-            <p className="flex items-center gap-3">
-              <Clock3 className="h-4 w-4 min-w-4 text-primary-ink" strokeWidth={1.7} />
-              <span>{hours || t('brand.hours')}</span>
+          {tagline ? (
+            <p className="mt-4 font-[family-name:var(--font-dancing)] text-2xl leading-snug text-primary-ink">
+              {tagline}
             </p>
-            {brand?.taxCode && <p>{t('brand.taxCode', { code: brand.taxCode })}</p>}
-          </div>
+          ) : null}
+          {summary ? (
+            <p className="mt-2 whitespace-pre-line text-sm leading-6 text-muted-foreground">{summary}</p>
+          ) : null}
+          {hasContactInfo ? (
+            <div className="mt-5 grid gap-3 text-sm leading-6 text-muted-foreground">
+              {address ? (
+                mapsUrl ? (
+                  <a
+                    className="flex gap-3 transition-colors hover:text-primary-ink"
+                    href={mapsUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <MapPin className="mt-1 h-4 w-4 min-w-4 text-primary-ink" strokeWidth={1.7} />
+                    <span>{address}</span>
+                  </a>
+                ) : (
+                  <p className="flex gap-3">
+                    <MapPin className="mt-1 h-4 w-4 min-w-4 text-primary-ink" strokeWidth={1.7} />
+                    <span>{address}</span>
+                  </p>
+                )
+              ) : null}
+              {hotline ? (
+                <a
+                  className="flex items-center gap-3 transition-colors hover:text-primary-ink"
+                  href={`tel:${hotline.replace(/[^\d+]/g, '')}`}
+                >
+                  <Phone className="h-4 w-4 min-w-4 text-primary-ink" strokeWidth={1.7} />
+                  <span>{hotline}</span>
+                </a>
+              ) : null}
+              {email ? (
+                <a
+                  className="flex items-center gap-3 transition-colors hover:text-primary-ink"
+                  href={`mailto:${email}`}
+                >
+                  <Mail className="h-4 w-4 min-w-4 text-primary-ink" strokeWidth={1.7} />
+                  <span>{email}</span>
+                </a>
+              ) : null}
+              {hours ? (
+                <p className="flex items-center gap-3">
+                  <Clock3 className="h-4 w-4 min-w-4 text-primary-ink" strokeWidth={1.7} />
+                  <span>{hours}</span>
+                </p>
+              ) : null}
+              {brand?.taxCode ? <p>{t('brand.taxCode', { code: brand.taxCode })}</p> : null}
+            </div>
+          ) : (
+            <p className="mt-5 text-sm leading-6 text-muted-foreground">{t('brand.emptyContact')}</p>
+          )}
         </div>
 
         <div>
@@ -146,7 +255,7 @@ export async function Footer() {
                 <h3 className="mb-4 font-[family-name:var(--font-lora)] text-sm font-semibold uppercase tracking-[1.5px] text-primary-ink">
                   {column.title}
                 </h3>
-                <FooterLinkList links={column.links} />
+                <FooterLinkList links={column.links} emptyText={column.emptyText} />
               </div>
             ))}
           </div>
@@ -166,21 +275,30 @@ export async function Footer() {
                   />
                 </summary>
                 <div className="pb-4 pt-2">
-                  <FooterLinkList links={column.links} />
+                  <FooterLinkList links={column.links} emptyText={column.emptyText} />
                 </div>
               </details>
             ))}
           </div>
         </div>
 
-        <div className="flex flex-col items-center lg:items-start w-full">
-          <QRBank />
-          <SocialLinks socialLabel={t('brand.socialLabel')} social={settings?.social} />
-        </div>
+        {showRightRail ? (
+          <div className="flex w-full flex-col items-center lg:items-start">
+            {bank ? (
+              <QRBank
+                bankName={bank.bankName}
+                accountNumber={bank.accountNumber}
+                accountHolder={bank.accountName}
+                qrUrl={bank.qrUrl}
+              />
+            ) : null}
+            <SocialLinks socialLabel={t('brand.socialLabel')} social={social} />
+          </div>
+        ) : null}
       </section>
 
-      <section className="border-y border-accent/30 bg-secondary mx-auto flex w-full flex-col gap-3 px-4 py-4 text-xs text-muted-foreground sm:px-8 md:flex-row md:items-center md:justify-center lg:px-12">
-        <p>{t('legal.copyright')}</p>
+      <section className="mx-auto flex w-full flex-col gap-3 border-y border-accent/30 bg-secondary px-4 py-4 text-xs text-muted-foreground sm:px-8 md:flex-row md:items-center md:justify-center lg:px-12">
+        <p>{t('legal.copyright', { year: new Date().getFullYear(), brand: brandName })}</p>
       </section>
     </footer>
   );

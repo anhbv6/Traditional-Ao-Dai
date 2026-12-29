@@ -1,4 +1,4 @@
-import { FaFacebook, FaFacebookMessenger, FaTiktok, FaInstagram, FaXTwitter, FaYoutube } from 'react-icons/fa6';
+import { FaFacebook, FaFacebookMessenger, FaTiktok, FaInstagram, FaYoutube } from 'react-icons/fa6';
 import { type SiteSocialSettings } from '@repo/shared/storefront-settings';
 import { ZaloIcon } from './ZaloIcon';
 
@@ -8,20 +8,17 @@ type SocialLinksProps = {
 };
 
 export function SocialLinks({ socialLabel, social }: SocialLinksProps) {
-  const socialItems = (social ? [
+  if (!social) return null;
+
+  const socialItems = [
     { label: 'Facebook', href: social.facebookUrl, icon: FaFacebook },
     { label: 'TikTok', href: social.tiktokUrl, icon: FaTiktok },
     { label: 'Instagram', href: social.instagramUrl, icon: FaInstagram },
     { label: 'Zalo OA', href: social.zaloUrl, icon: ZaloIcon },
     { label: 'YouTube', href: social.youtubeUrl, icon: FaYoutube },
     { label: 'Messenger', href: social.messengerUrl, icon: FaFacebookMessenger },
-  ] : [
-    { label: 'Facebook', href: 'https://www.facebook.com/', icon: FaFacebook },
-    { label: 'TikTok', href: 'https://www.tiktok.com/', icon: FaTiktok },
-    { label: 'Instagram', href: 'https://www.instagram.com/', icon: FaInstagram },
-    { label: 'Zalo OA', href: 'https://zalo.me/', icon: ZaloIcon },
-    { label: 'X (Twitter)', href: 'https://x.com/', icon: FaXTwitter },
-  ]).filter(({ href }) => Boolean(href));
+  ].filter(({ href }) => Boolean(href));
+
   if (socialItems.length === 0) return null;
 
   return (

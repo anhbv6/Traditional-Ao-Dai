@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { type z } from "zod";
 import { type Prisma } from "@repo/db";
 import { prisma } from "../../../core/server/db.server";
@@ -22,6 +22,9 @@ type FormOutput = z.output<typeof createSaleEventSchema>;
 function revalidateSaleEvents(saleEventId?: string) {
   revalidatePath("/admin/sale-events");
   if (saleEventId) revalidatePath(`/admin/sale-events/${saleEventId}`);
+  updateTag("catalog");
+  revalidatePath("/vi/products");
+  revalidatePath("/en/products");
 }
 
 function toBaseData(values: FormOutput) {

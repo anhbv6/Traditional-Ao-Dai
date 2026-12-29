@@ -11,38 +11,27 @@
     "legal": "By subscribing, you agree to receive emails about new collections and offers from Thiên Canh under our <link>Privacy Policy</link>. You can unsubscribe at any time via the link at the bottom of every email."
   },
   "brand": {
-    "tagline": "Silk cut true beneath the clouds, hand-sewn inch by inch.",
-    "address": "Thiên Canh Showroom, District 1, Ho Chi Minh City",
-    "hotline": "Hotline: 0909 000 000",
-    "hotlineValue": "0909000000",
-    "email": "Email: hello@tiemthiencanh.vn",
-    "emailValue": "hello@tiemthiencanh.vn",
-    "hours": "Hours: 09:00 - 21:00, Monday - Sunday",
     "socialLabel": "Social channels",
-    "taxCode": "Tax ID: {code}"
+    "taxCode": "Tax ID: {code}",
+    "emptyContact": "Contact details are being updated."
   },
   "customerCare": {
     "title": "Customer Care",
-    "sizeGuide": "Size guide / Standard measurement chart",
-    "fabrics": "Our fabric library",
-    "returnPolicy": "Alterations, returns & seam warranty",
-    "customFit": "Custom-fit tailoring policy",
-    "careGuide": "Ao Dai washing & care guide"
+    "faqs": "FAQs",
+    "fabrics": "Fabric library",
+    "returnPolicy": "Alterations, returns & warranty",
+    "customFit": "Made-to-measure tailoring",
+    "trackOrder": "Track order"
   },
   "company": {
     "title": "Company",
-    "story": "Brand story",
-    "careers": "Careers",
-    "partners": "Agency system / Franchise"
+    "story": "About Thiên Canh",
+    "news": "Stories of Silk & Clouds",
+    "contact": "Contact & Showroom"
   },
   "quickLinks": {
     "title": "Featured Categories",
-    "wedding": "Wedding Ao Dai",
-    "modern": "Modern Ao Dai",
-    "silk": "Mulberry silk Ao Dai",
-    "accessories": "Ao Dai accessories",
-    "custom": "Custom-made Ao Dai",
-    "handEmbroidery": "Hand-embroidered Ao Dai"
+    "empty": "Categories are being updated."
   },
   "trust": {
     "payment": "Payment methods",
@@ -51,7 +40,7 @@
     "ministryBadge": "Notified to Ministry of Industry and Trade"
   },
   "legal": {
-    "copyright": "© 2026 Thiên Canh. All rights reserved.",
+    "copyright": "© {year} {brand}. All rights reserved.",
     "privacy": "Privacy Policy",
     "terms": "Terms of Use"
   },

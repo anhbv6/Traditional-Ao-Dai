@@ -7,7 +7,7 @@ import { ClientMessages, CLIENT_NAMESPACES } from "@/i18n/ClientMessages";
 export default function FaqsPage() {
   return (
     <ClientMessages namespaces={CLIENT_NAMESPACES.faqs}>
-      <Container as="section" spacing="section" className="pt-(--page-y)">
+      <Container as="section" spacing="none" className="pt-5 pb-(--section-y) sm:pt-7">
         <FaqsExperience />
       </Container>
     </ClientMessages>

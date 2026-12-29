@@ -2,9 +2,9 @@
 
 import React, { useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { AppDialog } from '@/components/shared/AppDialog';
 import { useRouter } from '@/i18n/routing';
 import { flyToCart } from '../utils/flyToCart';
+import { CartActionIcon } from './CartActionIcon';
 import { HeartToggle } from './HeartToggle';
 import ProductGallery from './detail/ProductGallery';
 import ProductInfo from './detail/ProductInfo';
@@ -63,8 +63,8 @@ export function ProductDetailClient({
   } = useProductDetail(product, galleryImages);
   const galleryFrameRef = useRef<HTMLDivElement>(null);
   const [tailorDrawerOpen, setTailorDrawerOpen] = useState(false);
-  const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
   const currentImageSrc = galleryImages[activeImageIndex] || product.imageSrc;
+  const isCustomProduct = product.purchaseType === 'custom';
 
   /** Thêm vào giỏ thành công -> ảnh đang xem bay vào icon giỏ trên header */
   const handleAddToCart = () => {
@@ -103,12 +103,21 @@ export function ProductDetailClient({
               isSticky={false}
               fillHeight
               topRightSlot={
-                <HeartToggle
-                  active={isWishlisted}
-                  onToggle={onWishlistToggle}
-                  labelOn={t('removeFromWishlist')}
-                  labelOff={t('addToWishlist')}
-                />
+                <div className="flex items-center gap-0.5">
+                  {!isCustomProduct ? (
+                    <CartActionIcon
+                      disabled={!canPurchase}
+                      onAdd={handleAddToCart}
+                      label={t('addToCart')}
+                    />
+                  ) : null}
+                  <HeartToggle
+                    active={isWishlisted}
+                    onToggle={onWishlistToggle}
+                    labelOn={t('removeFromWishlist')}
+                    labelOff={t('addToWishlist')}
+                  />
+                </div>
               }
             />
 
@@ -126,8 +135,9 @@ export function ProductDetailClient({
               onBuyNow={handleBuyNow}
               onCustomTailor={() => setTailorDrawerOpen(true)}
               inlineSizeGuide={sizeGuideSlot}
-              onOpenSizeGuide={sizeGuideSlot ? () => setSizeGuideOpen(true) : undefined}
               hideSpecs
+              hideAddToCart={!isCustomProduct}
+              reviewCount={reviewCount}
               currentImageSrc={currentImageSrc}
               selectedPrice={selectedPrice}
               canPurchase={canPurchase}
@@ -162,18 +172,6 @@ export function ProductDetailClient({
 
       {/* Sản phẩm liên quan */}
       {relatedProducts.length > 0 && <RelatedProducts relatedProducts={relatedProducts} title={product.related} />}
-
-      {/* Hộp thoại Bảng kích thước */}
-      {sizeGuideSlot ? (
-        <AppDialog
-          open={sizeGuideOpen}
-          onOpenChange={setSizeGuideOpen}
-          size="auto"
-          title={t('details.sizeGuide')}
-        >
-          {sizeGuideSlot}
-        </AppDialog>
-      ) : null}
 
       {/* Drawer đặt may nhanh khi bấm "Đặt may đo" */}
       <QuickTailorDrawer

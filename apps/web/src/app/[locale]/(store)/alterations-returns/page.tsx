@@ -24,8 +24,8 @@ export default async function AlterationsReturnsPage() {
   const t = await getTranslations("AfterSalesPage");
   return (
     <ClientMessages namespaces={CLIENT_NAMESPACES.afterSales}>
-      <Container as="section">
-        <PageIntro eyebrow={t("eyebrow")} title={t("title")} subtitle={t("subtitle")} className="mb-12 sm:mb-16" />
+      <Container as="section" spacing="none" className="pt-5 pb-(--page-y) sm:pt-7">
+        <PageIntro eyebrow={t("eyebrow")} title={t("title")} subtitle={t("subtitle")} className="mb-8 sm:mb-10" />
         <AfterSalesExperience />
       </Container>
     </ClientMessages>

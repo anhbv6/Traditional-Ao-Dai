@@ -5,6 +5,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 import { useLenis } from "lenis/react";
 import {
+  type CatalogCollection,
   type CatalogListQuery,
   type CatalogPaginationMeta,
   type CatalogProduct,
@@ -33,6 +34,7 @@ const VALID_SORTS = new Set<SortKey>(["newest", "bestSeller", "priceAsc", "price
 
 export interface UseProductsOptions {
   initialProducts: CatalogProduct[];
+  initialCollections?: CatalogCollection[];
   initialMeta: CatalogPaginationMeta;
   initialFilters: PublicProductFilters;
   initialQuery: CatalogListQuery;
@@ -43,7 +45,13 @@ export interface UseProductsOptions {
  * - `GET /api/products/filters`: cây danh mục cha/con và bộ lọc động thu hẹp theo ngữ cảnh.
  * - `GET /api/products`: tìm kiếm không dấu, lọc đa chiều, sắp xếp và phân trang phía server.
  */
-export function useProducts({ initialProducts, initialMeta, initialFilters, initialQuery }: UseProductsOptions) {
+export function useProducts({
+  initialProducts,
+  initialCollections = [],
+  initialMeta,
+  initialFilters,
+  initialQuery,
+}: UseProductsOptions) {
   const locale = useLocale() as Locale;
   const initialPriceCeiling = computePriceCeiling(initialFilters.priceRange.max);
 
@@ -183,7 +191,7 @@ export function useProducts({ initialProducts, initialMeta, initialFilters, init
     queryFn: ({ signal }) => fetchPublicCatalogPage(listQuery, signal),
     initialData: isInitialList
       ? {
-          data: { products: initialProducts, collections: [], sale: initialFilters.sale },
+          data: { products: initialProducts, collections: initialCollections, sale: initialFilters.sale },
           meta: initialMeta,
         }
       : undefined,
@@ -213,7 +221,8 @@ export function useProducts({ initialProducts, initialMeta, initialFilters, init
     if (currentPage > 1) params.set("page", String(currentPage));
     const qs = params.toString();
     const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ""}`;
-    window.history.replaceState(null, "", nextUrl);
+    // Giữ nguyên window.history.state để không làm mất state điều hướng nội bộ của Next.js App Router
+    window.history.replaceState(window.history.state, "", nextUrl);
   }, [
     debouncedQuery,
     selectedCategory,
@@ -230,33 +239,47 @@ export function useProducts({ initialProducts, initialMeta, initialFilters, init
     currentPage,
   ]);
 
-  const scrollToProductListTop = useCallback(() => {
-    window.requestAnimationFrame(() => {
-      const productListTop = productListTopRef.current;
-      if (!productListTop) return;
+  const scrollToProductListTop = useCallback(
+    (force = false) => {
+      window.requestAnimationFrame(() => {
+        const productListTop = productListTopRef.current;
+        if (!productListTop) return;
 
-      if (lenis) {
-        lenis.scrollTo(productListTop, {
-          duration: 1.1,
-          offset: -80,
+        // Chỉ cuộn ngược lên mốc danh sách khi người dùng đã cuộn sâu xuống dưới (tránh cuộn che mất đầu trang/banner)
+        const headerHeight =
+          parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--site-header-h")) || 80;
+        if (!force && productListTop.getBoundingClientRect().top >= headerHeight) {
+          return;
+        }
+
+        if (lenis) {
+          lenis.scrollTo(productListTop, {
+            duration: 1.1,
+            offset: -80,
+          });
+          return;
+        }
+
+        productListTop.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
         });
-        return;
-      }
-
-      productListTop.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
       });
-    });
-  }, [lenis]);
+    },
+    [lenis]
+  );
 
   // Đến từ CTA banner sự kiện (`?collection=...#product-list`): cuộn tới danh sách một lần sau khi dựng.
   const hasScrolledToHash = useRef(false);
   useEffect(() => {
     if (hasScrolledToHash.current || window.location.hash !== "#product-list") return;
     hasScrolledToHash.current = true;
-    scrollToProductListTop();
+    scrollToProductListTop(true);
   }, [scrollToProductListTop]);
+
+  const resetPage = useCallback(() => {
+    setCurrentPage(1);
+  }, []);
 
   const resetPageAndScroll = useCallback(() => {
     setCurrentPage(1);
@@ -282,6 +305,14 @@ export function useProducts({ initialProducts, initialMeta, initialFilters, init
   const visibleProducts = useMemo(
     () => (productsQuery.data?.data.products ?? []).map(toCatalogCard),
     [productsQuery.data]
+  );
+
+  const collections = useMemo(
+    () =>
+      productsQuery.data?.data.collections?.length
+        ? productsQuery.data.data.collections
+        : initialCollections,
+    [productsQuery.data, initialCollections]
   );
 
   const meta = productsQuery.data?.meta ?? initialMeta;
@@ -318,6 +349,7 @@ export function useProducts({ initialProducts, initialMeta, initialFilters, init
   return {
     locale,
     filters,
+    collections,
     isFetching: productsQuery.isFetching,
     searchQuery,
     setSearchQuery,
@@ -352,6 +384,7 @@ export function useProducts({ initialProducts, initialMeta, initialFilters, init
     pageCount,
     safePage,
     pageSize,
+    resetPage,
     resetPageAndScroll,
     setPageAndScroll,
     toggleValue,

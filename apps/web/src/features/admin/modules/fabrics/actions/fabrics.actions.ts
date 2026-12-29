@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { type z } from "zod";
 import { canUseMaterial } from "@repo/shared/materials";
 import { prisma } from "../../../core/server/db.server";
@@ -16,6 +16,13 @@ import {
   toggleFabricProductVisibilitySchema,
 } from "../schemas/fabrics.schemas";
 import { applyMovement, roundMeters } from "../utils/fabricStock";
+
+/** Xóa cache thư mục vải storefront ngay khi tồn kho / trạng thái cây vải thay đổi */
+function revalidateStorefrontFabrics() {
+  updateTag("fabrics");
+  revalidatePath("/vi/fabrics");
+  revalidatePath("/en/fabrics");
+}
 
 /**
  * Ghi nhận một biến động trên cây vải (cắt may, nhập thêm, hao hụt, kiểm kê)
@@ -112,6 +119,7 @@ export async function recordFabricMovementAction(raw: z.input<typeof recordFabri
     revalidatePath("/admin/inventory/history");
     revalidatePath("/admin/catalog/materials");
     revalidatePath("/admin/dashboard");
+    revalidateStorefrontFabrics();
 
     return {
       success: true as const,
@@ -199,6 +207,7 @@ export async function upsertFabricRollAction(raw: z.input<typeof upsertFabricRol
       revalidatePath("/admin/inventory/fabrics");
       revalidatePath("/admin/inventory/history");
       revalidatePath("/admin/catalog/materials");
+      revalidateStorefrontFabrics();
 
       return { success: true as const, data: { id: updated.id } };
     }
@@ -260,6 +269,7 @@ export async function upsertFabricRollAction(raw: z.input<typeof upsertFabricRol
     revalidatePath("/admin/inventory/history");
     revalidatePath("/admin/catalog/materials");
     revalidatePath("/admin/dashboard");
+    revalidateStorefrontFabrics();
 
     return { success: true as const, data: { id: created.id } };
   } catch (error) {
@@ -306,6 +316,7 @@ export async function toggleFabricActiveAction(raw: z.input<typeof toggleFabricA
 
     revalidatePath("/admin/inventory/fabrics");
     revalidatePath("/admin/catalog/materials");
+    revalidateStorefrontFabrics();
 
     return { success: true as const, data: updated };
   } catch (error) {
@@ -373,6 +384,9 @@ export async function toggleFabricProductVisibilityAction(raw: z.input<typeof to
 
     revalidatePath("/admin/inventory/fabrics");
     revalidatePath("/admin/products");
+    updateTag("catalog");
+    revalidatePath("/vi/products");
+    revalidatePath("/en/products");
 
     return { success: true as const, data: updated };
   } catch (error) {

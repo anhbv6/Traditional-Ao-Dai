@@ -101,9 +101,27 @@ export interface SiteSeoOpsSettings {
   maintenanceMessageEn: string
 }
 
+export const MAX_ABOUT_GALLERY_ITEMS = 4
+
+export interface SiteAboutGalleryItem {
+  imageUrl: string
+  captionVi: string
+  captionEn: string
+}
+
+export interface SiteAboutSettings {
+  imageUrl: string | null
+  titleVi: string
+  titleEn: string
+  storyVi: string
+  storyEn: string
+  gallery: SiteAboutGalleryItem[]
+}
+
 export interface SiteSettingsValue {
   theme: SiteThemeSettings
   brand: SiteBrandSettings
+  about: SiteAboutSettings
   social: SiteSocialSettings
   seo: SiteSeoOpsSettings
 }
@@ -242,6 +260,14 @@ export function defaultSiteSettings(): SiteSettingsValue {
       taxCode: '',
       locations: [],
     },
+    about: {
+      imageUrl: null,
+      titleVi: '',
+      titleEn: '',
+      storyVi: '',
+      storyEn: '',
+      gallery: [],
+    },
     social: {
       facebookUrl: '',
       instagramUrl: '',
@@ -343,6 +369,17 @@ const storeLocationSchema = z.object({
   googleMapsUrl: safeExternalUrl,
 })
 
+const aboutGalleryItemSchema = z.object({
+  imageUrl: z
+    .string()
+    .trim()
+    .min(1, 'VALIDATION_ERROR')
+    .max(1000, 'VALIDATION_ERROR')
+    .refine((value) => isInternalSettingsPath(value) || /^https?:\/\//i.test(value), 'INVALID_IMAGE_URL'),
+  captionVi: z.string().trim().max(120, 'VALIDATION_ERROR').default(''),
+  captionEn: z.string().trim().max(120, 'VALIDATION_ERROR').default(''),
+})
+
 export const siteSettingsValueSchema = z
   .object({
     theme: z.object({
@@ -387,6 +424,26 @@ export const siteSettingsValueSchema = z
         .max(50, 'VALIDATION_ERROR')
         .default(() => []),
     }),
+    about: z
+      .object({
+        imageUrl: optionalImageUrl,
+        titleVi: z.string().trim().max(120, 'VALIDATION_ERROR'),
+        titleEn: z.string().trim().max(120, 'VALIDATION_ERROR'),
+        storyVi: z.string().trim().max(2000, 'VALIDATION_ERROR'),
+        storyEn: z.string().trim().max(2000, 'VALIDATION_ERROR'),
+        gallery: z
+          .array(aboutGalleryItemSchema)
+          .max(MAX_ABOUT_GALLERY_ITEMS, 'VALIDATION_ERROR')
+          .default(() => []),
+      })
+      .default(() => ({
+        imageUrl: null,
+        titleVi: '',
+        titleEn: '',
+        storyVi: '',
+        storyEn: '',
+        gallery: [],
+      })),
     social: z.object({
       facebookUrl: safeExternalUrl,
       instagramUrl: safeExternalUrl,
@@ -441,7 +498,14 @@ export function normalizeStorefrontSettings(raw: unknown): SiteSettingsValue {
   const defaults = defaultSiteSettings()
   const source = settingsRecord(raw)
   const brand = settingsRecord(source.brand)
+  const about = settingsRecord(source.about)
   const theme = settingsRecord(source.theme)
+  const gallery = Array.isArray(about.gallery)
+    ? about.gallery.slice(0, MAX_ABOUT_GALLERY_ITEMS).flatMap((entry: unknown) => {
+        const parsed = aboutGalleryItemSchema.safeParse(settingsRecord(entry))
+        return parsed.success ? [parsed.data] : []
+      })
+    : []
   const locations = Array.isArray(brand.locations)
     ? brand.locations.slice(0, 50).flatMap((entry: unknown) => {
         const location = settingsRecord(entry)
@@ -462,6 +526,7 @@ export function normalizeStorefrontSettings(raw: unknown): SiteSettingsValue {
       defaults.theme
     ),
     brand: readSettingsSection(schemas.brand, { ...brand, locations }, defaults.brand),
+    about: readSettingsSection(schemas.about, { ...about, gallery }, defaults.about),
     social: readSettingsSection(schemas.social, source.social, defaults.social),
     seo: readSettingsSection(schemas.seo, source.seo, defaults.seo),
   }

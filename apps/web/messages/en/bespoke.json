@@ -53,6 +53,8 @@
     "size": "Standard size",
     "notes": "Notes for the tailor",
     "notesPlaceholder": "E.g. a more fitted waist, lower side slits, initials embroidered on the cuff…",
+    "fabricPrefill": "Selected from Fabric library: {fabric}.",
+    "fabricPrefillWithColor": "Selected from Fabric library: {fabric} — colour {color}.",
     "unit": "cm",
     "measureHint": "Measure close to the body over light clothing. Not sure? Choose “Book a fitting”.",
     "studioNote": "We will call within 24 business hours to book a fitting at our showroom or at your home (inner city, free).",

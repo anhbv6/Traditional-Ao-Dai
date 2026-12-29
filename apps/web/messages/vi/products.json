@@ -2,7 +2,24 @@
   "banner": {
     "eyebrow": "Cửa hàng",
     "title": "Áo dài Thiên Canh",
-    "subtitle": "Áo dài may sẵn và nhận may đo theo số đo riêng — từ lụa tơ tằm, gấm đến voan, cho ngày cưới, lễ Tết và những ngày thường muốn mặc đẹp."
+    "subtitle": "Áo dài may sẵn và may đo theo số đo riêng — từ lụa tơ tằm, gấm đến voan."
+  },
+  "header": {
+    "collectionEyebrow": "Bộ sưu tập",
+    "liveNow": "Đang mở bán",
+    "comingSoon": "Sắp ra mắt",
+    "endsOn": "Đến {date}",
+    "launchesOn": "Mở bán {date}",
+    "exploreCollection": "Khám phá bộ sưu tập",
+    "exploreCollectionCount": "Xem {count} thiết kế",
+    "viewAllProducts": "Xem tất cả sản phẩm",
+    "prevCollection": "Bộ sưu tập trước",
+    "nextCollection": "Bộ sưu tập tiếp theo",
+    "goToCollection": "Chuyển tới bộ sưu tập {name}",
+    "searchCrumb": "Tìm kiếm",
+    "searchTitle": "Kết quả cho “{query}”",
+    "saleCrumb": "Ưu đãi",
+    "saleTitle": "Sản phẩm đang ưu đãi"
   },
   "filter": {
     "title": "Bộ lọc",
@@ -13,6 +30,7 @@
     "purchaseTypeTitle": "Hình thức mua",
     "colorTitle": "Màu sắc",
     "materialTitle": "Chất liệu",
+    "attributesTitle": "Đặc tính",
     "sizeTitle": "Kích thước",
     "onSaleOnly": "Đang giảm giá",
     "freeSize": "Freesize",
@@ -85,5 +103,10 @@
         "imageAlt": "Cô gái mặc áo dài lụa xanh nhạt cầm hoa loa kèn bên hồ"
       }
     }
+  },
+  "unavailable": {
+    "title": "Chưa tải được danh sách sản phẩm",
+    "description": "Kết nối tới cửa hàng đang gián đoạn tạm thời. Bạn thử tải lại sau ít giây.",
+    "retry": "Thử tải lại"
   }
 }

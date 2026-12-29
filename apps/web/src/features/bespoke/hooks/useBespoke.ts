@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocale, useTranslations } from "next-intl";
@@ -17,8 +18,23 @@ import {
   OCCASION_PRESETS,
   STYLE_IMAGES,
   type BespokeConfig,
+  type FabricId,
   type Occasion,
 } from "../constants/bespokeOptions";
+
+/** Ánh xạ tên / mã vải từ Thư mục vải sang nhóm chất liệu gần nhất của màn May đo */
+function inferBespokeFabric(raw: string): FabricId | null {
+  const normalized = raw
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+  if (normalized.includes("gam") || normalized.includes("brocade")) return "brocade";
+  if (normalized.includes("nhung") || normalized.includes("velvet")) return "velvet";
+  if (normalized.includes("voan") || normalized.includes("chiffon")) return "chiffon";
+  if (normalized.includes("satin") || normalized.includes("phi")) return "satin";
+  if (normalized.includes("lua") || normalized.includes("silk") || normalized.includes("to tam")) return "silk";
+  return null;
+}
 import { quoteBespoke } from "../utils/pricing";
 import { measurementsSchema, type MeasurementsInput } from "../validations/bespoke.validation";
 import { useMeasurementDraftStore } from "../store/measurementDraftStore";
@@ -40,9 +56,25 @@ export function useBespoke() {
   const t = useTranslations("BespokePage");
   const locale = useLocale() as Locale;
   const lenis = useLenis();
+  const searchParams = useSearchParams();
 
-  const [config, setConfig] = useState<BespokeConfig>(DEFAULT_CONFIG);
-  const [notes, setNotes] = useState("");
+  // Khi khách bấm "May áo với vải này" từ Thư mục vải → gợi ý sẵn dòng vải và ghi chú mã/màu vải
+  const [config, setConfig] = useState<BespokeConfig>(() => {
+    const raw = [searchParams.get("fabricName") ?? "", searchParams.get("fabric") ?? ""].join(" ").trim();
+    const inferred = raw ? inferBespokeFabric(raw) : null;
+    return inferred ? { ...DEFAULT_CONFIG, fabric: inferred } : DEFAULT_CONFIG;
+  });
+
+  const [notes, setNotes] = useState(() => {
+    const code = searchParams.get("fabric")?.trim().slice(0, 60);
+    const name = searchParams.get("fabricName")?.trim().slice(0, 120);
+    const color = searchParams.get("color")?.trim().slice(0, 60);
+    if (!code && !name) return "";
+    const label = name && code ? `${name} (${code})` : (name ?? code ?? "");
+    return color
+      ? t("labels.fabricPrefillWithColor", { fabric: label, color })
+      : t("labels.fabricPrefill", { fabric: label });
+  });
 
   const measurementsForm = useForm<MeasurementsInput>({
     resolver: zodResolver(measurementsSchema),

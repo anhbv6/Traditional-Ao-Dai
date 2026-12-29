@@ -5,7 +5,9 @@ import {
   isStoreDeliveryPaused,
   resolveShopDelivery,
   type CheckoutWard,
+  type PublicBankTransferInfo,
   type PublicShippingPayment,
+  type SharedBankAccount,
   type SharedShippingPaymentPolicy,
 } from '@repo/shared/shipping-payment'
 import {
@@ -78,7 +80,29 @@ export function pickupLocations(
   )
 }
 
-/** Ánh xạ từng trường công khai. Thông tin tài khoản và kết nối hãng ở lại server. */
+/** Tạo thông tin chuyển khoản công khai (VietQR qr_only) cho chân trang & hướng dẫn thanh toán */
+function buildPublicBankInfo(
+  policy: SharedShippingPaymentPolicy | null,
+  bank?: Partial<SharedBankAccount> | null
+): PublicBankTransferInfo | null {
+  if (policy?.domesticPaymentEnabled === false) return null
+  const bankBin = bank?.bankBin?.trim() ?? ''
+  const bankName = bank?.bankName?.trim() ?? ''
+  const accountNumber = bank?.accountNumber?.trim() ?? ''
+  const accountName = bank?.accountName?.trim() ?? ''
+  if (!bankName || !accountNumber) return null
+
+  const params = new URLSearchParams()
+  if (accountName) params.set('accountName', accountName)
+  const qs = params.toString()
+  const qrUrl = bankBin
+    ? `https://img.vietqr.io/image/${encodeURIComponent(bankBin)}-${encodeURIComponent(accountNumber)}-qr_only.png${qs ? `?${qs}` : ''}`
+    : ''
+
+  return { bankBin, bankName, accountNumber, accountName, qrUrl }
+}
+
+/** Ánh xạ từng trường công khai. Kết nối đối tác và thông tin nội bộ ở lại server. */
 export function publicShippingPayment(
   policy: SharedShippingPaymentPolicy | null,
   locations: StoreLocation[]
@@ -155,6 +179,7 @@ export function publicShippingPayment(
         percent: policy?.deposit.percent ?? DEPOSIT_PERCENT_DEFAULT,
         requiredAbove: policy?.deposit.requiredAbove ?? null,
       },
+      bank: buildPublicBankInfo(policy, policy?.bank),
       international: {
         swiftEnabled: Boolean(policy?.bank?.international?.swift?.enabled),
         paypalEnabled: Boolean(policy?.bank?.international?.paypal?.enabled),

@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: TermsPageProps): Promise<Meta
 /** Trang cấp 1 (từ footer / form đăng ký) — không cần breadcrumb. Không đặt overflow-hidden để mục lục sticky được */
 export default function TermsPage() {
   return (
-    <Container as="section" spacing="section" className="pt-(--page-y)">
+    <Container as="section" spacing="none" className="pt-5 pb-(--section-y) sm:pt-7">
       <TermsContent />
     </Container>
   );

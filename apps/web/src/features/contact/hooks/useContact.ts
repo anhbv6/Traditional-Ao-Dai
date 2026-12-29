@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { resolveErrorMessage } from "@/lib/messages";
 import { sendContactMessage } from "../api/contact.api";
 import type { ContactFormValues } from "../types/contact.types";
@@ -13,7 +15,27 @@ const EMPTY_FORM: ContactFormValues = {
 };
 
 export function useContact() {
-  const [formData, setFormData] = useState<ContactFormValues>(EMPTY_FORM);
+  const searchParams = useSearchParams();
+  const t = useTranslations("ContactPage.form");
+
+  // Điền sẵn loại nhu cầu & lời nhắn khi khách bấm "Hỏi mẫu vải" từ Thư mục vải
+  const [formData, setFormData] = useState<ContactFormValues>(() => {
+    const code = searchParams.get("fabric")?.trim().slice(0, 60);
+    const name = searchParams.get("fabricName")?.trim().slice(0, 120);
+    const color = searchParams.get("color")?.trim().slice(0, 60);
+    if (!code && !name) return EMPTY_FORM;
+
+    const label = name && code ? `${name} (${code})` : (name ?? code ?? "");
+    const message = color
+      ? t("fabricInquiryWithColor", { fabric: label, color })
+      : t("fabricInquiry", { fabric: label });
+
+    return {
+      ...EMPTY_FORM,
+      requestType: "custom",
+      message,
+    };
+  });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);

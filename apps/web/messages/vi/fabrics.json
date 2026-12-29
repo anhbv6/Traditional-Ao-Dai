@@ -4,16 +4,21 @@
     "description": "Album những tấm lụa, gấm, đũi, linen Thiên Canh đang có: xuất xứ, thành phần sợi, độ rủ, độ dày, mùa mặc và cách giữ vải bền màu."
   },
   "eyebrow": "Thư mục vải",
-  "title": "Album những tấm vải trong tiệm",
-  "subtitle": "Mỗi tấm vải ở đây đều đã qua tay thợ: sờ mặt lụa, soi dưới nắng, thử độ rủ trước khi lên áo. Lật từng trang để chọn chất vải hợp dáng, hợp mùa của bạn.",
-  "count": "{count} tấm vải",
+  "title": "Chất liệu vải tại tiệm",
+  "subtitle": "Mỗi dòng vải đều được thợ trực tiếp sờ mặt sợi, soi dưới nắng và thử độ rủ trước khi lên áo. Chọn chất liệu hợp dáng và hợp mùa của bạn.",
+  "count": "{count} dòng vải",
+  "countFiltered": "{count} / {total} dòng vải",
   "filters": {
-    "season": "Theo mùa",
-    "fiber": "Theo sợi",
-    "all": "Tất cả"
+    "season": "Mùa",
+    "fiber": "Sợi dệt",
+    "availability": "Tình trạng",
+    "all": "Tất cả",
+    "reset": "Xóa lọc",
+    "searchPlaceholder": "Tìm tên vải, xuất xứ..."
   },
   "card": {
     "open": "Xem chi tiết vải {name}",
+    "viewDetail": "Xem chi tiết",
     "originUnknown": "Tiệm tuyển chọn"
   },
   "availability": {
@@ -39,8 +44,9 @@
     "seasons": "Mùa hợp mặc",
     "care": "Giữ vải bền màu",
     "process": "Từ sợi đến vải",
-    "askSample": "Hỏi mẫu vải",
-    "tailor": "May áo với vải này"
+    "askSample": "Liên hệ shop",
+    "tailor": "May đo",
+    "viewProducts": "Xem {count} áo dài từ vải này"
   },
   "metric": {
     "stretch": "Co giãn",
@@ -85,6 +91,7 @@
     "description": "Tiệm đang chụp và ghi chép những tấm vải mới. Nhắn cho Thiên Canh để được gửi mẫu vải tận tay.",
     "unavailableTitle": "Chưa mở được album vải",
     "unavailableDescription": "Kết nối tới kho vải đang gián đoạn. Bạn thử tải lại trang sau ít phút, hoặc nhắn tiệm để hỏi trực tiếp.",
+    "retry": "Thử tải lại",
     "action": "Nhắn cho tiệm",
     "filteredTitle": "Chưa có tấm vải nào khớp",
     "filteredDescription": "Thử chọn mùa hoặc loại sợi khác để xem thêm vải."

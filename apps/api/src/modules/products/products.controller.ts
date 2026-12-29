@@ -8,6 +8,7 @@ export async function listProducts(req: Request, res: Response, next: NextFuncti
   try {
     const query = req.query as unknown as ListProductsQuery
     const { data, meta } = await getPublicCatalog(query)
+    res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=120')
     return sendSuccess(res, { message: 'CATALOG_FOUND', data, meta })
   } catch (error) {
     return next(error)
@@ -19,6 +20,7 @@ export async function listProductFilters(req: Request, res: Response, next: Next
   try {
     const query = req.query as unknown as ProductFiltersQuery
     const data = await getPublicProductFilters(query)
+    res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300')
     return sendSuccess(res, { message: 'PRODUCT_FILTERS_FOUND', data })
   } catch (error) {
     return next(error)
@@ -28,7 +30,9 @@ export async function listProductFilters(req: Request, res: Response, next: Next
 /** Lấy chi tiết sản phẩm công khai theo slug */
 export async function getProduct(req: Request, res: Response, next: NextFunction) {
   try {
-    return sendSuccess(res, { message: 'PRODUCT_FOUND', data: await getPublicProduct(req.params.slug) })
+    const data = await getPublicProduct(req.params.slug)
+    res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=120')
+    return sendSuccess(res, { message: 'PRODUCT_FOUND', data })
   } catch (error) {
     return next(error)
   }

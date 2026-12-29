@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 import {
+  type CatalogCollection,
   type CatalogListQuery,
   type CatalogPaginationMeta,
   type CatalogProduct,
@@ -20,6 +21,7 @@ import {
   PaginationPrevious,
 } from '@/components/ui/pagination';
 import { ProductCard } from './ProductCard';
+import { ProductsHeader } from './ProductsHeader';
 import { ProductMobileFilterSheet } from './ProductMobileFilterSheet';
 import { ProductsToolbar } from './ProductsToolbar';
 import { ProductListControls } from './ProductListControls';
@@ -39,16 +41,20 @@ const gridClassName: Record<GridSize, string> = {
 
 interface ProductsCollectionProps {
   initialProducts: CatalogProduct[];
+  initialCollections: CatalogCollection[];
   initialMeta: CatalogPaginationMeta;
   initialFilters: PublicProductFilters;
   initialQuery: CatalogListQuery;
+  serverNowIso: string;
 }
 
 export function ProductsCollection({
   initialProducts,
+  initialCollections,
   initialMeta,
   initialFilters,
   initialQuery,
+  serverNowIso,
 }: ProductsCollectionProps) {
   const t = useTranslations('ProductsPage');
   const tc = useTranslations('Common');
@@ -56,6 +62,7 @@ export function ProductsCollection({
   const {
     locale,
     filters,
+    collections,
     isFetching,
     searchQuery,
     setSearchQuery,
@@ -88,12 +95,13 @@ export function ProductsCollection({
     pageCount,
     safePage,
     pageSize,
+    resetPage,
     resetPageAndScroll,
     setPageAndScroll,
     toggleValue,
     activeFilterCount,
     clearFilters,
-  } = useProducts({ initialProducts, initialMeta, initialFilters, initialQuery });
+  } = useProducts({ initialProducts, initialCollections, initialMeta, initialFilters, initialQuery });
 
   const catalogTotalCount = filters.categories.reduce((sum, root) => sum + root.count, 0);
   const hasActiveFilters = activeFilterCount > 0 || searchQuery.trim().length > 0;
@@ -159,7 +167,8 @@ export function ProductsCollection({
 
   const handleSearchChange = (query: string) => {
     setSearchQuery(query);
-    resetPageAndScroll();
+    // Chỉ đặt lại về trang 1 khi gõ tìm kiếm, không ép cuộn trang làm giật khi đang nhập
+    resetPage();
   };
 
   const listControls = (
@@ -192,7 +201,32 @@ export function ProductsCollection({
       : t('collection.foundCount', { count: totalCount });
 
   return (
-    <div className="mt-8 grid gap-10 sm:mt-14 lg:grid-cols-[264px_1fr] lg:items-start lg:gap-12 xl:gap-14">
+    <div>
+      <ProductsHeader
+        locale={locale}
+        filters={filters}
+        collections={collections}
+        serverNowIso={serverNowIso}
+        selectedCategory={selectedCategory}
+        selectedCollections={selectedCollections}
+        searchQuery={searchQuery}
+        onSaleOnly={onSaleOnly}
+        onResetToAll={clearFilters}
+        onSelectCategory={(slug) => {
+          setSelectedCategory(slug);
+          resetPageAndScroll();
+        }}
+        onSelectCollection={(slug) => {
+          setSelectedCollections([slug]);
+          resetPageAndScroll();
+        }}
+        onClearCollections={() => {
+          setSelectedCollections([]);
+          resetPageAndScroll();
+        }}
+      />
+
+      <div className="mt-5 grid gap-10 sm:mt-6 lg:grid-cols-[264px_1fr] lg:items-start lg:gap-12 xl:gap-14">
       <FilterSidebar {...filterProps} searchQuery={searchQuery} onSearchChange={handleSearchChange} />
 
       <div className="min-w-0 lg:min-h-[calc(100dvh-var(--site-header-h))]">
@@ -260,6 +294,7 @@ export function ProductsCollection({
                       }}
                     >
                       <ProductCard
+                        priority={index < gridSize}
                         imageSrc={product.imageSrc}
                         hoverImageSrc={product.hoverImageSrc}
                         imageAlt={product.imageAlt}
@@ -331,6 +366,7 @@ export function ProductsCollection({
             </PaginationContent>
           </Pagination>
         ) : null}
+      </div>
       </div>
 
       <QuickTailorDrawer product={tailoringProduct} locale={locale} onClose={() => setTailoringProduct(null)} />

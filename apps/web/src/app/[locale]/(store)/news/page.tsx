@@ -9,7 +9,7 @@ export default async function NewsPage() {
   const articles = await fetchPublicArticles(locale);
   return (
     <ClientMessages namespaces={CLIENT_NAMESPACES.news}>
-      <Container as="section">
+      <Container as="section" spacing="none" className="pt-5 pb-(--page-y) sm:pt-7">
         <NewsClient initialArticles={articles} />
       </Container>
     </ClientMessages>

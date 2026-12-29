@@ -21,7 +21,6 @@ export const CLIENT_NAMESPACES = {
   myOrders: ["Common", "Errors", "ProfilePage", "OrdersPage"],
   forbidden: ["Common"],
   home: ["Common", "HomePage", "Product", "ProductsPage", "WishlistPage"],
-  about: ["AboutPage"],
   /** Sửa đồ & đổi trả: form yêu cầu (tra đơn, ChoiceGroup, MediaUploader cần Common), nhãn trạng thái đơn */
   afterSales: ["Common", "Errors", "AfterSalesPage", "OrdersPage.status"],
   cart: ["Common", "CartPage", "Product"],
@@ -33,7 +32,7 @@ export const CLIENT_NAMESPACES = {
   faqs: ["Common", "FaqsPage"],
   /** Thư mục vải: bộ lọc, thẻ album, hộp thoại chi tiết (AppDialog cần Common) */
   fabrics: ["Common", "FabricsPage"],
-  news: ["NewsPage"],
+  news: ["Common", "NewsPage"],
   newsDetail: ["Common", "Breadcrumbs", "NewsPage"],
   notifications: ["Common", "NotificationsPage"],
   products: ["Common", "Product", "ProductsPage", "WishlistPage"],

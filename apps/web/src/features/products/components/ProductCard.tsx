@@ -42,6 +42,8 @@ type ProductCardProps = {
   /** Hiện nút yêu thích (tim) — tắt ở trang Yêu thích vì mọi thẻ ở đó đều đã thích */
   showWishlist?: boolean;
   chooseVariant?: boolean;
+  /** Ưu tiên tải ảnh chính (LCP) cho hàng sản phẩm đầu tiên */
+  priority?: boolean;
   /** Xử lý riêng khi bấm "Đặt may đo" (VD mở panel đặt may nhanh ngay tại danh sách) */
   onCustomTailor?: () => void;
 };
@@ -78,6 +80,7 @@ export function ProductCard({
   productHref,
   showWishlist = true,
   chooseVariant = false,
+  priority = false,
   onCustomTailor,
 }: ProductCardProps) {
   const t = useTranslations('Product');
@@ -85,11 +88,12 @@ export function ProductCard({
   const fallbackImageSrc = '/logo.png';
   const [failedImageSrc, setFailedImageSrc] = useState<string | null>(null);
   const [hoverImageFailed, setHoverImageFailed] = useState(false);
+  // Chỉ mount ảnh hover sau lần đầu rê chuột (desktop) để giảm một nửa lượng tải ảnh lúc mở trang
+  const [hasHovered, setHasHovered] = useState(false);
   const currentImageSrc = failedImageSrc === imageSrc ? fallbackImageSrc : imageSrc;
   const isPlaceholder = currentImageSrc === fallbackImageSrc;
   const fitMode = objectFit ?? (isPlaceholder ? 'contain' : 'cover');
-  // Ảnh phụ được tải sẵn và xếp chồng lên ảnh chính; rê chuột chỉ làm mờ dần (không đổi src -> không nháy / giật)
-  const showHoverImage = Boolean(hoverImageSrc) && !hoverImageFailed && !isPlaceholder;
+  const showHoverImage = Boolean(hoverImageSrc) && !hoverImageFailed && !isPlaceholder && hasHovered;
   const imageClassName = `transition-[opacity,scale] duration-[1400ms,2200ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform group-hover:scale-[1.05] ${
     fitMode === 'cover' ? 'object-cover' : 'object-contain px-8 py-10 sm:px-10'
   }`;
@@ -180,7 +184,10 @@ export function ProductCard({
   return (
     <article
       className="group w-full cursor-pointer font-[family-name:var(--font-lora)] text-[var(--text-main)] max-lg:flex max-lg:h-full max-lg:flex-col max-lg:bg-[var(--bg-card)] max-lg:shadow-[0_10px_28px_-18px_rgba(42,37,37,0.35)]"
-      onMouseEnter={() => router.prefetch(targetHref)}
+      onMouseEnter={() => {
+        if (!hasHovered) setHasHovered(true);
+        router.prefetch(targetHref);
+      }}
       onClick={handleCardClick}
     >
       <div ref={imageFrameRef} className="relative aspect-[3/4] overflow-hidden bg-[var(--bg-secondary)]">
@@ -188,6 +195,7 @@ export function ProductCard({
           src={currentImageSrc}
           alt={imageAlt}
           fill
+          priority={priority}
           sizes={imageSizes}
           className={imageClassName}
           onError={() => setFailedImageSrc(imageSrc)}
@@ -199,7 +207,7 @@ export function ProductCard({
             aria-hidden="true"
             fill
             sizes={imageSizes}
-            className={`opacity-0 group-hover:opacity-100 ${imageClassName}`}
+            className={`hidden opacity-0 group-hover:opacity-100 lg:block ${imageClassName}`}
             onError={() => setHoverImageFailed(true)}
           />
         ) : null}

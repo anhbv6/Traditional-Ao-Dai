@@ -9,6 +9,7 @@ import cmsRouter from './modules/cms/cms.routes'
 import assistantRouter from './modules/assistant/assistant.routes'
 import chatRouter from './modules/chat/chat.routes'
 import productsRouter from './modules/products/products.routes'
+import searchRouter from './modules/search/search.routes'
 
 const router = Router()
 
@@ -24,5 +25,6 @@ router.use('/assistant', assistantRouter)
 router.use('/chat', chatRouter)
 
 router.use('/products', productsRouter)
+router.use('/search', searchRouter)
 
 export default router

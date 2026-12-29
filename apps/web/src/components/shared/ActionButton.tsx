@@ -134,9 +134,9 @@ const BASE_CLASS = cn(
 );
 
 const SIZE_CLASS: Record<ActionButtonSize, string> = {
-  sm: "min-h-9 gap-1.5 px-4 text-[10px] tracking-[1.5px] [&_svg]:size-3.5",
-  md: "min-h-10 gap-2 px-6 text-[11px] tracking-[2px] [&_svg]:size-4",
-  lg: "min-h-12 gap-2.5 px-8 text-xs tracking-[2px] [&_svg]:size-4",
+  sm: "min-h-8 gap-1.5 px-3.5 text-[10px] tracking-[1.4px] [&_svg]:size-3.5",
+  md: "min-h-9 gap-1.5 px-5 text-[10.5px] tracking-[1.6px] [&_svg]:size-3.5",
+  lg: "min-h-10 gap-2 px-6 text-[11px] tracking-[1.8px] [&_svg]:size-4",
 };
 
 const DISABLED_CLASS = "cursor-not-allowed active:scale-100";

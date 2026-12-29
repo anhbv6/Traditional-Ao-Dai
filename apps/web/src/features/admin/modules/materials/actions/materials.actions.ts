@@ -1,7 +1,7 @@
 "use server";
 
 import { type z } from "zod";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { Prisma } from "@repo/db";
 import { canUseMaterial, materialReadinessIssues } from "@repo/shared/materials";
 import { prisma } from "../../../core/server/db.server";
@@ -24,6 +24,10 @@ const ACCESS = ADMIN_MODULE_ACCESS.materials;
 function revalidateMaterials(id?: string) {
   revalidatePath("/admin/catalog/materials");
   if (id) revalidatePath(`/admin/catalog/materials/${id}`);
+  // Xóa cache thư mục vải storefront ngay lập tức sau khi admin lưu thay đổi
+  updateTag("fabrics");
+  revalidatePath("/vi/fabrics");
+  revalidatePath("/en/fabrics");
 }
 
 const isUniqueViolation = (error: unknown) =>
@@ -288,6 +292,9 @@ export async function createMaterialColorAction(raw: z.input<typeof createMateri
 
     revalidatePath("/admin/catalog/materials");
     revalidatePath("/admin/catalog/attributes");
+    updateTag("fabrics");
+    revalidatePath("/vi/fabrics");
+    revalidatePath("/en/fabrics");
 
     return {
       success: true as const,

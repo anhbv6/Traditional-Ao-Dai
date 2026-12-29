@@ -14,13 +14,14 @@ interface FilterOptionProps {
   count?: number;
   /** Phần tử đứng trước nhãn (ô màu…) */
   leading?: ReactNode;
+  className?: string;
 }
 
 /**
  * Một dòng lựa chọn trong bộ lọc Cửa hàng: ô tích / nút tròn + nhãn + số lượng nhẹ bên phải.
  * Cả dòng là vùng bấm thoáng (≥ 36px), hover nền nhẹ giúp dễ quét và dễ chọn.
  */
-export function FilterOption({ label, selected, onToggle, type = 'checkbox', count, leading }: FilterOptionProps) {
+export function FilterOption({ label, selected, onToggle, type = 'checkbox', count, leading, className }: FilterOptionProps) {
   const isEmpty = count === 0 && !selected;
 
   return (
@@ -35,7 +36,8 @@ export function FilterOption({ label, selected, onToggle, type = 'checkbox', cou
         selected
           ? 'bg-[var(--primary-color)]/[0.06] text-[var(--primary-ink)]'
           : 'text-[var(--text-main)]/80 hover:bg-[var(--bg-secondary)]/55 hover:text-[var(--text-main)]',
-        'disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent'
+        'disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent',
+        className
       )}
     >
       <span

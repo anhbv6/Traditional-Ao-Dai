@@ -448,5 +448,7 @@
   "PRODUCT_REVIEW_CREATED": "Đã gửi đánh giá thành công, đang chờ cửa hàng duyệt hiển thị.",
   "PRODUCT_REVIEW_DELETED": "Đã xóa đánh giá của bạn.",
   "PRODUCT_REVIEW_REPLY_CREATED": "Đã gửi phản hồi thành công, đang chờ duyệt hiển thị.",
-  "PRODUCT_REVIEW_REPLY_DELETED": "Đã xóa phản hồi của bạn."
+  "PRODUCT_REVIEW_REPLY_DELETED": "Đã xóa phản hồi của bạn.",
+  "SEARCH_RESULTS_FOUND": "Đã tải kết quả tìm kiếm.",
+  "SEARCH_TRACKED": "Đã ghi nhận từ khóa tìm kiếm."
 }

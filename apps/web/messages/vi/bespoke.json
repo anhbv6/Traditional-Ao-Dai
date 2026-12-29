@@ -53,6 +53,8 @@
     "size": "Size chuẩn",
     "notes": "Ghi chú cho thợ may",
     "notesPlaceholder": "Ví dụ: muốn eo ôm hơn, tà xẻ thấp, thêu tên viết tắt ở cổ tay…",
+    "fabricPrefill": "Chất liệu chọn từ Thư mục vải: {fabric}.",
+    "fabricPrefillWithColor": "Chất liệu chọn từ Thư mục vải: {fabric} — màu {color}.",
     "unit": "cm",
     "measureHint": "Đo sát người khi mặc đồ mỏng. Không chắc số đo? Chọn “Hẹn đo tại tiệm”.",
     "studioNote": "Chúng tôi sẽ gọi trong 24 giờ làm việc để hẹn lịch đo tại showroom hoặc tại nhà (nội thành, miễn phí).",

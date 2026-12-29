@@ -5,7 +5,7 @@ import { ArrowRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { Reveal } from '@/components/shared/Reveal';
-import { PageIntro } from '@/components/shared/PageIntro';
+import { PageIntro, type PageIntroCrumb } from '@/components/shared/PageIntro';
 import { SectionOrnament } from '@/components/shared/SectionOrnament';
 
 import { useNews } from '../hooks/useNews';
@@ -34,6 +34,7 @@ function SectionTitle({ title, actionLabel, onAction }: { title: string; actionL
 
 export function NewsClient({ initialArticles }: { initialArticles?: MockArticle[] }) {
   const t = useTranslations('NewsPage');
+  const tc = useTranslations('Common');
   const {
     selectedCategory,
     articles,
@@ -53,13 +54,32 @@ export function NewsClient({ initialArticles }: { initialArticles?: MockArticle[
       .map(([key, label]) => ({ key, label })),
   ];
 
+  const activeCategoryLabel =
+    selectedCategory !== 'all' ? categories.find((item) => item.key === selectedCategory)?.label : null;
+
+  const crumbs: PageIntroCrumb[] = activeCategoryLabel
+    ? [
+        { key: 'home', label: tc('home'), href: '/' },
+        { key: 'news', label: t('eyebrow'), onClick: () => handleCategoryChange('all') },
+        { key: `cat-${selectedCategory}`, label: activeCategoryLabel },
+      ]
+    : [
+        { key: 'home', label: tc('home'), href: '/' },
+        { key: 'news', label: t('eyebrow') },
+      ];
+
   return (
     <div>
-      {/* Đầu trang: tiêu đề căn trái kiểu biên tập — đồng bộ Cửa hàng / Liên hệ */}
-      <PageIntro eyebrow={t('eyebrow')} title={t('title')} subtitle={t('subtitle')} className="mb-12 sm:mb-16" />
+      {/* Đầu trang gọn theo ngữ cảnh — đồng bộ Cửa hàng / Thư mục vải */}
+      <PageIntro
+        crumbs={crumbs}
+        title={activeCategoryLabel ?? t('title')}
+        subtitle={activeCategoryLabel ? null : t('subtitle')}
+        className="mb-6 sm:mb-8"
+      />
 
       {/* Tab danh mục: vạch đỏ đô chạy ra dưới mục đang chọn */}
-      <nav aria-label={t('eyebrow')} className="mb-12 border-y border-[var(--border)]">
+      <nav aria-label={t('eyebrow')} className="mb-8 border-y border-[var(--border)] sm:mb-10">
         <div className="flex w-full items-center justify-start gap-2 overflow-x-auto px-1 [scrollbar-width:none] md:justify-center md:gap-4 [&::-webkit-scrollbar]:hidden">
           {categories.map(({ key, label }) => {
             const isActive = selectedCategory === key;

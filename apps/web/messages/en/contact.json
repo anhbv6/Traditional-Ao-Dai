@@ -52,6 +52,8 @@
     },
     "message": "Your note",
     "messagePlaceholder": "e.g. I need a red wedding ao dai for December…",
+    "fabricInquiry": "I would like to ask about {fabric} (handfeel, real-life shade and swatch availability).",
+    "fabricInquiryWithColor": "I would like to ask about {fabric} in {color} (handfeel and swatch availability).",
     "privacy": "Your details are only used to get back to you and are never shared with third parties.",
     "submit": "Send note",
     "sending": "Sending…",
