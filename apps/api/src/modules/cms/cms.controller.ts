@@ -1,12 +1,19 @@
 import { type Request, type Response, type NextFunction } from 'express'
 import * as service from './cms.service'
 import { sendSuccess } from '../../core/http/response'
-import { type ArticleBySlugParams, type LocaleQuery } from './cms.schema'
+import { AppError } from '../../core/http/AppError'
+import { type AuthenticatedRequest } from '../../core/middlewares/authGuard'
+import { type ArticleBySlugParams, type FaqsQuery, type LocaleQuery } from './cms.schema'
+
+function requireUserId(req: AuthenticatedRequest): string {
+  if (!req.user) throw new AppError(401, 'AUTHENTICATION_REQUIRED')
+  return req.user.userId
+}
 
 export async function listFaqs(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const { locale } = req.query as unknown as LocaleQuery
-    const data = await service.listPublicFaqs(locale)
+    const { locale, featured } = req.query as unknown as FaqsQuery
+    const data = await service.listPublicFaqs(locale, featured)
     return sendSuccess(res, { data, message: 'FAQS_FOUND' })
   } catch (error) {
     return next(error)
@@ -23,12 +30,57 @@ export async function listArticles(req: Request, res: Response, next: NextFuncti
   }
 }
 
-export async function getArticle(req: Request, res: Response, next: NextFunction): Promise<void> {
+export async function getArticle(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
   try {
     const { slug } = req.params as unknown as ArticleBySlugParams
     const { locale } = req.query as unknown as LocaleQuery
-    const data = await service.getPublicArticleBySlug(slug, locale)
+    const data = await service.getPublicArticleBySlug(slug, locale, req.user?.userId)
     return sendSuccess(res, { data, message: 'ARTICLE_FOUND' })
+  } catch (error) {
+    return next(error)
+  }
+}
+
+export async function upsertArticleFeedback(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const slug = String(req.params.slug)
+    const data = await service.upsertArticleFeedback(slug, requireUserId(req), req.body)
+    return sendSuccess(res, { data, message: 'ARTICLE_FEEDBACK_SAVED' })
+  } catch (error) {
+    return next(error)
+  }
+}
+
+export async function createArticleComment(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const slug = String(req.params.slug)
+    const data = await service.createArticleComment(slug, requireUserId(req), req.body, {
+      ipAddress: req.ip,
+      userAgent: req.get('user-agent') ?? undefined,
+    })
+    return sendSuccess(res, { data, message: 'ARTICLE_COMMENT_CREATED', statusCode: 201 })
+  } catch (error) {
+    return next(error)
+  }
+}
+
+export async function voteArticleComment(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const slug = String(req.params.slug)
+    const commentId = String(req.params.commentId)
+    const data = await service.voteArticleComment(slug, commentId, requireUserId(req), req.body)
+    return sendSuccess(res, { data, message: 'ARTICLE_COMMENT_VOTED' })
+  } catch (error) {
+    return next(error)
+  }
+}
+
+export async function deleteArticleComment(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const slug = String(req.params.slug)
+    const commentId = String(req.params.commentId)
+    const data = await service.deleteOwnArticleComment(slug, commentId, requireUserId(req))
+    return sendSuccess(res, { data, message: 'ARTICLE_COMMENT_DELETED' })
   } catch (error) {
     return next(error)
   }

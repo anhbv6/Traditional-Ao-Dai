@@ -344,6 +344,15 @@ export function CmsBoard({ data, initialTab }: { data: CmsBoardData; initialTab:
           if (topic === code) setTopic("ALL");
           router.refresh();
         }}
+        onReordered={(orderedIds) => {
+          setFaqTopics((prev) =>
+            prev.map((item) => {
+              const nextOrder = orderedIds.indexOf(item.id);
+              return nextOrder >= 0 ? { ...item, order: nextOrder } : item;
+            })
+          );
+          router.refresh();
+        }}
       />
     </>
   );

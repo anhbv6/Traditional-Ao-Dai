@@ -7,8 +7,8 @@ import { stepKeys } from '../types/contact.types';
 import { ContactForm } from './ContactForm';
 
 /**
- * Khối gửi lời nhắn trên nền be: bên trái nói rõ điều gì xảy ra sau khi gửi
- * (khách yên tâm hơn một nút "Gửi" trơn), bên phải là form.
+ * Khối gửi lời nhắn trên nền be: bên trái mô tả ngắn gọn và 3 bước sau khi gửi,
+ * bên phải là biểu mẫu gửi thẳng về hộp thư hỗ trợ Admin.
  */
 export function ContactMessage() {
   const t = useTranslations('ContactPage.message');
@@ -17,7 +17,7 @@ export function ContactMessage() {
     <section className="bg-[var(--bg-secondary)]">
       <Container spacing="section" className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-12 xl:gap-20">
         <Reveal>
-          <SectionIntro eyebrow={t('eyebrow')} title={t('title')} />
+          <SectionIntro eyebrow={t('eyebrow')} title={t('title')} description={t('description')} />
 
           <ol className="mt-8 border-t border-[var(--text-main)]/80 sm:mt-10">
             {stepKeys.map((key, index) => (
@@ -33,9 +33,8 @@ export function ContactMessage() {
         </Reveal>
 
         <Reveal delay={0.12}>
-          {/* Lời dặn đặt ngay đầu form để người sắp điền đọc được trước khi nhập */}
           <Suspense fallback={null}>
-            <ContactForm intro={t('description')} />
+            <ContactForm />
           </Suspense>
         </Reveal>
       </Container>

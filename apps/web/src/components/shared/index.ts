@@ -18,4 +18,5 @@ export * from "./ContentCarousel";
 export * from "./BackButton";
 export * from "./InlineSelect";
 export * from "./SelectField";
+export * from "./SearchSelectField";
 export * from "./FabricCard";

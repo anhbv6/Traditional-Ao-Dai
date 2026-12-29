@@ -1,9 +1,9 @@
 {
-  "eyebrow": "Your collection",
+  "eyebrow": "Cart",
   "title": "Your Cart",
-  "subtitle": "Review your designs, sizes and quantities before checkout.",
+  "subtitle": "Review your designs, options and quantities before checkout.",
   "backToShop": "Back to shop",
-  "itemCount": "{count} items",
+  "itemCount": "{count, plural, one {# item} other {# items}}",
   "continueShopping": "Continue shopping",
   "columns": {
     "product": "Product",
@@ -14,7 +14,10 @@
   "item": {
     "color": "Color",
     "size": "Size",
-    "custom": "Tailored",
+    "custom": "Made to measure",
+    "tailoredFit": "Tailored to your measurements",
+    "outOfStock": "Out of stock",
+    "unavailable": "Discontinued",
     "measurements": "Measurements",
     "decrease": "Decrease quantity",
     "increase": "Increase quantity",
@@ -22,14 +25,16 @@
     "maxReached": "Maximum {max} per item",
     "remove": "Remove from cart",
     "removeShort": "Remove",
+    "selectItem": "Select {name}",
     "off": "-{percent}%",
     "unitPrice": "{price} each"
   },
   "promo": {
-    "pendingValidation": "Code saved. It will be checked at checkout.",
+    "toggleLabel": "Have a promo code?",
+    "pendingValidation": "Code saved and verified at checkout.",
     "title": "Promo code",
-    "placeholder": "e.g. GIAM10",
-    "apply": "Apply",
+    "placeholder": "Enter promo code",
+    "apply": "Save code",
     "remove": "Remove code",
     "required": "Please enter a promo code",
     "invalid": "Enter a 3–30 character code using letters, numbers and hyphens.",
@@ -43,14 +48,27 @@
     "discount": "Discount",
     "shipping": "Shipping",
     "free": "Free",
-    "total": "Total",
+    "total": "Estimated total",
     "vatNote": "VAT included",
     "checkout": "Proceed to checkout",
-    "customNote": "Tailored pieces take 7–10 days to complete and are not eligible for return (except for manufacturing defects).",
+    "checkoutWithCount": "Checkout ({count})",
+    "selectRequired": "Select at least 1 item to proceed to checkout.",
+    "customNote": "Made-to-measure pieces take 7–10 days and require a 30–50% deposit or bank transfer (100% COD is not available).",
+    "blockingHint": "Please remove {count, plural, one {# unavailable item} other {# unavailable items}} before checking out.",
     "items": "Subtotal ({count, plural, one {# item} other {# items}})",
     "savings": "You save",
-    "shippingNote": "Free with code FREESHIP",
-    "mobileTotal": "Total"
+    "mobileTotal": "Subtotal"
+  },
+  "selection": {
+    "selectAll": "Select all ({selected}/{total})"
+  },
+  "blockingBanner": {
+    "message": "{count, plural, one {# item in your cart is} other {# items in your cart are}} currently out of stock or discontinued.",
+    "removeAll": "Remove these items"
+  },
+  "clearDialog": {
+    "title": "Clear your entire cart?",
+    "description": "All {count, plural, one {# item} other {# items}} will be removed from your cart. You can still undo right after clearing."
   },
   "actions": {
     "clearAll": "Clear cart",
@@ -61,15 +79,12 @@
   },
   "undo": {
     "removed": "Removed “{name}” from your cart",
-    "cleared": "Removed {count} items from your cart"
+    "cleared": "Removed {count, plural, one {# item} other {# items}} from your cart"
   },
   "empty": {
     "title": "Your cart is empty",
-    "description": "Explore our Ao Dai designs and pick the one that suits you best.",
-    "action": "Shop now",
-    "eyebrow": "Cart",
-    "secondary": "View your wishlist",
-    "suggestions": "Featured collections"
+    "description": "Pick a design you love to add it to your cart.",
+    "action": "Explore the shop"
   },
   "mini": {
     "title": "Cart",
@@ -77,15 +92,16 @@
     "shopNow": "Shop now",
     "viewCart": "View cart",
     "checkout": "Checkout",
-    "subtotal": "Subtotal ({count} items)",
-    "each": "{price} each"
+    "subtotal": "Subtotal ({count, plural, one {# item} other {# items}})",
+    "each": "{price} each",
+    "customDepositNote": "Includes tailored piece · 30–50% deposit required"
   },
   "toast": {
     "cleared": "Your cart has been cleared"
   },
   "trust": {
-    "returns": "Free size exchange within 7 days (ready-to-wear)",
-    "payment": "Secure payment: COD, bank transfer, e-wallet, card",
-    "packaging": "Silk gift box with a handwritten note"
+    "returns": "Free size exchange within 7 days for ready-to-wear pieces",
+    "payment": "Flexible payment: COD, VietQR transfer, tailoring deposit",
+    "packaging": "Carefully packed in a silk gift box"
   }
 }

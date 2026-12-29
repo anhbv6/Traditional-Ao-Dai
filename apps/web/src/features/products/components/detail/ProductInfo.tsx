@@ -3,12 +3,13 @@
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { AnimatePresence, motion, type Variants } from 'motion/react';
-import { Scissors, ShoppingBag } from 'lucide-react';
+import { ArrowDown, ArrowUpRight, Scissors, ShoppingBag } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Rating, RoundedStar } from '@smastrom/react-rating';
 import '@smastrom/react-rating/style.css';
 import { formatVnd } from '@repo/shared';
 
+import { Link } from '@/i18n/routing';
 import { QuantitySelector } from '@/components/shared/QuantitySelector';
 import { ActionButton } from '@/components/shared/ActionButton';
 import { cn } from '@/lib/utils';
@@ -30,9 +31,9 @@ interface ProductInfoProps {
   onBuyNow?: () => void;
   /** Mở drawer đặt may nhanh (chỉ hàng may đo) */
   onCustomTailor?: () => void;
-  /** Bảng kích thước hiển thị trực tiếp trong phần nội dung sản phẩm */
+  /** Bảng kích thước nội tuyến (chỉ dùng nếu có truyền riêng) */
   inlineSizeGuide?: React.ReactNode;
-  /** Ẩn thông số, mô tả & đặc tính trong cột chính (khi đã chuyển sang phiếu thông số ghim bên phải) */
+  /** Ẩn khối bảng thông số cũ của preview (màn storefront dùng bố cục tích hợp sạch hơn) */
   hideSpecs?: boolean;
   /** Ẩn nút "Thêm vào giỏ hàng" lớn ở hàng đáy (khi đã đưa thành icon đặt cạnh tim trên ảnh) */
   hideAddToCart?: boolean;
@@ -46,6 +47,8 @@ interface ProductInfoProps {
   currentImageSrc?: string;
   /** Bấm số lượt đánh giá -> cuộn xuống phần đánh giá bên dưới */
   onShowReviews?: () => void;
+  /** Bấm "Bảng kích thước" -> cuộn xuống mục bảng size bên dưới */
+  onShowSizeGuide?: () => void;
   /** Chế độ xem trước: ẩn hàng nút mua, tối ưu hiển thị trong dialog */
   previewMode?: boolean;
   /** Thu nhỏ nhẹ typography và khoảng cách khi nằm trong dialog */
@@ -91,12 +94,12 @@ export default function ProductInfo({
   locale,
   currentImageSrc = '',
   onShowReviews,
+  onShowSizeGuide,
   previewMode = false,
   compact = false,
 }: ProductInfoProps) {
   const t = useTranslations('Product');
   const actionRowRef = useRef<HTMLDivElement>(null);
-  // Hàng nút mua đã cuộn QUA phía trên màn hình -> hiện thanh mua nhanh dính đáy (mobile).
   const [isPastActionRow, setIsPastActionRow] = useState(false);
 
   useEffect(() => {
@@ -114,20 +117,160 @@ export default function ProductInfo({
   const numericReviewCount =
     reviewCount !== undefined ? reviewCount : Number(product.reviewCount.match(/\d+/)?.[0] ?? 0);
   const priceText = product.variants || product.sizePrices ? formatVnd(selectedPrice.price, locale) : product.price;
-  const originalPriceText = product.variants || product.sizePrices
-    ? selectedPrice.originalPrice
-      ? formatVnd(selectedPrice.originalPrice, locale)
-      : null
-    : product.originalPrice ?? null;
+  const originalPriceText =
+    product.variants || product.sizePrices
+      ? selectedPrice.originalPrice
+        ? formatVnd(selectedPrice.originalPrice, locale)
+        : null
+      : (product.originalPrice ?? null);
 
   const handleAddToCart = () => {
     onAddToCart?.();
   };
 
+  const formatSizeLabel = (size: string) =>
+    size === 'CUSTOM'
+      ? t('details.customSize')
+      : size === 'FREE_SIZE'
+        ? t('details.freeSize')
+        : size;
+
+  const saleModeLabel = product.saleMode
+    ? t(`saleModes.${product.saleMode}`)
+    : t(`purchaseTypes.${product.purchaseType}`);
+  const hasSetItems = Boolean(product.setItems && product.setItems.length > 0);
+  const descriptionText = (product.longDescription || product.description || '').trim();
+  const hasAttributes = Boolean(product.attributes && product.attributes.length > 0);
+  const showMaterialInDetails = hideSpecs && Boolean(product.material);
+
   const optionGroupCount =
     Number(product.colors.length > 0) +
     Number(selectableSizes.length > 0) +
     Number(!previewMode && !isCustomProduct);
+
+  /**
+   * Cụm chọn Màu sắc · Kích thước · Số lượng:
+   * - Đồng bộ chiều cao `h-10` (40px) khớp tuyệt đối với nút MUA NGAY để đứng cùng 1 hàng gọn gàng.
+   * - Kích thước dùng cùng kiểu ô vuông + khung viền đỏ đô trượt theo mục đang chọn giống Màu sắc.
+   */
+  const variantControls =
+    optionGroupCount > 0 ? (
+      <div
+        className={cn(
+          'flex flex-wrap items-end gap-y-4',
+          previewMode ? (optionGroupCount >= 3 ? 'gap-x-8' : 'gap-x-10') : 'gap-x-6 xl:gap-x-7'
+        )}
+      >
+        {product.colors.length > 0 ? (
+          <div className="min-w-0">
+            <h2 className="font-(family-name:--font-lora) text-[13px] font-semibold text-(--text-main)">
+              {t('details.color')}: <span className="font-normal text-(--text-light)">{selectedColor}</span>
+            </h2>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              {product.colors.map((color) => {
+                const isActive = selectedColor === color.name;
+                return (
+                  <button
+                    key={color.name}
+                    type="button"
+                    title={color.name}
+                    aria-label={color.name}
+                    aria-pressed={isActive}
+                    onClick={() => onColorSelect(color.name, color.imageSrc)}
+                    className="relative grid size-10 cursor-pointer place-items-center"
+                  >
+                    {isActive ? (
+                      <motion.span
+                        layoutId={previewMode ? 'preview-product-color-ring' : 'product-color-ring'}
+                        className="absolute inset-0 border-2 border-(--primary-color)"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      />
+                    ) : null}
+                    <span
+                      className="size-6 shadow-[0_1px_3px_rgba(0,0,0,0.28)] transition-transform duration-300 hover:scale-110"
+                      style={{ backgroundColor: color.hex }}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
+
+        {selectableSizes.length > 0 ? (
+          <div className="min-w-0">
+            <div className="flex items-baseline gap-2.5">
+              <h2 className="font-(family-name:--font-lora) text-[13px] font-semibold text-(--text-main)">
+                {t('details.size')}:{' '}
+                <span className="font-normal text-(--text-light)">{selectedSize ? formatSizeLabel(selectedSize) : ''}</span>
+              </h2>
+              {onShowSizeGuide && !previewMode ? (
+                <button
+                  type="button"
+                  onClick={onShowSizeGuide}
+                  className="inline-flex cursor-pointer items-center gap-0.5 text-[11px] font-medium text-(--primary-ink) underline decoration-(--primary-color)/35 underline-offset-3 transition-colors hover:decoration-(--primary-color)"
+                >
+                  <span>{t('details.sizeGuide')}</span>
+                  <ArrowDown size={11} strokeWidth={1.8} aria-hidden="true" />
+                </button>
+              ) : null}
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              {selectableSizes.map((size) => {
+                const isActive = selectedSize === size;
+                const label = formatSizeLabel(size);
+                const isSquare = label.length <= 3;
+                return (
+                  <button
+                    key={size}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => onSizeSelect(size)}
+                    className={cn(
+                      'relative grid shrink-0 cursor-pointer place-items-center',
+                      isSquare ? 'size-10' : 'h-10 px-2'
+                    )}
+                  >
+                    {isActive ? (
+                      <motion.span
+                        layoutId={previewMode ? 'preview-product-size-ring' : 'product-size-ring'}
+                        className="absolute inset-0 border-2 border-(--primary-color)"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      />
+                    ) : null}
+                    <span
+                      className={cn(
+                        'relative grid place-items-center bg-(--bg-card) text-xs font-semibold shadow-[0_1px_3px_rgba(0,0,0,0.28)] transition-transform duration-300 hover:scale-110',
+                        isSquare ? 'size-6' : 'h-6 px-2',
+                        isActive ? 'text-(--primary-ink)' : 'text-(--text-main)'
+                      )}
+                    >
+                      {label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
+
+        {!previewMode && !isCustomProduct ? (
+          <div className="shrink-0">
+            <h2 className="font-(family-name:--font-lora) text-[13px] font-semibold text-(--text-main)">
+              {t('quickTailor.quantityLabel')}
+            </h2>
+            <QuantitySelector
+              size="sm"
+              value={quantity}
+              onChange={onQuantityChange ?? (() => {})}
+              max={MAX_LINE_QUANTITY}
+              labels={{ decrease: t('quantity.decrease'), increase: t('quantity.increase') }}
+              className="mt-2 h-10 w-[104px] px-1.5"
+            />
+          </div>
+        ) : null}
+      </div>
+    ) : null;
 
   return (
     <div className="flex h-full min-w-0 flex-col justify-between gap-6">
@@ -135,27 +278,47 @@ export default function ProductInfo({
         variants={stagger}
         initial="hidden"
         animate="show"
-        className={cn("flex flex-col", compact ? "gap-3.5" : "gap-6")}
+        className={cn('flex flex-col', compact ? 'gap-3.5' : 'gap-5')}
       >
-        {/* Nhóm 1: Tiêu đề, đánh giá, giá & mô tả */}
+        {/* Nhóm 1: Ngữ cảnh (danh mục · mã SP · hình thức bán), tiêu đề, giá + sao, mô tả & đặc tính */}
         <div>
+          {hideSpecs ? (
+            <motion.div
+              variants={rise}
+              className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px]"
+            >
+              <div className="flex flex-wrap items-center gap-2 uppercase tracking-[1.6px] text-(--text-light)">
+                {product.category ? <span>{product.category}</span> : null}
+                {product.category && (product.sku || product.id) ? (
+                  <span aria-hidden="true" className="size-1 rotate-45 bg-(--accent-color)" />
+                ) : null}
+                {product.sku || product.id ? (
+                  <span className="font-mono tracking-[1px] text-(--text-light)/85">{product.sku || product.id}</span>
+                ) : null}
+              </div>
+
+              <span className="inline-flex items-center rounded-[2px] border border-(--primary-color)/30 bg-(--primary-color)/[0.06] px-2 py-0.5 text-[11px] font-medium text-(--primary-ink)">
+                {saleModeLabel}
+              </span>
+            </motion.div>
+          ) : null}
+
           <motion.div variants={rise} className="flex items-start justify-between gap-4">
             <h1
               className={cn(
-                "font-semibold leading-tight text-[var(--primary-ink)]",
-                compact ? "text-[1.25rem] sm:text-[1.375rem]" : "text-[1.625rem] sm:text-[1.875rem] xl:text-[2.125rem]"
+                'font-semibold leading-tight text-[var(--primary-ink)]',
+                compact ? 'text-[1.25rem] sm:text-[1.375rem]' : 'text-[1.625rem] sm:text-[1.875rem] xl:text-[2.125rem]'
               )}
             >
               {product.name}
             </h1>
-            {/* Chỉ hiển thị nhãn khi hết hàng, bỏ nhãn "Còn hàng" cho thoáng */}
             {!canPurchase ? (
               <span
                 className={cn(
-                  "mt-0.5 shrink-0 px-2.5 py-1 text-[11px] font-semibold",
+                  'mt-0.5 shrink-0 px-2.5 py-1 text-[11px] font-semibold',
                   compact
-                    ? "rounded-md border border-[#E8DFD8] bg-[#F3ECE7] font-medium text-[var(--destructive)]"
-                    : "bg-[var(--destructive)]/10 text-[var(--destructive)]"
+                    ? 'rounded-md border border-[#E8DFD8] bg-[#F3ECE7] font-medium text-[var(--destructive)]'
+                    : 'bg-[var(--destructive)]/10 text-[var(--destructive)]'
                 )}
               >
                 {t('details.outOfStock')}
@@ -163,17 +326,16 @@ export default function ProductInfo({
             ) : null}
           </motion.div>
 
-          {/* Chỉ hiện mô tả ngắn nếu khác với mô tả chi tiết (chỉ ở chế độ preview không có phiếu phải) */}
           {!hideSpecs && product.description && product.longDescription && product.description !== product.longDescription ? (
-            <motion.p variants={rise} className={cn("text-[var(--text-light)]", compact ? "mt-1 text-[13px]" : "mt-1.5 text-sm")}>
+            <motion.p variants={rise} className={cn('text-[var(--text-light)]', compact ? 'mt-1 text-[13px]' : 'mt-1.5 text-sm')}>
               {product.description}
             </motion.p>
           ) : null}
 
-          {/* Giá nối liền với đánh giá sao (gọn trên 1 hàng, bỏ chữ "Dựa trên ...") */}
+          {/* Giá nối liền với đánh giá sao */}
           <motion.div
             variants={rise}
-            className={cn("flex flex-wrap items-center gap-x-3 gap-y-1.5", compact ? "mt-2" : "mt-2.5")}
+            className={cn('flex flex-wrap items-center gap-x-3 gap-y-1.5', compact ? 'mt-2' : 'mt-2.5')}
           >
             <div className="flex h-9 items-baseline gap-2.5 overflow-hidden" aria-live="polite">
               <AnimatePresence mode="popLayout" initial={false}>
@@ -183,7 +345,7 @@ export default function ProductInfo({
                   animate={{ y: 0, opacity: 1 }}
                   exit={{ y: '-100%', opacity: 0 }}
                   transition={{ duration: 0.45, ease: EASE }}
-                  className={cn("font-semibold text-[var(--primary-ink)]", compact ? "text-[1.25rem]/8" : "text-[1.5rem]/9")}
+                  className={cn('font-semibold text-[var(--primary-ink)]', compact ? 'text-[1.25rem]/8' : 'text-[1.5rem]/9')}
                 >
                   {priceText}
                 </motion.span>
@@ -220,204 +382,158 @@ export default function ProductInfo({
             </div>
           </motion.div>
 
-          {!hideSpecs && (product.longDescription || product.description) ? (
-            <motion.p variants={rise} className={cn("max-w-3xl text-[var(--text-main)]/90", compact ? "mt-2 text-[13px] leading-relaxed text-[#5C4D52]" : "mt-3.5 text-sm leading-7")}>
-              {product.longDescription || product.description}
+          {/* Mô tả sản phẩm */}
+          {descriptionText ? (
+            <motion.p
+              variants={rise}
+              className={cn(
+                'max-w-3xl whitespace-pre-line text-[var(--text-main)]/90',
+                compact ? 'mt-2 text-[13px] leading-relaxed text-[#5C4D52]' : 'mt-4 text-sm leading-7'
+              )}
+            >
+              {descriptionText}
             </motion.p>
+          ) : null}
+
+          {/* Chất liệu (có link sang Thư mục vải) nối liền với đặc tính thiết kế (Kiểu cổ, Kiểu tay, Họa tiết...) */}
+          {showMaterialInDetails || hasAttributes ? (
+            <motion.ul
+              variants={rise}
+              className={cn(
+                'grid grid-cols-1 gap-x-6 gap-y-2 text-[13px] sm:grid-cols-2',
+                compact ? 'mt-3 text-[12px]' : 'mt-5 border-t border-(--border)/70 pt-4'
+              )}
+            >
+              {showMaterialInDetails ? (
+                <li className="flex items-start gap-2 leading-5">
+                  <span
+                    aria-hidden="true"
+                    className="mt-[7px] size-1.5 shrink-0 rounded-full bg-[var(--primary-color)]/65"
+                  />
+                  <span className="min-w-0">
+                    <span className="text-[var(--text-light)]">{t('materialLabel')}:</span>{' '}
+                    {product.materialCode ? (
+                      <Link
+                        href={`/fabrics?fabric=${encodeURIComponent(product.materialCode)}`}
+                        className="inline-flex items-center gap-0.5 font-medium text-(--primary-ink) underline decoration-(--primary-color)/35 underline-offset-3 transition-colors hover:decoration-(--primary-color)"
+                      >
+                        <span>{product.material}</span>
+                        <ArrowUpRight size={12} strokeWidth={1.8} className="shrink-0" aria-hidden="true" />
+                      </Link>
+                    ) : (
+                      <span className="font-medium text-[var(--text-main)]">{product.material}</span>
+                    )}
+                  </span>
+                </li>
+              ) : null}
+              {product.attributes?.map((attribute) => (
+                <li key={attribute.id} className="flex items-start gap-2 leading-5">
+                  <span
+                    aria-hidden="true"
+                    className="mt-[7px] size-1.5 shrink-0 rounded-full bg-[var(--primary-color)]/65"
+                  />
+                  <span className="min-w-0">
+                    <span className="text-[var(--text-light)]">{attribute.label}:</span>{' '}
+                    <span className="font-medium text-[var(--text-main)]">{attribute.value}</span>
+                  </span>
+                </li>
+              ))}
+            </motion.ul>
+          ) : null}
+
+          {/* Các món trong bộ — hiển thị gọn 1 dải với sản phẩm bán Theo bộ */}
+          {hideSpecs && hasSetItems ? (
+            <motion.div
+              variants={rise}
+              className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1.5 border border-(--border)/75 bg-(--bg-secondary)/45 px-3.5 py-2.5 text-xs"
+            >
+              <span className="font-semibold uppercase tracking-[1px] text-(--text-light)">
+                {t('details.setItems')}:
+              </span>
+              <ul className="flex flex-wrap items-center gap-x-3 gap-y-1 text-(--text-main)">
+                {product.setItems!.map((item, index) => (
+                  <li key={`${item.label}-${index}`} className="inline-flex items-baseline gap-1">
+                    {index > 0 ? (
+                      <span aria-hidden="true" className="mr-2 size-1 rotate-45 bg-(--accent-color)" />
+                    ) : null}
+                    <span>{item.label}</span>
+                    <span className="font-mono text-[11px] font-semibold text-(--primary-ink)">×{item.quantity}</span>
+                  </li>
+                ))}
+              </ul>
+            </motion.div>
           ) : null}
         </div>
 
-        {/* Nhóm 2: Màu sắc · Kích thước · Số lượng đặt trên bảng size theo đúng luồng chọn mua */}
-        {optionGroupCount > 0 ? (
-          <motion.div
-            variants={rise}
-            className={cn(
-              "flex flex-wrap items-start gap-y-5",
-              optionGroupCount >= 3 ? "gap-x-10" : "gap-x-12",
-              compact && "mt-3.5"
-            )}
-          >
-            {product.colors.length > 0 ? (
-              <div className="min-w-0">
-                <h2 className="font-(family-name:--font-lora) text-[13px] font-semibold text-(--text-main)">
-                  {t('details.color')}: <span className="font-normal text-(--text-light)">{selectedColor}</span>
-                </h2>
-                <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                  {product.colors.map((color) => {
-                    const isActive = selectedColor === color.name;
-                    return (
-                      <button
-                        key={color.name}
-                        type="button"
-                        title={color.name}
-                        aria-label={color.name}
-                        aria-pressed={isActive}
-                        onClick={() => onColorSelect(color.name, color.imageSrc)}
-                        className="relative grid size-8 cursor-pointer place-items-center"
-                      >
-                        {isActive ? (
-                          <motion.span
-                            layoutId={previewMode ? "preview-product-color-ring" : "product-color-ring"}
-                            className="absolute inset-0 border-2 border-(--primary-color)"
-                            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                          />
-                        ) : null}
-                        <span
-                          className="size-5 shadow-[0_1px_3px_rgba(0,0,0,0.28)] transition-transform duration-300 hover:scale-110"
-                          style={{ backgroundColor: color.hex }}
-                        />
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : null}
-
-            {selectableSizes.length > 0 ? (
-              <div className="min-w-0">
-                <h2 className="font-(family-name:--font-lora) text-[13px] font-semibold text-(--text-main)">
-                  {t('details.size')}
-                </h2>
-                <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                  {selectableSizes.map((size) => {
-                    const isActive = selectedSize === size;
-                    return (
-                      <button
-                        key={size}
-                        type="button"
-                        aria-pressed={isActive}
-                        onClick={() => onSizeSelect(size)}
-                        className={`relative h-8 min-w-8 cursor-pointer border px-2.5 text-xs font-semibold transition-colors duration-300 ${
-                          isActive
-                            ? 'border-(--primary-color) text-white'
-                            : 'border-(--border) text-(--text-main) hover:border-(--primary-color)'
-                        }`}
-                      >
-                        {isActive ? (
-                          <motion.span
-                            layoutId={previewMode ? "preview-product-size-fill" : "product-size-fill"}
-                            className="absolute inset-0 bg-(--primary-color)"
-                            transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                          />
-                        ) : null}
-                        <span className="relative">
-                          {size === 'CUSTOM'
-                            ? t('details.customSize')
-                            : size === 'FREE_SIZE'
-                              ? t('details.freeSize')
-                              : size}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : null}
-
-            {!previewMode && !isCustomProduct ? (
-              <div className="shrink-0">
-                <h2 className="font-(family-name:--font-lora) text-[13px] font-semibold text-(--text-main)">
-                  {t('quickTailor.quantityLabel')}
-                </h2>
-                <QuantitySelector
-                  size="sm"
-                  value={quantity}
-                  onChange={onQuantityChange ?? (() => {})}
-                  max={MAX_LINE_QUANTITY}
-                  labels={{ decrease: t('quantity.decrease'), increase: t('quantity.increase') }}
-                  className="mt-2"
-                />
-              </div>
-            ) : null}
+        {/* Chế độ preview giữ cụm chọn màu & size ngay trong thân */}
+        {previewMode && variantControls ? (
+          <motion.div variants={rise} className={cn(compact && 'mt-1')}>
+            {variantControls}
           </motion.div>
         ) : null}
 
-        {/* Nhóm 3: Bảng kích thước tham chiếu ngay bên dưới (không tiêu đề, không nút mở rộng) */}
         {inlineSizeGuide ? (
           <motion.div variants={rise}>
             <div className="scrollbar-brand max-h-[250px] overflow-y-auto">{inlineSizeGuide}</div>
           </motion.div>
         ) : null}
 
-        {/* Thông số cơ bản & đặc tính thiết kế (giữ lại cho chế độ preview khi không có thẻ note bên phải) */}
+        {/* Thông số cơ bản (chỉ giữ cho chế độ preview) */}
         {!hideSpecs ? (
-          <>
-            <motion.dl
-              variants={rise}
-              className={cn(
-                "grid grid-cols-2 gap-x-6 gap-y-1.5 text-[var(--text-light)]",
-                compact
-                  ? "mt-3.5 rounded-xl border border-[#E8DFD8] bg-[#F7F2EE]/70 p-3 text-[12px]"
-                  : "mt-4 text-[13px]"
-              )}
-            >
-              <div>
-                <dt className="inline font-medium text-[var(--text-main)]">{t('details.sku')}:</dt>{" "}
-                <dd className="inline font-mono">{product.sku || product.id}</dd>
-              </div>
-              <div>
-                <dt className="inline font-medium text-[var(--text-main)]">{t('details.category')}:</dt>{" "}
-                <dd className="inline">{product.category}</dd>
-              </div>
-              <div>
-                <dt className="inline font-medium text-[var(--text-main)]">{t('materialLabel')}:</dt>{" "}
-                <dd className="inline">{product.material}</dd>
-              </div>
-              <div>
-                <dt className="inline font-medium text-[var(--text-main)]">{t('purchaseTypeLabel')}:</dt>{" "}
-                <dd className="inline">{t(`purchaseTypes.${product.purchaseType}`)}</dd>
-              </div>
-            </motion.dl>
-
-            {product.attributes && product.attributes.length > 0 ? (
-              <motion.ul
-                variants={rise}
-                className={cn(
-                  "grid grid-cols-1 gap-x-6 gap-y-1.5 text-[13px] sm:grid-cols-2",
-                  compact ? "mt-3 text-[12px]" : "mt-4"
-                )}
-              >
-                {product.attributes.map((attribute) => (
-                  <li key={attribute.id} className="flex items-start gap-2 leading-5">
-                    <span
-                      aria-hidden="true"
-                      className="mt-[7px] size-1.5 shrink-0 rounded-full bg-[var(--primary-color)]/65"
-                    />
-                    <span className="min-w-0">
-                      <span className="text-[var(--text-light)]">{attribute.label}:</span>{" "}
-                      <span className="font-medium text-[var(--text-main)]">{attribute.value}</span>
-                    </span>
-                  </li>
-                ))}
-              </motion.ul>
-            ) : null}
-          </>
+          <motion.dl
+            variants={rise}
+            className={cn(
+              'grid grid-cols-2 gap-x-6 gap-y-1.5 text-[var(--text-light)]',
+              compact
+                ? 'mt-1 rounded-xl border border-[#E8DFD8] bg-[#F7F2EE]/70 p-3 text-[12px]'
+                : 'mt-2 text-[13px]'
+            )}
+          >
+            <div>
+              <dt className="inline font-medium text-[var(--text-main)]">{t('details.sku')}:</dt>{' '}
+              <dd className="inline font-mono">{product.sku || product.id}</dd>
+            </div>
+            <div>
+              <dt className="inline font-medium text-[var(--text-main)]">{t('details.category')}:</dt>{' '}
+              <dd className="inline">{product.category}</dd>
+            </div>
+            <div>
+              <dt className="inline font-medium text-[var(--text-main)]">{t('materialLabel')}:</dt>{' '}
+              <dd className="inline">{product.material}</dd>
+            </div>
+            <div>
+              <dt className="inline font-medium text-[var(--text-main)]">{t('purchaseTypeLabel')}:</dt>{' '}
+              <dd className="inline">{t(`purchaseTypes.${product.purchaseType}`)}</dd>
+            </div>
+          </motion.dl>
         ) : null}
       </motion.div>
 
-      {/* Hàng thao tác mua neo sát đáy cột thông tin, thẳng hàng với đáy dải ảnh thu nhỏ */}
+      {/* Hàng đáy 1 hàng thẳng tắp (`h-10` đồng bộ): Màu sắc · Kích thước · Số lượng + MUA NGAY / ĐẶT MAY ĐO */}
       {!previewMode ? (
         <motion.div
           ref={actionRowRef}
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.45, ease: EASE }}
-          className="pt-1"
+          transition={{ duration: 0.6, delay: 0.35, ease: EASE }}
+          className="flex flex-wrap items-end justify-between gap-x-5 gap-y-4 border-t border-(--border)/70 pt-5 lg:flex-nowrap"
         >
+          {variantControls ? <div className="min-w-0">{variantControls}</div> : <div />}
+
           {isCustomProduct ? (
-            <div className="flex flex-wrap justify-end items-center gap-2.5 sm:gap-3">
+            <div className="flex shrink-0 items-center gap-2.5">
               <ActionButton
                 variant="confirm"
                 size="md"
                 icon={<Scissors size={15} strokeWidth={1.6} />}
                 onClick={onCustomTailor}
-                className="min-h-11 flex-1 sm:w-56 sm:flex-none"
+                className="h-10 min-h-10 w-full px-6 sm:w-auto sm:min-w-48"
               >
                 {t('customTailor')}
               </ActionButton>
             </div>
           ) : (
-            <div className="flex flex-wrap justify-end items-center gap-2.5 sm:gap-3">
+            <div className="flex shrink-0 items-center gap-2.5">
               {!hideAddToCart ? (
                 <ActionButton
                   variant="dialog"
@@ -425,7 +541,7 @@ export default function ProductInfo({
                   icon={<ShoppingBag size={15} strokeWidth={1.6} />}
                   disabled={!canPurchase}
                   onClick={handleAddToCart}
-                  className="min-h-11 flex-1 sm:min-w-44 sm:flex-none"
+                  className="h-10 min-h-10 px-5"
                 >
                   {t('addToCart')}
                 </ActionButton>
@@ -438,8 +554,8 @@ export default function ProductInfo({
                   disabled={!canPurchase}
                   onClick={onBuyNow}
                   className={cn(
-                    "min-h-11 flex-1 sm:flex-none",
-                    hideAddToCart ? "sm:min-w-52" : "sm:min-w-36"
+                    'h-10 min-h-10 px-6',
+                    hideAddToCart ? 'min-w-44 xl:min-w-48' : 'min-w-36'
                   )}
                 >
                   {t('buyNow')}
@@ -469,7 +585,7 @@ export default function ProductInfo({
               </p>
               <p className="truncate text-[11px] text-[var(--text-light)]">
                 <span className="font-semibold text-[var(--primary-ink)]">{priceText}</span>
-                {!isCustomProduct && selectedSize ? ` · ${t('sizeLabel')} ${selectedSize}` : ''}
+                {!isCustomProduct && selectedSize ? ` · ${t('sizeLabel')} ${formatSizeLabel(selectedSize)}` : ''}
               </p>
             </div>
             {isCustomProduct ? (

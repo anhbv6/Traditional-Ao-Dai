@@ -1,12 +1,11 @@
+import { apiClient } from "@/lib/api-client";
 import type { AfterSalesRequestPayload, AfterSalesRequestResult } from "../types/afterSales.types";
 
-/**
- * Gửi yêu cầu sửa đồ / đổi trả — hiện là MOCK (Backend chưa có module `returns`).
- * Khi có API: `apiClient.post("/api/after-sales", payload)` (multipart cho ảnh) và xoá phần giả lập dưới đây.
- */
-export const submitAfterSalesRequestApi = async (payload: AfterSalesRequestPayload): Promise<AfterSalesRequestResult> => {
-  void payload;
-  await new Promise((resolve) => setTimeout(resolve, 900));
-  const suffix = Math.random().toString(36).slice(2, 8).toUpperCase();
-  return { requestCode: `RQ-${suffix}` };
-};
+interface ApiData<T> {
+  data: T;
+  message?: string;
+}
+
+/** Gửi yêu cầu hậu mãi (sửa đồ / đổi / trả / bảo hành) về API thật — xác minh bằng mã đơn + SĐT/email */
+export const submitAfterSalesRequestApi = async (payload: AfterSalesRequestPayload): Promise<AfterSalesRequestResult> =>
+  (await apiClient.post<ApiData<AfterSalesRequestResult>>("/api/orders/after-sales", payload, { skipAuth: true })).data;

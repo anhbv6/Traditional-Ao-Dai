@@ -5,23 +5,25 @@
   "itemCount": "{count} thiết kế",
   "itemsLabel": "Thiết kế",
   "backToShop": "Quay lại Cửa hàng",
-  "totalValue": "Tổng giá trị",
+  "filter": {
+    "label": "Lọc theo loại",
+    "all": "Tất cả",
+    "ready": "May sẵn",
+    "custom": "May đo",
+    "sale": "Đang giảm giá"
+  },
   "sort": {
     "label": "Sắp xếp",
     "recent": "Mới thêm",
-    "priceAsc": "Giá tăng",
-    "priceDesc": "Giá giảm"
+    "priceAsc": "Giá thấp đến cao",
+    "priceDesc": "Giá cao đến thấp"
   },
   "empty": {
     "title": "Chưa có thiết kế nào",
-    "description": "Chạm vào biểu tượng trái tim trên sản phẩm để lưu những mẫu áo dài bạn yêu thích vào đây.",
-    "action": "Khám phá bộ sưu tập",
-    "eyebrow": "Danh sách yêu thích",
-    "secondary": "May áo theo số đo",
-    "suggestions": "Bắt đầu từ bộ sưu tập"
+    "description": "Thả tim trên sản phẩm để lưu tại đây.",
+    "action": "Khám phá cửa hàng"
   },
   "actions": {
-    "addAll": "Thêm tất cả vào giỏ",
     "clearAll": "Xóa tất cả",
     "confirmClear": "Xác nhận xóa",
     "cancel": "Hủy",
@@ -31,26 +33,22 @@
     "undo": "Hoàn tác",
     "close": "Đóng"
   },
+  "clearDialog": {
+    "title": "Xóa toàn bộ danh sách yêu thích?",
+    "description": "Tất cả {count} thiết kế đã lưu sẽ được gỡ khỏi danh sách này. Bạn vẫn có thể hoàn tác ngay sau khi xóa."
+  },
   "status": {
     "custom": "May đo",
-    "sale": "Giảm giá"
+    "sale": "Giảm giá",
+    "outOfStock": "Tạm hết hàng",
+    "unavailable": "Ngừng kinh doanh"
   },
   "undo": {
     "removed": "Đã bỏ “{name}” khỏi danh sách",
     "cleared": "Đã xóa {count} mẫu khỏi danh sách yêu thích"
   },
   "toast": {
-    "cleared": "Đã xóa toàn bộ danh sách yêu thích!",
-    "addedToCart": "Đã thêm sản phẩm vào giỏ hàng!",
-    "addedAllToCart": "Đã thêm {count} sản phẩm vào giỏ hàng!",
-    "nothingToAdd": "Các thiết kế may đo cần chọn số đo ở trang chi tiết.",
-    "customDropped": "“{name}” là mẫu may đo — hãy nhập số đo ở trang chi tiết."
-  },
-  "cartPanel": {
-    "title": "Giỏ hàng",
-    "hint": "Kéo thiết kế vào đây để thêm vào giỏ",
-    "release": "Thả để thêm vào giỏ",
-    "empty": "Giỏ hàng đang trống",
-    "dragTip": "Mẹo: kéo thẻ sang giỏ hàng bên phải để thêm nhanh"
+    "cleared": "Đã xóa toàn bộ danh sách yêu thích.",
+    "addedToCart": "Đã thêm sản phẩm vào giỏ hàng."
   }
 }

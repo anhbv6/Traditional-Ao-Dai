@@ -21,19 +21,19 @@ function ReviewBlock({
   children: React.ReactNode;
 }) {
   return (
-    <div className="border border-[var(--border)] bg-[var(--bg-main)]/50">
-      <div className="flex items-center justify-between gap-4 border-b border-[var(--border)] px-4 py-2.5">
-        <h3 className="m-0 text-[11px] font-semibold uppercase tracking-[2.5px] text-[var(--primary-ink)]">{title}</h3>
+    <div className="rounded-[3px] border border-(--border) bg-(--bg-main)/45">
+      <div className="flex items-center justify-between gap-4 border-b border-(--border) px-4 py-2.5">
+        <h3 className="m-0 text-xs font-semibold text-(--text-main)">{title}</h3>
         <button
           type="button"
           onClick={onEdit}
-          className="-mr-1.5 inline-flex cursor-pointer items-center gap-1.5 px-1.5 py-1 text-xs text-[var(--text-light)] transition-colors hover:text-[var(--primary-ink)]"
+          className="-mr-1.5 inline-flex cursor-pointer items-center gap-1.5 px-1.5 py-1 text-xs font-medium text-(--primary-ink) transition-opacity hover:opacity-75"
         >
-          <PenLine size={12} strokeWidth={1.6} aria-hidden="true" />
+          <PenLine size={12} strokeWidth={1.7} aria-hidden="true" />
           {editLabel}
         </button>
       </div>
-      <div className="px-4 py-3.5 text-sm leading-6 text-[var(--text-main)]">{children}</div>
+      <div className="px-4 py-3.5 text-sm leading-6 text-(--text-main)">{children}</div>
     </div>
   );
 }

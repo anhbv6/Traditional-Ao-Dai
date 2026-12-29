@@ -1,99 +1,72 @@
 "use client";
 
 import React from "react";
-import { motion } from "motion/react";
-import { Reveal } from "@/components/shared/Reveal";
-import { type ArticleContent } from "../../data/articleContent";
-
-const EASE = [0.22, 1, 0.36, 1] as const;
+import { type ArticleContentBlock } from "@repo/shared/catalog";
+import { cn } from "@/lib/utils";
 
 interface NewsBodyProps {
-  content: ArticleContent;
+  blocks: ArticleContentBlock[];
 }
 
 /**
- * Thân bài: cột chữ ~70 ký tự/dòng, chữ cái đầu lớn kiểu tạp chí.
- * Mỗi mục hiện dần khi cuộn tới; các ý chính đánh dấu hình thoi, viền trái đỏ đô;
- * lời trích chèn sau mục thứ hai với dấu ngoặc lớn mờ dần vào.
+ * Thân bài đồng bộ thiết kế với bản xem trước ở Admin (`ArticlePreviewDialog`):
+ * - `heading`: đánh số `01`, `02`, … màu đỏ đô Playfair Display, gắn `id="section-<n>"` khớp Mục lục.
+ * - `quote`: khung nền `--bg-main`, viền trái đỏ đô, chữ nghiêng Playfair Display màu `--primary-ink`.
+ * - `paragraph`: chữ đều dễ đọc; chỉ chữ đầu của đoạn đầu tiên (khi block đầu là đoạn văn, không phải trích dẫn) có drop-cap.
  */
-export function NewsBody({ content }: NewsBodyProps) {
+export function NewsBody({ blocks }: NewsBodyProps) {
+  if (blocks.length === 0) return null;
+
+  const headingOrderByIndex = new Map<number, number>();
+  for (let i = 0, count = 0; i < blocks.length; i += 1) {
+    if (blocks[i]?.type === "heading") {
+      count += 1;
+      headingOrderByIndex.set(i, count);
+    }
+  }
+
   return (
-    <div className="text-[15px] leading-8 text-[var(--text-main)] sm:text-[17px] sm:leading-9">
-      {content.intro && <Reveal>
-        <p className="whitespace-pre-line first-letter:float-left first-letter:mr-3 first-letter:mt-1 first-letter:font-[family-name:var(--font-playfair)] first-letter:text-[3.75rem] first-letter:font-semibold first-letter:leading-[0.85] first-letter:text-[var(--primary-ink)]">
-          {content.intro}
-        </p>
-      </Reveal>}
+    <div className="space-y-5 text-[15px] leading-8 text-(--text-main) sm:text-base sm:leading-8">
+      {blocks.map((block, index) => {
+        if (block.type === "heading") {
+          const headingNumber = headingOrderByIndex.get(index) ?? 1;
+          return (
+            <h2
+              key={`heading-${headingNumber}`}
+              id={`section-${headingNumber}`}
+              className="scroll-mt-32 flex items-baseline gap-3 pt-4 font-[family-name:var(--font-playfair)] text-xl font-semibold leading-snug text-(--primary-ink)"
+            >
+              <span className="font-[family-name:var(--font-lora)] text-xs font-normal tracking-[2px]">
+                {String(headingNumber).padStart(2, "0")}
+              </span>
+              <span>{block.text}</span>
+            </h2>
+          );
+        }
 
-      {content.sections.map((section, index) => (
-        <React.Fragment key={section.id}>
-          <section id={section.id} aria-labelledby={`${section.id}-heading`} className="scroll-mt-28 pt-10">
-            <Reveal>
-              <h2
-                id={`${section.id}-heading`}
-                className="flex items-baseline gap-3 text-[21px] font-semibold leading-snug text-[var(--text-main)] sm:text-[1.625rem]"
-              >
-                <span className="font-[family-name:var(--font-lora)] text-[13px] font-normal tracking-[2px] text-[var(--primary-ink)]">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                {section.heading}
-              </h2>
-            </Reveal>
-            <div className="mt-4 space-y-5">
-              {section.paragraphs.map((paragraph, pIndex) => (
-                <Reveal key={pIndex} delay={0.05}>
-                  {paragraph.startsWith("> ") ? <blockquote className="border-l border-(--border) pl-4 italic">{paragraph.slice(2)}</blockquote> : <p>{paragraph}</p>}
-                </Reveal>
-              ))}
-            </div>
+        if (block.type === "quote") {
+          return (
+            <blockquote
+              key={`quote-${index}`}
+              className="my-6 border-l-2 border-(--primary-color) bg-(--bg-main) py-4 pl-5 pr-4 font-[family-name:var(--font-playfair)] text-lg italic leading-relaxed text-(--primary-ink)"
+            >
+              {block.text}
+            </blockquote>
+          );
+        }
 
-            {section.highlights?.length ? (
-              <Reveal delay={0.1}>
-                <ul className="mt-7 space-y-3.5 border-l-2 border-[var(--primary-color)] bg-[var(--bg-main)] py-5 pl-5 pr-4 text-[15px] leading-7 sm:pl-7 sm:text-base">
-                  {section.highlights.map((item, hIndex) => (
-                    <motion.li
-                      key={hIndex}
-                      className="flex gap-3"
-                      initial={{ opacity: 0, x: -10 }}
-                      whileInView={{ opacity: 1, x: 0 }}
-                      viewport={{ once: true, margin: "0px 0px -10% 0px" }}
-                      transition={{ duration: 0.5, delay: hIndex * 0.08, ease: EASE }}
-                    >
-                      <span aria-hidden="true" className="mt-3 size-1.5 shrink-0 rotate-45 bg-[var(--accent-color)]" />
-                      <span>
-                        <strong className="font-semibold text-[var(--primary-ink)]">{item.bold}</strong> {item.text}
-                      </span>
-                    </motion.li>
-                  ))}
-                </ul>
-              </Reveal>
-            ) : null}
-          </section>
-
-          {index === 1 && content.quote.text ? (
-            <figure className="relative my-12 border-y border-[var(--border)] py-8 text-center sm:my-14 sm:py-10">
-              <motion.span
-                aria-hidden="true"
-                className="absolute -top-7 left-1/2 -translate-x-1/2 bg-[var(--bg-card)] px-3 font-[family-name:var(--font-playfair)] text-[4rem] leading-none text-[var(--accent-color)]"
-                initial={{ opacity: 0, y: 12 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.7, ease: EASE }}
-              >
-                &ldquo;
-              </motion.span>
-              <Reveal>
-                <blockquote className="mx-auto max-w-xl font-[family-name:var(--font-playfair)] text-[20px] italic leading-snug text-[var(--primary-ink)] sm:text-[1.625rem]">
-                  {content.quote.text}
-                </blockquote>
-                <figcaption className="mt-4 text-[11px] uppercase tracking-[2.5px] text-[var(--text-light)]">
-                  — {content.quote.author}
-                </figcaption>
-              </Reveal>
-            </figure>
-          ) : null}
-        </React.Fragment>
-      ))}
+        return (
+          <p
+            key={`p-${index}`}
+            className={cn(
+              index === 0 &&
+                "first-letter:float-left first-letter:mr-3 first-letter:mt-1 first-letter:font-[family-name:var(--font-playfair)] first-letter:text-5xl first-letter:font-semibold first-letter:leading-[0.85] first-letter:text-(--primary-ink)"
+            )}
+          >
+            {block.text}
+          </p>
+        );
+      })}
     </div>
   );
 }

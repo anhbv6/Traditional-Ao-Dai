@@ -1,23 +1,8 @@
 import { prisma } from '../../src'
 
-interface ArticleCategorySeed {
-  code: string
-  name: string
-  nameEn: string
-  order: number
-}
-
-const DEMO_ARTICLE_CATEGORIES: ArticleCategorySeed[] = [
-  { code: 'guide', name: 'Cẩm nang', nameEn: 'Guide', order: 0 },
-  { code: 'tips', name: 'Kinh nghiệm', nameEn: 'Tips', order: 1 },
-  { code: 'culture', name: 'Văn hóa', nameEn: 'Culture', order: 2 },
-  { code: 'trends', name: 'Xu hướng', nameEn: 'Trends', order: 3 },
-  { code: 'tailoring', name: 'May đo', nameEn: 'Tailoring', order: 4 },
-]
-
 interface ArticleSeed {
   slug: string
-  category: string
+  category: string | null
   title: string
   titleEn: string | null
   excerpt: string
@@ -58,7 +43,7 @@ interface FaqSeed {
 const DEMO_ARTICLES: ArticleSeed[] = [
   {
     slug: 'giu-nep-lua-to-tam-trong-mua-am',
-    category: 'guide',
+    category: null,
     title: 'Giữ nếp lụa tơ tằm trong những ngày ẩm gió Tây Bắc',
     titleEn: 'Caring for Mulberry Silk Ao Dai in Humid Highland Weather',
     excerpt:
@@ -92,7 +77,7 @@ const DEMO_ARTICLES: ArticleSeed[] = [
   },
   {
     slug: 'cach-do-ba-vong-tai-nha-truoc-khi-dat-may',
-    category: 'tailoring',
+    category: null,
     title: 'Cách tự lấy số đo áo dài tại nhà chuẩn như thợ tiệm',
     titleEn: 'How to Take Accurate Ao Dai Measurements at Home',
     excerpt:
@@ -126,7 +111,7 @@ const DEMO_ARTICLES: ArticleSeed[] = [
   },
   {
     slug: 'chon-mau-ao-dai-cuoi-ton-da-va-dang-nguoi',
-    category: 'tips',
+    category: null,
     title: 'Cách chọn sắc áo dài cưới hài hòa với làn da và không gian lễ',
     titleEn: 'Choosing Wedding Ao Dai Hues for Skin Tone and Venue',
     excerpt:
@@ -154,7 +139,7 @@ const DEMO_ARTICLES: ArticleSeed[] = [
   },
   {
     slug: 'ao-dai-tay-lo-va-phom-suong-nhip-song-hien-dai',
-    category: 'trends',
+    category: null,
     title: 'Áo dài tay lỡ và phom suông: nét thanh lịch cho ngày thường',
     titleEn: 'Three-Quarter Sleeves and Relaxed Drape for Everyday Wear',
     excerpt:
@@ -182,7 +167,7 @@ const DEMO_ARTICLES: ArticleSeed[] = [
   },
   {
     slug: 'hoa-tiet-chim-hac-va-hoa-sen-tren-ta-ao-truyen-thong',
-    category: 'culture',
+    category: null,
     title: 'Ý nghĩa họa tiết hạc trắng và hoa sen trên từng mũi thêu tay',
     titleEn: 'Symbolism of Cranes and Lotus Motifs in Hand Embroidery',
     excerpt:
@@ -210,7 +195,7 @@ const DEMO_ARTICLES: ArticleSeed[] = [
   },
   {
     slug: 'cau-chuyen-gam-det-thu-cong-va-hoa-van-sen',
-    category: 'culture',
+    category: null,
     title: 'Chuyện khung cửi dệt gấm hoa sen và những đường kim chậm rãi',
     titleEn: 'Behind the Lotus Brocade Loom and Unhurried Tailoring',
     excerpt:
@@ -310,14 +295,6 @@ const DEMO_FAQS: FaqSeed[] = [
  * Dữ liệu mẫu Nội dung & FAQ (bài viết tin tức, đánh giá/bình luận mẫu + câu hỏi thường gặp cho admin)
  */
 export async function seedContent(authorId: string, customerId?: string | null) {
-  for (const cat of DEMO_ARTICLE_CATEGORIES) {
-    await prisma.articleCategory.upsert({
-      where: { code: cat.code },
-      update: { name: cat.name, nameEn: cat.nameEn, order: cat.order },
-      create: cat,
-    })
-  }
-
   for (const topic of DEFAULT_FAQ_TOPICS) {
     await prisma.faqTopic.upsert({
       where: { code: topic.code },

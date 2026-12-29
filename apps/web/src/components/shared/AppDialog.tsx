@@ -2,7 +2,7 @@
 
 import { useState, type ReactElement, type ReactNode, type RefObject } from "react";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import { CircleCheck, Info, OctagonAlert, TriangleAlert, X, type LucideIcon } from "lucide-react";
+import { X, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { ActionButton, type ActionColors } from "./ActionButton";
@@ -11,7 +11,7 @@ import { ActionButton, type ActionColors } from "./ActionButton";
  * KIỂU DỮ LIỆU
  * ========================================================================== */
 
-/** Ngữ cảnh của hộp thoại — quyết định icon đầu và màu nút xác nhận */
+/** Ngữ cảnh của hộp thoại — quyết định màu nút xác nhận */
 export type AppDialogTone = "default" | "info" | "success" | "warning" | "danger";
 
 /** Bề rộng trên desktop. Mobile (< sm) luôn là bottom sheet tràn ngang. */
@@ -90,23 +90,6 @@ const SIZE_CLASS: Record<AppDialogSize, string> = {
   full: "sm:h-[calc(100svh-4rem)] sm:w-[calc(100vw-4rem)]",
 };
 
-const TONE_ICON: Record<AppDialogTone, LucideIcon | null> = {
-  default: null,
-  info: Info,
-  success: CircleCheck,
-  warning: TriangleAlert,
-  danger: OctagonAlert,
-};
-
-/** Màu icon theo tone dùng token trong globals.css để tương thích dark mode & theo mùa */
-const TONE_ICON_BOX: Record<AppDialogTone, string> = {
-  default: "border-(--border) bg-(--bg-secondary)/70 text-(--primary-ink)",
-  info: "border-(--primary-color)/20 bg-(--primary-color)/8 text-(--primary-ink)",
-  success: "border-(--success)/25 bg-(--success)/10 text-(--success)",
-  warning: "border-(--sale-gold)/30 bg-(--sale-gold)/10 text-(--sale-gold)",
-  danger: "border-(--danger)/25 bg-(--danger)/10 text-(--danger)",
-};
-
 /** Nút xác nhận của tone danger: đỏ cảnh báo theo token */
 const DANGER_COLORS: ActionColors = { bg: "var(--danger)", text: "#FFFFFF", border: "var(--danger)" };
 
@@ -132,7 +115,7 @@ export function AppDialog({
   description,
   eyebrow,
   tone = "default",
-  icon,
+  icon: _ignoredIcon,
   children,
   confirm,
   cancel,
@@ -158,7 +141,7 @@ export function AppDialog({
 
   const busy = pending || Boolean(confirm?.loading);
   const canDismiss = dismissible && !busy;
-  const Icon = icon === undefined ? TONE_ICON[tone] : icon;
+  void _ignoredIcon;
   const showClose = (showCloseButton ?? dismissible) && !busy;
   const cancelAction = cancel === false ? null : confirm || cancel ? (cancel ?? {}) : null;
   const hasFooter = Boolean(footer) || Boolean(confirm) || Boolean(cancelAction);
@@ -234,23 +217,11 @@ export function AppDialog({
           {/* ---------- Header ---------- */}
           <header
             className={cn(
-              "relative flex shrink-0 items-start gap-3.5 px-5 pt-5 sm:px-6 sm:pt-6",
+              "relative flex shrink-0 items-start px-5 pt-5 sm:px-6 sm:pt-6",
               hasBody ? "pb-3" : "pb-5",
               showClose && "pr-12 sm:pr-14",
             )}
           >
-            {Icon ? (
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "mt-0.5 grid size-9 shrink-0 place-items-center rounded-[3px] border",
-                  TONE_ICON_BOX[tone],
-                )}
-              >
-                <Icon size={17} strokeWidth={1.7} />
-              </span>
-            ) : null}
-
             <div className="min-w-0 flex-1">
               {eyebrow ? (
                 <p className="mb-1 text-[11px] font-medium uppercase tracking-[0.12em] text-(--text-light)">

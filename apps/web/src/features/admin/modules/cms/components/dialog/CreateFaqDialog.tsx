@@ -53,6 +53,7 @@ export function CreateFaqDialog({
     answerEn: "",
     category: initialCategory,
     isActive: true,
+    isFeatured: false,
   });
   const [showErrors, setShowErrors] = useState(false);
   const [lang, setLang] = useState<AdminContentLang>("vi");
@@ -72,6 +73,7 @@ export function CreateFaqDialog({
         answerEn: "",
         category: initialCategory,
         isActive: true,
+        isFeatured: false,
       });
     }
   }
@@ -215,13 +217,20 @@ export function CreateFaqDialog({
             </div>
           )}
 
-          <AdminCheckboxField
-            checked={values.isActive}
-            onChange={(isActive) => set("isActive", isActive)}
-            label={t("faqs.field.active")}
-            hint={t("faqs.field.activeHint")}
-            className="border-t border-dashed border-[#E4E4E7] pt-3"
-          />
+          <div className="grid gap-3 border-t border-dashed border-[#E4E4E7] pt-3 sm:grid-cols-2">
+            <AdminCheckboxField
+              checked={values.isActive}
+              onChange={(isActive) => set("isActive", isActive)}
+              label={t("faqs.field.active")}
+              hint={t("faqs.field.activeHint")}
+            />
+            <AdminCheckboxField
+              checked={values.isFeatured}
+              onChange={(isFeatured) => set("isFeatured", isFeatured)}
+              label={t("faqs.field.featured")}
+              hint={t("faqs.field.featuredHint")}
+            />
+          </div>
         </div>
       </AdminDialog>
 

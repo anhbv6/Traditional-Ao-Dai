@@ -2,7 +2,16 @@ import { Router } from 'express'
 import * as controller from './cms.controller'
 import { validate } from '../../core/middlewares/validate'
 import { rateLimit } from '../../core/middlewares/rateLimit'
-import { articleBySlugSchema, localeQuerySchema } from './cms.schema'
+import { optionalAuth, requireAuth } from '../../core/middlewares/authGuard'
+import {
+  articleBySlugSchema,
+  articleCommentDeleteSchema,
+  articleCommentVoteSchema,
+  articleFeedbackSchema,
+  createArticleCommentSchema,
+  faqsQuerySchema,
+  localeQuerySchema,
+} from './cms.schema'
 
 const router = Router()
 
@@ -16,6 +25,10 @@ const router = Router()
  *       - in: query
  *         name: locale
  *         schema: { type: string, enum: [vi, en], default: vi }
+ *       - in: query
+ *         name: featured
+ *         schema: { type: boolean }
+ *         description: Lọc chỉ lấy câu hỏi được ghim nổi bật khi đặt `true`
  *     responses:
  *       200:
  *         description: FAQS_FOUND
@@ -24,7 +37,7 @@ const router = Router()
  *       429:
  *         description: TOO_MANY_REQUESTS
  */
-router.get('/faqs', validate(localeQuerySchema), rateLimit({ name: 'cms-faqs-ip', max: 120, windowSec: 60 }), controller.listFaqs)
+router.get('/faqs', validate(faqsQuerySchema), rateLimit({ name: 'cms-faqs-ip', max: 120, windowSec: 60 }), controller.listFaqs)
 
 /**
  * @openapi
@@ -70,7 +83,97 @@ router.get('/articles', validate(localeQuerySchema), rateLimit({ name: 'cms-arti
  *       429:
  *         description: TOO_MANY_REQUESTS
  */
-router.get('/articles/:slug', validate(articleBySlugSchema), rateLimit({ name: 'cms-article-ip', max: 120, windowSec: 60 }), controller.getArticle)
+router.get('/articles/:slug', validate(articleBySlugSchema), rateLimit({ name: 'cms-article-ip', max: 120, windowSec: 60 }), optionalAuth, controller.getArticle)
+
+/**
+ * @openapi
+ * /api/cms/articles/{slug}/feedback:
+ *   put:
+ *     summary: Gửi đánh giá Hữu ích / Chưa hữu ích và chấm sao cho bài viết
+ *     tags: [CMS]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200: { description: ARTICLE_FEEDBACK_SAVED }
+ *       400: { description: VALIDATION_ERROR }
+ *       401: { description: AUTHENTICATION_REQUIRED }
+ *       404: { description: ARTICLE_NOT_FOUND }
+ *       429: { description: TOO_MANY_REQUESTS }
+ */
+router.put(
+  '/articles/:slug/feedback',
+  validate(articleFeedbackSchema),
+  rateLimit({ name: 'cms-article-feedback-ip', max: 30, windowSec: 60 }),
+  requireAuth,
+  controller.upsertArticleFeedback
+)
+
+/**
+ * @openapi
+ * /api/cms/articles/{slug}/comments:
+ *   post:
+ *     summary: Gửi bình luận hoặc phản hồi 1 cấp cho bài viết (mặc định PENDING chờ duyệt)
+ *     tags: [CMS]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       201: { description: ARTICLE_COMMENT_CREATED }
+ *       400: { description: VALIDATION_ERROR, ARTICLE_COMMENT_CONTENT_REQUIRED, ARTICLE_COMMENT_CONTENT_TOO_LONG, ARTICLE_COMMENT_REPLY_NESTED }
+ *       401: { description: AUTHENTICATION_REQUIRED }
+ *       404: { description: ARTICLE_NOT_FOUND, ARTICLE_COMMENT_NOT_FOUND }
+ *       429: { description: TOO_MANY_REQUESTS }
+ */
+router.post(
+  '/articles/:slug/comments',
+  validate(createArticleCommentSchema),
+  rateLimit({ name: 'cms-article-comment-ip', max: 10, windowSec: 600 }),
+  requireAuth,
+  controller.createArticleComment
+)
+
+/**
+ * @openapi
+ * /api/cms/articles/{slug}/comments/{commentId}/vote:
+ *   put:
+ *     summary: Bình chọn Hữu ích / Không hữu ích (hoặc gỡ) cho bình luận bài viết
+ *     tags: [CMS]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200: { description: ARTICLE_COMMENT_VOTED }
+ *       401: { description: AUTHENTICATION_REQUIRED }
+ *       404: { description: ARTICLE_NOT_FOUND, ARTICLE_COMMENT_NOT_FOUND }
+ *       429: { description: TOO_MANY_REQUESTS }
+ */
+router.put(
+  '/articles/:slug/comments/:commentId/vote',
+  validate(articleCommentVoteSchema),
+  rateLimit({ name: 'cms-article-comment-vote-ip', max: 60, windowSec: 60 }),
+  requireAuth,
+  controller.voteArticleComment
+)
+
+/**
+ * @openapi
+ * /api/cms/articles/{slug}/comments/{commentId}:
+ *   delete:
+ *     summary: Tự xóa mềm bình luận / phản hồi của chính mình
+ *     tags: [CMS]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200: { description: ARTICLE_COMMENT_DELETED }
+ *       401: { description: AUTHENTICATION_REQUIRED }
+ *       404: { description: ARTICLE_NOT_FOUND, ARTICLE_COMMENT_NOT_FOUND }
+ *       429: { description: TOO_MANY_REQUESTS }
+ */
+router.delete(
+  '/articles/:slug/comments/:commentId',
+  validate(articleCommentDeleteSchema),
+  rateLimit({ name: 'cms-article-comment-delete-ip', max: 20, windowSec: 600 }),
+  requireAuth,
+  controller.deleteArticleComment
+)
 
 /**
  * @openapi

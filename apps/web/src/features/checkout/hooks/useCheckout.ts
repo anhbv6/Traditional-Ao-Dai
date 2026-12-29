@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -15,12 +15,18 @@ import {
 import { type OrderQuoteDto } from "@repo/shared/shipping-payment";
 import { normalizeVoucherCode } from "@repo/shared/promotions";
 import { calculateCartTotals, useCartHydrated, useCartStore } from "@/features/cart";
+import { useAuthStore } from "@/features/auth";
 import { clearMeasurementDraft } from "@/features/bespoke";
 import { placeOrderApi, type PlaceOrderPayload } from "@/features/orders";
 import { useNotify } from "@/hooks/useNotify";
 import { extractErrorMessage } from "@/lib/messages";
 import { useRouter } from "@/i18n/routing";
-import { getCheckoutShippingPayment, quoteCheckout, type CheckoutDestination } from "../api/checkout.api";
+import {
+  getCheckoutSavedAddresses,
+  getCheckoutShippingPayment,
+  quoteCheckout,
+  type CheckoutDestination,
+} from "../api/checkout.api";
 import { shippingSchema } from "../validations/checkout.validation";
 import { CHECKOUT_STEPS, type CartItem, type CheckoutStep, type ShippingData, type ShippingFormInput } from "../types/checkout.types";
 
@@ -45,6 +51,7 @@ function toOrderLine(item: CartItem): PlaceOrderPayload["items"][number] {
     color: item.color,
     quantity: item.quantity,
     measurements: item.measurementValues && Object.keys(item.measurementValues).length > 0 ? item.measurementValues : undefined,
+    customNote: item.customNote?.trim() || undefined,
     bespoke: item.bespoke,
   };
 }
@@ -61,9 +68,17 @@ export function useCheckout() {
   const lenis = useLenis();
   const router = useRouter();
   const notify = useNotify();
-  const cartItems = useCartStore((state) => state.items);
+  const allCartItems = useCartStore((state) => state.items);
+  const selectedIds = useCartStore((state) => state.selectedIds);
+  const cartItems = useMemo(
+    () => allCartItems.filter((item) => selectedIds.includes(item.id)),
+    [allCartItems, selectedIds]
+  );
   const cartDiscount = useCartStore((state) => state.discount);
   const isLoaded = useCartHydrated();
+  const user = useAuthStore((state) => state.user);
+  const accessToken = useAuthStore((state) => state.accessToken);
+  const isAuthenticated = Boolean(user && accessToken);
 
   const [savedStep, setStep] = useState<CheckoutStep>("shipping");
   /** Bước xa nhất đã mở khoá — các bước trước đó bấm quay lại được trên thanh tiến trình */
@@ -78,12 +93,23 @@ export function useCheckout() {
     queryFn: ({ signal }) => getCheckoutShippingPayment(signal),
     staleTime: 30_000,
   });
+  const savedAddressesQuery = useQuery({
+    queryKey: ["checkout", "saved-addresses", user?.id ?? "guest"],
+    queryFn: ({ signal }) => getCheckoutSavedAddresses(signal),
+    enabled: isAuthenticated,
+    staleTime: 60_000,
+  });
 
   const shippingForm = useForm<ShippingFormInput, unknown, ShippingData>({
     resolver: zodResolver(shippingSchema),
     /* Kiểm tra khi rời ô lần đầu, sau đó kiểm tra lại theo từng lần gõ */
     mode: "onTouched",
-    defaultValues: EMPTY_SHIPPING,
+    defaultValues: {
+      ...EMPTY_SHIPPING,
+      fullName: user?.name ?? "",
+      phone: user?.phone ?? "",
+      email: user?.email ?? "",
+    },
   });
 
   const current = draft?.cartItems === cartItems ? draft : null;
@@ -171,8 +197,8 @@ export function useCheckout() {
         depositPercent: method === "DEPOSIT" ? depositPercent : undefined,
         locale,
       }),
-    onSuccess: ({ accessToken }) => {
-      useCartStore.getState().clear();
+    onSuccess: ({ accessToken }, { order }) => {
+      useCartStore.getState().removeItems(order.cartItems.map((item) => item.id));
       clearMeasurementDraft();
       router.replace({ pathname: "/checkout/thank-you", query: { token: accessToken } });
     },
@@ -194,6 +220,10 @@ export function useCheckout() {
     placeMutation.mutate({ order: current, method: paymentMethod });
   };
 
+  const clearSavedVoucher = () => {
+    useCartStore.getState().applyDiscount(null);
+  };
+
   return {
     t,
     locale,
@@ -201,10 +231,12 @@ export function useCheckout() {
     cartItems,
     totals,
     savedVoucherCode: cartDiscount?.code,
+    clearSavedVoucher,
     hasCustomItems: quote?.hasTailored ?? false,
     quote,
     paymentOptions,
     shippingConfig: configQuery.data,
+    savedAddresses: savedAddressesQuery.data ?? [],
     isQuoting: quoteMutation.isPending,
     step,
     direction,

@@ -3,11 +3,12 @@
 import React from "react";
 import { MotionConfig, motion, AnimatePresence } from "motion/react";
 import { ArrowRight, CalendarCheck, Info } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { formatVnd } from "@repo/shared";
 import { Link } from "@/i18n/routing";
 import { ActionButton } from "@/components/shared/ActionButton";
-import { BackButton } from "@/components/shared/BackButton";
 import { ChoiceGroup } from "@/components/shared/ChoiceGroup";
+import { PageIntro } from "@/components/shared/PageIntro";
 import { StepPanel } from "@/components/shared/StepPanel";
 import { TextAreaField } from "@/components/shared/TextAreaField";
 import { TextField } from "@/components/shared/TextField";
@@ -37,14 +38,15 @@ import { BespokeSummary } from "./BespokeSummary";
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 /**
- * Màn May áo dài theo yêu cầu — cùng bố cục Thanh toán (tràn màn, 2 cột ngay từ đầu trang):
- * - Trái: tiêu đề → 9 phần đánh số (StepPanel): dịp mặc → kiểu dáng → chất liệu → màu → cổ / tay / tà →
- *   trang trí → quần → số đo → thời gian & ghi chú. Mọi lựa chọn dùng ChoiceGroup chung (radio thật, bàn phím được).
- * - Phải (desktop): hình minh hoạ áo đổi theo lựa chọn + thông số + báo giá, ghim cao vừa màn hình.
- * - Mobile: tóm tắt nằm cuối + thanh tạm tính & nút thêm vào giỏ cố định ở đáy.
+ * Màn May áo dài theo yêu cầu — rút gọn từ 9 hộp thành 5 bước trực quan:
+ * 01. Dịp mặc & Kiểu dáng → 02. Chất liệu & Màu vải → 03. Chi tiết dáng áo, Trang trí & Quần
+ * → 04. Số đo → 05. Thời gian & Ghi chú thợ may.
+ * Phải (desktop): tóm tắt & báo giá ghim vừa khung nhìn; Mobile: thanh tạm tính ở đáy màn hình.
  */
 export function BespokeExperience() {
-  const { t, locale, config, setOption, selectOccasion, notes, setNotes, measurementsForm, quote, addToCart, reset } = useBespoke();
+  const tc = useTranslations("Common");
+  const { t, locale, config, setOption, selectOccasion, notes, setNotes, measurementsForm, quote, addToCart, reset } =
+    useBespoke();
   const notify = useNotify();
   const {
     register,
@@ -57,101 +59,108 @@ export function BespokeExperience() {
   // Thời gian may tiêu chuẩn (để hiện ở lựa chọn "Tiêu chuẩn" kể cả khi đang chọn may gấp)
   const standardQuote = quoteBespoke({ ...config, timeline: "standard" });
 
-  const summary = <BespokeSummary config={config} quote={quote} locale={locale} notes={notes} onAddToCart={addToCart} onReset={reset} />;
+  const summary = (
+    <BespokeSummary config={config} quote={quote} locale={locale} notes={notes} onAddToCart={addToCart} onReset={reset} />
+  );
 
   return (
     <MotionConfig reducedMotion="user">
       <div className="pb-20 font-[family-name:var(--font-lora)] text-[var(--text-main)] lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-8 lg:pb-0 xl:grid-cols-[minmax(0,1fr)_440px] xl:gap-12">
         <div className="min-w-0">
-          {/* Tiêu đề: mũi tên về Cửa hàng + eyebrow → tiêu đề + mô tả */}
-          <header className="mb-8 sm:mb-10">
-            <motion.div initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.6, ease: EASE }} className="flex items-center gap-2">
-              <BackButton href="/products" variant="inline" label={t("backToShop")} />
-              <p className="text-[10px] uppercase tracking-[3px] text-[var(--text-light)] sm:text-[11px]">{t("eyebrow")}</p>
-            </motion.div>
-            <motion.h1
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.1, ease: EASE }}
-              className="mt-3 text-2xl font-semibold leading-tight sm:text-3xl"
-            >
-              {t("title")}
-            </motion.h1>
-            <motion.p
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.2, ease: EASE }}
-              className="mt-1.5 max-w-2xl text-[13px] leading-6 text-[var(--text-light)]"
-            >
-              {t("subtitle")}
-            </motion.p>
-          </header>
+          <PageIntro
+            crumbs={[
+              { key: "home", label: tc("home"), href: "/" },
+              { key: "shop", label: tc("shop"), href: "/products" },
+              { key: "custom", label: t("eyebrow") },
+            ]}
+            title={t("title")}
+            subtitle={t("subtitle")}
+            className="mb-8 sm:mb-10"
+          />
 
           <div className="space-y-6">
-            {/* 01 — Dịp mặc */}
-            <StepPanel index={1} title={t("sections.occasion.title")} description={t("sections.occasion.description")}>
-              <ChoiceGroup
-                label={t("sections.occasion.title")}
-                columns={3}
-                value={config.occasion}
-                onChange={selectOccasion}
-                options={OCCASIONS.map((id) => ({
-                  value: id,
-                  label: t(`options.occasion.${id}.label`),
-                  description: t(`options.occasion.${id}.description`),
-                }))}
-              />
+            {/* 01 — Gợi ý theo dịp & Kiểu dáng */}
+            <StepPanel index={1} title={t("sections.style.title")} description={t("sections.style.description")}>
+              <div className="space-y-7">
+                <ChoiceGroup
+                  label={t("labels.occasionPreset")}
+                  hideLabel={false}
+                  variant="chip"
+                  value={config.occasion}
+                  onChange={selectOccasion}
+                  options={OCCASIONS.map((id) => ({
+                    value: id,
+                    label: t(`options.occasion.${id}.label`),
+                  }))}
+                />
+
+                <ChoiceGroup
+                  label={t("labels.style")}
+                  hideLabel={false}
+                  columns={2}
+                  value={config.style}
+                  onChange={(value) => setOption("style", value)}
+                  options={STYLES.map((style) => ({
+                    value: style.id,
+                    label: t(`options.style.${style.id}.label`),
+                    description: t(`options.style.${style.id}.description`),
+                    meta: price(style.basePrice),
+                  }))}
+                />
+              </div>
             </StepPanel>
 
-            {/* 02 — Kiểu dáng */}
-            <StepPanel index={2} title={t("sections.style.title")} description={t("sections.style.description")}>
-              <ChoiceGroup
-                label={t("sections.style.title")}
-                columns={2}
-                value={config.style}
-                onChange={(value) => setOption("style", value)}
-                options={STYLES.map((style) => ({
-                  value: style.id,
-                  label: t(`options.style.${style.id}.label`),
-                  description: t(`options.style.${style.id}.description`),
-                  meta: price(style.basePrice),
-                }))}
-              />
+            {/* 02 — Chất liệu & Màu vải */}
+            <StepPanel index={2} title={t("sections.fabricColor.title")} description={t("sections.fabricColor.description")}>
+              <div className="space-y-7">
+                <div>
+                  <ChoiceGroup
+                    label={t("labels.fabric")}
+                    hideLabel={false}
+                    columns={2}
+                    value={config.fabric}
+                    onChange={(value) => setOption("fabric", value)}
+                    options={FABRICS.map((fabric) => ({
+                      value: fabric.id,
+                      label: t(`options.fabric.${fabric.id}.label`),
+                      description: t(`options.fabric.${fabric.id}.description`),
+                      meta: surcharge(fabric.surcharge),
+                    }))}
+                  />
+                  <div className="mt-3">
+                    <Link
+                      href="/fabrics"
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--primary-ink)] underline-offset-4 hover:underline"
+                    >
+                      {t("labels.viewFabrics")}
+                      <ArrowRight size={13} strokeWidth={1.7} aria-hidden="true" />
+                    </Link>
+                  </div>
+                </div>
+
+                <ChoiceGroup
+                  label={t("labels.color")}
+                  hideLabel={false}
+                  variant="chip"
+                  value={config.color}
+                  onChange={(value) => setOption("color", value)}
+                  options={COLORS.map((color) => ({
+                    value: color.id,
+                    label: t(`options.color.${color.id}`),
+                    leading: (
+                      <span
+                        aria-hidden="true"
+                        className="size-4 shrink-0 rounded-full ring-1 ring-black/15"
+                        style={{ backgroundColor: color.hex }}
+                      />
+                    ),
+                  }))}
+                />
+              </div>
             </StepPanel>
 
-            {/* 03 — Chất liệu */}
-            <StepPanel index={3} title={t("sections.fabric.title")} description={t("sections.fabric.description")}>
-              <ChoiceGroup
-                label={t("sections.fabric.title")}
-                columns={2}
-                value={config.fabric}
-                onChange={(value) => setOption("fabric", value)}
-                options={FABRICS.map((fabric) => ({
-                  value: fabric.id,
-                  label: t(`options.fabric.${fabric.id}.label`),
-                  description: t(`options.fabric.${fabric.id}.description`),
-                  meta: surcharge(fabric.surcharge),
-                }))}
-              />
-            </StepPanel>
-
-            {/* 04 — Màu vải */}
-            <StepPanel index={4} title={t("sections.color.title")} description={t("sections.color.description")}>
-              <ChoiceGroup
-                label={t("sections.color.title")}
-                variant="chip"
-                value={config.color}
-                onChange={(value) => setOption("color", value)}
-                options={COLORS.map((color) => ({
-                  value: color.id,
-                  label: t(`options.color.${color.id}`),
-                  leading: <span aria-hidden="true" className="size-4 shrink-0 rounded-full ring-1 ring-black/15" style={{ backgroundColor: color.hex }} />,
-                }))}
-              />
-            </StepPanel>
-
-            {/* 05 — Cổ, tay & độ dài tà */}
-            <StepPanel index={5} title={t("sections.details.title")} description={t("sections.details.description")}>
+            {/* 03 — Chi tiết dáng áo, Trang trí & Quần */}
+            <StepPanel index={3} title={t("sections.details.title")} description={t("sections.details.description")}>
               <div className="space-y-7">
                 <ChoiceGroup
                   label={t("labels.collar")}
@@ -177,65 +186,73 @@ export function BespokeExperience() {
                   onChange={(value) => setOption("length", value)}
                   options={LENGTHS.map((id) => ({ value: id, label: t(`options.length.${id}`) }))}
                 />
+
+                <div className="border-t border-(--border) pt-7">
+                  <ChoiceGroup
+                    label={t("labels.decoration")}
+                    hideLabel={false}
+                    columns={2}
+                    value={config.decoration}
+                    onChange={(value) => setOption("decoration", value)}
+                    options={DECORATIONS.map((decoration) => ({
+                      value: decoration.id,
+                      label: t(`options.decoration.${decoration.id}.label`),
+                      description: t(`options.decoration.${decoration.id}.description`),
+                      meta:
+                        decoration.surcharge > 0
+                          ? `${surcharge(decoration.surcharge)}${decorationDays(decoration.extraDays)}`
+                          : undefined,
+                    }))}
+                  />
+                  <AnimatePresence initial={false}>
+                    {config.decoration === "embroidery" ? (
+                      <motion.div
+                        key="motif"
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: "auto" }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.35, ease: EASE }}
+                        className="overflow-hidden"
+                      >
+                        <ChoiceGroup
+                          className="pt-6"
+                          label={t("labels.motif")}
+                          hideLabel={false}
+                          variant="chip"
+                          value={config.motif}
+                          onChange={(value) => setOption("motif", value)}
+                          options={MOTIFS.map((id) => ({ value: id, label: t(`options.motif.${id}`) }))}
+                        />
+                      </motion.div>
+                    ) : null}
+                  </AnimatePresence>
+                </div>
+
+                <div className="border-t border-(--border) pt-7">
+                  <ChoiceGroup
+                    label={t("labels.pants")}
+                    hideLabel={false}
+                    columns={2}
+                    value={config.pants}
+                    onChange={(value) => setOption("pants", value)}
+                    options={PANTS.map((pants) => ({
+                      value: pants.id,
+                      label: t(`options.pants.${pants.id}.label`),
+                      description: t(`options.pants.${pants.id}.description`),
+                      meta: surcharge(pants.surcharge),
+                    }))}
+                  />
+                </div>
               </div>
             </StepPanel>
 
-            {/* 06 — Hoạ tiết & trang trí */}
-            <StepPanel index={6} title={t("sections.decoration.title")} description={t("sections.decoration.description")}>
-              <ChoiceGroup
-                label={t("sections.decoration.title")}
-                columns={2}
-                value={config.decoration}
-                onChange={(value) => setOption("decoration", value)}
-                options={DECORATIONS.map((decoration) => ({
-                  value: decoration.id,
-                  label: t(`options.decoration.${decoration.id}.label`),
-                  description: t(`options.decoration.${decoration.id}.description`),
-                  meta: decoration.surcharge > 0 ? `${surcharge(decoration.surcharge)}${decorationDays(decoration.extraDays)}` : undefined,
-                }))}
-              />
-              <AnimatePresence initial={false}>
-                {config.decoration === "embroidery" ? (
-                  <motion.div
-                    key="motif"
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: "auto" }}
-                    exit={{ opacity: 0, height: 0 }}
-                    transition={{ duration: 0.35, ease: EASE }}
-                    className="overflow-hidden"
-                  >
-                    <ChoiceGroup
-                      className="pt-6"
-                      label={t("labels.motif")}
-                      hideLabel={false}
-                      variant="chip"
-                      value={config.motif}
-                      onChange={(value) => setOption("motif", value)}
-                      options={MOTIFS.map((id) => ({ value: id, label: t(`options.motif.${id}`) }))}
-                    />
-                  </motion.div>
-                ) : null}
-              </AnimatePresence>
-            </StepPanel>
-
-            {/* 07 — Quần / chân váy */}
-            <StepPanel index={7} title={t("sections.pants.title")} description={t("sections.pants.description")}>
-              <ChoiceGroup
-                label={t("sections.pants.title")}
-                columns={2}
-                value={config.pants}
-                onChange={(value) => setOption("pants", value)}
-                options={PANTS.map((pants) => ({
-                  value: pants.id,
-                  label: t(`options.pants.${pants.id}.label`),
-                  description: t(`options.pants.${pants.id}.description`),
-                  meta: surcharge(pants.surcharge),
-                }))}
-              />
-            </StepPanel>
-
-            {/* 08 — Số đo */}
-            <StepPanel id={MEASUREMENTS_SECTION_ID} index={8} title={t("sections.measurements.title")} description={t("sections.measurements.description")}>
+            {/* 04 — Số đo */}
+            <StepPanel
+              id={MEASUREMENTS_SECTION_ID}
+              index={4}
+              title={t("sections.measurements.title")}
+              description={t("sections.measurements.description")}
+            >
               <ChoiceGroup
                 label={t("sections.measurements.title")}
                 columns={3}
@@ -268,7 +285,7 @@ export function BespokeExperience() {
                         options={STANDARD_SIZES.map((size) => ({ value: size, label: size }))}
                       />
                       <Link
-                        href="/faqs"
+                        href="/faqs?topic=sizing"
                         className="border-b border-[var(--primary-color)]/30 pb-0.5 text-[11px] uppercase tracking-[1.5px] text-[var(--text-light)] transition-colors hover:border-[var(--primary-color)] hover:text-[var(--primary-ink)]"
                       >
                         {t("labels.sizeGuide")}
@@ -310,8 +327,8 @@ export function BespokeExperience() {
               </AnimatePresence>
             </StepPanel>
 
-            {/* 09 — Thời gian & ghi chú */}
-            <StepPanel index={9} title={t("sections.timeline.title")} description={t("sections.timeline.description")}>
+            {/* 05 — Thời gian & Ghi chú */}
+            <StepPanel index={5} title={t("sections.timeline.title")} description={t("sections.timeline.description")}>
               <ChoiceGroup
                 label={t("sections.timeline.title")}
                 columns={2}
@@ -323,7 +340,10 @@ export function BespokeExperience() {
                   description:
                     id === "rush"
                       ? t("options.timeline.rush.description", { days: RUSH_DAYS })
-                      : t("options.timeline.standard.description", { min: standardQuote.minDays, max: standardQuote.maxDays }),
+                      : t("options.timeline.standard.description", {
+                          min: standardQuote.minDays,
+                          max: standardQuote.maxDays,
+                        }),
                 }))}
               />
               <TextAreaField
@@ -355,9 +375,18 @@ export function BespokeExperience() {
           <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
             <div className="min-w-0">
               <p className="text-[10px] uppercase tracking-[2px] text-[var(--text-light)]">{t("summary.price.total")}</p>
-              <p className="font-[family-name:var(--font-playfair)] text-lg font-semibold tabular-nums text-[var(--primary-ink)]">{price(quote.total)}</p>
+              <p className="font-[family-name:var(--font-playfair)] text-lg font-semibold tabular-nums text-[var(--primary-ink)]">
+                {price(quote.total)}
+              </p>
             </div>
-            <ActionButton variant="confirm" size="md" icon={<ArrowRight />} iconPosition="end" onClick={addToCart} className="shrink-0">
+            <ActionButton
+              variant="confirm"
+              size="md"
+              icon={<ArrowRight />}
+              iconPosition="end"
+              onClick={addToCart}
+              className="shrink-0"
+            >
               {t("actions.addToCart")}
             </ActionButton>
           </div>

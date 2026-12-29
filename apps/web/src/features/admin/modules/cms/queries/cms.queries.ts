@@ -162,6 +162,7 @@ export function toAdminFaq(faq: Awaited<ReturnType<typeof prisma.faq.findMany>>[
     category: faq.category,
     order: faq.order,
     isActive: faq.isActive,
+    isFeatured: faq.isFeatured,
     updatedAt: faq.updatedAt.toISOString(),
   };
 }

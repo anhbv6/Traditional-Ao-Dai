@@ -87,7 +87,7 @@ export function FaqAccordionItem({ id, index, question, answer, isOpen, onToggle
             transition={{ duration: 0.4, ease: EASE }}
             className="overflow-hidden"
           >
-            <p className="max-w-2xl pb-6 pl-10 pr-8 text-[15px] leading-7 text-[var(--text-light)] sm:pl-11 sm:pr-10">
+            <p className="max-w-2xl whitespace-pre-line pb-6 pl-10 pr-8 text-[15px] leading-7 text-[var(--text-light)] sm:pl-11 sm:pr-10">
               <Highlighted text={answer} query={query} />
             </p>
           </motion.div>

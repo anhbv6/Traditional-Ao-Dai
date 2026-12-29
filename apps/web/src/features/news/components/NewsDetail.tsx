@@ -1,17 +1,23 @@
 "use client";
 
-import React, { useRef } from "react";
+import React, { useMemo, useRef } from "react";
 import { MotionConfig } from "motion/react";
-import { useTranslations } from "next-intl";
+import { type ArticleContentBlock, type CatalogCollection } from "@repo/shared/catalog";
+import { useRouter } from "@/i18n/routing";
+import { CollectionBannerCarousel } from "@/features/products";
 import { type MockArticle } from "../types/news.types";
-import { type ArticleCategoryKey, type ArticleContent } from "../data/articleContent";
 import { useNewsDetail } from "../hooks/useNewsDetail";
-import { type PublicArticleComment } from "../api/publicNews.api";
+import { useArticleEngagement } from "../hooks/useArticleEngagement";
+import {
+  type PublicArticleComment,
+  type PublicArticleStats,
+  type PublicArticleViewer,
+} from "../api/publicNews.api";
 import { NewsHeader } from "./detail/NewsHeader";
 import { NewsBody } from "./detail/NewsBody";
 import { NewsToc } from "./detail/NewsToc";
 import { NewsShare } from "./detail/NewsShare";
-import { NewsCta } from "./detail/NewsCta";
+import { NewsEngagement } from "./detail/NewsEngagement";
 import { NewsPrevNext } from "./detail/NewsPrevNext";
 import { ReadingProgress } from "./detail/ReadingProgress";
 import { RelatedNewsSidebar } from "./detail/RelatedNewsSidebar";
@@ -20,75 +26,102 @@ import { NEWS_BLOCK_CLASS } from "./detail/newsBlock";
 interface NewsDetailProps {
   article: MockArticle;
   similarArticles: MockArticle[];
-  /** Bài mới hơn / cũ hơn trong danh sách */
   previousArticle: MockArticle | null;
   nextArticle: MockArticle | null;
-  /** Thân bài đã dựng sẵn ở server theo ngôn ngữ hiện tại (getArticleContent) */
-  content: ArticleContent;
-  categoryKey: ArticleCategoryKey;
+  blocks: ArticleContentBlock[];
+  collections: CatalogCollection[];
+  stats: PublicArticleStats;
+  viewer: PublicArticleViewer;
   comments: PublicArticleComment[];
 }
 
 /**
- * Trang chi tiết bài viết — bố cục 3 cột, mỗi phần là một khối có khung riêng để người đọc tập trung vào bài:
- * - Trái (xl+): mục lục + chia sẻ, ghim khi cuộn. Dưới xl mục lục thu gọn ở đầu khối thân bài.
- * - Giữa: đầu bài → thân bài → lời kêu gọi → đánh giá & bình luận (chung một khối) → bài trước / sau.
- * - Phải (lg+): bài viết liên quan (không khung), ghim khi cuộn. Trên mobile xếp xuống cuối trang.
+ * Trang chi tiết bài viết — bố cục 3 cột tràn rộng (`width="full"` ở page):
+ * - Cột trái (xl+): Mục lục → Chia sẻ, bám dưới breadcrumb dính.
+ * - Cột giữa: bài viết liền mạch (đầu bài + ảnh bìa + thân bài) → banner bộ sưu tập thật → đánh giá & bình luận → bài trước/sau.
+ * - Cột phải (lg+): Bài viết liên quan sát lề phải, bám dưới breadcrumb dính.
  */
-export function NewsDetail({ article, similarArticles, previousArticle, nextArticle, content, categoryKey, comments }: NewsDetailProps) {
+export function NewsDetail({
+  article,
+  similarArticles,
+  previousArticle,
+  nextArticle,
+  blocks,
+  collections,
+  stats,
+  viewer,
+  comments,
+}: NewsDetailProps) {
   const { loc, authorName, fullDate } = useNewsDetail(article);
-  const t = useTranslations("NewsPage.comments");
+  const router = useRouter();
   const bodyRef = useRef<HTMLDivElement>(null);
   const title = article.title[loc];
+
+  const engagement = useArticleEngagement({
+    slug: article.slug,
+    locale: loc,
+    initialStats: stats,
+    initialViewer: viewer,
+    initialComments: comments,
+  });
+
+  const tocSections = useMemo(() => {
+    const sections: { id: string; heading: string }[] = [];
+    for (const block of blocks) {
+      if (block.type === "heading") {
+        sections.push({ id: `section-${sections.length + 1}`, heading: block.text });
+      }
+    }
+    return sections;
+  }, [blocks]);
 
   return (
     <MotionConfig reducedMotion="user">
       <ReadingProgress targetRef={bodyRef} />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-8 xl:grid-cols-[190px_minmax(0,1fr)_300px]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-8 xl:grid-cols-[220px_minmax(0,1fr)_300px] 2xl:grid-cols-[240px_minmax(0,1fr)_320px]">
         <aside className="hidden xl:block">
-          <div className="sticky top-28 space-y-8">
-            <NewsToc sections={content.sections} variant="sidebar" />
+          <div className="sticky top-[calc(var(--site-header-h)+3.5rem)] space-y-8">
+            <NewsToc sections={tocSections} variant="sidebar" />
             <NewsShare title={title} layout="column" />
           </div>
         </aside>
 
         <div className="min-w-0 space-y-6">
-          <NewsHeader article={article} authorName={authorName} fullDate={fullDate} loc={loc} />
-
+          {/* Nối liền đầu bài, ảnh bìa và thân bài trong cùng một khối */}
           <div ref={bodyRef} className={NEWS_BLOCK_CLASS}>
+            <NewsHeader article={article} authorName={authorName} fullDate={fullDate} loc={loc} />
+
             <div className="xl:hidden">
-              <NewsToc sections={content.sections} variant="inline" />
+              <NewsToc sections={tocSections} variant="inline" />
             </div>
 
-            <NewsBody content={content} />
+            <NewsBody blocks={blocks} />
 
-            <div className="mt-10 border-t border-[var(--border)] pt-6">
+            {/* Màn nhỏ (< xl): giữ thanh Chia sẻ cuối bài */}
+            <div className="mt-8 border-t border-[var(--border)] pt-5 xl:hidden">
               <NewsShare title={title} />
             </div>
           </div>
 
-          <NewsCta categoryKey={categoryKey} />
-          {comments.length > 0 && <section className={NEWS_BLOCK_CLASS}>
-            <h2 className="mb-4 text-lg font-semibold">{t("title")}</h2>
-            <ul className="divide-y divide-(--border)">
-              {comments.map((comment) => <li key={comment.id} className="space-y-2 py-3">
-                {comment.author && <strong>{comment.author}</strong>}
-                <p className="whitespace-pre-line">{comment.content}</p>
-                {comment.replies.length > 0 && <ul className="space-y-2 border-l border-(--border) pl-4">
-                  {comment.replies.map((reply) => <li key={reply.id}>
-                    {reply.author && <strong>{reply.author}</strong>}
-                    <p className="whitespace-pre-line">{reply.content}</p>
-                  </li>)}
-                </ul>}
-              </li>)}
-            </ul>
-          </section>}
+          {collections.length > 0 ? (
+            <CollectionBannerCarousel
+              collections={collections}
+              locale={loc}
+              activeCollectionSlug={null}
+              headingAs="h2"
+              onSelectCollection={(slug) => router.push(`/products?collection=${encodeURIComponent(slug)}`)}
+              onClearCollection={() => router.push("/products")}
+            />
+          ) : null}
+
+          <NewsEngagement engagement={engagement} />
+
           <NewsPrevNext previous={previousArticle} next={nextArticle} loc={loc} />
         </div>
 
         <aside className="min-w-0">
-          <div className="lg:sticky lg:top-28">
+          <div className="lg:sticky lg:top-[calc(var(--site-header-h)+3.5rem)]">
             <RelatedNewsSidebar articles={similarArticles} loc={loc} />
           </div>
         </aside>

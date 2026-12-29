@@ -1,21 +1,33 @@
+import { getLocale } from 'next-intl/server';
+import { LOCALES, type Locale } from '@repo/shared';
+import { fetchPublicFaqs } from '@/features/faqs';
+import { getStorefrontSettings } from '@/lib/storefront-settings.server';
 import { ContactIntro } from './ContactIntro';
 import { ContactMessage } from './ContactMessage';
 import { ContactVisit } from './ContactVisit';
 import { ContactFaq } from './ContactFaq';
-import { getStorefrontSettings } from '@/lib/storefront-settings.server';
+
+const toLocale = (value: string): Locale => ((LOCALES as readonly string[]).includes(value) ? (value as Locale) : 'vi');
 
 /**
- * Trang Liên hệ — cùng ngôn ngữ thiết kế với trang Câu chuyện (tiêu đề căn trái, vạch kẻ mảnh,
- * góc vuông, dải đỏ thẫm) nhưng ưu tiên hành động:
- * Kênh liên hệ nhanh → Gửi lời nhắn (kèm các bước sau khi gửi) → Câu hỏi thường gặp → Ghé showroom (bản đồ cuối trang).
+ * Trang Liên hệ — ưu tiên hành động:
+ * Kênh liên hệ nhanh → Gửi lời nhắn (kèm các bước sau khi gửi) → Câu hỏi thường gặp (API thật từ Admin CMS) → Ghé showroom.
  */
 export async function ContactExperience() {
-  const settings = await getStorefrontSettings();
+  const locale = await getLocale();
+  const [settings, faqsData] = await Promise.all([
+    getStorefrontSettings(),
+    fetchPublicFaqs(toLocale(locale)),
+  ]);
+  const allFaqs = faqsData?.items ?? [];
+  const featuredFaqs = allFaqs.filter((item) => item.isFeatured);
+  const topFaqs = (featuredFaqs.length > 0 ? featuredFaqs : allFaqs).slice(0, 4);
+
   return (
     <>
       <ContactIntro brand={settings?.brand} social={settings?.social} />
       <ContactMessage />
-      <ContactFaq />
+      <ContactFaq items={topFaqs} />
       <ContactVisit brand={settings?.brand} />
     </>
   );

@@ -1,7 +1,9 @@
+import { type ProductColorSwatch } from "@/features/products";
+
 /**
- * Một sản phẩm trong danh sách yêu thích — bản chụp thông tin tại thời điểm thả tim.
+ * Một sản phẩm trong danh sách yêu thích — bản chụp lưu tạm ở localStorage khi bấm tim.
  * Tiền tệ: số nguyên VND (định dạng bằng `formatVnd` từ @repo/shared khi hiển thị).
- * Khi có API wishlist ở Backend, chỉ cần lưu `slug` và lấy dữ liệu mới nhất từ server.
+ * Trên trang Yêu thích, dữ liệu được làm mới từ catalog công khai theo `slug` để luôn đúng giá, khuyến mãi và biến thể.
  */
 export interface WishlistItem {
   /** Slug sản phẩm — khóa nhận diện (trùng với khóa trong giỏ hàng) */
@@ -23,3 +25,18 @@ export interface WishlistItem {
 export type NewWishlistItem = Omit<WishlistItem, "addedAt">;
 
 export type WishlistSortKey = "recent" | "priceAsc" | "priceDesc";
+
+export type WishlistFilterKey = "all" | "ready" | "custom" | "sale";
+
+/** Mục yêu thích sau khi đối chiếu với dữ liệu sản phẩm thật từ API catalog */
+export interface ResolvedWishlistItem extends WishlistItem {
+  hoverImage?: string;
+  colorSwatches: ProductColorSwatch[];
+  sizes: string[];
+  /** `true` khi sản phẩm còn mở bán & khả dụng trên cửa hàng */
+  available: boolean;
+  /** `true` khi sản phẩm không còn trong catalog công khai (đã ẩn / ngừng kinh doanh) */
+  isUnavailable: boolean;
+  /** `true` khi nên đưa sang trang chi tiết chọn màu / size thay vì tự thêm size mặc định */
+  chooseVariant: boolean;
+}

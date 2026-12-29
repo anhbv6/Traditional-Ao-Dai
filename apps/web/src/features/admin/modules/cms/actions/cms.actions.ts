@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { type z } from "zod";
 import { type Prisma } from "@repo/db";
 import { prisma } from "../../../core/server/db.server";
@@ -23,6 +23,7 @@ import {
   faqTopicIdSchema,
   moderateArticleCommentSchema,
   reorderFaqsSchema,
+  reorderFaqTopicsSchema,
   replyArticleCommentSchema,
   toggleArticlePublishSchema,
   toggleFaqActiveSchema,
@@ -35,9 +36,18 @@ import { ARTICLE_ISSUE_LEVEL, ARTICLE_LIMITS, articleIssues } from "../utils/cms
 
 const ACCESS = ADMIN_MODULE_ACCESS.cms;
 
+const CMS_FAQS_TAG = "cms-faqs";
+const CMS_ARTICLES_TAG = "cms-articles";
+
 function revalidateCms(articleId?: string) {
+  updateTag(CMS_FAQS_TAG);
+  updateTag(CMS_ARTICLES_TAG);
   revalidatePath("/admin/cms");
   revalidatePath("/admin/reviews/articles");
+  revalidatePath("/[locale]/faqs", "page");
+  revalidatePath("/[locale]/contact", "page");
+  revalidatePath("/[locale]/news", "page");
+  revalidatePath("/[locale]/news/[slug]", "page");
   if (articleId) revalidatePath(`/admin/cms/articles/${articleId}`);
 }
 
@@ -385,6 +395,7 @@ export async function createFaqAction(raw: z.input<typeof createFaqSchema>) {
         answerEn: values.answerEn || null,
         category: values.category,
         isActive: values.isActive,
+        isFeatured: values.isFeatured,
         order: (last._max.order ?? -1) + 1,
       },
     });
@@ -422,6 +433,7 @@ export async function updateFaqAction(raw: z.input<typeof updateFaqSchema>) {
         answerEn: values.answerEn || null,
         category: values.category,
         isActive: values.isActive,
+        isFeatured: values.isFeatured,
         order,
       },
     });
@@ -659,6 +671,38 @@ export async function deleteFaqTopicAction(raw: z.input<typeof faqTopicIdSchema>
   }
 }
 
+/** Server Action: đổi thứ tự hiển thị của các chủ đề FAQ (ghi lại 0..n theo danh sách ID) */
+export async function reorderFaqTopicsAction(raw: z.input<typeof reorderFaqTopicsSchema>) {
+  const auth = await authorizeAdminAction(ACCESS);
+  if (!auth.success) return auth;
+  const input = parseActionInput(reorderFaqTopicsSchema, raw);
+  if (!input.success) return input;
+  if (new Set(input.data.ids).size !== input.data.ids.length) {
+    return { success: false as const, error: "FAQ_TOPIC_REORDER_FAILED" };
+  }
+
+  try {
+    const matched = await prisma.faqTopic.count({ where: { id: { in: input.data.ids } } });
+    if (matched !== input.data.ids.length) {
+      return { success: false as const, error: "FAQ_TOPIC_REORDER_FAILED" };
+    }
+    await prisma.$transaction(
+      input.data.ids.map((id, order) => prisma.faqTopic.update({ where: { id }, data: { order } }))
+    );
+    await recordAudit({
+      actorId: auth.user.id,
+      action: "FAQ_TOPIC_REORDERED",
+      targetType: "FAQ_TOPIC",
+      metadata: { count: input.data.ids.length },
+    });
+    revalidateCms();
+    return { success: true as const, data: { ids: input.data.ids } };
+  } catch (error) {
+    console.error("Lỗi reorderFaqTopicsAction:", error);
+    return { success: false as const, error: "FAQ_TOPIC_REORDER_FAILED" };
+  }
+}
+
 // ─── Bình luận bài viết ──────────────────────────────────────────────────────
 
 /** Khóa bài viết trước khi thay đổi bình luận để các lần tính lại bộ đếm chạy tuần tự. */
@@ -691,10 +735,13 @@ export async function replyArticleCommentAction(raw: z.input<typeof replyArticle
   try {
     const parent = await prisma.articleComment.findFirst({
       where: { id: commentId, deletedAt: null },
-      select: { id: true, articleId: true, parentId: true, userId: true },
+      select: { id: true, articleId: true, parentId: true, userId: true, status: true },
     });
     if (!parent) return { success: false as const, error: "ARTICLE_COMMENT_NOT_FOUND" };
     if (parent.parentId !== null) return { success: false as const, error: "ARTICLE_COMMENT_REPLY_NESTED" };
+    if (parent.status === "HIDDEN" || parent.status === "REJECTED") {
+      return { success: false as const, error: "ARTICLE_COMMENT_UPDATE_FAILED" };
+    }
 
     // Mặc định @tag người viết bình luận gốc; nếu chọn trả lời một phản hồi cụ thể thì xác minh thuộc cùng nhánh
     let resolvedReplyToUserId: string | null = parent.userId;
@@ -714,9 +761,16 @@ export async function replyArticleCommentAction(raw: z.input<typeof replyArticle
       await lockArticleComments(tx, parent.articleId);
       const activeParent = await tx.articleComment.findUnique({
         where: { id: parent.id, deletedAt: null },
-        select: { id: true },
+        select: { id: true, status: true },
       });
-      if (!activeParent) return null;
+      if (!activeParent || activeParent.status === "HIDDEN" || activeParent.status === "REJECTED") return null;
+      // Nếu bình luận gốc đang PENDING và tiệm trực tiếp trả lời → tự duyệt bình luận gốc để khách thấy cả luồng
+      if (activeParent.status === "PENDING") {
+        await tx.articleComment.update({
+          where: { id: activeParent.id },
+          data: { status: "APPROVED", moderatedById: auth.user.id, moderatedAt: now, moderationNote: null },
+        });
+      }
       const reply = await tx.articleComment.create({
         data: {
           articleId: parent.articleId,

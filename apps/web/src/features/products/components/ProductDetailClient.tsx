@@ -9,7 +9,6 @@ import { HeartToggle } from './HeartToggle';
 import ProductGallery from './detail/ProductGallery';
 import ProductInfo from './detail/ProductInfo';
 import ProductReviews from './detail/ProductReviews';
-import { ProductSpecsNote } from './detail/ProductSpecsNote';
 import RelatedProducts from './detail/RelatedProducts';
 import { QuickTailorDrawer } from './QuickTailorDrawer';
 import { useProductDetail } from '../hooks/useProductDetail';
@@ -26,9 +25,9 @@ interface ProductDetailClientProps {
   relatedProducts: RelatedProductItem[];
   reviews: CatalogReview[];
   reviewCount: number;
-  /** Thông số bổ sung (các món trong bộ) hiển thị phía dưới khu chính */
+  /** Thông số bổ sung hiển thị phía dưới khu chính */
   extraDetailsSlot?: React.ReactNode;
-  /** Nội dung bảng kích thước hiển thị bên trong hộp thoại */
+  /** Bảng kích thước hiển thị như một đầu mục lớn phía trên Đánh giá của khách hàng */
   sizeGuideSlot?: React.ReactNode;
 }
 
@@ -85,83 +84,85 @@ export function ProductDetailClient({
     document.getElementById('product-reviews')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  /** Cuộn mượt xuống mục bảng kích thước bên dưới */
+  const scrollToSizeGuide = () => {
+    document.getElementById('product-size-guide')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   return (
     <>
-      <div className="product-detail-shell">
-        {/* Khối chính bên trái: Ảnh + Thông tin (bằng chiều cao nhau trọn 1 màn) + Đánh giá */}
-        <div className="min-w-0">
-          <div className="product-detail-hero">
-            {/* Cột trái: Ảnh sản phẩm cố định bề rộng cột & co giãn chiều cao bằng cột thông tin */}
-            <ProductGallery
-              galleryImages={galleryImages}
-              activeImageIndex={activeImageIndex}
-              onActiveImageIndexChange={setActiveImageIndex}
-              productName={product.name}
-              imageAlt={product.imageAlt}
-              defaultImageSrc={product.imageSrc}
-              imageFrameRef={galleryFrameRef}
-              isSticky={false}
-              fillHeight
-              topRightSlot={
-                <div className="flex items-center gap-0.5">
-                  {!isCustomProduct ? (
-                    <CartActionIcon
-                      disabled={!canPurchase}
-                      onAdd={handleAddToCart}
-                      label={t('addToCart')}
-                    />
-                  ) : null}
-                  <HeartToggle
-                    active={isWishlisted}
-                    onToggle={onWishlistToggle}
-                    labelOn={t('removeFromWishlist')}
-                    labelOff={t('addToWishlist')}
-                  />
-                </div>
-              }
-            />
+      {/* Bố cục 2 cột thoáng rộng: Ảnh sản phẩm (trái) & Thông tin + Chọn mua (phải) */}
+      <div className="product-detail-hero">
+        <ProductGallery
+          galleryImages={galleryImages}
+          activeImageIndex={activeImageIndex}
+          onActiveImageIndexChange={setActiveImageIndex}
+          productName={product.name}
+          imageAlt={product.imageAlt}
+          defaultImageSrc={product.imageSrc}
+          imageFrameRef={galleryFrameRef}
+          isSticky={false}
+          fillHeight
+          topRightSlot={
+            <div className="flex items-center gap-0.5">
+              {!isCustomProduct ? (
+                <CartActionIcon
+                  disabled={!canPurchase}
+                  onAdd={handleAddToCart}
+                  label={t('addToCart')}
+                />
+              ) : null}
+              <HeartToggle
+                active={isWishlisted}
+                onToggle={onWishlistToggle}
+                labelOn={t('removeFromWishlist')}
+                labelOff={t('addToWishlist')}
+              />
+            </div>
+          }
+        />
 
-            {/* Cột giữa: Nội dung sản phẩm + bảng kích thước đặt trực tiếp tại chỗ */}
-            <ProductInfo
-              product={product}
-              locale={locale}
-              selectedColor={selectedColor}
-              onColorSelect={onColorSelect}
-              selectedSize={selectedSize}
-              onSizeSelect={setSelectedSize}
-              quantity={quantity}
-              onQuantityChange={setQuantity}
-              onAddToCart={handleAddToCart}
-              onBuyNow={handleBuyNow}
-              onCustomTailor={() => setTailorDrawerOpen(true)}
-              inlineSizeGuide={sizeGuideSlot}
-              hideSpecs
-              hideAddToCart={!isCustomProduct}
-              reviewCount={reviewCount}
-              currentImageSrc={currentImageSrc}
-              selectedPrice={selectedPrice}
-              canPurchase={canPurchase}
-              selectableSizes={selectableSizes}
-              onShowReviews={scrollToReviews}
-            />
-          </div>
-
-          {/* Màn nhỏ (< 1140px): phiếu thông số hiện gọn ngay dưới thông tin sản phẩm */}
-          <div className="product-detail-note-mobile">
-            <ProductSpecsNote product={product} className="w-full" />
-          </div>
-        </div>
-
-        {/* Cột phải (≥ 1140px): Phiếu thông số kiểu hóa đơn chỉ nằm cạnh khối sản phẩm phía trên */}
-        <div className="product-detail-note-desktop">
-          <ProductSpecsNote product={product} className="w-full" />
-        </div>
+        <ProductInfo
+          product={product}
+          locale={locale}
+          selectedColor={selectedColor}
+          onColorSelect={onColorSelect}
+          selectedSize={selectedSize}
+          onSizeSelect={setSelectedSize}
+          quantity={quantity}
+          onQuantityChange={setQuantity}
+          onAddToCart={handleAddToCart}
+          onBuyNow={handleBuyNow}
+          onCustomTailor={() => setTailorDrawerOpen(true)}
+          hideSpecs
+          hideAddToCart={!isCustomProduct}
+          reviewCount={reviewCount}
+          currentImageSrc={currentImageSrc}
+          selectedPrice={selectedPrice}
+          canPurchase={canPurchase}
+          selectableSizes={selectableSizes}
+          onShowReviews={scrollToReviews}
+          onShowSizeGuide={sizeGuideSlot ? scrollToSizeGuide : undefined}
+        />
       </div>
 
-      {/* Thông số bổ sung (VD các món trong bộ) — trải đủ chiều rộng khung trang */}
       {extraDetailsSlot}
 
-      {/* Đánh giá & bình luận — trải đủ chiều rộng khung trang, phiếu thông số không trôi xuống vùng này */}
+      {/* Bảng kích thước — đầu mục lớn nằm ngay phía trên Đánh giá của khách hàng */}
+      {sizeGuideSlot ? (
+        <section
+          id="product-size-guide"
+          aria-label={t('details.sizeGuide')}
+          className="mt-14 scroll-mt-32 border-t border-(--border) pt-12 sm:mt-16 sm:pt-14"
+        >
+          <h2 className="mb-5 font-(family-name:--font-playfair) text-2xl font-semibold text-(--text-main)">
+            {t('details.sizeGuide')}
+          </h2>
+          {sizeGuideSlot}
+        </section>
+      ) : null}
+
+      {/* Đánh giá & bình luận */}
       <ProductReviews
         slug={product.slug ?? product.id}
         locale={locale}

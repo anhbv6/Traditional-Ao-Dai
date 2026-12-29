@@ -1302,10 +1302,10 @@ model AuditLog {
 // NỘI DUNG CMS: TIN TỨC & FAQ
 // ==========================================
 
-// Chuyên mục bài viết do admin quản lý
+// Chuyên mục bài viết do admin quản lý (mặc định trống, admin tự tạo)
 model ArticleCategory {
   id        String   @id @default(uuid())
-  code      String   @unique // guide, tips, culture, trends, tailoring, hoặc mã do admin tạo
+  code      String   @unique // Mã chuyên mục trung lập do hệ thống cấp (ac-0001...)
   name      String
   nameEn    String?
   order     Int      @default(0)
@@ -1457,12 +1457,14 @@ model Faq {
   category   String?  // Mã chủ đề khớp FaqTopic.code (sizing | shipping | materials | refunds | ...)
   order      Int      @default(0)
   isActive   Boolean  @default(true)
+  isFeatured Boolean  @default(false) // Ghim câu hỏi nổi bật (ưu tiên hiển thị trên trang Liên hệ)
 
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
   @@index([category, order])
   @@index([isActive, category, order])
+  @@index([isActive, isFeatured, order])
 }
 
 // Lịch hẹn khách đến tiệm: lấy số đo, thử áo, lấy áo

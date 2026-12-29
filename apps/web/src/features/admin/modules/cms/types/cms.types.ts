@@ -119,6 +119,7 @@ export interface AdminFaq {
   category: string | null;
   order: number;
   isActive: boolean;
+  isFeatured: boolean;
   updatedAt: string;
 }
 
@@ -152,6 +153,7 @@ export interface FaqFormValues {
   answerEn: string;
   category: string;
   isActive: boolean;
+  isFeatured: boolean;
 }
 
 export interface FaqTopicFormValues {

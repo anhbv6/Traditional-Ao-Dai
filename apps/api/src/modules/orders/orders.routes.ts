@@ -4,6 +4,7 @@ import { validate } from '../../core/middlewares/validate'
 import { rateLimit } from '../../core/middlewares/rateLimit'
 import { optionalAuth, requireAuth } from '../../core/middlewares/authGuard'
 import {
+  createAfterSalesTicketSchema,
   listMyOrdersSchema,
   lookupOrderSchema,
   myOrderParamsSchema,
@@ -163,6 +164,51 @@ router.post(
   byIp('order-lookup-ip', 10, 15 * MINUTE),
   byBody('order-lookup-code', 'orderCode', 5, 15 * MINUTE),
   controller.lookupOrder
+)
+
+/**
+ * @openapi
+ * /api/orders/after-sales:
+ *   post:
+ *     summary: Gửi yêu cầu sửa đồ / đổi trả / bảo hành (công khai, xác minh bằng mã đơn + SĐT/email)
+ *     description: Tạo phiếu ReturnTicket (trạng thái NEW) và ghi sự kiện SUBMITTED để xử lý trong Admin /admin/returns. Chỉ mở khi đơn đã giao (DELIVERED); áo may đo không được đổi hoặc trả hàng.
+ *     tags: [Orders]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [orderCode, contact, itemIndex, service, reason, description, handover]
+ *             properties:
+ *               orderCode: { type: string, example: TC-2611-AB7K }
+ *               contact: { type: string, example: '0912345678' }
+ *               itemIndex: { type: integer, minimum: 0 }
+ *               service: { type: string, enum: [ALTERATION, EXCHANGE, RETURN, WARRANTY] }
+ *               reason: { type: string, example: TOO_LOOSE }
+ *               description: { type: string, minLength: 10, maxLength: 1000 }
+ *               handover: { type: string, enum: [STORE, POST] }
+ *               photoCount: { type: integer, minimum: 0, maximum: 5 }
+ *     responses:
+ *       201:
+ *         description: AFTER_SALES_CREATED — data { requestCode }
+ *       400:
+ *         description: VALIDATION_ERROR, AFTER_SALES_ITEM_REQUIRED, AFTER_SALES_REASON_REQUIRED, AFTER_SALES_DESCRIPTION_TOO_SHORT, AFTER_SALES_DESCRIPTION_TOO_LONG, AFTER_SALES_CUSTOM_FIT_NOT_ALLOWED
+ *       404:
+ *         description: ORDER_LOOKUP_FAILED
+ *       409:
+ *         description: AFTER_SALES_ORDER_NOT_ELIGIBLE, AFTER_SALES_DUPLICATE_OPEN
+ *       429:
+ *         description: TOO_MANY_REQUESTS
+ *       500:
+ *         description: AFTER_SALES_CREATE_FAILED
+ */
+router.post(
+  '/after-sales',
+  validate(createAfterSalesTicketSchema),
+  byIp('order-after-sales-ip', 10, 15 * MINUTE),
+  byBody('order-after-sales-code', 'orderCode', 5, 15 * MINUTE),
+  controller.createAfterSalesTicket
 )
 
 /**

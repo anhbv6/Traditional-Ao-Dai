@@ -69,6 +69,8 @@ export const updateFaqTopicSchema = z.object({
 });
 
 export const faqTopicIdSchema = z.object({ topicId: z.uuid() });
+/** Thứ tự mới của toàn bộ chủ đề FAQ (id theo thứ tự hiển thị) */
+export const reorderFaqTopicsSchema = z.object({ ids: z.array(z.uuid()).min(1).max(100) });
 
 export const faqFormSchema = z.object({
   question: z.string().trim().min(1, "FAQ_QUESTION_REQUIRED").max(FAQ_LIMITS.question, "TEXT_TOO_LONG"),
@@ -78,6 +80,7 @@ export const faqFormSchema = z.object({
   // Mã chủ đề — action kiểm tra lại với bảng FaqTopic
   category: z.string().trim().min(1, "FAQ_TOPIC_REQUIRED").max(FAQ_TOPIC_LIMITS.code),
   isActive: z.boolean(),
+  isFeatured: z.boolean().default(false),
 });
 
 export const createFaqSchema = faqFormSchema;

@@ -35,7 +35,7 @@ import { ReplyCommentDialog, type ReplyCommentMention } from "../dialog/ReplyCom
 
 const SHOP_TIME_ZONE = "Asia/Ho_Chi_Minh";
 
-type ArticleFeedback = Pick<AdminArticleRow, "title" | "likeCount" | "dislikeCount" | "ratingSum" | "ratingCount" | "commentCount">;
+export type ArticleFeedback = Pick<AdminArticleRow, "title" | "likeCount" | "dislikeCount" | "ratingSum" | "ratingCount" | "commentCount">;
 type ModeratableComment = Pick<AdminArticleComment, "id" | "authorName" | "status">;
 
 interface CommentEntryProps {
@@ -156,8 +156,8 @@ function ArticleFeedbackSummary({ likeCount, dislikeCount, ratingSum, ratingCoun
   );
 }
 
-/** Danh sách kiểm duyệt bình luận và phản hồi của bài đang soạn. */
-export function ArticleCommentsCard({ comments, feedback }: { comments: AdminArticleComment[]; feedback: ArticleFeedback }) {
+/** Nội dung thống kê đánh giá & danh sách kiểm duyệt bình luận (dùng trong dialog chi tiết bài viết hoặc thẻ độc lập). */
+export function ArticleCommentsContent({ comments, feedback }: { comments: AdminArticleComment[]; feedback: ArticleFeedback }) {
   const t = useTranslations("AdminPage.cms");
   const format = useFormatter();
   const router = useRouter();
@@ -257,87 +257,68 @@ export function ArticleCommentsCard({ comments, feedback }: { comments: AdminArt
 
   return (
     <>
-      <section className={cn(ADMIN_CARD_CLASS, "divide-y divide-dashed divide-[#E4E4E7]")}>
-        <header className="flex flex-wrap items-start justify-between gap-3 px-4 py-4 sm:px-5">
-          <div className="min-w-0 flex-1">
-            <h2 className="text-lg font-semibold text-[#09090B]">{t("editor.sections.comments")}</h2>
-            <p className="mt-0.5 text-xs leading-relaxed text-[#71717A]">{t("editor.commentsDescription")}</p>
-          </div>
-          <Link
-            href={`/admin/reviews/articles?search=${encodeURIComponent(feedback.title)}`}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#3F3F46] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
-          >
-            {t("comments.openBoard")}
-            <ExternalLink size={12} className="text-[#A1A1AA]" aria-hidden />
-          </Link>
-        </header>
-        <div className="p-4 sm:p-5">
-        <ArticleFeedbackSummary {...feedback} />
+      <ArticleFeedbackSummary {...feedback} />
 
-        {comments.length === 0 ? (
-          <p className="py-8 text-center text-sm text-[#71717A]">{t("comments.emptyArticle")}</p>
-        ) : (
-          <ul className="divide-y divide-[#E4E4E7]">
-            {comments.map((comment) => (
-              <li key={comment.id} className="py-4 last:pb-0">
-                <CommentEntry
-                  authorName={comment.authorName}
-                  authorEmail={comment.authorEmail}
-                  status={comment.status}
-                  statusLabel={t(`comments.status.${comment.status}`)}
-                  content={comment.content}
-                  moderationNote={comment.moderationNote}
-                  moderationNoteLabel={
-                    comment.moderationNote ? t("comments.moderationNotePrefix", { note: comment.moderationNote }) : undefined
-                  }
-                  createdAt={comment.createdAt}
-                  formattedDate={formatDate(comment.createdAt)}
-                  likeCount={comment.likeCount}
-                  dislikeCount={comment.dislikeCount}
-                  unansweredLabel={needsArticleCommentReply(comment) ? t("comments.unanswered") : undefined}
-                  menu={actions(comment, comment)}
-                />
+      {comments.length === 0 ? (
+        <p className="py-8 text-center text-sm text-[#71717A]">{t("comments.emptyArticle")}</p>
+      ) : (
+        <ul className="divide-y divide-[#E4E4E7]">
+          {comments.map((comment) => (
+            <li key={comment.id} className="py-4 last:pb-0">
+              <CommentEntry
+                authorName={comment.authorName}
+                authorEmail={comment.authorEmail}
+                status={comment.status}
+                statusLabel={t(`comments.status.${comment.status}`)}
+                content={comment.content}
+                moderationNote={comment.moderationNote}
+                moderationNoteLabel={
+                  comment.moderationNote ? t("comments.moderationNotePrefix", { note: comment.moderationNote }) : undefined
+                }
+                createdAt={comment.createdAt}
+                formattedDate={formatDate(comment.createdAt)}
+                likeCount={comment.likeCount}
+                dislikeCount={comment.dislikeCount}
+                unansweredLabel={needsArticleCommentReply(comment) ? t("comments.unanswered") : undefined}
+                menu={actions(comment, comment)}
+              />
 
-                {comment.replies.length > 0 && (
-                  <details className="group/replies mt-3" open={comment.replies.some((r) => r.status === "PENDING")}>
-                    <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-md py-1 text-xs font-medium text-[#52525B] transition-colors hover:text-[#09090B] [&::-webkit-details-marker]:hidden">
-                      <ChevronRight size={14} aria-hidden className="transition-transform group-open/replies:rotate-90" />
-                      {t("comments.replySummary", { count: comment.replies.length })}
-                    </summary>
-                    <ul className="mt-2 divide-y divide-[#F4F4F5] border-l-2 border-[#E4E4E7] pl-4">
-                      {comment.replies.map((reply) => (
-                        <li key={reply.id} className="py-3 first:pt-1 last:pb-1">
-                          <CommentEntry
-                            authorName={reply.authorName}
-                            authorEmail={reply.authorEmail}
-                            status={reply.status}
-                            statusLabel={t(`comments.status.${reply.status}`)}
-                            authorBadge={reply.isAuthorReply ? t("comments.authorBadge") : undefined}
-                            mentionName={reply.replyToAuthorName}
-                            content={reply.content}
-                            moderationNote={reply.moderationNote}
-                            moderationNoteLabel={
-                              reply.moderationNote ? t("comments.moderationNotePrefix", { note: reply.moderationNote }) : undefined
-                            }
-                            createdAt={reply.createdAt}
-                            formattedDate={formatDate(reply.createdAt)}
-                            likeCount={reply.likeCount}
-                            dislikeCount={reply.dislikeCount}
-                            menu={actions(reply, comment, reply)}
-                          />
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-        </div>
-      </section>
+              {comment.replies.length > 0 && (
+                <details className="group/replies mt-3" open={comment.replies.some((r) => r.status === "PENDING")}>
+                  <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-md py-1 text-xs font-medium text-[#52525B] transition-colors hover:text-[#09090B] [&::-webkit-details-marker]:hidden">
+                    <ChevronRight size={14} aria-hidden className="transition-transform group-open/replies:rotate-90" />
+                    {t("comments.replySummary", { count: comment.replies.length })}
+                  </summary>
+                  <ul className="mt-2 divide-y divide-[#F4F4F5] border-l-2 border-[#E4E4E7] pl-4">
+                    {comment.replies.map((reply) => (
+                      <li key={reply.id} className="py-3 first:pt-1 last:pb-1">
+                        <CommentEntry
+                          authorName={reply.authorName}
+                          authorEmail={reply.authorEmail}
+                          status={reply.status}
+                          statusLabel={t(`comments.status.${reply.status}`)}
+                          authorBadge={reply.isAuthorReply ? t("comments.authorBadge") : undefined}
+                          mentionName={reply.replyToAuthorName}
+                          content={reply.content}
+                          moderationNote={reply.moderationNote}
+                          moderationNoteLabel={
+                            reply.moderationNote ? t("comments.moderationNotePrefix", { note: reply.moderationNote }) : undefined
+                          }
+                          createdAt={reply.createdAt}
+                          formattedDate={formatDate(reply.createdAt)}
+                          likeCount={reply.likeCount}
+                          dislikeCount={reply.dislikeCount}
+                          menu={actions(reply, comment, reply)}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
 
       <ReplyCommentDialog
         comment={replyState?.root ?? null}
@@ -352,5 +333,32 @@ export function ArticleCommentsCard({ comments, feedback }: { comments: AdminArt
       />
       <DeleteCommentDialog target={deleting} onOpenChange={(open) => !open && setDeleting(null)} onSuccess={refresh} />
     </>
+  );
+}
+
+/** Danh sách kiểm duyệt bình luận và phản hồi của bài đang soạn. */
+export function ArticleCommentsCard({ comments, feedback }: { comments: AdminArticleComment[]; feedback: ArticleFeedback }) {
+  const t = useTranslations("AdminPage.cms");
+  return (
+    <section className={cn(ADMIN_CARD_CLASS, "divide-y divide-dashed divide-[#E4E4E7]")}>
+      <header className="flex flex-wrap items-start justify-between gap-3 px-4 py-4 sm:px-5">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-lg font-semibold text-[#09090B]">{t("editor.sections.comments")}</h2>
+          <p className="mt-0.5 text-xs leading-relaxed text-[#71717A]">{t("editor.commentsDescription")}</p>
+        </div>
+        <Link
+          href={`/admin/reviews/articles?search=${encodeURIComponent(feedback.title)}`}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#3F3F46] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
+        >
+          {t("comments.openBoard")}
+          <ExternalLink size={12} className="text-[#A1A1AA]" aria-hidden />
+        </Link>
+      </header>
+      <div className="p-4 sm:p-5">
+        <ArticleCommentsContent comments={comments} feedback={feedback} />
+      </div>
+    </section>
   );
 }

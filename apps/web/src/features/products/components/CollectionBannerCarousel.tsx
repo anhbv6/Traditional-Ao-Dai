@@ -18,6 +18,7 @@ interface CollectionBannerCarouselProps {
   activeCollectionSlug: string | null;
   onSelectCollection: (slug: string) => void;
   onClearCollection: () => void;
+  headingAs?: "h1" | "h2";
   className?: string;
 }
 
@@ -33,8 +34,10 @@ export function CollectionBannerCarousel({
   activeCollectionSlug,
   onSelectCollection,
   onClearCollection,
+  headingAs = "h1",
   className,
 }: CollectionBannerCarouselProps) {
+  const HeadingTag = headingAs;
   const t = useTranslations("ProductsPage.header");
   const reduceMotion = useReducedMotion();
 
@@ -194,9 +197,9 @@ export function CollectionBannerCarousel({
                 </p>
               ) : null}
 
-              <h1 className="mt-1.5 font-[family-name:var(--font-playfair)] text-[1.625rem] font-medium leading-[1.14] tracking-[-0.01em] text-[#FAF7F4] sm:text-[2rem] lg:text-[2.25rem]">
+              <HeadingTag className="mt-1.5 font-[family-name:var(--font-playfair)] text-[1.625rem] font-medium leading-[1.14] tracking-[-0.01em] text-[#FAF7F4] sm:text-[2rem] lg:text-[2.25rem]">
                 {title}
-              </h1>
+              </HeadingTag>
 
               {description ? (
                 <p className="mt-1.5 line-clamp-2 font-[family-name:var(--font-lora)] text-[13px] font-normal leading-[1.6] text-[#FAF7F4]/80 sm:text-sm">

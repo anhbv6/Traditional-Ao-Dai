@@ -1,48 +1,51 @@
 {
+  "meta": {
+    "title": "Contact | Thiên Canh",
+    "description": "Reach Thiên Canh by hotline, Zalo, email, or send a direct note for design advice, fittings, and made-to-measure inquiries."
+  },
   "intro": {
     "eyebrow": "Contact",
-    "title": "Visit the atelier, or leave us a note.",
-    "subtitle": "Choosing a design, booking a fitting or commissioning a made-to-measure piece for an important occasion — tell us about it and a tailor will answer you directly.",
+    "title": "Visit the atelier or leave a note",
+    "subtitle": "Choosing a design, booking a fitting, or commissioning a made-to-measure piece. Tell us what you need and a tailor will reply directly.",
+    "empty": "Direct contact details are being updated. You can send us a note below.",
     "phone": {
       "label": "Hotline",
-      "value": "0909 000 000",
       "note": "Call during opening hours to reach a consultant."
     },
     "zalo": {
       "label": "Zalo",
       "value": "Message on Zalo",
-      "note": "Send reference photos and measurements — easiest from afar."
+      "note": "Send reference photos and measurements, easiest from afar."
     },
     "email": {
       "label": "Email",
-      "value": "hello@tiemthiencanh.vn",
-      "note": "Partnerships, bulk tailoring, existing orders."
+      "note": "Partnerships, group tailoring, and order support."
     }
   },
   "message": {
     "eyebrow": "Send a note",
     "title": "Tell us about your occasion",
-    "description": "No need to know your measurements or a design name. A few lines about the occasion, timing and what you have in mind are enough to start.",
+    "description": "No need to know your measurements or a design name. A few lines about the occasion, timing, and what you have in mind are enough to start.",
     "steps": {
       "read": {
         "title": "A tailor reads your note",
         "description": "During opening hours, expect a first reply within about 15–30 minutes."
       },
       "call": {
-        "title": "We call to understand your needs",
-        "description": "We talk through your figure, fabrics, budget and the date you need it."
+        "title": "We discuss your needs",
+        "description": "We talk through silhouette, fabrics, budget, and the date you need it."
       },
       "meet": {
         "title": "Book a fitting or send measurements",
-        "description": "Visit the showroom to be measured, or measure at home with our guide."
+        "description": "Visit the atelier to be measured, or measure at home with our guide."
       }
     }
   },
   "form": {
     "name": "Full name",
-    "namePlaceholder": "Nguyen Thu Ha",
+    "namePlaceholder": "Enter your full name",
     "contact": "Phone or email",
-    "contactPlaceholder": "0909 000 000",
+    "contactPlaceholder": "Phone number or email address",
     "requestType": "What can we help with",
     "options": {
       "model": "Choosing a design",
@@ -52,47 +55,34 @@
     },
     "message": "Your note",
     "messagePlaceholder": "e.g. I need a red wedding ao dai for December…",
-    "fabricInquiry": "I would like to ask about {fabric} (handfeel, real-life shade and swatch availability).",
+    "fabricInquiry": "I would like to ask about {fabric} (handfeel, real-life shade, and swatch availability).",
     "fabricInquiryWithColor": "I would like to ask about {fabric} in {color} (handfeel and swatch availability).",
     "privacy": "Your details are only used to get back to you and are never shared with third parties.",
     "submit": "Send note",
     "sending": "Sending…",
-    "success": "Thank you! Your note has been sent — we will be in touch shortly.",
-    "sendError": "Could not send your note. Please try again or call our hotline."
+    "success": "Thank you! Your note has been sent to our team, and we will get back to you soon.",
+    "sendError": "Could not send your note. Please try again or call our hotline.",
+    "errors": {
+      "nameRequired": "Please enter your full name.",
+      "contactRequired": "Please enter a phone number or email so we can reply.",
+      "contactInvalid": "Please enter a valid phone number or email address.",
+      "messageRequired": "Please enter your note (at least 5 characters)."
+    }
   },
   "visit": {
     "eyebrow": "Showroom & atelier",
-    "title": "Come for a fitting and a cup of tea",
+    "title": "Visit us for a fitting",
     "mapTitle": "Map to the showroom",
     "addressLabel": "Address",
-    "address": "Thiên Canh Showroom, District 1, Ho Chi Minh City",
     "hoursLabel": "Opening hours",
-    "hours": "09:00 – 21:00",
-    "days": "Monday – Sunday",
     "note": "Book ahead to have a dedicated tailor measure and fit you without waiting.",
-    "directions": "Get directions"
+    "directions": "Get directions",
+    "empty": "Showroom address is being updated."
   },
   "faq": {
     "eyebrow": "Before you reach out",
     "title": "You might be wondering",
     "viewAll": "See all questions",
-    "items": {
-      "reply": {
-        "question": "How soon will I hear back?",
-        "answer": "Usually within 15–30 minutes during opening hours. Notes sent after hours are answered the next morning."
-      },
-      "appointment": {
-        "question": "Do I need to book a fitting in advance?",
-        "answer": "It is not required, but booking ahead gets you a dedicated tailor and the designs you like ready to try."
-      },
-      "custom": {
-        "question": "I live far away — can I still order made to measure?",
-        "answer": "Yes. Send your measurements via Zalo or email following our guide, and we tailor and deliver to your door."
-      },
-      "exchange": {
-        "question": "Can I exchange the size after delivery?",
-        "answer": "Ready-to-wear pieces can be exchanged for another size under our policy if tags are intact and unworn."
-      }
-    }
+    "empty": "Frequently asked questions are being updated."
   }
 }

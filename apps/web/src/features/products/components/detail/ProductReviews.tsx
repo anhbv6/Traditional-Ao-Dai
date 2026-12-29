@@ -1142,7 +1142,11 @@ export default function ProductReviews({
     );
 
   return (
-    <section id="product-reviews" aria-label={t("customerReviewsTitle")} className="mt-20 scroll-mt-32 sm:mt-24">
+    <section
+      id="product-reviews"
+      aria-label={t("customerReviewsTitle")}
+      className="mt-14 scroll-mt-32 border-t border-(--border) pt-12 sm:mt-16 sm:pt-14"
+    >
       {/* Đầu mục 2 phần: Tổng quan sao bên trái + Thanh phân bố 5→1 sao bấm để lọc bên phải */}
       <div className="grid gap-6 pb-7 sm:grid-cols-[auto_minmax(0,400px)] sm:items-center sm:gap-12 lg:gap-16">
         {/* Cột trái: Tiêu đề + 5 sao lớn + `4.3 sao | 4 đánh giá` */}

@@ -6,15 +6,14 @@ import { AlertCircle, ArrowRight, Search, ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ActionButton } from "@/components/shared/ActionButton";
 import { ChoiceGroup, type ChoiceOption } from "@/components/shared/ChoiceGroup";
-import { MediaUploader } from "@/components/shared/MediaUploader";
 import { StepPanel } from "@/components/shared/StepPanel";
 import { TextAreaField } from "@/components/shared/TextAreaField";
 import { TextField } from "@/components/shared/TextField";
+import { useAuthStore } from "@/features/auth";
 import { lookupSchema, type LookupFormData, type LookupFormInput } from "@/features/orders";
 import { extractErrorMessage } from "@/lib/messages";
 import {
   AFTER_SALES_DESCRIPTION_MAX,
-  AFTER_SALES_MAX_PHOTOS,
   AFTER_SALES_REASONS,
   AFTER_SALES_SERVICES,
   HANDOVER_METHODS,
@@ -25,24 +24,32 @@ import { useAfterSalesRequest } from "../../hooks/useAfterSalesRequest";
 import { allowedServicesFor, isOrderEligible } from "../../utils/eligibility";
 import { AfterSalesSuccess } from "./AfterSalesSuccess";
 
+interface AfterSalesRequestFlowProps {
+  initialOrderCode?: string;
+}
+
 /**
  * Luồng gửi yêu cầu sửa đồ / đổi trả:
- * 01 Xác minh đơn (mã đơn + SĐT/email) → 02 Chọn món & loại yêu cầu → 03 Mô tả, ảnh, cách gửi áo.
- * Áo may đo chỉ được chỉnh sửa / bảo hành (đổi, trả bị khoá). Đơn chưa giao xong thì chưa mở bước 02.
+ * 01 Xác minh đơn (mã đơn + SĐT/email) → 02 Chọn món & loại yêu cầu → 03 Mô tả & cách gửi áo.
+ * Áo may đo chỉ được chỉnh sửa / bảo hành (đổi, trả bị khóa). Đơn chưa giao xong thì chưa mở bước 02.
  */
-export function AfterSalesRequestFlow() {
+export function AfterSalesRequestFlow({ initialOrderCode }: AfterSalesRequestFlowProps) {
   const t = useTranslations("AfterSalesPage.request");
   const tReasons = useTranslations("AfterSalesPage.reasons");
   const tServices = useTranslations("AfterSalesPage.policy.services");
   const tStatus = useTranslations("OrdersPage.status");
   const tErrors = useTranslations("Errors");
+  const user = useAuthStore((state) => state.user);
   const flow = useAfterSalesRequest();
   const { form, order } = flow;
 
   const lookupForm = useForm<LookupFormInput, unknown, LookupFormData>({
     resolver: zodResolver(lookupSchema),
     mode: "onTouched",
-    defaultValues: { orderCode: "", contact: "" },
+    defaultValues: {
+      orderCode: initialOrderCode ?? "",
+      contact: user?.phone?.trim() || user?.email?.trim() || "",
+    },
   });
 
   const [itemIndex, service] = useWatch({ control: form.control, name: ["itemIndex", "service"] });
@@ -258,14 +265,7 @@ export function AfterSalesRequestFlow() {
               )}
             />
 
-            <MediaUploader
-              className="mt-8"
-              label={t("detail.photos")}
-              items={flow.photos}
-              onItemsChange={flow.setPhotos}
-              maxFiles={AFTER_SALES_MAX_PHOTOS}
-              maxVideoMB={0}
-            />
+            <p className="mt-3 text-xs leading-5 text-(--text-light)">{t("detail.photoHint")}</p>
 
             <Controller
               control={form.control}

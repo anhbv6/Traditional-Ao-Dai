@@ -2,13 +2,19 @@
 
 import React, { useState } from 'react';
 import { AnimatePresence } from 'motion/react';
-import { ArrowRight, ShoppingBag } from 'lucide-react';
+import { ArrowRight, Info, ShoppingBag } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { formatVnd, type Locale } from '@repo/shared';
-import { CartMiniItem, calculateCartTotals, useCartHydrated, useCartStore } from '@/features/cart';
+import {
+  CartMiniItem,
+  calculateCartTotals,
+  isCustomCartItem,
+  useCartHydrated,
+  useCartStore,
+} from '@/features/cart';
 import { Link, usePathname } from '@/i18n/routing';
 import { ActionLink } from '@/components/shared/ActionLink';
-import { AppPopover, AppPopoverTitle } from '@/components/shared/AppPopover';
+import { AppPopover } from '@/components/shared/AppPopover';
 import { CountBadge } from './CountBadge';
 
 type CartButtonProps = {
@@ -19,29 +25,70 @@ type CartButtonProps = {
 
 const OPEN_DELAY = 80;
 const CLOSE_DELAY = 180;
-/** Ở chính trang giỏ / thanh toán thì xem nhanh là thừa -> chỉ còn link */
+/** Ở chính trang giỏ / thanh toán thì xem nhanh là thừa */
 const NO_PREVIEW_PATHS = ['/cart', '/checkout'];
 
 /**
- * Nút giỏ hàng ở header. Bấm luôn sang trang giỏ hàng; desktop rê chuột / focus mở GIỎ MINI (AppPopover).
- *
- * Giỏ mini tập trung vào việc "xem nhanh – chỉnh nhanh – thanh toán":
- * - Mỗi dòng: ảnh · tên · phân loại · QuantitySelector chung (cỡ sm) chỉnh ngay tại chỗ · thành tiền căn phải · nút xoá khi rê chuột.
- * - Footer: tạm tính nổi bật + MỘT nút chính "Thanh toán" (kèm tổng tiền) + link phụ "Xem giỏ hàng".
- * - Không hiện phí vận chuyển / mã giảm giá (tính ở trang giỏ) để bảng gọn.
- * Huy hiệu số lượng dùng chung CountBadge (đổi số trượt + "+1 / −1").
+ * Nút giỏ hàng ở header:
+ * - Desktop (`preview=true`): rê chuột mở dropdown xem nhanh, bấm icon không chuyển sang trang giỏ hàng (khách chọn nút trong dropdown).
+ * - Mobile (`preview=false`): bấm mở thẳng trang `/cart`.
+ * - Dropdown tối giản: bỏ tiêu đề lặp "Giỏ hàng (N)", tập trung danh sách + tạm tính + 2 nút Xem giỏ hàng / Thanh toán.
  */
 export function CartButton({ label = 'Cart', preview = false }: CartButtonProps) {
   const t = useTranslations('CartPage');
   const locale = useLocale() as Locale;
   const pathname = usePathname();
   const cartItems = useCartStore((state) => state.items);
+  const selectedIds = useCartStore((state) => state.selectedIds);
   const cartReady = useCartHydrated();
-  const { subtotal, totalQuantity } = calculateCartTotals(cartItems);
+  const { subtotal, savings, totalQuantity } = calculateCartTotals(cartItems);
+  const hasCustomItems = cartItems.some(isCustomCartItem);
 
   const [isOpen, setIsOpen] = useState(false);
   const canPreview = preview && !NO_PREVIEW_PATHS.includes(pathname);
   const close = () => setIsOpen(false);
+
+  const handleCheckoutFromMini = () => {
+    // Nếu khách trước đó bỏ chọn toàn bộ ở trang giỏ, bấm Thanh toán từ mini-cart tự chọn lại toàn bộ sản phẩm trong giỏ
+    if (selectedIds.length === 0 && cartItems.length > 0) {
+      useCartStore.getState().setSelectedIds(cartItems.map((item) => item.id));
+    }
+    close();
+  };
+
+  const iconContent = (
+    <>
+      <ShoppingBag strokeWidth={1.5} aria-hidden="true" className="size-5 sm:size-[22px]" />
+      <CountBadge count={totalQuantity} ready={cartReady} />
+    </>
+  );
+
+  const triggerClass =
+    'relative grid size-10 cursor-pointer place-items-center text-primary-ink transition-opacity hover:opacity-75 sm:size-11';
+
+  const trigger = preview ? (
+    <button
+      type="button"
+      data-cart-target
+      aria-label={totalQuantity > 0 ? `${label} (${totalQuantity})` : label}
+      onClick={() => {
+        if (canPreview) setIsOpen((prev) => !prev);
+      }}
+      className={triggerClass}
+    >
+      {iconContent}
+    </button>
+  ) : (
+    <Link
+      href="/cart"
+      data-cart-target
+      aria-label={totalQuantity > 0 ? `${label} (${totalQuantity})` : label}
+      onClick={close}
+      className={triggerClass}
+    >
+      {iconContent}
+    </Link>
+  );
 
   return (
     <AppPopover
@@ -51,49 +98,34 @@ export function CartButton({ label = 'Cart', preview = false }: CartButtonProps)
       openOnHover
       delay={OPEN_DELAY}
       closeDelay={CLOSE_DELAY}
-      width={360}
+      width={372}
       showArrow={false}
-      trigger={
-        <Link
-          href="/cart"
-          data-cart-target
-          aria-label={totalQuantity > 0 ? `${label} (${totalQuantity})` : label}
-          onClick={close}
-          className="relative grid size-10 place-items-center text-primary-ink sm:size-11 transition-opacity hover:opacity-75"
-        >
-          <ShoppingBag strokeWidth={1.5} aria-hidden="true" className="size-5 sm:size-[22px]" />
-          <CountBadge count={totalQuantity} ready={cartReady} />
-        </Link>
-      }
-      header={
-        <div className="flex items-center justify-between px-5 pb-3 pt-4">
-          <AppPopoverTitle className="flex items-center gap-2 font-[family-name:var(--font-playfair)] text-[17px] font-semibold text-[var(--primary-ink)]">
-            {t('mini.title')}
-            {totalQuantity > 0 ? (
-              <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[var(--primary-color)] px-1.5 font-[family-name:var(--font-lora)] text-[10px] font-bold text-white [font-variant-numeric:lining-nums]">
-                {totalQuantity}
-              </span>
-            ) : null}
-          </AppPopoverTitle>
-        </div>
-      }
+      trigger={trigger}
     >
-      {cartItems.length === 0 ? (
-        /* ---------- Giỏ trống ---------- */
-        <div className="flex flex-col items-center px-6 pb-7 pt-3 text-center">
-          <span className="relative grid size-14 place-items-center text-[var(--primary-ink)]">
-            <span aria-hidden="true" className="absolute inset-2 rotate-45 border border-[var(--primary-color)]/30" />
-            <ShoppingBag size={20} strokeWidth={1.4} className="relative" />
-          </span>
-          <p className="mt-3 text-[13px] text-[var(--text-light)]">{t('mini.empty')}</p>
-          <ActionLink href="/products" onClick={close} size="sm" className="mt-5" icon={<ArrowRight />} iconPosition="end">
+      {!cartReady ? (
+        <div className="animate-pulse space-y-3 p-5" aria-hidden="true">
+          <div className="flex gap-3">
+            <div className="aspect-[3/4] w-14 bg-(--bg-secondary)" />
+            <div className="flex-1 space-y-2 pt-1">
+              <div className="h-3.5 w-3/4 bg-(--bg-secondary)" />
+              <div className="h-3 w-1/2 bg-(--bg-secondary)" />
+            </div>
+          </div>
+        </div>
+      ) : cartItems.length === 0 ? (
+        <div className="flex flex-col items-center px-6 py-6 text-center">
+          <ShoppingBag size={24} strokeWidth={1.35} className="text-(--text-light)/75" />
+          <p className="mt-2.5 text-[13px] text-(--text-light)">{t('mini.empty')}</p>
+          <ActionLink href="/products" onClick={close} size="sm" className="mt-4" icon={<ArrowRight />} iconPosition="end">
             {t('mini.shopNow')}
           </ActionLink>
         </div>
       ) : (
         <>
-          {/* ---------- Danh sách: cuộn riêng, không kéo theo trang (data-lenis-prevent) ---------- */}
-          <ul data-lenis-prevent className="scrollbar-brand max-h-[320px] overflow-y-auto overscroll-contain border-y border-[var(--border)]">
+          <ul
+            data-lenis-prevent
+            className="scrollbar-brand max-h-[320px] overflow-y-auto overscroll-contain border-b border-(--border)"
+          >
             <AnimatePresence initial={false}>
               {cartItems.map((item) => (
                 <CartMiniItem key={item.id} item={item} locale={locale} onNavigate={close} />
@@ -101,24 +133,44 @@ export function CartButton({ label = 'Cart', preview = false }: CartButtonProps)
             </AnimatePresence>
           </ul>
 
-          {/* ---------- Tạm tính + hành động ---------- */}
-          <div className="px-5 pb-5 pt-4">
-            <div className="flex items-baseline justify-between">
-              <span className="text-[12px] text-[var(--text-light)]">{t('mini.subtotal', { count: totalQuantity })}</span>
-              <span className="font-[family-name:var(--font-playfair)] text-[19px] font-semibold text-[var(--primary-ink)] [font-variant-numeric:lining-nums]">
-                {formatVnd(subtotal, locale)}
-              </span>
+          <div className="px-5 pb-4 pt-3.5">
+            {hasCustomItems ? (
+              <p className="mb-3 flex items-start gap-1.5 bg-(--bg-secondary)/70 px-2.5 py-2 text-[11px] leading-4 text-(--text-light)">
+                <Info size={13} strokeWidth={1.6} className="mt-0.5 shrink-0 text-(--primary-ink)" />
+                <span>{t('mini.customDepositNote')}</span>
+              </p>
+            ) : null}
+
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-xs text-(--text-light)">{t('mini.subtotal', { count: totalQuantity })}</span>
+              <div className="text-right">
+                <p className="font-[family-name:var(--font-playfair)] text-[19px] font-semibold tabular-nums text-(--primary-ink)">
+                  {formatVnd(subtotal, locale)}
+                </p>
+                {savings > 0 ? (
+                  <p className="text-[11px] tabular-nums text-(--sale-gold)">
+                    {t('summary.savings')} {formatVnd(savings, locale)}
+                  </p>
+                ) : null}
+              </div>
             </div>
-            <ActionLink href="/checkout" onClick={close} fullWidth className="mt-4" icon={<ArrowRight />} iconPosition="end">
-              {t('mini.checkout')}
-            </ActionLink>
-            <Link
-              href="/cart"
-              onClick={close}
-              className="mx-auto mt-3 block w-fit border-b border-[var(--primary-color)]/30 pb-0.5 text-[11px] font-semibold uppercase tracking-[1.5px] text-[var(--text-light)] transition-colors hover:border-[var(--primary-color)] hover:text-[var(--primary-ink)]"
-            >
-              {t('mini.viewCart')}
-            </Link>
+
+            <div className="mt-4 grid grid-cols-2 gap-2.5">
+              <ActionLink href="/cart" onClick={close} variant="dialog" size="sm" fullWidth>
+                {t('mini.viewCart')}
+              </ActionLink>
+              <ActionLink
+                href="/checkout"
+                onClick={handleCheckoutFromMini}
+                variant="confirm"
+                size="sm"
+                fullWidth
+                icon={<ArrowRight />}
+                iconPosition="end"
+              >
+                {t('mini.checkout')}
+              </ActionLink>
+            </div>
           </div>
         </>
       )}

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Copy, ExternalLink, Eye, EyeOff, ImageOff, MessageSquare, MoreHorizontal, Pencil, Send, Trash2 } from "lucide-react";
+import { Copy, ExternalLink, Eye, EyeOff, ImageOff, MessageSquare, MoreHorizontal, Pencil, Send, Star, Trash2 } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { AppMenu, type AppMenuEntry } from "@/components/shared/AppMenu";
 import { useNotify } from "@/hooks/useNotify";
@@ -131,9 +131,18 @@ export function ArticlesTable({
     >
       <ArticleThumb src={row.thumbnail} />
       <div className="min-w-0 flex-1">
-        <AdminTooltip content={titleOf(row)} onlyWhenTruncated>
-          <span className="block truncate font-medium text-[#09090B] group-hover:underline">{titleOf(row)}</span>
-        </AdminTooltip>
+        <div className="flex items-center gap-1.5">
+          <AdminTooltip content={titleOf(row)} onlyWhenTruncated>
+            <span className="block truncate font-medium text-[#09090B] group-hover:underline">{titleOf(row)}</span>
+          </AdminTooltip>
+          {row.isFeatured && (
+            <AdminTooltip content={t("editor.field.featured")}>
+              <span className="inline-flex shrink-0" aria-label={t("editor.field.featured")}>
+                <Star size={12} className="fill-[#18181B] text-[#18181B]" aria-hidden />
+              </span>
+            </AdminTooltip>
+          )}
+        </div>
         <div className="mt-0.5 flex items-center gap-1.5 text-2xs">
           <AdminTooltip content={`/news/${row.slug}`} onlyWhenTruncated>
             <span className="min-w-0 truncate font-mono text-[#A1A1AA]">/news/{row.slug}</span>

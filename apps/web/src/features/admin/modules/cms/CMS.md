@@ -22,7 +22,7 @@ Phân hệ **Nội dung & FAQs (`cms`)** quản lý hai loại nội dung biên 
    - Soạn trên bàn hai khung (`FaqDesk`): bên trái là danh sách theo chủ đề có nút lên/xuống (`↑`/`↓`) đổi thứ tự hiển thị; bên phải là khung soạn kèm bản xem trước dạng accordion giống trải nghiệm khách hàng.
 
 > [!NOTE]
-> **Hiện trạng nối dữ liệu Storefront:** Toàn bộ thao tác ở Admin CMS đã lưu trực tiếp vào PostgreSQL qua Prisma (`Article`, `Faq`, `AuditLog`) và có dữ liệu seed mẫu trong `packages/db/prisma/seed/content.ts`. Phía Storefront (`/news` và `/faqs`) hiện vẫn đang đọc từ dữ liệu mẫu (`features/news/data/mockArticles.ts` và `messages/*/faqs.json`); schema `Article` vừa được bổ sung `category`, `isFeatured`, `publishedAt` để sẵn sàng cho bước nối Storefront sang DB.
+> **Hiện trạng nối dữ liệu Storefront:** Toàn bộ thao tác ở Admin CMS đã lưu trực tiếp vào PostgreSQL qua Prisma (`Article`, `Faq`, `FaqTopic`, `AuditLog`). Phần **Câu hỏi thường gặp** (`/faqs` và khối FAQ trên `/contact`) đã nối trực tiếp qua Express API `GET /api/cms/faqs` (SSR + cache tag `cms-faqs` + `FAQPage` JSON-LD + hỗ trợ `?topic=<code>` và ghim câu hỏi nổi bật `isFeatured`). Phần Tin tức (`/news`) dùng `GET /api/cms/articles`.
 
 ---
 
@@ -96,6 +96,7 @@ erDiagram
         string category "Mã chủ đề khớp FaqTopic.code"
         int order "Thứ tự hiển thị trong chủ đề (0..n)"
         boolean isActive "Hiện / ẩn trên trang FAQs"
+        boolean isFeatured "Ghim nổi bật (ưu tiên hiện ở trang Liên hệ)"
         datetime createdAt "Ngày tạo"
         datetime updatedAt "Ngày cập nhật"
     }
@@ -237,6 +238,7 @@ Mọi action đều kiểm tra `authorizeAdminAction(ADMIN_MODULE_ACCESS.cms)` (
 | `deleteArticleAction` | `articleIdSchema` | Chặn xóa nếu `isPublished = true` (`ARTICLE_DELETE_PUBLISHED`) | `ARTICLE_DELETED` (`ARTICLE`) |
 | `createFaqTopicAction` | `createFaqTopicSchema` | Kiểm tra trùng `code`, tạo `FaqTopic` mới cuối danh sách (`order = max + 1`) | `FAQ_TOPIC_CREATED` (`FAQ_TOPIC`) |
 | `updateFaqTopicAction` | `updateFaqTopicSchema` | Đổi tên tiếng Việt / tiếng Anh của chủ đề FAQ | `FAQ_TOPIC_UPDATED` (`FAQ_TOPIC`) |
+| `reorderFaqTopicsAction` | `reorderFaqTopicsSchema` | Kiểm tra không trùng ID, đủ chủ đề hợp lệ, cập nhật `order = 0..n` trong `$transaction` | `FAQ_TOPIC_REORDERED` (`FAQ_TOPIC`) |
 | `deleteFaqTopicAction` | `faqTopicIdSchema` | Chặn nếu `isSystem = true` hoặc đang có câu hỏi thuộc chủ đề đó | `FAQ_TOPIC_DELETED` (`FAQ_TOPIC`) |
 | `createFaqAction` | `createFaqSchema` | Kiểm tra `topicExists(category)`, gán `order = max(order) + 1` trong chủ đề | `FAQ_CREATED` (`FAQ`) |
 | `updateFaqAction` | `updateFaqSchema` | Kiểm tra `topicExists(category)`, đổi chủ đề thì đưa xuống cuối chủ đề mới | `FAQ_UPDATED` (`FAQ`) |
@@ -247,7 +249,7 @@ Mọi action đều kiểm tra `authorizeAdminAction(ADMIN_MODULE_ACCESS.cms)` (
 | `moderateArticleCommentAction` | `moderateArticleCommentSchema` | Đổi trạng thái `APPROVED` / `HIDDEN`, ghi `moderatedById`/`moderatedAt` và đồng bộ `Article.commentCount` trong `$transaction` | `ARTICLE_COMMENT_APPROVED` / `ARTICLE_COMMENT_HIDDEN` (`ARTICLE_COMMENT`) |
 | `deleteArticleCommentAction` | `articleCommentIdSchema` | Xóa vĩnh viễn bình luận (cascade reply con) và đồng bộ `Article.commentCount` trong `$transaction` | `ARTICLE_COMMENT_DELETED` (`ARTICLE_COMMENT`) |
 
-Tất cả action gọi `revalidateCms(articleId?)` để làm mới cache Next.js tại `/admin/cms` và `/admin/cms/articles/[id]`.
+Tất cả action gọi `revalidateCms(articleId?)` để làm mới cache Next.js (`updateTag("cms-faqs")`, `/admin/cms`, `/[locale]/faqs`, `/[locale]/contact` và `/admin/cms/articles/[id]`).
 
 ---
 
@@ -271,7 +273,7 @@ Tất cả action gọi `revalidateCms(articleId?)` để làm mới cache Next.
 Các mã lỗi dưới đây được khai báo trong `cms.schemas.ts` / `cms.actions.ts` và dịch song ngữ tại `apps/web/messages/{vi,en}/errors.json`:
 
 - **Bài viết & Chuyên mục:** `ARTICLE_TITLE_REQUIRED`, `ARTICLE_SLUG_INVALID`, `ARTICLE_SLUG_TAKEN`, `ARTICLE_CATEGORY_UNAVAILABLE`, `ARTICLE_CATEGORY_CODE_INVALID`, `ARTICLE_CATEGORY_CODE_TAKEN`, `ARTICLE_CATEGORY_NAME_REQUIRED`, `ARTICLE_CATEGORY_NOT_FOUND`, `ARTICLE_CATEGORY_IN_USE`, `ARTICLE_CATEGORY_CREATE_FAILED`, `ARTICLE_CATEGORY_UPDATE_FAILED`, `ARTICLE_CATEGORY_DELETE_FAILED`, `ARTICLE_PUBLISH_INCOMPLETE`, `ARTICLE_SAVE_INVALID`, `ARTICLE_NOT_FOUND`, `ARTICLE_DELETE_PUBLISHED`, `ARTICLE_CREATE_FAILED`, `ARTICLE_UPDATE_FAILED`, `ARTICLE_DELETE_FAILED`.
-- **FAQ & Chủ đề:** `FAQ_TOPIC_REQUIRED`, `FAQ_TOPIC_CODE_INVALID`, `FAQ_TOPIC_CODE_TAKEN`, `FAQ_TOPIC_NAME_REQUIRED`, `FAQ_TOPIC_NOT_FOUND`, `FAQ_TOPIC_SYSTEM_LOCKED`, `FAQ_TOPIC_IN_USE`, `FAQ_TOPIC_CREATE_FAILED`, `FAQ_TOPIC_UPDATE_FAILED`, `FAQ_TOPIC_DELETE_FAILED`, `FAQ_QUESTION_REQUIRED`, `FAQ_ANSWER_REQUIRED`, `FAQ_NOT_FOUND`, `FAQ_CREATE_FAILED`, `FAQ_UPDATE_FAILED`, `FAQ_REORDER_FAILED`, `FAQ_DELETE_FAILED`.
+- **FAQ & Chủ đề:** `FAQ_TOPIC_REQUIRED`, `FAQ_TOPIC_CODE_INVALID`, `FAQ_TOPIC_CODE_TAKEN`, `FAQ_TOPIC_NAME_REQUIRED`, `FAQ_TOPIC_NOT_FOUND`, `FAQ_TOPIC_SYSTEM_LOCKED`, `FAQ_TOPIC_IN_USE`, `FAQ_TOPIC_CREATE_FAILED`, `FAQ_TOPIC_UPDATE_FAILED`, `FAQ_TOPIC_DELETE_FAILED`, `FAQ_TOPIC_REORDER_FAILED`, `FAQ_QUESTION_REQUIRED`, `FAQ_ANSWER_REQUIRED`, `FAQ_NOT_FOUND`, `FAQ_CREATE_FAILED`, `FAQ_UPDATE_FAILED`, `FAQ_REORDER_FAILED`, `FAQ_DELETE_FAILED`.
 - **Chung & Upload:** `TEXT_TOO_LONG`, `INVALID_URL`, `VALIDATION_ERROR`, `ONLY_IMAGE_FILES_ALLOWED`, `FILE_TOO_LARGE`, `IMAGE_UPLOAD_FAILED`.
 
 ---

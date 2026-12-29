@@ -1,63 +1,254 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
-import { getArticleEngagementSeed, type NewsComment } from "../data/articleEngagement";
-import { EMPTY_ENGAGEMENT, rehydrateNewsEngagement, useNewsEngagementStore } from "../store/newsEngagementStore";
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
+import { type Locale } from "@repo/shared";
+import { useAuthStore } from "@/features/auth";
+import { useNotify } from "@/hooks/useNotify";
+import {
+  createArticleCommentApi,
+  deleteArticleCommentApi,
+  fetchPublicArticleEngagement,
+  upsertArticleFeedbackApi,
+  voteArticleCommentApi,
+  type ArticleVoteValue,
+  type PublicArticleComment,
+  type PublicArticleStats,
+  type PublicArticleViewer,
+} from "../api/publicNews.api";
 
-/** Bình luận đã gộp phản hồi + lượt thích của người xem */
-export interface ResolvedNewsComment extends NewsComment {
-  likedByMe: boolean;
+interface EngagementSnapshot {
+  stats: PublicArticleStats;
+  viewer: PublicArticleViewer;
+  comments: PublicArticleComment[];
+}
+
+interface UseArticleEngagementOptions {
+  slug: string;
+  locale: Locale;
+  initialStats: PublicArticleStats;
+  initialViewer: PublicArticleViewer;
+  initialComments: PublicArticleComment[];
 }
 
 /**
- * Gộp số liệu mẫu của bài (mock) với tương tác của người xem (store):
- * lượt thích / không thích, điểm sao trung bình và danh sách bình luận.
+ * Quản lý tập trung toàn bộ tương tác bài viết (Hữu ích / Chưa hữu ích, chấm sao 1–5, bình luận, phản hồi 1 cấp,
+ * bình chọn bình luận, xóa bình luận của chính mình) qua một cache React Query duy nhất để đồng bộ tức thì giữa
+ * cột trái (`NewsHelpful`) và khối `NewsEngagement`.
  */
-export function useArticleEngagement(articleId: string) {
-  useEffect(() => {
-    rehydrateNewsEngagement();
-  }, []);
+export function useArticleEngagement({
+  slug,
+  locale,
+  initialStats,
+  initialViewer,
+  initialComments,
+}: UseArticleEngagementOptions) {
+  const tFeedback = useTranslations("NewsPage.feedback");
+  const tComments = useTranslations("NewsPage.comments");
+  const user = useAuthStore((state) => state.user);
+  const accessToken = useAuthStore((state) => state.accessToken);
+  const isAuthenticated = Boolean(user && accessToken);
+  const notify = useNotify();
+  const queryClient = useQueryClient();
+  const [authDialogOpen, setAuthDialogOpen] = useState(false);
 
-  const seed = useMemo(() => getArticleEngagementSeed(articleId), [articleId]);
-  // Chọn đúng object đã lưu (tham chiếu ổn định) rồi mới gộp — selector trả object mới sẽ gây render lặp
-  const entry = useNewsEngagementStore((state) => state.byArticle[articleId]) ?? EMPTY_ENGAGEMENT;
-  const toggleVote = useNewsEngagementStore((state) => state.toggleVote);
-  const rate = useNewsEngagementStore((state) => state.rate);
-  const addComment = useNewsEngagementStore((state) => state.addComment);
-  const addReply = useNewsEngagementStore((state) => state.addReply);
-  const toggleCommentLike = useNewsEngagementStore((state) => state.toggleCommentLike);
+  const queryKey = ["cms", "article-engagement", slug, locale, user?.id ?? "guest"] as const;
 
-  const comments = useMemo<ResolvedNewsComment[]>(
-    () =>
-      [...entry.comments, ...seed.comments].map((comment) => {
-        const likedByMe = entry.likedCommentIds.includes(comment.id);
+  const { data } = useQuery<EngagementSnapshot>({
+    queryKey,
+    queryFn: () => fetchPublicArticleEngagement(slug, locale),
+    initialData: { stats: initialStats, viewer: initialViewer, comments: initialComments },
+    enabled: isAuthenticated,
+    staleTime: 30_000,
+  });
+
+  const invalidate = () => void queryClient.invalidateQueries({ queryKey });
+
+  const feedbackMutation = useMutation({
+    mutationFn: (payload: { vote?: ArticleVoteValue | null; rating?: number | null }) =>
+      upsertArticleFeedbackApi(slug, payload),
+    onMutate: async (payload) => {
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<EngagementSnapshot>(queryKey);
+      if (previous) {
+        let nextStats = previous.stats;
+        let nextViewer = previous.viewer;
+
+        if (payload.vote !== undefined) {
+          const prevVote = previous.viewer.vote;
+          const nextVote = payload.vote;
+          const likeDelta = (nextVote === "LIKE" ? 1 : 0) - (prevVote === "LIKE" ? 1 : 0);
+          const dislikeDelta = (nextVote === "DISLIKE" ? 1 : 0) - (prevVote === "DISLIKE" ? 1 : 0);
+          nextStats = {
+            ...nextStats,
+            likeCount: Math.max(0, nextStats.likeCount + likeDelta),
+            dislikeCount: Math.max(0, nextStats.dislikeCount + dislikeDelta),
+          };
+          nextViewer = { ...nextViewer, vote: nextVote };
+        }
+
+        if (payload.rating !== undefined && payload.rating !== null) {
+          const prevRating = previous.viewer.rating;
+          const nextRating = payload.rating;
+          const countDelta = prevRating === null ? 1 : 0;
+          const sumDelta = nextRating - (prevRating ?? 0);
+          nextStats = {
+            ...nextStats,
+            ratingCount: Math.max(0, nextStats.ratingCount + countDelta),
+            ratingSum: Math.max(0, nextStats.ratingSum + sumDelta),
+          };
+          nextViewer = { ...nextViewer, rating: nextRating };
+        }
+
+        queryClient.setQueryData<EngagementSnapshot>(queryKey, {
+          ...previous,
+          stats: nextStats,
+          viewer: nextViewer,
+        });
+      }
+      return { previous };
+    },
+    onSuccess: (res, vars) => {
+      queryClient.setQueryData<EngagementSnapshot>(queryKey, (prev) => {
+        if (!prev) return prev;
         return {
-          ...comment,
-          likes: comment.likes + (likedByMe ? 1 : 0),
-          likedByMe,
-          replies: [...(comment.replies ?? []), ...(entry.replies[comment.id] ?? [])],
+          ...prev,
+          stats: { ...prev.stats, ...res.stats },
+          viewer: { ...prev.viewer, vote: res.viewer.vote, rating: res.viewer.rating },
         };
-      }),
-    [entry, seed.comments]
-  );
+      });
+      if (vars.rating !== undefined && vars.rating !== null) {
+        notify.success(tFeedback("voteThanks"));
+      }
+    },
+    onError: (error, _vars, ctx) => {
+      if (ctx?.previous) queryClient.setQueryData(queryKey, ctx.previous);
+      notify.error(error);
+    },
+  });
 
-  const ratingCount = seed.ratingCount + (entry.rating > 0 ? 1 : 0);
-  const averageRating = (seed.ratingSum + entry.rating) / ratingCount;
+  const createCommentMutation = useMutation({
+    mutationFn: (payload: { content: string; parentId?: string; replyToCommentId?: string }) =>
+      createArticleCommentApi(slug, payload),
+    onSuccess: () => {
+      notify.success(tComments("submittedPending"));
+      invalidate();
+    },
+    onError: (error) => notify.error(error),
+  });
+
+  const voteCommentMutation = useMutation({
+    mutationFn: ({ commentId, vote }: { commentId: string; vote: ArticleVoteValue | null }) =>
+      voteArticleCommentApi(slug, commentId, vote),
+    onMutate: async ({ commentId, vote: nextVote }) => {
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<EngagementSnapshot>(queryKey);
+      if (previous) {
+        const prevVote = previous.viewer.commentVotes[commentId] ?? null;
+        const likeDelta = (nextVote === "LIKE" ? 1 : 0) - (prevVote === "LIKE" ? 1 : 0);
+        const dislikeDelta = (nextVote === "DISLIKE" ? 1 : 0) - (prevVote === "DISLIKE" ? 1 : 0);
+        const nextVotes = { ...previous.viewer.commentVotes };
+        if (nextVote) nextVotes[commentId] = nextVote;
+        else delete nextVotes[commentId];
+
+        const applyCounts = <T extends { id: string; likeCount: number; dislikeCount: number }>(item: T): T =>
+          item.id === commentId
+            ? {
+                ...item,
+                likeCount: Math.max(0, item.likeCount + likeDelta),
+                dislikeCount: Math.max(0, item.dislikeCount + dislikeDelta),
+              }
+            : item;
+
+        queryClient.setQueryData<EngagementSnapshot>(queryKey, {
+          ...previous,
+          viewer: { ...previous.viewer, commentVotes: nextVotes },
+          comments: previous.comments.map((comment) => ({
+            ...applyCounts(comment),
+            replies: comment.replies.map(applyCounts),
+          })),
+        });
+      }
+      return { previous };
+    },
+    onSuccess: (res) => {
+      queryClient.setQueryData<EngagementSnapshot>(queryKey, (prev) => {
+        if (!prev) return prev;
+        const nextVotes = { ...prev.viewer.commentVotes };
+        if (res.vote) nextVotes[res.commentId] = res.vote;
+        else delete nextVotes[res.commentId];
+        const syncCounts = <T extends { id: string; likeCount: number; dislikeCount: number }>(item: T): T =>
+          item.id === res.commentId ? { ...item, likeCount: res.likeCount, dislikeCount: res.dislikeCount } : item;
+
+        return {
+          ...prev,
+          viewer: { ...prev.viewer, commentVotes: nextVotes },
+          comments: prev.comments.map((comment) => ({
+            ...syncCounts(comment),
+            replies: comment.replies.map(syncCounts),
+          })),
+        };
+      });
+    },
+    onError: (error, _vars, ctx) => {
+      if (ctx?.previous) queryClient.setQueryData(queryKey, ctx.previous);
+      notify.error(error);
+    },
+  });
+
+  const deleteCommentMutation = useMutation({
+    mutationFn: (commentId: string) => deleteArticleCommentApi(slug, commentId),
+    onSuccess: () => {
+      notify.success(tComments("deleted"));
+      invalidate();
+    },
+    onError: (error) => notify.error(error),
+  });
+
+  const requireSignedIn = (): boolean => {
+    if (isAuthenticated) return true;
+    setAuthDialogOpen(true);
+    return false;
+  };
+
+  const toggleHelpfulVote = (vote: ArticleVoteValue) => {
+    if (!requireSignedIn()) return;
+    const nextVote = data.viewer.vote === vote ? null : vote;
+    feedbackMutation.mutate({ vote: nextVote });
+  };
+
+  const rateArticle = (rating: number) => {
+    if (!requireSignedIn()) return;
+    if (rating < 1 || rating > 5 || data.viewer.rating === rating) return;
+    feedbackMutation.mutate({ rating });
+  };
+
+  const toggleCommentVote = (commentId: string, vote: ArticleVoteValue) => {
+    if (!requireSignedIn()) return;
+    const current = data.viewer.commentVotes[commentId] ?? null;
+    voteCommentMutation.mutate({ commentId, vote: current === vote ? null : vote });
+  };
 
   return {
-    vote: entry.vote,
-    likes: seed.likes + (entry.vote === "like" ? 1 : 0),
-    dislikes: seed.dislikes + (entry.vote === "dislike" ? 1 : 0),
-    myRating: entry.rating,
-    averageRating,
-    ratingCount,
-    comments,
-    toggleVote: (vote: "like" | "dislike") => toggleVote(articleId, vote),
-    rate: (rating: number) => rate(articleId, rating),
-    addComment: (comment: NewsComment) => addComment(articleId, comment),
-    addReply: (commentId: string, reply: Parameters<typeof addReply>[2]) => addReply(articleId, commentId, reply),
-    toggleCommentLike: (commentId: string) => toggleCommentLike(articleId, commentId),
+    locale,
+    user,
+    isAuthenticated,
+    stats: data.stats,
+    viewer: data.viewer,
+    comments: data.comments,
+    authDialogOpen,
+    setAuthDialogOpen,
+    requireSignedIn,
+    toggleHelpfulVote,
+    rateArticle,
+    isVotingArticle: feedbackMutation.isPending,
+    submitComment: createCommentMutation.mutateAsync,
+    isSubmittingComment: createCommentMutation.isPending,
+    toggleCommentVote,
+    deleteComment: deleteCommentMutation.mutateAsync,
+    isDeletingComment: deleteCommentMutation.isPending,
   };
 }
 
-export type ArticleEngagement = ReturnType<typeof useArticleEngagement>;
+export type ArticleEngagementController = ReturnType<typeof useArticleEngagement>;

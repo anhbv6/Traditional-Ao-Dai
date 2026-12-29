@@ -1,63 +1,54 @@
 {
   "meta": {
-    "title": "May áo dài theo yêu cầu — Thiên Canh",
-    "description": "Tự thiết kế áo dài: chọn dịp mặc, kiểu dáng, chất liệu, màu, cổ, tay, hoạ tiết thêu và số đo — xem trước và báo giá ngay."
+    "title": "May áo dài theo yêu cầu | Thiên Canh",
+    "description": "Tự thiết kế áo dài theo dịp mặc, kiểu dáng, chất liệu, màu sắc, hoạ tiết và số đo riêng, xem trước và nhận báo giá ngay."
   },
   "eyebrow": "May đo theo yêu cầu",
   "title": "Thiết kế áo dài của riêng bạn",
-  "subtitle": "Chọn dịp mặc, kiểu dáng, chất liệu và từng chi tiết — thợ may Thiên Canh hoàn thiện đúng theo số đo của bạn.",
+  "subtitle": "Chọn kiểu dáng, chất liệu và số đo. Thợ may Thiên Canh hoàn thiện theo đúng dáng người của bạn.",
   "backToShop": "Quay lại Cửa hàng",
   "sections": {
-    "occasion": {
-      "title": "Dịp mặc",
-      "description": "Chọn dịp để chúng tôi gợi ý sẵn kiểu dáng, chất liệu và màu hợp dịp — bạn vẫn đổi được từng mục bên dưới."
-    },
     "style": {
-      "title": "Kiểu dáng",
-      "description": "Phom áo quyết định cảm giác khi mặc và giá may."
+      "title": "Dịp mặc & kiểu dáng",
+      "description": "Chọn nhanh dịp mặc để gợi ý bộ cấu hình sẵn, sau đó điều chỉnh kiểu dáng theo ý bạn."
     },
-    "fabric": {
-      "title": "Chất liệu",
-      "description": "Vải được chọn lọc từ làng nghề — mỗi loại có độ rủ, độ bóng riêng."
-    },
-    "color": {
-      "title": "Màu vải",
-      "description": "Màu quần sẽ được phối tông nhẹ hơn để tôn áo."
+    "fabricColor": {
+      "title": "Chất liệu & màu vải",
+      "description": "Chọn chất vải theo mùa mặc và tông màu áo. Quần sẽ được phối tông nhẹ hơn."
     },
     "details": {
-      "title": "Cổ, tay & độ dài tà",
-      "description": "Những chi tiết nhỏ làm nên dáng áo của riêng bạn."
-    },
-    "decoration": {
-      "title": "Hoạ tiết & trang trí",
-      "description": "Thêu tay và đính kết làm thủ công nên cần thêm thời gian."
-    },
-    "pants": {
-      "title": "Quần / chân váy",
-      "description": "May đồng bộ chất liệu, tông màu phối theo áo."
+      "title": "Chi tiết dáng áo, trang trí & quần",
+      "description": "Tùy chỉnh cổ, tay, độ dài tà, kỹ thuật trang trí và kiểu quần đi kèm."
     },
     "measurements": {
       "title": "Số đo",
-      "description": "Chọn cách bạn muốn cung cấp số đo."
+      "description": "Chọn size chuẩn, tự nhập 8 số đo hoặc hẹn đo trực tiếp tại tiệm."
     },
     "timeline": {
       "title": "Thời gian & ghi chú",
-      "description": "Thời gian đã gồm một lần thử áo và chỉnh sửa."
+      "description": "Thời gian dự kiến đã gồm một lần thử áo và chỉnh sửa."
     }
   },
   "labels": {
+    "occasionPreset": "Gợi ý nhanh theo dịp mặc",
+    "style": "Kiểu dáng áo",
+    "fabric": "Chất liệu vải",
+    "viewFabrics": "Xem ảnh mặt vải thật ở Thư mục vải",
+    "color": "Màu vải",
     "collar": "Kiểu cổ",
     "sleeve": "Tay áo",
     "length": "Độ dài tà",
+    "decoration": "Hoạ tiết & trang trí",
     "motif": "Hoạ tiết thêu",
+    "pants": "Quần / chân váy",
     "size": "Size chuẩn",
     "notes": "Ghi chú cho thợ may",
     "notesPlaceholder": "Ví dụ: muốn eo ôm hơn, tà xẻ thấp, thêu tên viết tắt ở cổ tay…",
     "fabricPrefill": "Chất liệu chọn từ Thư mục vải: {fabric}.",
-    "fabricPrefillWithColor": "Chất liệu chọn từ Thư mục vải: {fabric} — màu {color}.",
+    "fabricPrefillWithColor": "Chất liệu chọn từ Thư mục vải: {fabric}, màu {color}.",
     "unit": "cm",
-    "measureHint": "Đo sát người khi mặc đồ mỏng. Không chắc số đo? Chọn “Hẹn đo tại tiệm”.",
-    "studioNote": "Chúng tôi sẽ gọi trong 24 giờ làm việc để hẹn lịch đo tại showroom hoặc tại nhà (nội thành, miễn phí).",
+    "measureHint": "Đo sát người khi mặc đồ mỏng. Chưa chắc số đo thì chọn \"Hẹn đo tại tiệm\".",
+    "studioNote": "Tiệm sẽ gọi trong 24 giờ làm việc để hẹn lịch đo tại tiệm hoặc hướng dẫn đo từ xa.",
     "sizeGuide": "Xem bảng size",
     "extraDays": "+{days} ngày"
   },
@@ -87,7 +78,7 @@
     "style": {
       "traditional": {
         "label": "Truyền thống",
-        "description": "Tà dài, ôm dáng, xẻ tà cao qua eo — tôn đường cong."
+        "description": "Tà dài, ôm dáng, xẻ tà cao qua eo, tôn đường cong."
       },
       "modern": {
         "label": "Cách tân",
@@ -99,13 +90,13 @@
       },
       "fivePanel": {
         "label": "Ngũ thân",
-        "description": "Năm thân áo, cổ đứng, dáng suông cổ điển — trang trọng nhất."
+        "description": "Năm thân áo, cổ đứng, dáng suông cổ điển, trang trọng."
       }
     },
     "fabric": {
       "chiffon": {
         "label": "Voan",
-        "description": "Mềm, nhẹ, bay theo gió — hợp áo tốt nghiệp, dạo phố."
+        "description": "Mềm, nhẹ, bay theo gió, hợp áo tốt nghiệp và dạo phố."
       },
       "satin": {
         "label": "Lụa satin",
@@ -113,15 +104,15 @@
       },
       "silk": {
         "label": "Lụa tơ tằm",
-        "description": "Mát, rủ mềm, dệt thủ công — sang trọng tinh tế."
+        "description": "Mát, rủ mềm, dệt thủ công."
       },
       "velvet": {
         "label": "Nhung",
-        "description": "Dày, ấm, sắc màu sâu — hợp mùa Tết, thu đông."
+        "description": "Dày, ấm, sắc màu sâu, hợp mùa Tết và thu đông."
       },
       "brocade": {
         "label": "Gấm",
-        "description": "Dệt hoa văn chìm, đứng phom — chuẩn áo cưới."
+        "description": "Dệt hoa văn chìm, đứng phom, hợp áo cưới."
       }
     },
     "color": {
@@ -199,7 +190,7 @@
       },
       "custom": {
         "label": "Tự nhập số đo",
-        "description": "Nhập 8 số đo — thợ gọi xác nhận trước khi cắt."
+        "description": "Nhập 8 số đo, thợ gọi xác nhận trước khi cắt."
       },
       "studio": {
         "label": "Hẹn đo tại tiệm",
@@ -252,7 +243,7 @@
       "total": "Tạm tính"
     },
     "estimate": "Hoàn thiện trong {min}–{max} ngày",
-    "note": "Giá tạm tính — thợ may gọi xác nhận số đo trước khi cắt vải.",
+    "note": "Giá tạm tính. Thợ may sẽ gọi xác nhận số đo trước khi cắt vải.",
     "notes": "Ghi chú"
   },
   "actions": {

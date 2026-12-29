@@ -6,12 +6,12 @@ export type { AfterSalesService, HandoverMethod } from "../constants/afterSalesO
 export interface AfterSalesRequestPayload {
   orderCode: string;
   contact: string;
-  productName: string;
+  itemIndex: number;
   service: AfterSalesService;
   reason: string;
   description: string;
   handover: HandoverMethod;
-  photoCount: number;
+  photoCount?: number;
 }
 
 export interface AfterSalesRequestResult {

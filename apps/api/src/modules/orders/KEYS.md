@@ -19,6 +19,7 @@ Mã dùng lại từ nơi khác: `VALIDATION_ERROR`, `TOO_MANY_REQUESTS`, `AUTHE
 | `ORDER_EDIT_VERIFIED` | 200 | Đã xác minh, bạn có thể chỉnh sửa trong 15 phút | Verified — you can edit for 15 minutes | POST /orders/track/verify |
 | `ORDER_ADDRESS_UPDATED` | 200 | Đã cập nhật địa chỉ giao hàng | Shipping address updated | PATCH /orders/track/address |
 | `ORDER_MEASUREMENTS_UPDATED` | 200 | Đã cập nhật số đo | Measurements updated | PATCH /orders/track/measurements |
+| `AFTER_SALES_CREATED` | 201 | Đã gửi yêu cầu hậu mãi | After-sales request created | POST /orders/after-sales |
 
 ---
 
@@ -54,6 +55,10 @@ Mã dùng lại từ nơi khác: `VALIDATION_ERROR`, `TOO_MANY_REQUESTS`, `AUTHE
 | `ORDER_MEASUREMENTS_LOCKED` | 409 | Xưởng đã bắt đầu cắt vải, không sửa được số đo. Vui lòng liên hệ tiệm. | The workshop has started cutting; measurements can no longer change. Please contact the atelier. | Sửa số đo khi đã cắt vải |
 | `ORDER_ITEM_NOT_FOUND` | 404 | Không tìm thấy món may đo trong đơn. | Tailored item not found on this order. | itemId không thuộc đơn / không phải món may đo |
 | `ORDER_NOT_FOUND` | 404 | Không tìm thấy đơn hàng. | Order not found. | Đơn không tồn tại hoặc không thuộc tài khoản |
+| `AFTER_SALES_ORDER_NOT_ELIGIBLE` | 409 | Đơn hàng chưa giao xong nên chưa thể tạo yêu cầu hậu mãi. | Order has not been delivered yet, so after-sales requests are not open. | Tạo phiếu hậu mãi khi `orderStatus !== DELIVERED` |
+| `AFTER_SALES_CUSTOM_FIT_NOT_ALLOWED` | 400 | Áo may đo không áp dụng đổi hoặc trả hàng, chỉ hỗ trợ chỉnh sửa và bảo hành. | Made-to-measure pieces cannot be exchanged or returned; alterations and warranty are available. | Món may đo chọn EXCHANGE / RETURN |
+| `AFTER_SALES_DUPLICATE_OPEN` | 409 | Món này đã có một yêu cầu cùng loại đang được xử lý. | This item already has an open request of the same type. | Tránh tạo trùng phiếu đang mở cho cùng món và cùng dịch vụ |
+| `AFTER_SALES_CREATE_FAILED` | 500 | Chưa tạo được yêu cầu, vui lòng thử lại. | Could not create the request, please try again. | Sinh mã phiếu trùng liên tiếp |
 
 ---
 

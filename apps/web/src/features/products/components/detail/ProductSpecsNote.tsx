@@ -18,10 +18,9 @@ interface ProductSpecsNoteProps {
 }
 
 /**
- * Phiếu thông số & mô tả sản phẩm bên phải khối hero (có thể đóng / mở gọn):
- * - Khi mở sẽ trải mượt từ trên xuống dưới như tờ phiếu giấy của tiệm may.
- * - Gồm thông số cơ bản, hình thức bán (Một món / Theo bộ / May đo riêng), các món trong bộ (nếu có),
- *   mô tả sản phẩm, đặc tính thiết kế và mép răng cưa nhọn ở đáy.
+ * Phiếu thông số sản phẩm bên phải khối hero (có thể đóng / mở gọn):
+ * - Gồm thông số cơ bản (mã, danh mục, chất liệu, hình thức bán) và các món trong bộ (nếu có).
+ * - Mô tả & đặc tính thiết kế đã đưa sang cột thông tin chính nên không lặp lại ở đây.
  */
 export function ProductSpecsNote({ product, className }: ProductSpecsNoteProps) {
   const t = useTranslations('Product');
@@ -31,8 +30,6 @@ export function ProductSpecsNote({ product, className }: ProductSpecsNoteProps) 
     ? t(`saleModes.${product.saleMode}`)
     : t(`purchaseTypes.${product.purchaseType}`);
   const hasSetItems = Boolean(product.setItems && product.setItems.length > 0);
-  const descriptionText = (product.longDescription || product.description || '').trim();
-  const hasAttributes = Boolean(product.attributes && product.attributes.length > 0);
 
   return (
     <aside
@@ -127,36 +124,6 @@ export function ProductSpecsNote({ product, className }: ProductSpecsNoteProps) 
                     ))}
                   </ul>
                 </div>
-              ) : null}
-
-              {/* Mô tả sản phẩm */}
-              {descriptionText ? (
-                <div className={cn('mt-4 pt-3.5', DASHED)}>
-                  {/* <p className="text-[11px] font-semibold uppercase tracking-[1.2px] text-(--text-light)">
-                    {t('details.description')}
-                  </p> */}
-                  <p className="mt-1.5 whitespace-pre-line text-xs leading-5.5 text-(--text-main)/85">
-                    {descriptionText}
-                  </p>
-                </div>
-              ) : null}
-
-              {/* Đặc tính thiết kế */}
-              {hasAttributes ? (
-                <ul className={cn('mt-4 space-y-2 pt-3.5 text-xs leading-5', DASHED)}>
-                  {product.attributes!.map((attribute) => (
-                    <li key={attribute.id} className="flex items-start gap-2">
-                      <span
-                        aria-hidden="true"
-                        className="mt-[7px] size-1.5 shrink-0 rounded-full bg-(--primary-color)/60"
-                      />
-                      <span className="min-w-0">
-                        <span className="text-(--text-light)">{attribute.label}:</span>{' '}
-                        <span className="font-medium text-(--text-main)">{attribute.value}</span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
               ) : null}
             </div>
           </motion.div>

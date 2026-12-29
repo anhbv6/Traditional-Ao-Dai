@@ -4,6 +4,7 @@ export * from "./components/ProductDetailClient";
 export * from "./components/ProductDetail";
 export * from "./components/ProductPreviewView";
 export * from "./components/ProductEventBanner";
+export * from "./components/CollectionBannerCarousel";
 export * from "./components/ProductCard";
 export * from "./types/products.types";
 export * from "./hooks/useProducts";

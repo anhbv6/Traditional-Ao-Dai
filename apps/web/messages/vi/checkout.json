@@ -11,11 +11,25 @@
     "stepNumber": "Bước {number}"
   },
   "shipping": {
-    "voucherCode": "Mã giảm giá (không bắt buộc)",
+    "savedAddresses": "Chọn nhanh từ sổ địa chỉ",
+    "defaultBadge": "Mặc định",
+    "voucherCode": "Mã giảm giá",
+    "voucherPlaceholder": "Nhập mã ưu đãi",
+    "addVoucher": "Thêm mã giảm giá",
+    "addNotes": "Thêm ghi chú giao hàng",
+    "removeField": "Xóa",
     "fulfillment": "Cách nhận hàng",
-    "delivery": "Giao đến địa chỉ",
+    "delivery": "Giao tận nơi",
     "pickup": "Nhận tại tiệm",
     "paused": "Tiệm đang tạm ngưng giao hàng.",
+    "provinceSelect": "Chọn tỉnh / thành phố",
+    "provinceSearch": "Tìm tỉnh / thành phố...",
+    "wardSelect": "Chọn phường / xã",
+    "wardSearch": "Tìm phường / xã...",
+    "wardChooseProvinceFirst": "Chọn tỉnh/thành trước",
+    "wardSavedHint": "Địa chỉ đã lưu: {ward}. Chọn lại phường/xã tương ứng nếu cần.",
+    "noAreaMatch": "Không tìm thấy khu vực phù hợp",
+    "twoTierHint": "Địa giới hành chính 2 cấp (Tỉnh/Thành phố → Phường/Xã).",
     "wardLoading": "Đang tải phường/xã…",
     "wardManual": "Chưa tải được danh sách. Bạn có thể nhập tên phường/xã.",
     "title": "Thông tin giao hàng",
@@ -51,7 +65,7 @@
       },
       "BANK_TRANSFER": {
         "title": "Chuyển khoản toàn bộ (VietQR)",
-        "description": "Quét mã VietQR ở trang cảm ơn — số tiền và nội dung điền sẵn."
+        "description": "Quét mã VietQR ở trang cảm ơn với số tiền và nội dung điền sẵn."
       },
       "DEPOSIT": {
         "title": "Đặt cọc 30–50%, còn lại COD",
@@ -60,6 +74,8 @@
     },
     "tailoredNote": "Đơn có áo may đo nên không nhận COD 100%: vải được cắt riêng theo số đo của bạn. Chọn đặt cọc hoặc chuyển khoản toàn bộ.",
     "depositLabel": "Mức cọc",
+    "depositNowLabel": "Cọc ngay (VietQR)",
+    "depositRestLabel": "Trả khi nhận áo (COD)",
     "depositSummary": "Cọc {deposit} · còn lại {rest} trả khi nhận áo",
     "qrNote": "Mã VietQR (đã điền số tiền và nội dung “THIENCANH <mã đơn>”) hiện ngay sau khi đặt hàng."
   },
@@ -88,6 +104,7 @@
     "deliveryDays": "{min}–{max} ngày",
     "title": "Đơn hàng của bạn",
     "editCart": "Sửa giỏ hàng",
+    "sizeLabel": "Size",
     "variant": "Size {size}",
     "quantity": "× {count}",
     "custom": "May đo",

@@ -61,6 +61,7 @@ import { createOrderAccessToken, resolveOrderAccessToken } from '../../core/secu
 import { deliverOtp, verifyOtp, type SendOtpResult } from '../otp/otp.service'
 import {
   sizePricingSnapshotSchema,
+  type CreateAfterSalesTicketInput,
   type ListMyOrdersQuery,
   type LookupOrderInput,
   type OrderLineInput,
@@ -94,6 +95,28 @@ function generateOrderCode(now = new Date()): string {
     suffix += ORDER_CODE_ALPHABET[randomInt(0, ORDER_CODE_ALPHABET.length)]
   }
   return `TC-${yymm}-${suffix}`
+}
+
+const RETURN_TICKET_CODE_LENGTH = 6
+
+/** RQ-XXXXXX: mã phiếu hậu mãi sinh bằng CSPRNG */
+function generateReturnTicketCode(): string {
+  let suffix = ''
+  for (let i = 0; i < RETURN_TICKET_CODE_LENGTH; i++) {
+    suffix += ORDER_CODE_ALPHABET[randomInt(0, ORDER_CODE_ALPHABET.length)]
+  }
+  return `RQ-${suffix}`
+}
+
+/** Đối chiếu SĐT hoặc email khách nhập với thông tin gốc của đơn hàng */
+function matchesOrderContact(order: { customerEmail: string; customerPhone: string }, rawContact: string): boolean {
+  const contact = rawContact.trim()
+  if (contact.includes('@')) {
+    return normalizeEmail(contact) === normalizeEmail(order.customerEmail)
+  }
+  const normalizedInput = normalizeVietnamPhone(contact.replace(/\s+/g, '')) ?? ''
+  const normalizedOrder = normalizeVietnamPhone(order.customerPhone) ?? order.customerPhone
+  return normalizedInput !== '' && normalizedInput === normalizedOrder
 }
 
 function maskPhone(phone: string): string {
@@ -249,9 +272,74 @@ function resolveSizePricing(chart: Prisma.SizeChartGetPayload<{ select: typeof s
   return { chartId: chart.id, ...rules, basePrice, surcharge: quote.surcharge, extraFabricMeters: quote.extraFabric, bigsizeKeys: quote.keys }
 }
 
+const BESPOKE_STYLE_LABELS: Record<BespokeConfig['style'], string> = {
+  traditional: 'Truyền thống',
+  modern: 'Cách tân',
+  loose: 'Áo dài suông',
+  fivePanel: 'Ngũ thân',
+}
+
+const BESPOKE_FABRIC_LABELS: Record<BespokeConfig['fabric'], string> = {
+  chiffon: 'Voan',
+  satin: 'Lụa satin',
+  silk: 'Lụa tơ tằm',
+  velvet: 'Nhung',
+  brocade: 'Gấm',
+}
+
+const BESPOKE_COLOR_LABELS: Record<BespokeConfig['color'], string> = {
+  burgundy: 'Đỏ đô',
+  vermilion: 'Đỏ son',
+  ochre: 'Vàng hoàng thổ',
+  blush: 'Hồng phấn',
+  ivory: 'Trắng ngà',
+  jade: 'Xanh ngọc',
+  indigo: 'Xanh chàm',
+  black: 'Đen tuyền',
+}
+
+const BESPOKE_DECORATION_LABELS: Record<BespokeConfig['decoration'], string> = {
+  plain: 'Trơn',
+  print: 'In họa tiết',
+  embroidery: 'Thêu tay',
+  beading: 'Đính kết',
+}
+
+const BESPOKE_MOTIF_LABELS: Record<BespokeConfig['motif'], string> = {
+  lotus: 'Hoa sen',
+  apricot: 'Hoa mai',
+  peach: 'Hoa đào',
+  phoenix: 'Phượng',
+}
+
+const BESPOKE_PANTS_LABELS: Record<BespokeConfig['pants'], string> = {
+  silk: 'Quần lụa',
+  wide: 'Quần ống rộng',
+  skirt: 'Chân váy',
+  none: 'Chỉ may áo',
+}
+
 function describeBespoke(config: BespokeConfig): string {
-  const size = config.measureMode === 'standard' ? `size ${config.size}` : config.measureMode === 'custom' ? 'số đo riêng' : 'đo tại tiệm'
-  return [config.style, config.fabric, config.color, config.decoration, config.pants, size, config.timeline].join(' · ')
+  const decoration =
+    config.decoration === 'embroidery'
+      ? `${BESPOKE_DECORATION_LABELS.embroidery} (${BESPOKE_MOTIF_LABELS[config.motif]})`
+      : BESPOKE_DECORATION_LABELS[config.decoration]
+  const size =
+    config.measureMode === 'standard'
+      ? `Size ${config.size}`
+      : config.measureMode === 'custom'
+        ? 'Số đo riêng'
+        : 'Đo tại tiệm'
+  const parts = [
+    BESPOKE_STYLE_LABELS[config.style],
+    BESPOKE_FABRIC_LABELS[config.fabric],
+    BESPOKE_COLOR_LABELS[config.color],
+    decoration,
+    BESPOKE_PANTS_LABELS[config.pants],
+    size,
+  ]
+  if (config.timeline === 'rush') parts.push('May gấp')
+  return parts.join(' · ')
 }
 
 /**
@@ -770,14 +858,7 @@ export async function lookupOrder(input: LookupOrderInput): Promise<OrderLookupD
     include: { items: { orderBy: { createdAt: 'asc' } } },
   })
 
-  const contact = input.contact.trim()
-  const matches =
-    !!order &&
-    (contact.includes('@')
-      ? normalizeEmail(contact) === normalizeEmail(order.customerEmail)
-      : (normalizeVietnamPhone(contact.replace(/\s+/g, '')) ?? '') === (normalizeVietnamPhone(order.customerPhone) ?? order.customerPhone))
-
-  if (!order || !matches) throw new AppError(404, 'ORDER_LOOKUP_FAILED')
+  if (!order || !matchesOrderContact(order, input.contact)) throw new AppError(404, 'ORDER_LOOKUP_FAILED')
 
   return {
     orderCode: order.orderNumber,
@@ -793,6 +874,94 @@ export async function lookupOrder(input: LookupOrderInput): Promise<OrderLookupD
       isCustomFit: item.isCustomFit,
     })),
   }
+}
+
+/**
+ * Tạo phiếu yêu cầu hậu mãi (sửa đồ / đổi / trả / bảo hành) từ storefront công khai.
+ * Xác minh bằng mã đơn + SĐT/email (không lộ đơn tồn tại nếu sai). Chỉ mở cho đơn đã giao (DELIVERED).
+ */
+export async function createAfterSalesTicket(input: CreateAfterSalesTicketInput): Promise<{ requestCode: string }> {
+  const order = await prisma.order.findUnique({
+    where: { orderNumber: input.orderCode },
+    include: {
+      items: {
+        orderBy: { createdAt: 'asc' },
+        include: { product: { select: { images: true } } },
+      },
+    },
+  })
+
+  if (!order || !matchesOrderContact(order, input.contact)) {
+    throw new AppError(404, 'ORDER_LOOKUP_FAILED')
+  }
+
+  if (order.orderStatus !== 'DELIVERED') {
+    throw new AppError(409, 'AFTER_SALES_ORDER_NOT_ELIGIBLE')
+  }
+
+  const item = order.items[input.itemIndex]
+  if (!item) {
+    throw new AppError(400, 'AFTER_SALES_ITEM_REQUIRED')
+  }
+
+  if (item.isCustomFit && (input.service === 'EXCHANGE' || input.service === 'RETURN')) {
+    throw new AppError(400, 'AFTER_SALES_CUSTOM_FIT_NOT_ALLOWED')
+  }
+
+  const existingOpen = await prisma.returnTicket.findFirst({
+    where: {
+      orderItemId: item.id,
+      service: input.service,
+      status: { in: ['NEW', 'ACCEPTED', 'RECEIVED', 'READY'] },
+    },
+    select: { id: true },
+  })
+  if (existingOpen) {
+    throw new AppError(409, 'AFTER_SALES_DUPLICATE_OPEN')
+  }
+
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const code = generateReturnTicketCode()
+    try {
+      const created = await prisma.returnTicket.create({
+        data: {
+          code,
+          service: input.service,
+          reason: input.reason,
+          description: input.description,
+          status: 'NEW',
+          orderId: order.id,
+          orderItemId: item.id,
+          orderCode: order.orderNumber,
+          productName: item.productName,
+          variantName: item.variantName,
+          image: item.product.images[0] ?? null,
+          isCustomFit: item.isCustomFit,
+          itemPrice: item.unitPrice,
+          customerName: order.customerName,
+          customerPhone: order.customerPhone,
+          handover: input.handover,
+          fee: 0,
+          photoCount: input.photoCount,
+          deliveredAt: order.updatedAt,
+          events: {
+            create: {
+              kind: 'SUBMITTED',
+              actorName: order.customerName,
+              note: null,
+            },
+          },
+        },
+        select: { code: true },
+      })
+      return { requestCode: created.code }
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') continue
+      throw error
+    }
+  }
+
+  throw new AppError(500, 'AFTER_SALES_CREATE_FAILED')
 }
 
 /** Cơ chế B — timeline đầy đủ qua magic link */

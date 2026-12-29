@@ -33,7 +33,7 @@ export const CLIENT_NAMESPACES = {
   /** Thư mục vải: bộ lọc, thẻ album, hộp thoại chi tiết (AppDialog cần Common) */
   fabrics: ["Common", "FabricsPage"],
   news: ["Common", "NewsPage"],
-  newsDetail: ["Common", "Breadcrumbs", "NewsPage"],
+  newsDetail: ["Common", "Errors", "Breadcrumbs", "NewsPage", "ProductsPage.header"],
   notifications: ["Common", "NotificationsPage"],
   products: ["Common", "Product", "ProductsPage", "WishlistPage"],
   productDetail: ["Common", "Errors", "Breadcrumbs", "Product", "ProductsPage", "WishlistPage"],

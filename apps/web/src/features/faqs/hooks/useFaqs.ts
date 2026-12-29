@@ -1,17 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { useLocale, useTranslations } from "next-intl";
-import { type ApiResponse } from "@repo/shared";
-import { apiClient } from "@/lib/api-client";
+import { useTranslations } from "next-intl";
 import { normalizeSearchText, tokenizeQuery } from "@/features/products";
-import { type CategoryId, type FaqItem, type FaqTopicId } from "../types/faqs.types";
-
-interface PublicFaqsResponse {
-  topics: { code: string; label: string }[];
-  items: FaqItem[];
-}
+import type { CategoryId, FaqItem, FaqTopicId, PublicFaqsData } from "../types/faqs.types";
 
 export interface FaqGroup {
   id: FaqTopicId;
@@ -19,27 +11,38 @@ export interface FaqGroup {
   items: FaqItem[];
 }
 
-export function useFaqs() {
+/** Đồng bộ `?topic=<code>` trên thanh địa chỉ mà không làm tải lại hay giật cuộn trang */
+function syncTopicQueryParam(topic: CategoryId) {
+  if (typeof window === "undefined") return;
+  const url = new URL(window.location.href);
+  if (topic !== "all") url.searchParams.set("topic", topic);
+  else url.searchParams.delete("topic");
+  window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+}
+
+/**
+ * Lọc và tìm kiếm danh sách câu hỏi thường gặp đã tải từ Server Component (`GET /api/cms/faqs`).
+ * Hỗ trợ chọn sẵn chủ đề qua `?topic=<code>` và đồng bộ lại URL khi chuyển chủ đề.
+ */
+export function useFaqs(data: PublicFaqsData | null, initialTopic?: string) {
   const t = useTranslations("FaqsPage");
-  const locale = useLocale();
+  const topicDefs = useMemo(
+    () => (data?.topics ?? []).map((topic) => ({ id: topic.code as FaqTopicId, label: topic.label })),
+    [data]
+  );
+
+  const resolvedInitialCategory = useMemo<CategoryId>(() => {
+    if (!initialTopic) return "all";
+    const needle = initialTopic.trim().toLowerCase();
+    const matched = topicDefs.find((topic) => topic.id.toLowerCase() === needle);
+    return matched ? matched.id : "all";
+  }, [initialTopic, topicDefs]);
+
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeCategory, setActiveCategory] = useState<CategoryId>("all");
+  const [activeCategory, setActiveCategory] = useState<CategoryId>(resolvedInitialCategory);
   const [openId, setOpenId] = useState<string | null>(null);
 
-  const { data: apiData } = useQuery({
-    queryKey: ["cms", "faqs", locale],
-    queryFn: async (): Promise<PublicFaqsResponse | null> => {
-      const res = await apiClient.get<ApiResponse<PublicFaqsResponse>>(`/api/cms/faqs?locale=${locale}`, {
-        skipAuth: true,
-      });
-      return res.status === "success" ? (res.data ?? null) : null;
-    },
-    staleTime: 30_000,
-    retry: false,
-  });
-
-  const faqItems = useMemo(() => apiData?.items ?? [], [apiData]);
-  const topicDefs = useMemo(() => (apiData?.topics ?? []).map((topic) => ({ id: topic.code as FaqTopicId, label: topic.label })), [apiData]);
+  const faqItems = useMemo(() => data?.items ?? [], [data]);
 
   // Tìm không phân biệt dấu / hoa thường; câu hỏi phải chứa đủ mọi từ khoá (ở câu hỏi hoặc câu trả lời)
   const searchMatches = useMemo(() => {
@@ -80,6 +83,7 @@ export function useFaqs() {
   const selectCategory = (id: CategoryId) => {
     setActiveCategory(id);
     setOpenId(null);
+    syncTopicQueryParam(id);
   };
 
   const resetFilters = () => {
@@ -101,5 +105,6 @@ export function useFaqs() {
     categories,
     groups,
     resultCount,
+    totalCount: faqItems.length,
   };
 }

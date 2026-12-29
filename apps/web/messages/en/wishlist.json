@@ -2,26 +2,28 @@
   "eyebrow": "Your collection",
   "title": "My Wishlist",
   "subtitle": "Keep the Ao Dai designs you love here to revisit, tailor or purchase anytime.",
-  "itemCount": "{count} designs",
+  "itemCount": "{count, plural, one {# design} other {# designs}}",
   "itemsLabel": "Designs",
   "backToShop": "Back to shop",
-  "totalValue": "Total value",
+  "filter": {
+    "label": "Filter by type",
+    "all": "All",
+    "ready": "Ready-to-wear",
+    "custom": "Made to measure",
+    "sale": "On sale"
+  },
   "sort": {
     "label": "Sort by",
     "recent": "Recently added",
-    "priceAsc": "Price: low",
-    "priceDesc": "Price: high"
+    "priceAsc": "Price: low to high",
+    "priceDesc": "Price: high to low"
   },
   "empty": {
     "title": "No designs saved yet",
-    "description": "Tap the heart icon on any product to save the Ao Dai designs you love here.",
-    "action": "Explore the collection",
-    "eyebrow": "Wishlist",
-    "secondary": "Design a made-to-measure Ao Dai",
-    "suggestions": "Start with a collection"
+    "description": "Tap the heart on any piece to save it here.",
+    "action": "Explore the shop"
   },
   "actions": {
-    "addAll": "Add all to cart",
     "clearAll": "Clear all",
     "confirmClear": "Confirm clear",
     "cancel": "Cancel",
@@ -31,26 +33,22 @@
     "undo": "Undo",
     "close": "Close"
   },
+  "clearDialog": {
+    "title": "Clear your entire wishlist?",
+    "description": "All {count} saved designs will be removed from this list. You can still undo right after clearing."
+  },
   "status": {
     "custom": "Tailored",
-    "sale": "Sale"
+    "sale": "Sale",
+    "outOfStock": "Out of stock",
+    "unavailable": "Discontinued"
   },
   "undo": {
     "removed": "Removed “{name}” from your wishlist",
     "cleared": "Removed {count} designs from your wishlist"
   },
   "toast": {
-    "cleared": "Cleared all items from your wishlist!",
-    "addedToCart": "Added to cart!",
-    "addedAllToCart": "Added {count} items to cart!",
-    "nothingToAdd": "Tailored designs need measurements on the product page.",
-    "customDropped": "“{name}” is made to measure — please enter your measurements on the product page."
-  },
-  "cartPanel": {
-    "title": "Cart",
-    "hint": "Drag a design here to add it to your cart",
-    "release": "Release to add to cart",
-    "empty": "Your cart is empty",
-    "dragTip": "Tip: drag a card into the cart on the right to add it quickly"
+    "cleared": "Cleared all items from your wishlist.",
+    "addedToCart": "Added to cart."
   }
 }

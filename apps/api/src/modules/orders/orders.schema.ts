@@ -32,6 +32,15 @@ const ids = <T extends readonly { id: string }[]>(list: T) => list.map((item) =>
 export const MAX_ORDER_LINES = 20
 export const MAX_LINE_QUANTITY = 10
 
+const AFTER_SALES_SERVICES = ['ALTERATION', 'EXCHANGE', 'RETURN', 'WARRANTY'] as const
+const AFTER_SALES_HANDOVERS = ['STORE', 'POST'] as const
+const AFTER_SALES_REASONS: Record<(typeof AFTER_SALES_SERVICES)[number], readonly string[]> = {
+  ALTERATION: ['TOO_LOOSE', 'TOO_TIGHT', 'LENGTH', 'SLEEVE', 'OTHER'],
+  EXCHANGE: ['WRONG_SIZE', 'CHANGE_COLOR', 'CHANGE_STYLE', 'OTHER'],
+  RETURN: ['NOT_AS_DESCRIBED', 'WRONG_ITEM', 'CHANGED_MIND', 'OTHER'],
+  WARRANTY: ['SEAM', 'BUTTON_ZIP', 'EMBROIDERY', 'FABRIC_DEFECT', 'OTHER'],
+}
+
 const orderCodeSchema = z
   .string()
   .transform(normalizeOrderCode)
@@ -149,6 +158,38 @@ export const lookupOrderSchema = z.object({
   }),
 })
 
+export const createAfterSalesTicketSchema = z.object({
+  body: z
+    .object({
+      orderCode: orderCodeSchema,
+      /** SĐT hoặc email đã dùng khi đặt để xác minh chủ đơn */
+      contact: z.string().trim().min(3, 'ORDER_CONTACT_REQUIRED').max(254),
+      itemIndex: z
+        .number()
+        .int('AFTER_SALES_ITEM_REQUIRED')
+        .min(0, 'AFTER_SALES_ITEM_REQUIRED')
+        .max(MAX_ORDER_LINES - 1, 'AFTER_SALES_ITEM_REQUIRED'),
+      service: z.enum(AFTER_SALES_SERVICES),
+      reason: z.string().trim().min(1, 'AFTER_SALES_REASON_REQUIRED').max(40, 'AFTER_SALES_REASON_REQUIRED'),
+      description: z
+        .string()
+        .trim()
+        .min(10, 'AFTER_SALES_DESCRIPTION_TOO_SHORT')
+        .max(1000, 'AFTER_SALES_DESCRIPTION_TOO_LONG'),
+      handover: z.enum(AFTER_SALES_HANDOVERS),
+      photoCount: z.number().int().min(0).max(5).default(0),
+    })
+    .superRefine((data, ctx) => {
+      if (!AFTER_SALES_REASONS[data.service].includes(data.reason)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['reason'],
+          message: 'AFTER_SALES_REASON_REQUIRED',
+        })
+      }
+    }),
+})
+
 export const trackOrderSchema = z.object({
   body: z.object({ token: accessTokenSchema }),
 })
@@ -202,6 +243,7 @@ export type OrderLineInput = PlaceOrderInput['items'][number]
 export type ShippingInput = z.infer<typeof shippingSchema>
 export type OrderMeasurementsInput = z.infer<typeof measurementsSchema>
 export type LookupOrderInput = z.infer<typeof lookupOrderSchema>['body']
+export type CreateAfterSalesTicketInput = z.infer<typeof createAfterSalesTicketSchema>['body']
 export type UpdateOrderAddressInput = z.infer<typeof updateOrderAddressSchema>['body']
 export type UpdateOrderMeasurementsInput = z.infer<typeof updateOrderMeasurementsSchema>['body']
 export type ListMyOrdersQuery = z.infer<typeof listMyOrdersSchema>['query']

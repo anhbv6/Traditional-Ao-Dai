@@ -3,9 +3,10 @@
 import React from "react";
 import { AnimatePresence, MotionConfig, motion, type Variants } from "motion/react";
 import { ShoppingBag } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { localizedSetting } from "@repo/shared/storefront-settings";
-import { BackButton } from "@/components/shared/BackButton";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { PageIntro } from "@/components/shared/PageIntro";
 import { useCheckout } from "../hooks/useCheckout";
 import { CheckoutProgress } from "./CheckoutProgress";
 import { CheckoutShippingForm } from "./CheckoutShippingForm";
@@ -15,34 +16,34 @@ import { CheckoutOrderSummary } from "./CheckoutOrderSummary";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-/**
- * Chuyển bước nhẹ: bước mới hiện dần + nhích 16px theo hướng đi (tiến → từ phải, lùi → từ trái) và 8px từ dưới;
- * bước cũ mờ nhanh. Không trượt cả khối form lớn qua màn hình nên không bị giật.
- */
 const stepVariants: Variants = {
-  enter: (direction: number) => ({ opacity: 0, x: direction * 16, y: 8 }),
-  center: { opacity: 1, x: 0, y: 0, transition: { duration: 0.4, ease: EASE } },
-  exit: (direction: number) => ({ opacity: 0, x: direction * -12, transition: { duration: 0.2, ease: EASE } }),
+  enter: (direction: number) => ({ opacity: 0, x: direction * 14, y: 6 }),
+  center: { opacity: 1, x: 0, y: 0, transition: { duration: 0.35, ease: EASE } },
+  exit: (direction: number) => ({ opacity: 0, x: direction * -10, transition: { duration: 0.18, ease: EASE } }),
 };
 
-/** Khung chờ khi giỏ đang nạp từ localStorage */
 function CheckoutSkeleton() {
   return (
-    <div className="animate-pulse space-y-6" aria-hidden="true">
-      <div className="h-10 bg-[var(--bg-secondary)]" />
-      <div className="h-[28rem] bg-[var(--bg-secondary)]" />
+    <div
+      className="grid animate-pulse gap-8 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_390px] xl:gap-12"
+      aria-hidden="true"
+    >
+      <div className="space-y-5">
+        <div className="h-10 bg-(--bg-secondary)" />
+        <div className="h-[26rem] bg-(--bg-secondary)/70" />
+      </div>
+      <div className="hidden h-[28rem] bg-(--bg-secondary)/70 lg:block" />
     </div>
   );
 }
 
 /**
- * Trang Thanh toán — cùng bố cục trang Giỏ hàng / Yêu thích (tràn màn, 2 cột ngay từ đầu trang):
- * - Trái: mũi tên về Giỏ hàng + eyebrow → tiêu đề → thanh 3 bước → khung của bước hiện tại.
- * - Phải (desktop): tóm tắt đơn ghim cố định, cao vừa màn hình (danh sách cuộn riêng, tổng tiền luôn thấy).
- * - Mobile / tablet: tóm tắt nằm dưới khung bước.
- * - Giỏ trống → EmptyState; đặt hàng xong → chuyển sang trang cảm ơn `/checkout/thank-you?token=…`.
+ * Trang Thanh toán chuẩn khung storefront (`Container` chuẩn + `PageIntro`):
+ * - Cột trái: thanh tiến trình 3 bước tinh gọn + khung từng bước (Giao hàng → Thanh toán → Xác nhận).
+ * - Cột phải (desktop): bill hóa đơn in ghim cố định với chân răng cưa nhọn.
  */
 export function CheckoutExperience() {
+  const tc = useTranslations("Common");
   const {
     t,
     locale,
@@ -50,8 +51,10 @@ export function CheckoutExperience() {
     cartItems,
     totals,
     savedVoucherCode,
+    clearSavedVoucher,
     hasCustomItems,
     shippingConfig,
+    savedAddresses,
     quote,
     paymentOptions,
     isQuoting,
@@ -74,7 +77,7 @@ export function CheckoutExperience() {
 
   const hasItems = isLoaded && cartItems.length > 0;
   const pickup = shippingConfig?.pickup.locations.find((location) => location.id === shipping?.pickupLocationId);
-  // Hoá đơn điền dần: tên khách sau bước 1, phương thức sau bước 2 (mã đơn do server cấp khi đặt)
+
   const summary = (
     <CheckoutOrderSummary
       cartItems={cartItems}
@@ -88,63 +91,62 @@ export function CheckoutExperience() {
 
   return (
     <MotionConfig reducedMotion="user">
-      {/* Desktop: 2 cột ngay từ đầu trang — trái: tiêu đề + bước; phải: tóm tắt cao hết màn, ghim khi cuộn */}
-      <div
-        className={`font-[family-name:var(--font-lora)] text-[var(--text-main)] ${
-          hasItems ? "lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8 xl:grid-cols-[minmax(0,1fr)_420px] xl:gap-12" : ""
-        }`}
-      >
-        <div className="min-w-0">
-          {/* Tiêu đề: mũi tên về Giỏ hàng + eyebrow → tiêu đề + mô tả */}
-          <header className="mb-6 sm:mb-8">
-            <motion.div
-              initial={{ opacity: 0, x: -8 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.6, ease: EASE }}
-              className="flex items-center gap-2"
-            >
-              <BackButton href="/cart" variant="inline" label={t("backToCart")} />
-              <p className="text-[10px] uppercase tracking-[3px] text-[var(--text-light)] sm:text-[11px]">{t("eyebrow")}</p>
-            </motion.div>
-            <motion.h1
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.1, ease: EASE }}
-              className="mt-3 text-2xl font-semibold leading-tight sm:text-3xl"
-            >
-              {t("title")}
-            </motion.h1>
-            <motion.p
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.2, ease: EASE }}
-              className="mt-1.5 max-w-xl text-[13px] leading-6 text-[var(--text-light)]"
-            >
-              {t("subtitle")}
-            </motion.p>
-          </header>
+      <div className="font-[family-name:var(--font-admin)] text-(--text-main)">
+        <PageIntro
+          crumbs={[
+            { key: "home", label: tc("home"), href: "/" },
+            { key: "cart", label: tc("cart"), href: "/cart" },
+            { key: "checkout", label: t("eyebrow") },
+          ]}
+          title={t("title")}
+          className="mb-5 sm:mb-6"
+        />
 
-          {!isLoaded ? (
-            <CheckoutSkeleton />
-          ) : !hasItems ? (
-            <EmptyState
-              icon={ShoppingBag}
-              title={t("empty.title")}
-              description={t("empty.description")}
-              action={t("empty.action")}
-            />
-          ) : (
-            <>
+        {!isLoaded ? (
+          <CheckoutSkeleton />
+        ) : !hasItems ? (
+          <EmptyState
+            icon={ShoppingBag}
+            title={t("empty.title")}
+            description={t("empty.description")}
+            action={t("empty.action")}
+          />
+        ) : (
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start xl:grid-cols-[minmax(0,1fr)_390px] xl:gap-12">
+            <div className="min-w-0">
               <CheckoutProgress step={step} maxStepIndex={maxStepIndex} onStepChange={goToStep} />
 
               <AnimatePresence mode="wait" initial={false} custom={direction}>
                 {step === "shipping" ? (
-                  <motion.div key="shipping" custom={direction} variants={stepVariants} initial="enter" animate="center" exit="exit">
-                    <CheckoutShippingForm form={shippingForm} onSubmit={submitShipping} config={shippingConfig} isQuoting={isQuoting} savedVoucherCode={savedVoucherCode} />
+                  <motion.div
+                    key="shipping"
+                    custom={direction}
+                    variants={stepVariants}
+                    initial="enter"
+                    animate="center"
+                    exit="exit"
+                  >
+                    <CheckoutShippingForm
+                      form={shippingForm}
+                      onSubmit={submitShipping}
+                      config={shippingConfig}
+                      savedAddresses={savedAddresses}
+                      isQuoting={isQuoting}
+                      savedVoucherCode={savedVoucherCode}
+                      onClearSavedVoucher={clearSavedVoucher}
+                    />
                   </motion.div>
                 ) : null}
+
                 {step === "payment" && quote ? (
-                  <motion.div key="payment" custom={direction} variants={stepVariants} initial="enter" animate="center" exit="exit">
+                  <motion.div
+                    key="payment"
+                    custom={direction}
+                    variants={stepVariants}
+                    initial="enter"
+                    animate="center"
+                    exit="exit"
+                  >
                     <CheckoutPaymentForm
                       locale={locale}
                       total={totals.total}
@@ -161,8 +163,16 @@ export function CheckoutExperience() {
                     />
                   </motion.div>
                 ) : null}
+
                 {step === "review" && shipping && paymentMethod ? (
-                  <motion.div key="review" custom={direction} variants={stepVariants} initial="enter" animate="center" exit="exit">
+                  <motion.div
+                    key="review"
+                    custom={direction}
+                    variants={stepVariants}
+                    initial="enter"
+                    animate="center"
+                    exit="exit"
+                  >
                     <CheckoutReview
                       shipping={shipping}
                       pickupAddress={pickup && localizedSetting(pickup.addressVi, pickup.addressEn, locale)}
@@ -181,20 +191,16 @@ export function CheckoutExperience() {
                 ) : null}
               </AnimatePresence>
 
-              {/* Mobile / tablet: tóm tắt nằm dưới khung bước */}
-              <div className="mt-10 lg:hidden">{summary}</div>
-            </>
-          )}
-        </div>
-
-        {/* Cột phải (desktop): tóm tắt ghim đúng vị trí ban đầu (header đo thật + --page-y), cao vừa màn hình */}
-        {hasItems ? (
-          <div className="hidden lg:block">
-            <div className="sticky top-[calc(var(--site-header-h)+var(--page-y))] h-[calc(100svh-var(--site-header-h)-var(--page-y)-1rem)]">
-              {summary}
+              {/* Mobile / tablet: bill hóa đơn nằm dưới khung bước */}
+              <div className="mt-8 font-[family-name:var(--font-lora)] lg:hidden">{summary}</div>
             </div>
+
+            {/* Cột phải (desktop): bill hóa đơn in ghim gọn (giữ nguyên font Lora kiểu hóa đơn) */}
+            <aside className="hidden font-[family-name:var(--font-lora)] lg:sticky lg:top-[calc(var(--site-header-h)+1.5rem)] lg:block lg:h-[calc(100svh-var(--site-header-h)-2.5rem)]">
+              {summary}
+            </aside>
           </div>
-        ) : null}
+        )}
       </div>
     </MotionConfig>
   );

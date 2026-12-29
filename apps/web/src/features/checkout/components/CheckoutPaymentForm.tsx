@@ -130,12 +130,20 @@ export function CheckoutPaymentForm({
                   );
                 })}
               </div>
-              <p className="mt-3 text-[13px] leading-6 text-(--text-main)">
-                {t("payment.depositSummary", {
-                  deposit: formatVnd(prepayAmount, locale),
-                  rest: formatVnd(Math.max(0, total - prepayAmount), locale),
-                })}
-              </p>
+              <div className="mt-3.5 grid grid-cols-2 gap-3 border-t border-(--border)/80 pt-3 text-xs">
+                <div>
+                  <p className="text-(--text-light)">{t("payment.depositNowLabel")}</p>
+                  <p className="mt-0.5 text-sm font-semibold tabular-nums text-(--primary-ink)">
+                    {formatVnd(prepayAmount, locale)}
+                  </p>
+                </div>
+                <div className="border-l border-(--border)/80 pl-3">
+                  <p className="text-(--text-light)">{t("payment.depositRestLabel")}</p>
+                  <p className="mt-0.5 text-sm font-semibold tabular-nums text-(--text-main)">
+                    {formatVnd(Math.max(0, total - prepayAmount), locale)}
+                  </p>
+                </div>
+              </div>
             </fieldset>
           </motion.div>
         ) : null}

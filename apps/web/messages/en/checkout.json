@@ -11,11 +11,25 @@
     "stepNumber": "Step {number}"
   },
   "shipping": {
-    "voucherCode": "Coupon code (optional)",
+    "savedAddresses": "Saved addresses",
+    "defaultBadge": "Default",
+    "voucherCode": "Promo code",
+    "voucherPlaceholder": "Enter promo code",
+    "addVoucher": "Add promo code",
+    "addNotes": "Add delivery note",
+    "removeField": "Remove",
     "fulfillment": "Fulfillment",
-    "delivery": "Deliver to an address",
+    "delivery": "Home delivery",
     "pickup": "Pick up in store",
     "paused": "Delivery is temporarily paused.",
+    "provinceSelect": "Select province / city",
+    "provinceSearch": "Search province / city...",
+    "wardSelect": "Select ward / commune",
+    "wardSearch": "Search ward / commune...",
+    "wardChooseProvinceFirst": "Choose a province first",
+    "wardSavedHint": "Saved ward: {ward}. Select the matching ward if needed.",
+    "noAreaMatch": "No matching area found",
+    "twoTierHint": "Two-tier address format (Province/City → Ward/Commune).",
     "wardLoading": "Loading wards…",
     "wardManual": "The ward list is unavailable. You can enter your ward name.",
     "title": "Shipping details",
@@ -51,7 +65,7 @@
       },
       "BANK_TRANSFER": {
         "title": "Full bank transfer (VietQR)",
-        "description": "Scan the VietQR code on the thank-you page — amount and reference are pre-filled."
+        "description": "Scan the VietQR code on the thank-you page with amount and reference pre-filled."
       },
       "DEPOSIT": {
         "title": "30–50% deposit, balance on delivery",
@@ -60,6 +74,8 @@
     },
     "tailoredNote": "Your order includes a made-to-measure piece, so 100% cash on delivery is not available: the fabric is cut to your measurements. Choose a deposit or a full transfer.",
     "depositLabel": "Deposit",
+    "depositNowLabel": "Deposit now (VietQR)",
+    "depositRestLabel": "Due on delivery (COD)",
     "depositSummary": "Deposit {deposit} · {rest} due on delivery",
     "qrNote": "A VietQR code (with the amount and “THIENCANH <order code>” filled in) appears right after you place the order."
   },
@@ -88,6 +104,7 @@
     "deliveryDays": "{min}–{max} days",
     "title": "Your order",
     "editCart": "Edit cart",
+    "sizeLabel": "Size",
     "variant": "Size {size}",
     "quantity": "× {count}",
     "custom": "Made to measure",

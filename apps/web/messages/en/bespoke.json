@@ -1,63 +1,54 @@
 {
   "meta": {
-    "title": "Made-to-measure Ao Dai — Thiên Canh",
-    "description": "Design your own Ao Dai: choose the occasion, silhouette, fabric, colour, collar, sleeves, embroidery and measurements — with a live preview and instant quote."
+    "title": "Made-to-measure Ao Dai | Thiên Canh",
+    "description": "Design your own Ao Dai by occasion, silhouette, fabric, colour, details, and measurements with a live preview and instant quote."
   },
   "eyebrow": "Made to measure",
   "title": "Design your own Ao Dai",
-  "subtitle": "Choose the occasion, silhouette, fabric and every detail — Thiên Canh tailors finish it to your exact measurements.",
+  "subtitle": "Choose the silhouette, fabric, and measurements. Thiên Canh tailors finish it to fit your posture.",
   "backToShop": "Back to shop",
   "sections": {
-    "occasion": {
-      "title": "Occasion",
-      "description": "Pick an occasion and we pre-select a fitting silhouette, fabric and colour — you can still change everything below."
-    },
     "style": {
-      "title": "Silhouette",
-      "description": "The cut defines how it feels to wear and the tailoring price."
+      "title": "Occasion & silhouette",
+      "description": "Pick an occasion for a quick preset, then adjust the silhouette to suit you."
     },
-    "fabric": {
-      "title": "Fabric",
-      "description": "Sourced from craft villages — each fabric drapes and shines differently."
-    },
-    "color": {
-      "title": "Colour",
-      "description": "Trousers are matched in a softer tone to flatter the dress."
+    "fabricColor": {
+      "title": "Fabric & colour",
+      "description": "Select the fabric for your season and the main colour. Trousers are paired in a lighter tone."
     },
     "details": {
-      "title": "Collar, sleeves & length",
-      "description": "The small details that make the silhouette yours."
-    },
-    "decoration": {
-      "title": "Pattern & embellishment",
-      "description": "Hand embroidery and beading are handmade and take extra time."
-    },
-    "pants": {
-      "title": "Trousers / skirt",
-      "description": "Tailored in a matching fabric and tone."
+      "title": "Cut details, embellishment & trousers",
+      "description": "Customise the collar, sleeves, panel length, decorative finish, and trousers."
     },
     "measurements": {
       "title": "Measurements",
-      "description": "Choose how you would like to give your measurements."
+      "description": "Pick a standard size, enter 8 measurements, or book an in-person fitting."
     },
     "timeline": {
       "title": "Timing & notes",
-      "description": "Timing includes one fitting and alterations."
+      "description": "Estimated timing includes one fitting and adjustment."
     }
   },
   "labels": {
+    "occasionPreset": "Quick preset by occasion",
+    "style": "Silhouette",
+    "fabric": "Fabric",
+    "viewFabrics": "View real fabric photos in Fabric library",
+    "color": "Colour",
     "collar": "Collar",
     "sleeve": "Sleeves",
     "length": "Panel length",
+    "decoration": "Pattern & embellishment",
     "motif": "Embroidery motif",
+    "pants": "Trousers / skirt",
     "size": "Standard size",
     "notes": "Notes for the tailor",
     "notesPlaceholder": "E.g. a more fitted waist, lower side slits, initials embroidered on the cuff…",
     "fabricPrefill": "Selected from Fabric library: {fabric}.",
-    "fabricPrefillWithColor": "Selected from Fabric library: {fabric} — colour {color}.",
+    "fabricPrefillWithColor": "Selected from Fabric library: {fabric}, colour {color}.",
     "unit": "cm",
-    "measureHint": "Measure close to the body over light clothing. Not sure? Choose “Book a fitting”.",
-    "studioNote": "We will call within 24 business hours to book a fitting at our showroom or at your home (inner city, free).",
+    "measureHint": "Measure close to the body over light clothing. Not sure? Choose \"Book a fitting\".",
+    "studioNote": "We will call within 24 business hours to schedule an in-store fitting or guide remote measuring.",
     "sizeGuide": "Size guide",
     "extraDays": "+{days} days"
   },
@@ -87,11 +78,11 @@
     "style": {
       "traditional": {
         "label": "Traditional",
-        "description": "Long panels, fitted, high side slits — flatters every curve."
+        "description": "Long panels, fitted, high side slits that follow your silhouette."
       },
       "modern": {
         "label": "Modern",
-        "description": "Mid-calf panels, youthful and easy to move in."
+        "description": "Mid-calf panels, light and easy to move in."
       },
       "loose": {
         "label": "Loose fit",
@@ -99,29 +90,29 @@
       },
       "fivePanel": {
         "label": "Five-panel",
-        "description": "Five panels, standing collar, classic straight cut — the most formal."
+        "description": "Five panels, standing collar, classic straight formal cut."
       }
     },
     "fabric": {
       "chiffon": {
         "label": "Chiffon",
-        "description": "Soft, light and airy — great for graduation and outings."
+        "description": "Soft, light, and airy for graduation and outings."
       },
       "satin": {
         "label": "Satin silk",
-        "description": "Gentle sheen, wrinkle-resistant, affordable."
+        "description": "Gentle sheen, wrinkle-resistant, approachable price."
       },
       "silk": {
         "label": "Mulberry silk",
-        "description": "Cool, fluid drape, handwoven — quietly luxurious."
+        "description": "Cool, fluid drape, handwoven."
       },
       "velvet": {
         "label": "Velvet",
-        "description": "Rich and warm with deep colour — perfect for Tet and winter."
+        "description": "Rich and warm with deep colour for Tet and cool weather."
       },
       "brocade": {
         "label": "Brocade",
-        "description": "Woven motifs, holds its shape — the classic wedding fabric."
+        "description": "Woven motifs that hold shape well for wedding pieces."
       }
     },
     "color": {
@@ -199,7 +190,7 @@
       },
       "custom": {
         "label": "Enter my measurements",
-        "description": "8 measurements — our tailor calls to confirm before cutting."
+        "description": "8 measurements. Our tailor calls to confirm before cutting."
       },
       "studio": {
         "label": "Book a fitting",
@@ -252,7 +243,7 @@
       "total": "Estimated total"
     },
     "estimate": "Ready in {min}–{max} days",
-    "note": "Estimated price — our tailor calls to confirm measurements before cutting.",
+    "note": "Estimated price. Our tailor calls to confirm measurements before cutting.",
     "notes": "Notes"
   },
   "actions": {

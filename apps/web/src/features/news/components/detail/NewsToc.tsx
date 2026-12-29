@@ -6,13 +6,12 @@ import { useLenis } from "lenis/react";
 import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useActiveSection } from "@/hooks/useActiveSection";
-import { type ArticleSection } from "../../data/articleContent";
 
 /** Khoảng chừa cho header dính khi cuộn tới mục */
-const SCROLL_OFFSET = -110;
+const SCROLL_OFFSET = -130;
 
 interface NewsTocProps {
-  sections: ArticleSection[];
+  sections: Array<{ id: string; heading: string }>;
   /** `sidebar`: cột dính bên trái (desktop) · `inline`: hộp thu gọn đầu bài (mobile) */
   variant: "sidebar" | "inline";
 }
@@ -26,6 +25,8 @@ export function NewsToc({ sections, variant }: NewsTocProps) {
   const [ids] = useState(() => sections.map((section) => section.id));
   const activeId = useActiveSection(ids);
   const [open, setOpen] = useState(false);
+
+  if (sections.length === 0) return null;
 
   const scrollTo = (id: string) => (event: React.MouseEvent) => {
     event.preventDefault();

@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { type MediaItem } from "@/components/shared/MediaUploader";
 import { lookupOrderApi } from "@/features/orders";
 import { submitAfterSalesRequestApi } from "../api/afterSales.api";
 import {
@@ -23,14 +22,10 @@ const DEFAULT_VALUES: AfterSalesRequestInput = {
 
 /**
  * Luồng yêu cầu hậu mãi: (1) xác minh đơn bằng mã đơn + SĐT/email (dùng lại API tra cứu đơn),
- * (2) chọn món, loại yêu cầu, lý do, mô tả + ảnh, (3) gửi.
+ * (2) chọn món, loại yêu cầu, lý do, mô tả, cách gửi áo, (3) gửi về API thật tạo ReturnTicket.
  */
 export function useAfterSalesRequest() {
   const [contact, setContact] = useState("");
-  const [photos, setPhotos] = useState<MediaItem[]>([]);
-
-  const lookup = useMutation({ mutationFn: lookupOrderApi });
-  const submitMutation = useMutation({ mutationFn: submitAfterSalesRequestApi });
 
   const form = useForm<AfterSalesRequestInput, unknown, AfterSalesRequestData>({
     resolver: zodResolver(afterSalesRequestSchema),
@@ -38,7 +33,19 @@ export function useAfterSalesRequest() {
     defaultValues: DEFAULT_VALUES,
   });
 
-  /** Tra đơn — đổi đơn thì xoá lựa chọn cũ của form */
+  const lookup = useMutation({
+    mutationFn: lookupOrderApi,
+    onSuccess: (data) => {
+      // Đơn chỉ có 1 món → chọn sẵn để khách đỡ thêm một lần bấm
+      if (data.items.length === 1) {
+        form.setValue("itemIndex", "0");
+      }
+    },
+  });
+
+  const submitMutation = useMutation({ mutationFn: submitAfterSalesRequestApi });
+
+  /** Tra đơn — đổi đơn thì xóa lựa chọn cũ của form */
   const findOrder = (values: { orderCode: string; contact: string }) => {
     const normalizedContact = values.contact.replace(/\s+/g, "");
     setContact(normalizedContact);
@@ -51,24 +58,26 @@ export function useAfterSalesRequest() {
 
   const submit = form.handleSubmit((values) => {
     if (!order) return;
-    const item = order.items[Number(values.itemIndex)];
-    if (!item) return;
+    const itemIndex = Number(values.itemIndex);
+    if (!order.items[itemIndex]) return;
     submitMutation.mutate({
       orderCode: order.orderCode,
       contact,
-      productName: item.productName,
+      itemIndex,
       service: values.service,
       reason: values.reason,
       description: values.description,
       handover: values.handover,
-      photoCount: photos.length,
+      photoCount: 0,
     });
   });
 
   /** Gửi thêm yêu cầu khác cho cùng đơn */
   const startOver = () => {
-    form.reset(DEFAULT_VALUES);
-    setPhotos([]);
+    form.reset({
+      ...DEFAULT_VALUES,
+      itemIndex: order && order.items.length === 1 ? "0" : "",
+    });
     submitMutation.reset();
   };
 
@@ -78,8 +87,6 @@ export function useAfterSalesRequest() {
     findOrder,
     lookupError: lookup.error,
     isLookingUp: lookup.isPending,
-    photos,
-    setPhotos,
     submit,
     isSubmitting: submitMutation.isPending,
     result: submitMutation.data ?? null,

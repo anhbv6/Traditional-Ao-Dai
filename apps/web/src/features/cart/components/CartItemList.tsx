@@ -6,46 +6,71 @@ import { AnimatePresence, motion } from "motion/react";
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { formatVnd, type Locale } from "@repo/shared";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Link } from "@/i18n/routing";
+import { cn } from "@/lib/utils";
 import { MAX_LINE_QUANTITY, getCartItemHref, getDiscountPercent } from "../utils/pricing";
-import { type CartItem } from "../types/cart.types";
+import { type ResolvedCartItem } from "../types/cart.types";
 import { QuantityStepper } from "./QuantityStepper";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const FALLBACK_IMAGE = "/logo.png";
 
 interface CartItemListProps {
-  cartItems: CartItem[];
+  cartItems: ResolvedCartItem[];
+  selectedSet: Set<string>;
   locale: Locale;
+  onToggleSelect: (id: string) => void;
   handleQuantityChange: (id: string, quantity: number) => void;
   handleRemoveItem: (id: string) => void;
 }
 
-function CartLineImage({ item }: { item: CartItem }) {
+function CartLineImage({ item, disabled }: { item: ResolvedCartItem; disabled: boolean }) {
   const [failed, setFailed] = useState(false);
+  const src = failed || !item.image ? FALLBACK_IMAGE : item.image;
+  const isFallback = failed || !item.image;
+
+  const content = (
+    <Image
+      src={src}
+      alt={item.name}
+      fill
+      sizes="88px"
+      className={cn(
+        "transition-transform duration-[1000ms] ease-[cubic-bezier(0.22,1,0.36,1)]",
+        isFallback ? "object-contain p-2.5" : "object-cover object-top",
+        disabled ? "opacity-55 grayscale-[35%]" : "group-hover/img:scale-105"
+      )}
+      onError={() => setFailed(true)}
+    />
+  );
+
+  const frameClass = "relative aspect-[3/4] w-[72px] shrink-0 overflow-hidden bg-(--bg-secondary) sm:w-[82px]";
+
+  if (item.isUnavailable) {
+    return <div className={frameClass}>{content}</div>;
+  }
+
   return (
-    <Link
-      href={getCartItemHref(item)}
-      className="group/img relative block aspect-[3/4] w-24 shrink-0 overflow-hidden bg-[var(--bg-secondary)] sm:w-28 xl:w-32"
-    >
-      <Image
-        src={failed ? FALLBACK_IMAGE : item.image}
-        alt={item.name}
-        fill
-        sizes="(max-width: 640px) 96px, 128px"
-        className={`transition-transform duration-[1200ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/img:scale-105 ${failed ? "object-contain p-3" : "object-cover"}`}
-        onError={() => setFailed(true)}
-      />
+    <Link href={getCartItemHref(item)} className={cn("group/img block", frameClass)}>
+      {content}
     </Link>
   );
 }
 
 /**
- * Danh sách sản phẩm trong giỏ dạng thẻ ngang (thay cho bảng nhiều cột — không bị bóp chữ ở laptop nhỏ):
- * ảnh dọc 3:4 — tên + màu/size — giá (giá gốc gạch, % giảm) — số đo may đo — số lượng & xóa.
- * Xóa dòng: dòng co chiều cao và mờ dần, các dòng dưới trượt lên (có Hoàn tác ở snackbar).
+ * Danh sách sản phẩm trong giỏ dạng dòng ngang gọn (không dư khoảng trống):
+ * - Desktop (`sm+`): [Checkbox] · [Ảnh 3:4 gọn] · [Tên + phân loại + số đo] · [Số lượng] · [Giá / thành tiền] · [Xóa]
+ * - Mobile (`< sm`): [Checkbox] · [Ảnh] · [Thông tin + hàng điều khiển gọn bên dưới]
  */
-export function CartItemList({ cartItems, locale, handleQuantityChange, handleRemoveItem }: CartItemListProps) {
+export function CartItemList({
+  cartItems,
+  selectedSet,
+  locale,
+  onToggleSelect,
+  handleQuantityChange,
+  handleRemoveItem,
+}: CartItemListProps) {
   const t = useTranslations("CartPage");
   const stepperLabels = {
     decrease: t("item.decrease"),
@@ -55,12 +80,14 @@ export function CartItemList({ cartItems, locale, handleQuantityChange, handleRe
   };
 
   return (
-    <ul className="border-t border-[var(--border)]">
+    <ul className="border-t border-(--border)">
       <AnimatePresence initial={false}>
         {cartItems.map((item, index) => {
           const lineTotal = item.price * item.quantity;
           const measurements = item.measurements ? Object.entries(item.measurements) : [];
           const discountPercent = getDiscountPercent(item.price, item.originalPrice);
+          const blocked = item.isUnavailable || item.isOutOfStock;
+          const checked = !blocked && selectedSet.has(item.id);
 
           return (
             <motion.li
@@ -68,89 +95,170 @@ export function CartItemList({ cartItems, locale, handleQuantityChange, handleRe
               layout="position"
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0, transition: { duration: 0.35, ease: EASE } }}
-              transition={{ duration: 0.5, ease: EASE, delay: Math.min(index, 6) * 0.04 }}
-              className="overflow-hidden border-b border-[var(--border)] last:border-b-0"
+              exit={{ opacity: 0, height: 0, transition: { duration: 0.28, ease: EASE } }}
+              transition={{ duration: 0.4, ease: EASE, delay: Math.min(index, 6) * 0.025 }}
+              className="overflow-hidden border-b border-(--border) last:border-b-0"
             >
-              <article className="flex gap-4 py-5 sm:gap-6 sm:py-6">
-                <CartLineImage item={item} />
+              <article className="flex items-start gap-3 py-4 sm:items-center sm:gap-4">
+                <div className="pt-1 sm:pt-0">
+                  <Checkbox
+                    checked={checked}
+                    disabled={blocked}
+                    onCheckedChange={() => onToggleSelect(item.id)}
+                    aria-label={t("item.selectItem", { name: item.name })}
+                  />
+                </div>
 
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="min-w-0">
-                      {measurements.length > 0 ? (
-                        <p className="mb-1 text-[10px] font-semibold uppercase tracking-[2px] text-[var(--primary-ink)]">{t("item.custom")}</p>
-                      ) : null}
-                      <h3 className="m-0 text-[15px] leading-snug sm:text-base lg:text-[1.0625rem]">
-                        <Link
-                          href={getCartItemHref(item)}
-                          className="line-clamp-2 font-[family-name:var(--font-playfair)] font-semibold text-[var(--text-main)] transition-colors hover:text-[var(--primary-ink)]"
-                        >
-                          {item.name}
-                        </Link>
-                      </h3>
-                      <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--text-light)]">
-                        {item.color ? (
-                          <>
-                            <span>
-                              {t("item.color")}: <span className="text-[var(--text-main)]">{item.color}</span>
-                            </span>
-                            <span aria-hidden="true" className="size-1 rotate-45 bg-[var(--accent-color)]" />
-                          </>
-                        ) : null}
-                        <span>
-                          {t("item.size")}: <span className="text-[var(--text-main)]">{item.size}</span>
-                        </span>
-                      </p>
-                    </div>
+                <CartLineImage item={item} disabled={blocked} />
 
-                    {/* Thành tiền (tablet trở lên) */}
-                    <div className="hidden shrink-0 text-right sm:block">
-                      <p className="text-[15px] font-semibold tabular-nums text-[var(--text-main)]">{formatVnd(lineTotal, locale)}</p>
-                      {item.quantity > 1 ? (
-                        <p className="mt-0.5 text-[11px] text-[var(--text-light)]">{t("item.unitPrice", { price: formatVnd(item.price, locale) })}</p>
-                      ) : null}
-                    </div>
+                {/* Thông tin sản phẩm */}
+                <div className="min-w-0 flex-1">
+                  <div className="mb-0.5 flex flex-wrap items-center gap-2 empty:hidden">
+                    {item.isCustom ? (
+                      <span className="text-[10px] font-semibold uppercase tracking-[1.6px] text-(--primary-ink)">
+                        {t("item.custom")}
+                      </span>
+                    ) : null}
+                    {item.isUnavailable ? (
+                      <span className="border border-(--border) bg-(--bg-secondary) px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-[1px] text-(--text-light)">
+                        {t("item.unavailable")}
+                      </span>
+                    ) : item.isOutOfStock ? (
+                      <span className="border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-[1px] text-amber-800">
+                        {t("item.outOfStock")}
+                      </span>
+                    ) : null}
                   </div>
 
-                  {/* Đơn giá + giá gốc + % giảm */}
-                  <p className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[13px]">
-                    <span className="text-[var(--primary-ink)]">{formatVnd(item.price, locale)}</span>
-                    {discountPercent > 0 ? (
+                  <h3 className="m-0 text-[15px] leading-snug">
+                    {item.isUnavailable ? (
+                      <span className="line-clamp-2 font-[family-name:var(--font-playfair)] font-semibold text-(--text-light)">
+                        {item.name}
+                      </span>
+                    ) : (
+                      <Link
+                        href={getCartItemHref(item)}
+                        className={cn(
+                          "line-clamp-2 font-[family-name:var(--font-playfair)] font-semibold transition-colors hover:text-(--primary-ink)",
+                          blocked ? "text-(--text-light)" : "text-(--text-main)"
+                        )}
+                      >
+                        {item.name}
+                      </Link>
+                    )}
+                  </h3>
+
+                  <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-(--text-light)">
+                    {item.color ? (
+                      <span>
+                        {t("item.color")}: <span className="text-(--text-main)">{item.color}</span>
+                      </span>
+                    ) : null}
+                    {!item.isCustom ? (
                       <>
-                        <span className="text-[11px] text-[var(--text-light)]/80 line-through">{formatVnd(item.originalPrice ?? 0, locale)}</span>
-                        <span className="text-[11px] font-semibold text-[var(--sale-gold)]">{t("item.off", { percent: discountPercent })}</span>
+                        {item.color ? <span aria-hidden="true">·</span> : null}
+                        <span>
+                          {t("item.size")}: <span className="text-(--text-main)">{item.size}</span>
+                        </span>
+                      </>
+                    ) : !item.color ? (
+                      <span>{t("item.tailoredFit")}</span>
+                    ) : null}
+                    {!blocked && discountPercent > 0 ? (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-semibold text-(--sale-gold)">{t("item.off", { percent: discountPercent })}</span>
                       </>
                     ) : null}
                   </p>
 
                   {measurements.length > 0 ? (
-                    <dl className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-l-2 border-[var(--accent-color)] bg-[var(--bg-secondary)]/70 px-3 py-2 text-[11px] text-[var(--text-light)]">
+                    <dl className="mt-2 flex flex-wrap gap-x-3 gap-y-0.5 border-l-2 border-(--accent-color) bg-(--bg-secondary)/65 px-2.5 py-1.5 text-[11px] text-(--text-light)">
                       <dt className="sr-only">{t("item.measurements")}</dt>
                       {measurements.map(([label, value]) => (
                         <dd key={label}>
-                          {label} <span className="font-semibold text-[var(--text-main)]">{value}</span>
+                          {label} <span className="font-semibold text-(--text-main)">{value}</span>
                         </dd>
                       ))}
                     </dl>
                   ) : null}
 
-                  {/* Số lượng — xóa (thành tiền hiện ở đây trên mobile) */}
-                  <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4">
-                    <div className="flex items-center gap-4">
-                      <QuantityStepper value={item.quantity} onChange={(q) => handleQuantityChange(item.id, q)} labels={stepperLabels} />
+                  {/* Mobile (< sm): số lượng · giá · xóa trên 1 hàng gọn */}
+                  <div className="mt-3 flex items-center justify-between gap-2 sm:hidden">
+                    {!blocked ? (
+                      <QuantityStepper
+                        value={item.quantity}
+                        onChange={(q) => handleQuantityChange(item.id, q)}
+                        labels={stepperLabels}
+                      />
+                    ) : (
+                      <span />
+                    )}
+
+                    <div className="flex items-center gap-2.5">
+                      {!blocked ? (
+                        <div className="text-right tabular-nums">
+                          <p className="text-sm font-semibold text-(--primary-ink)">{formatVnd(lineTotal, locale)}</p>
+                          {discountPercent > 0 ? (
+                            <p className="text-[11px] text-(--text-light)/75 line-through">
+                              {formatVnd((item.originalPrice ?? 0) * item.quantity, locale)}
+                            </p>
+                          ) : null}
+                        </div>
+                      ) : null}
+
                       <button
                         type="button"
                         onClick={() => handleRemoveItem(item.id)}
                         aria-label={`${t("item.remove")}: ${item.name}`}
-                        className="group inline-flex min-h-8 cursor-pointer items-center gap-1.5 text-[11px] uppercase tracking-[1.5px] text-[var(--text-light)] transition-colors hover:text-[var(--destructive)]"
+                        title={t("item.remove")}
+                        className="grid size-7 cursor-pointer place-items-center text-(--text-light)/70 transition-colors hover:text-(--destructive)"
                       >
-                        <X size={13} strokeWidth={1.6} className="transition-transform duration-300 group-hover:rotate-90" />
-                        <span className="border-b border-transparent group-hover:border-current">{t("item.removeShort")}</span>
+                        <X size={15} strokeWidth={1.7} />
                       </button>
                     </div>
-                    <p className="text-sm font-semibold tabular-nums text-[var(--text-main)] sm:hidden">{formatVnd(lineTotal, locale)}</p>
                   </div>
+                </div>
+
+                {/* Desktop (sm+): Số lượng · Thành tiền · Xóa thẳng hàng, không còn khoảng trống thừa */}
+                <div className="hidden shrink-0 items-center gap-4 md:gap-5 sm:flex">
+                  {!blocked ? (
+                    <QuantityStepper
+                      value={item.quantity}
+                      onChange={(q) => handleQuantityChange(item.id, q)}
+                      labels={stepperLabels}
+                    />
+                  ) : null}
+
+                  <div className="w-[108px] text-right tabular-nums">
+                    <p
+                      className={cn(
+                        "text-[15px] font-semibold",
+                        blocked ? "text-(--text-light) line-through" : "text-(--primary-ink)"
+                      )}
+                    >
+                      {formatVnd(lineTotal, locale)}
+                    </p>
+                    {!blocked && item.quantity > 1 ? (
+                      <p className="mt-0.5 text-[11px] text-(--text-light)">
+                        {t("item.unitPrice", { price: formatVnd(item.price, locale) })}
+                      </p>
+                    ) : !blocked && discountPercent > 0 ? (
+                      <p className="mt-0.5 text-[11px] text-(--text-light)/75 line-through">
+                        {formatVnd(item.originalPrice ?? 0, locale)}
+                      </p>
+                    ) : null}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveItem(item.id)}
+                    aria-label={`${t("item.remove")}: ${item.name}`}
+                    title={t("item.remove")}
+                    className="grid size-7 cursor-pointer place-items-center text-(--text-light)/65 transition-colors hover:text-(--destructive)"
+                  >
+                    <X size={15} strokeWidth={1.7} />
+                  </button>
                 </div>
               </article>
             </motion.li>

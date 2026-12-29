@@ -16,7 +16,7 @@ interface RelatedProductsProps {
 export default function RelatedProducts({ relatedProducts, title }: RelatedProductsProps) {
   return (
     <ContentCarousel
-      className="mt-16 sm:mt-20"
+      className="mt-14 border-t border-(--border) pt-12 sm:mt-16 sm:pt-14"
       title={title}
       titleClassName="text-2xl sm:text-2xl lg:text-2xl text-(--text-main)"
       showDivider={false}

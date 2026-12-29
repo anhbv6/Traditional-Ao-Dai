@@ -119,11 +119,11 @@
     "tooMany": "You can choose up to {max} files"
   },
   "notFound": {
-    "eyebrow": "Error 404",
-    "title": "This thread has lost its way",
-    "description": "The page you are looking for may have moved or no longer exists. Let us guide you back to the right seam.",
+    "eyebrow": "404",
+    "title": "Sorry, we can’t find that page",
+    "description": "This link may have moved or no longer exists.",
     "home": "Back to home",
-    "shop": "Browse the collection",
+    "shop": "Visit shop",
     "suggestions": "You might be looking for",
     "links": {
       "products": "Shop",
@@ -132,7 +132,7 @@
       "faqs": "FAQs",
       "contact": "Talk to a tailor"
     },
-    "metaTitle": "Page not found — Thiên Canh"
+    "metaTitle": "Page not found | Thiên Canh"
   },
   "forbidden": {
     "eyebrow": "Error 403",

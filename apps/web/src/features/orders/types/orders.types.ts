@@ -25,6 +25,7 @@ export interface PlaceOrderLine {
   color?: string;
   quantity: number;
   measurements?: OrderMeasurements;
+  customNote?: string;
   bespoke?: BespokeConfig;
 }
 

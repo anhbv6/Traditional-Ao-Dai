@@ -1,15 +1,16 @@
 "use client";
 
 import React, { useState } from "react";
-import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { ArrowRight, ShoppingBag, Trash2 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
+import { AlertCircle, ArrowRight, Trash2 } from "lucide-react";
 import { formatVnd } from "@repo/shared";
+import { type CatalogProduct } from "@repo/shared/catalog";
 import { ActionButton } from "@/components/shared/ActionButton";
 import { ActionLink } from "@/components/shared/ActionLink";
-import { BackButton } from "@/components/shared/BackButton";
-import { EmptyState, EmptyStateLinks } from "@/components/shared/EmptyState";
-import { FEATURED_COLLECTION_IDS } from "@/lib/catalog";
+import { AppDialog } from "@/components/shared/AppDialog";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { PageIntro } from "@/components/shared/PageIntro";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useCart } from "../hooks/useCart";
 import { CartItemList } from "./CartItemList";
 import { CartPromoSection } from "./CartPromoSection";
@@ -17,37 +18,114 @@ import { CartSummary } from "./CartSummary";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
+interface CartExperienceProps {
+  /** Catalog công khai từ server để đối chiếu tình trạng còn hàng / ngừng bán trước khi sang thanh toán */
+  catalogProducts?: CatalogProduct[] | null;
+}
+
+/**
+ * Minh họa túi vải lụa tối giản bằng nét mảnh cho trạng thái giỏ hàng trống:
+ * quai túi cong tự vẽ, chiếc túi đung đưa nhẹ nhàng theo đúng phong cách Wishlist & 404.
+ */
+function CartBagVisual() {
+  const reduceMotion = Boolean(useReducedMotion());
+
+  return (
+    <svg
+      viewBox="0 0 132 116"
+      fill="none"
+      aria-hidden="true"
+      className="h-24 w-28 text-(--primary-ink) sm:h-28 sm:w-32"
+    >
+      <ellipse cx="66" cy="105" rx="34" ry="4.5" fill="var(--border)" opacity="0.55" />
+
+      <motion.g
+        style={{ transformOrigin: "66px 26px" }}
+        animate={reduceMotion ? undefined : { rotate: [-1.8, 1.8, -1.8] }}
+        transition={{ duration: 5.2, repeat: Infinity, ease: "easeInOut" }}
+      >
+        <motion.path
+          d="M48 38 V28 C48 18, 84 18, 84 28 V38"
+          stroke="var(--accent-color)"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          initial={{ pathLength: reduceMotion ? 1 : 0 }}
+          animate={{ pathLength: 1 }}
+          transition={{ duration: 0.9, ease: EASE }}
+        />
+
+        <motion.path
+          d="M32 38 H100 L105 94 C105.4 97.5, 102.6 100, 99 100 H33 C29.4 100, 26.6 97.5, 27 94 Z"
+          stroke="currentColor"
+          strokeOpacity="0.82"
+          strokeWidth="1.4"
+          strokeLinejoin="round"
+          initial={{ pathLength: reduceMotion ? 1 : 0 }}
+          animate={{ pathLength: 1 }}
+          transition={{ duration: 1.05, delay: 0.1, ease: EASE }}
+        />
+
+        <line x1="34" y1="49" x2="98" y2="49" stroke="var(--border)" strokeWidth="1.1" />
+        <motion.path
+          d="M66 64 L72 70 L66 76 L60 70 Z"
+          stroke="var(--primary-color)"
+          strokeWidth="1.35"
+          initial={{ opacity: reduceMotion ? 1 : 0 }}
+          animate={reduceMotion ? { opacity: 1 } : { opacity: [0.55, 1, 0.55] }}
+          transition={
+            reduceMotion
+              ? { duration: 0.3 }
+              : { duration: 3.8, delay: 0.4, repeat: Infinity, ease: "easeInOut" }
+          }
+        />
+      </motion.g>
+    </svg>
+  );
+}
+
 /** Khung chờ khi giỏ đang nạp từ localStorage — tránh chớp trạng thái "trống" */
 function CartSkeleton() {
   return (
-    <div className="animate-pulse border-t border-[var(--border)]" aria-hidden="true">
-      {Array.from({ length: 3 }, (_, index) => (
-        <div key={index} className="flex gap-5 border-b border-[var(--border)] py-6">
-          <div className="aspect-[3/4] w-24 bg-[var(--bg-secondary)] sm:w-28" />
-          <div className="flex-1 space-y-2.5 pt-1">
-            <div className="h-3.5 w-2/3 bg-[var(--bg-secondary)]" />
-            <div className="h-3 w-1/3 bg-[var(--bg-secondary)]" />
-            <div className="h-3 w-1/4 bg-[var(--bg-secondary)]" />
+    <div
+      className="grid animate-pulse gap-8 lg:grid-cols-[minmax(0,1fr)_350px] xl:grid-cols-[minmax(0,1fr)_380px] xl:gap-12"
+      aria-hidden="true"
+    >
+      <div className="border-t border-(--border)">
+        {Array.from({ length: 3 }, (_, index) => (
+          <div key={index} className="flex items-center gap-4 border-b border-(--border) py-4">
+            <div className="size-5 bg-(--bg-secondary)" />
+            <div className="aspect-[3/4] w-[76px] bg-(--bg-secondary)" />
+            <div className="flex-1 space-y-2">
+              <div className="h-4 w-2/3 bg-(--bg-secondary)" />
+              <div className="h-3.5 w-1/3 bg-(--bg-secondary)" />
+            </div>
           </div>
-        </div>
-      ))}
+        ))}
+      </div>
+      <div className="hidden h-72 bg-(--bg-secondary)/70 lg:block" />
     </div>
   );
 }
 
 /**
- * Trang Giỏ hàng — cùng bố cục trang Yêu thích (tràn màn, 2 cột ngay từ đầu trang):
- * - Trái: mũi tên về Cửa hàng + eyebrow → tiêu đề + mô tả → thanh công cụ (số sản phẩm, xóa giỏ) → danh sách DÒNG
- *   (khác lưới thẻ của Yêu thích: mỗi sản phẩm một dòng ngang để sửa size / số lượng / xem số đo).
- * - Phải (desktop): tóm tắt đơn hàng ghim cố định, cao vừa màn hình — tổng tiền + nút thanh toán luôn hiện ở đáy.
- * - Mobile / tablet: tóm tắt nằm dưới danh sách và luôn có thanh tổng tiền + nút thanh toán cố định ở đáy màn hình.
+ * Trang Giỏ hàng chuẩn khung storefront (`Container` chuẩn + `PageIntro`):
+ * - Mỗi dòng sản phẩm có checkbox chọn riêng; chỉ các sản phẩm được tick mới tính tiền và đi thanh toán.
+ * - Dòng sản phẩm sắp ngang gọn trên desktop (Checkbox · Ảnh · Thông tin · Số lượng · Thành tiền · Xóa).
  */
-export function CartExperience() {
+export function CartExperience({ catalogProducts = null }: CartExperienceProps) {
   const {
     t,
     locale,
     isLoaded,
     cartItems,
+    purchasableCount,
+    blockingCount,
+    selectedSet,
+    selectedCount,
+    allSelected,
+    toggleSelectItem,
+    toggleSelectAll,
+    syncSelectionForCheckout,
     totals,
     hasCustomItems,
     promoCode,
@@ -59,10 +137,11 @@ export function CartExperience() {
     handleRemovePromo,
     handleQuantityChange,
     handleRemoveItem,
+    handleRemoveBlockingItems,
     handleClearAll,
-  } = useCart();
-  const tp = useTranslations("Product");
-  const [confirmingClear, setConfirmingClear] = useState(false);
+  } = useCart({ catalogProducts });
+
+  const [clearDialogOpen, setClearDialogOpen] = useState(false);
   const hasItems = isLoaded && cartItems.length > 0;
 
   const summary = (
@@ -71,6 +150,8 @@ export function CartExperience() {
       activeDiscount={activeDiscount}
       locale={locale}
       hasCustomItems={hasCustomItems}
+      selectedCount={selectedCount}
+      onBeforeCheckout={syncSelectionForCheckout}
       promoSlot={
         <CartPromoSection
           promoCode={promoCode}
@@ -87,141 +168,95 @@ export function CartExperience() {
 
   return (
     <MotionConfig reducedMotion="user">
-      {/* Desktop: 2 cột ngay từ đầu trang — trái: tiêu đề + danh sách; phải: tóm tắt cao hết màn, ghim khi cuộn */}
-      <div
-        className={`font-[family-name:var(--font-lora)] text-[var(--text-main)] ${
-          hasItems
-            ? "pb-20 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8 lg:pb-0 xl:grid-cols-[minmax(0,1fr)_420px] xl:gap-12"
-            : ""
-        }`}
-      >
-        <div className="min-w-0">
-          {/* Tiêu đề: mũi tên về Cửa hàng + eyebrow → tiêu đề + mô tả */}
-          <header className="mb-8 sm:mb-10">
-            <motion.div
-              initial={{ opacity: 0, x: -8 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.6, ease: EASE }}
-              className="flex items-center gap-2"
-            >
-              <BackButton href="/products" variant="inline" label={t("backToShop")} />
-              <p className="text-[10px] uppercase tracking-[3px] text-[var(--text-light)] sm:text-[11px]">{t("eyebrow")}</p>
-            </motion.div>
+      <div className={`font-[family-name:var(--font-lora)] text-(--text-main) ${hasItems ? "pb-20 lg:pb-0" : ""}`}>
+        <PageIntro
+          eyebrow={t("title")}
+          title={t("title")}
+          subtitle={hasItems ? t("subtitle") : null}
+          className="mb-6 sm:mb-8"
+        />
 
-            <motion.h1
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.1, ease: EASE }}
-              className="mt-3 text-2xl font-semibold leading-tight sm:text-3xl"
-            >
-              {t("title")}
-            </motion.h1>
-            <motion.p
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.2, ease: EASE }}
-              className="mt-1.5 max-w-xl text-[13px] leading-6 text-[var(--text-light)]"
-            >
-              {t("subtitle")}
-            </motion.p>
-          </header>
+        {!isLoaded ? (
+          <CartSkeleton />
+        ) : (
+          <AnimatePresence mode="wait" initial={false}>
+            {cartItems.length === 0 ? (
+              <EmptyState
+                key="empty"
+                visual={<CartBagVisual />}
+                title={t("empty.title")}
+                description={t("empty.description")}
+                action={t("empty.action")}
+              />
+            ) : (
+              <motion.div
+                key="cart"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0, transition: { duration: 0.2 } }}
+                className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_350px] lg:items-start xl:grid-cols-[minmax(0,1fr)_380px] xl:gap-12"
+              >
+                <section aria-label={t("columns.product")} className="min-w-0">
+                  {blockingCount > 0 ? (
+                    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border border-(--destructive)/30 bg-(--destructive)/5 px-4 py-3 text-xs text-(--text-main)">
+                      <p className="flex items-center gap-2">
+                        <AlertCircle size={15} strokeWidth={1.7} className="shrink-0 text-(--destructive)" />
+                        <span>{t("blockingBanner.message", { count: blockingCount })}</span>
+                      </p>
+                      <button
+                        type="button"
+                        onClick={handleRemoveBlockingItems}
+                        className="cursor-pointer font-semibold text-(--destructive) underline-offset-4 hover:underline"
+                      >
+                        {t("blockingBanner.removeAll")}
+                      </button>
+                    </div>
+                  ) : null}
 
-          {!isLoaded ? (
-            <CartSkeleton />
-          ) : (
-            <AnimatePresence mode="wait" initial={false}>
-              {cartItems.length === 0 ? (
-                <EmptyState
-                  key="empty"
-                  icon={ShoppingBag}
-                  eyebrow={t("empty.eyebrow")}
-                  title={t("empty.title")}
-                  description={t("empty.description")}
-                  action={t("empty.action")}
-                  secondaryAction={{ label: t("empty.secondary"), href: "/wishlist" }}
-                >
-                  <EmptyStateLinks
-                    title={t("empty.suggestions")}
-                    links={FEATURED_COLLECTION_IDS.map((id) => ({ label: tp(`collections.${id}`), href: `/products?category=${id}` }))}
-                  />
-                </EmptyState>
-              ) : (
-                <motion.section
-                  key="cart"
-                  aria-label={t("columns.product")}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0, transition: { duration: 0.25 } }}
-                >
-                  {/* Thanh công cụ: số sản phẩm + xóa giỏ (xác nhận tại chỗ) — cùng kiểu thanh công cụ trang Yêu thích */}
-                  <div className="flex min-h-10 flex-wrap items-center justify-between gap-3 pb-3">
-                    <p className="text-[11px] uppercase tracking-[2px] text-[var(--text-light)] sm:text-xs">
-                      {t("itemCount", { count: totals.totalQuantity })}
-                    </p>
-                    <AnimatePresence mode="wait" initial={false}>
-                      {confirmingClear ? (
-                        <motion.div
-                          key="confirm"
-                          initial={{ opacity: 0, x: 12 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          exit={{ opacity: 0, x: 12 }}
-                          transition={{ duration: 0.25, ease: EASE }}
-                          className="flex items-center gap-2"
-                        >
-                          <ActionButton variant="cancel" size="sm" onClick={() => setConfirmingClear(false)}>
-                            {t("actions.cancel")}
-                          </ActionButton>
-                          <ActionButton
-                            variant="custom"
-                            size="sm"
-                            colors={{ bg: "var(--destructive)", text: "#FFFFFF", border: "var(--destructive)" }}
-                            onClick={() => {
-                              setConfirmingClear(false);
-                              handleClearAll();
-                            }}
-                          >
-                            {t("actions.confirmClear")}
-                          </ActionButton>
-                        </motion.div>
-                      ) : (
-                        <motion.div
-                          key="clear"
-                          initial={{ opacity: 0, x: -12 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          exit={{ opacity: 0, x: -12 }}
-                          transition={{ duration: 0.25, ease: EASE }}
-                        >
-                          <ActionButton variant="cancel" size="sm" icon={<Trash2 strokeWidth={1.6} />} onClick={() => setConfirmingClear(true)}>
-                            {t("actions.clearAll")}
-                          </ActionButton>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
+                  {/* Thanh chọn tất cả + Xóa giỏ hàng */}
+                  <div className="flex items-center justify-between gap-3 pb-3">
+                    <label className="inline-flex cursor-pointer items-center gap-3 select-none">
+                      <Checkbox
+                        checked={allSelected}
+                        disabled={purchasableCount === 0}
+                        onCheckedChange={toggleSelectAll}
+                      />
+                      <span className="text-xs font-medium text-(--text-main) sm:text-[13px]">
+                        {t("selection.selectAll", { selected: selectedCount, total: purchasableCount })}
+                      </span>
+                    </label>
+
+                    <button
+                      type="button"
+                      onClick={() => setClearDialogOpen(true)}
+                      className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-(--text-light) transition-colors hover:text-(--destructive)"
+                    >
+                      <Trash2 size={14} strokeWidth={1.6} />
+                      <span>{t("actions.clearAll")}</span>
+                    </button>
                   </div>
 
                   <CartItemList
                     cartItems={cartItems}
+                    selectedSet={selectedSet}
                     locale={locale}
+                    onToggleSelect={toggleSelectItem}
                     handleQuantityChange={handleQuantityChange}
                     handleRemoveItem={handleRemoveItem}
                   />
 
                   {/* Mobile / tablet: tóm tắt nằm dưới danh sách */}
-                  <div className="mt-10 lg:hidden">{summary}</div>
-                </motion.section>
-              )}
-            </AnimatePresence>
-          )}
-        </div>
+                  <div className="mt-8 lg:hidden">{summary}</div>
+                </section>
 
-        {/* Cột phải (desktop): tóm tắt ghim đúng vị trí ban đầu (header đo thật + --page-y), cao vừa màn hình */}
-        {hasItems ? (
-          <div className="hidden lg:block">
-            <div className="sticky top-[calc(var(--site-header-h)+var(--page-y))] h-[calc(100svh-var(--site-header-h)-var(--page-y)-1rem)]">
-              {summary}
-            </div>
-          </div>
-        ) : null}
+                {/* Desktop: tóm tắt ghim cố định gọn theo chiều cao nội dung */}
+                <aside className="hidden lg:sticky lg:top-[calc(var(--site-header-h)+1.5rem)] lg:block">
+                  {summary}
+                </aside>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        )}
 
         {/* Thanh thanh toán cố định đáy màn hình (mobile / tablet) */}
         <AnimatePresence>
@@ -230,26 +265,57 @@ export function CartExperience() {
               initial={{ y: "100%" }}
               animate={{ y: 0 }}
               exit={{ y: "100%" }}
-              transition={{ duration: 0.4, ease: EASE }}
-              className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border)] bg-[var(--bg-card)]/95 px-(--page-gutter) py-3 backdrop-blur lg:hidden"
+              transition={{ duration: 0.35, ease: EASE }}
+              className="fixed inset-x-0 bottom-0 z-40 border-t border-(--border) bg-(--bg-card)/95 px-(--page-gutter) py-3 backdrop-blur lg:hidden"
             >
               <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
                 <div className="min-w-0">
-                  <p className="text-[10px] uppercase tracking-[2px] text-[var(--text-light)]">{t("summary.mobileTotal")}</p>
-                  <p className="font-[family-name:var(--font-playfair)] text-lg font-semibold tabular-nums text-[var(--primary-ink)]">
+                  <p className="text-[10px] uppercase tracking-[1.8px] text-(--text-light)">{t("summary.mobileTotal")}</p>
+                  <p className="font-[family-name:var(--font-playfair)] text-lg font-semibold tabular-nums text-(--primary-ink)">
                     {formatVnd(totals.total, locale)}
                   </p>
                 </div>
-                <ActionLink href="/checkout" variant="confirm" size="md" icon={<ArrowRight />} iconPosition="end" className="shrink-0">
-                  {t("mini.checkout")}
-                </ActionLink>
+                {selectedCount === 0 || totals.totalQuantity === 0 ? (
+                  <ActionButton type="button" variant="disabled" size="md" disabled className="shrink-0">
+                    {t("mini.checkout")}
+                  </ActionButton>
+                ) : (
+                  <ActionLink
+                    href="/checkout"
+                    onClick={syncSelectionForCheckout}
+                    variant="confirm"
+                    size="md"
+                    icon={<ArrowRight />}
+                    iconPosition="end"
+                    className="shrink-0"
+                  >
+                    {t("summary.checkoutWithCount", { count: totals.totalQuantity })}
+                  </ActionLink>
+                )}
               </div>
             </motion.div>
           ) : null}
         </AnimatePresence>
 
+        <AppDialog
+          open={clearDialogOpen}
+          onOpenChange={setClearDialogOpen}
+          size="sm"
+          tone="danger"
+          title={t("clearDialog.title")}
+          description={t("clearDialog.description", { count: cartItems.length })}
+          cancel={{ label: t("actions.cancel") }}
+          confirm={{
+            label: t("actions.confirmClear"),
+            onClick: () => {
+              setClearDialogOpen(false);
+              handleClearAll();
+            },
+          }}
+        />
       </div>
     </MotionConfig>
   );
 }
+
 export default CartExperience;

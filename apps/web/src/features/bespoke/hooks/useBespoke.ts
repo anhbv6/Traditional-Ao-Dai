@@ -18,16 +18,23 @@ import {
   OCCASION_PRESETS,
   STYLE_IMAGES,
   type BespokeConfig,
+  type ColorId,
   type FabricId,
   type Occasion,
 } from "../constants/bespokeOptions";
+import { quoteBespoke } from "../utils/pricing";
+import { measurementsSchema, type MeasurementsInput } from "../validations/bespoke.validation";
+import { useMeasurementDraftStore } from "../store/measurementDraftStore";
 
-/** Ánh xạ tên / mã vải từ Thư mục vải sang nhóm chất liệu gần nhất của màn May đo */
-function inferBespokeFabric(raw: string): FabricId | null {
-  const normalized = raw
+const normalizeAscii = (raw: string) =>
+  raw
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
+
+/** Ánh xạ tên / mã vải từ Thư mục vải sang nhóm chất liệu gần nhất của màn May đo */
+function inferBespokeFabric(raw: string): FabricId | null {
+  const normalized = normalizeAscii(raw);
   if (normalized.includes("gam") || normalized.includes("brocade")) return "brocade";
   if (normalized.includes("nhung") || normalized.includes("velvet")) return "velvet";
   if (normalized.includes("voan") || normalized.includes("chiffon")) return "chiffon";
@@ -35,9 +42,20 @@ function inferBespokeFabric(raw: string): FabricId | null {
   if (normalized.includes("lua") || normalized.includes("silk") || normalized.includes("to tam")) return "silk";
   return null;
 }
-import { quoteBespoke } from "../utils/pricing";
-import { measurementsSchema, type MeasurementsInput } from "../validations/bespoke.validation";
-import { useMeasurementDraftStore } from "../store/measurementDraftStore";
+
+/** Ánh xạ tên màu từ Thư mục vải sang tông màu gần nhất trên hình minh hoạ */
+function inferBespokeColor(raw: string): ColorId | null {
+  const normalized = normalizeAscii(raw);
+  if (normalized.includes("do do") || normalized.includes("burgundy") || normalized.includes("ruou")) return "burgundy";
+  if (normalized.includes("do") || normalized.includes("son") || normalized.includes("red")) return "vermilion";
+  if (normalized.includes("vang") || normalized.includes("gold") || normalized.includes("ochre")) return "ochre";
+  if (normalized.includes("hong") || normalized.includes("blush") || normalized.includes("pink")) return "blush";
+  if (normalized.includes("trang") || normalized.includes("kem") || normalized.includes("nga") || normalized.includes("ivory") || normalized.includes("white")) return "ivory";
+  if (normalized.includes("ngoc") || normalized.includes("xanh la") || normalized.includes("jade") || normalized.includes("green")) return "jade";
+  if (normalized.includes("cham") || normalized.includes("xanh") || normalized.includes("indigo") || normalized.includes("blue") || normalized.includes("navy")) return "indigo";
+  if (normalized.includes("den") || normalized.includes("black")) return "black";
+  return null;
+}
 
 const EMPTY_MEASUREMENTS = Object.fromEntries(MEASUREMENT_FIELDS.map((field) => [field.id, ""])) as MeasurementsInput;
 
@@ -46,11 +64,10 @@ export const MEASUREMENTS_SECTION_ID = "bespoke-measurements";
 
 /**
  * Trạng thái màn May áo dài theo yêu cầu:
- * - `config`: toàn bộ lựa chọn; chọn DỊP MẶC thì áp bộ gợi ý (OCCASION_PRESETS), khách đổi lẻ từng mục sau đó.
+ * - `config`: toàn bộ lựa chọn; chọn DỊP MẶC áp bộ gợi ý (OCCASION_PRESETS), khách đổi lẻ từng mục sau đó.
  * - Số đo riêng: React Hook Form + Zod (chỉ kiểm tra khi chọn "Tự nhập số đo").
  * - Báo giá / thời gian tính lại mỗi lần đổi (hàm thuần `quoteBespoke`).
- * - Thêm vào giỏ: một dòng "Áo dài may đo" — mọi lựa chọn + số đo lưu trong `measurements` (hiện ở giỏ / hoá đơn),
- *   `href` trỏ về `/custom` (không có trang chi tiết sản phẩm).
+ * - Thêm vào giỏ: truyền đủ `bespoke`, `measurementValues` và `customNote` để đơn hàng giữ trọn ghi chú cho thợ may.
  */
 export function useBespoke() {
   const t = useTranslations("BespokePage");
@@ -58,11 +75,17 @@ export function useBespoke() {
   const lenis = useLenis();
   const searchParams = useSearchParams();
 
-  // Khi khách bấm "May áo với vải này" từ Thư mục vải → gợi ý sẵn dòng vải và ghi chú mã/màu vải
+  // Khi khách bấm "May đo" từ Thư mục vải → gợi ý sẵn dòng vải, màu gần nhất và ghi chú mã/màu vải
   const [config, setConfig] = useState<BespokeConfig>(() => {
-    const raw = [searchParams.get("fabricName") ?? "", searchParams.get("fabric") ?? ""].join(" ").trim();
-    const inferred = raw ? inferBespokeFabric(raw) : null;
-    return inferred ? { ...DEFAULT_CONFIG, fabric: inferred } : DEFAULT_CONFIG;
+    const rawFabric = [searchParams.get("fabricName") ?? "", searchParams.get("fabric") ?? ""].join(" ").trim();
+    const rawColor = searchParams.get("color")?.trim() ?? "";
+    const inferredFabric = rawFabric ? inferBespokeFabric(rawFabric) : null;
+    const inferredColor = rawColor ? inferBespokeColor(rawColor) : null;
+    return {
+      ...DEFAULT_CONFIG,
+      ...(inferredFabric ? { fabric: inferredFabric } : {}),
+      ...(inferredColor ? { color: inferredColor } : {}),
+    };
   });
 
   const [notes, setNotes] = useState(() => {
@@ -163,6 +186,7 @@ export function useBespoke() {
         )
       : undefined;
 
+    const trimmedNote = notes.trim() || undefined;
     const styleLabel = t(`options.style.${config.style}.label`);
     useCartStore.getState().addItem({
       name: t("cart.name", { style: styleLabel }),
@@ -174,6 +198,7 @@ export function useBespoke() {
       size: config.measureMode === "standard" ? config.size : t("summary.customMeasurements"),
       measurements: describe(measurements),
       measurementValues,
+      customNote: trimmedNote,
       bespoke: config,
     });
     showToast.action(t("cart.added"), `${styleLabel} · ${t(`options.fabric.${config.fabric}.label`)}`);

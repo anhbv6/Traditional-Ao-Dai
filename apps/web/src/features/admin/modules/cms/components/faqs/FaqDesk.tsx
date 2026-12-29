@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Popover } from "@base-ui/react/popover";
 import { useMutation } from "@tanstack/react-query";
-import { ArrowDown, ArrowLeft, ArrowUp, ChevronDown, MoreHorizontal, Plus, Trash2, Undo2 } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, ChevronDown, MoreHorizontal, Plus, Star, Trash2, Undo2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useAnchorPositionMethod } from "@/hooks/useAnchorPositionMethod";
 import { useNotify } from "@/hooks/useNotify";
@@ -215,6 +215,12 @@ export function FaqDesk({
                                   {(locale === "en" && faq.questionEn?.trim()) || faq.question}
                                 </span>
                                 <span className="mt-0.5 flex flex-wrap gap-x-2 text-2xs">
+                                  {faq.isFeatured && (
+                                    <span className="inline-flex items-center gap-0.5 font-medium text-amber-700">
+                                      <Star size={10} className="fill-current" aria-hidden />
+                                      {t("faqs.featured")}
+                                    </span>
+                                  )}
                                   {!faq.isActive && <span className="text-[#71717A]">{t("faqs.hidden")}</span>}
                                   {!(faq.questionEn && faq.answerEn) && <span className="text-amber-700">{t("faqs.noEn")}</span>}
                                 </span>
@@ -336,6 +342,7 @@ function FaqEditor({
     answerEn: faq.answerEn ?? "",
     category: hasValidTopic ? faq.category! : fallbackTopic,
     isActive: faq.isActive,
+    isFeatured: faq.isFeatured,
   });
   const [initial, setInitial] = useState<FaqFormValues>(() => ({
     question: faq.question,
@@ -345,6 +352,7 @@ function FaqEditor({
     // Nếu FAQ cũ chưa phân loại, initial giữ "" để nút Lưu bật ngay khi mở (gợi ý chủ đề mặc định)
     category: hasValidTopic ? faq.category! : "",
     isActive: faq.isActive,
+    isFeatured: faq.isFeatured,
   }));
   const [prevActive, setPrevActive] = useState(faq.isActive);
   const [showErrors, setShowErrors] = useState(false);
@@ -386,6 +394,7 @@ function FaqEditor({
         answerEn: res.data.answerEn ?? "",
         category: res.data.category ?? fallbackTopic,
         isActive: res.data.isActive,
+        isFeatured: res.data.isFeatured,
       };
       setPrevActive(res.data.isActive);
       setValues(synced);
@@ -539,6 +548,14 @@ function FaqEditor({
         <p className="-mt-2 text-right font-mono text-2xs text-[#A1A1AA]">
           {values[field("answer")].length}/{FAQ_LIMITS.answer}
         </p>
+        <AdminCheckboxField
+          checked={values.isFeatured}
+          onChange={(isFeatured) => set("isFeatured", isFeatured)}
+          label={t("faqs.field.featured")}
+          hint={t("faqs.field.featuredHint")}
+          disabled={save.isPending}
+          className="border-t border-dashed border-[#E4E4E7] pt-3"
+        />
       </div>
 
       <div className="flex flex-wrap items-center justify-end gap-2 border-t border-dashed border-[#E4E4E7] px-4 py-3">

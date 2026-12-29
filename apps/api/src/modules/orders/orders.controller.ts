@@ -47,6 +47,15 @@ export async function lookupOrder(req: AuthenticatedRequest, res: Response, next
   }
 }
 
+export async function createAfterSalesTicket(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const data = await service.createAfterSalesTicket(req.body)
+    return sendSuccess(res, { data, message: 'AFTER_SALES_CREATED', statusCode: 201 })
+  } catch (error) {
+    return next(error)
+  }
+}
+
 export async function trackOrder(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
   try {
     const data = await service.getTimelineByToken(req.body.token)

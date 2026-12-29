@@ -1,26 +1,24 @@
-/** Chủ đề câu hỏi — thứ tự ở đây là thứ tự hiển thị */
+/** 4 mã chủ đề mặc định của hệ thống — chủ đề thực tế hiển thị lấy động từ API CMS */
 export const FAQ_TOPICS = ["sizing", "shipping", "materials", "refunds"] as const;
 
 export type FaqTopicId = (typeof FAQ_TOPICS)[number] | (string & {});
 export type CategoryId = "all" | FaqTopicId;
-
-/** Danh sách câu hỏi dự phòng (nội dung nằm ở `messages/<locale>/faqs.json` → `questions.<id>`) */
-export const FAQ_ENTRIES = [
-  { id: "q1", category: "sizing" },
-  { id: "q2", category: "sizing" },
-  { id: "q3", category: "shipping" },
-  { id: "q4", category: "shipping" },
-  { id: "q5", category: "materials" },
-  { id: "q6", category: "materials" },
-  { id: "q7", category: "refunds" },
-  { id: "q8", category: "refunds" },
-] as const satisfies ReadonlyArray<{ id: string; category: FaqTopicId }>;
-
 export type FaqId = string;
+
+export interface PublicFaqTopic {
+  code: FaqTopicId;
+  label: string;
+}
 
 export interface FaqItem {
   id: FaqId;
   category: FaqTopicId;
   question: string;
   answer: string;
+  isFeatured?: boolean;
+}
+
+export interface PublicFaqsData {
+  topics: PublicFaqTopic[];
+  items: FaqItem[];
 }

@@ -1,6 +1,7 @@
 export interface MockArticle {
   id: string;
   slug: string;
+  isFeatured?: boolean;
   authorName?: string;
   categoryCode?: string;
   category: {

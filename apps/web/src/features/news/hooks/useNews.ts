@@ -19,7 +19,6 @@ export function useNews(initialArticles?: Awaited<ReturnType<typeof fetchPublicA
     staleTime: 30_000,
   });
 
-  // Filter articles based on selected category
   const filteredArticles = useMemo(() => {
     if (selectedCategory === "all") {
       return articles;
@@ -35,18 +34,26 @@ export function useNews(initialArticles?: Awaited<ReturnType<typeof fetchPublicA
     });
   }, [articles, selectedCategory]);
 
-  // Extract slices for sequential layouts
-  const heroArticle = filteredArticles[0];
-  const latestNewsArticles = useMemo(() => filteredArticles.slice(1, 4), [filteredArticles]);
+  // Ưu tiên bài được Admin ghim "Bài nổi bật" (`isFeatured`) cho vị trí đầu trang
+  const heroArticle = useMemo(
+    () => filteredArticles.find((article) => article.isFeatured) ?? filteredArticles[0],
+    [filteredArticles]
+  );
+
+  const restArticles = useMemo(
+    () => (heroArticle ? filteredArticles.filter((article) => article.id !== heroArticle.id) : []),
+    [filteredArticles, heroArticle]
+  );
+
+  const latestNewsArticles = useMemo(() => restArticles.slice(0, 3), [restArticles]);
   const leftLatestArticle = latestNewsArticles[0];
   const rightLatestArticles = useMemo(() => latestNewsArticles.slice(1, 3), [latestNewsArticles]);
 
-  const trendsArticles = useMemo(() => filteredArticles.slice(4, 8), [filteredArticles]);
-  const guidesArticles = useMemo(() => filteredArticles.slice(8, 14), [filteredArticles]);
+  const trendsArticles = useMemo(() => restArticles.slice(3, 7), [restArticles]);
+  const guidesArticles = useMemo(() => restArticles.slice(7), [restArticles]);
 
   const handleCategoryChange = (category: string) => {
     setSelectedCategory(category);
-    // Scroll smoothly to top of articles after filter change
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 

@@ -1,11 +1,11 @@
 {
   "meta": {
     "title": "Alterations & Returns | Thiên Canh",
-    "description": "Free fit adjustments, size exchanges, returns and seam warranty at Thiên Canh — send a request online with just your order code."
+    "description": "Free fit adjustments, size exchanges, returns and seam warranty at Thiên Canh. Send a request online with just your order code."
   },
   "eyebrow": "Thiên Canh aftercare",
   "title": "Alterations & Returns",
-  "subtitle": "Our work doesn't end when the áo dài leaves the shop. If it doesn't fit quite right, needs another size, or a seam comes loose, send it back — our tailors will stitch until you're happy.",
+  "subtitle": "Our work continues after the áo dài leaves the shop. If it does not fit quite right, needs another size, or a seam comes loose, send it back so our tailors can adjust it until you are happy.",
   "policy": {
     "window": "Within {days} days",
     "services": {
@@ -24,13 +24,13 @@
       "RETURN": {
         "title": "Returns",
         "short": "Refund when the item isn't as described",
-        "description": "Refunded to your account within 3–5 business days after we receive and inspect the item.",
+        "description": "Refunded to your account within 3-5 business days after we receive and inspect the item.",
         "scope": "Applies to: ready-to-wear, accessories"
       },
       "WARRANTY": {
         "title": "Seam warranty",
         "short": "Loose seams, broken buttons / zips, loose embroidery",
-        "description": "Loose seams, broken buttons or zips, lost beads or loosened hand embroidery — repaired free of charge, no questions asked.",
+        "description": "Loose seams, broken buttons or zips, lost beads or loosened hand embroidery are repaired free of charge.",
         "scope": "Applies to: every piece, including made-to-measure"
       }
     },
@@ -38,7 +38,7 @@
     "conditionsTitle": "For a quick turnaround",
     "conditions": {
       "tags": "Items for exchange / return must keep their tags, be unwashed, unironed and odour-free.",
-      "unworn": "Alterations and warranty repairs accept worn pieces — just make sure they're clean.",
+      "unworn": "Alterations and warranty repairs accept worn pieces, as long as they are clean.",
       "receipt": "Time limits count from the delivery date; we match by order code, no paper receipt needed.",
       "custom": "Made-to-measure pieces can't be exchanged or returned, but are always altered and repaired."
     }
@@ -46,30 +46,30 @@
   "request": {
     "eyebrow": "Send a request",
     "heading": "Three steps, under two minutes",
-    "intro": "Enter your order code so we know which piece needs care — no sign-in required.",
+    "intro": "Enter your order code so we know which piece needs care, no sign-in required.",
     "customFit": "Made to measure",
     "notForCustomFit": "Not available for made-to-measure pieces",
-    "notEligible": "This order is currently “{status}”. Alteration and return requests open once you've received your order.",
+    "notEligible": "This order is currently \"{status}\". Alteration and return requests open once you've received your order.",
     "lookup": {
       "title": "Verify your order",
       "description": "Your order code is in the confirmation email / SMS, formatted TC-YYMM-XXXX.",
       "orderCode": "Order code",
       "orderCodePlaceholder": "TC-2611-AB12",
       "contact": "Phone or email used to order",
-      "contactPlaceholder": "0909 000 000",
+      "contactPlaceholder": "Phone number or email on your order",
       "submit": "Find order",
       "again": "Search again",
-      "privacyNote": "Used only to verify your order — your address and measurements are never shown."
+      "privacyNote": "Used only to verify your order; your address and measurements are never shown."
     },
     "choose": {
       "title": "Choose item & request type",
-      "description": "One request per item — send another afterwards for more items.",
+      "description": "One request per item. Send another afterwards if you have more items.",
       "item": "Item",
       "service": "What should we do?"
     },
     "detail": {
       "title": "Details & hand-over",
-      "description": "The more specific you are, the better our tailors can prepare — photos of the issue help a lot.",
+      "description": "The more specific you are, the better our tailors can prepare before calling back.",
       "reason": "Reason",
       "descriptionLabel": "Details",
       "placeholder": {
@@ -78,7 +78,7 @@
         "RETURN": "E.g. the fabric is darker than in the photos…",
         "WARRANTY": "E.g. the left underarm seam has come loose by about 3cm…"
       },
-      "photos": "Photos (optional)",
+      "photoHint": "If you have photos of the area to adjust, share them via shop chat or directly when our tailor calls to confirm.",
       "handoverLabel": "How will you send it to us?",
       "submit": "Send request",
       "submitting": "Sending…",
@@ -87,7 +87,7 @@
     "handover": {
       "STORE": {
         "title": "Bring it to the shop",
-        "description": "Our tailor re-measures and may adjust it on the spot — fastest."
+        "description": "Our tailor re-measures and may adjust it on the spot."
       },
       "POST": {
         "title": "Send by post",
@@ -140,15 +140,14 @@
       },
       "DONE": {
         "title": "Done & returned",
-        "description": "Alterations take 3–5 days; exchanges / refunds follow inspection."
+        "description": "Alterations take 3-5 days; exchanges / refunds follow inspection."
       }
     }
   },
   "help": {
     "description": "Can't find your order code, or want to ask first? Drop us a message.",
     "contact": "Send a message",
-    "hotline": "Call 0909 000 000",
-    "hotlineValue": "0909000000"
+    "hotline": "Call {phone}"
   },
   "success": {
     "title": "We've received your request",

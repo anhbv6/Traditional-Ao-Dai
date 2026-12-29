@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Pencil, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Pencil, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useNotify } from "@/hooks/useNotify";
 import { cn } from "@/lib/utils";
@@ -20,6 +20,7 @@ import {
 import {
   deleteArticleCategoryAction,
   deleteFaqTopicAction,
+  reorderFaqTopicsAction,
   setArticleCategoryVisibilityAction,
   updateArticleCategoryAction,
   updateFaqTopicAction,
@@ -42,6 +43,7 @@ export function TaxonomyManagerDialog({
   onUpdated,
   onDeleted,
   onCreated,
+  onReordered,
 }: {
   mode: "categories" | "topics";
   open: boolean;
@@ -50,6 +52,7 @@ export function TaxonomyManagerDialog({
   onUpdated: (item: TaxonomyItem) => void;
   onDeleted: (id: string, code: string) => void;
   onCreated: (item: TaxonomyItem) => void;
+  onReordered?: (orderedIds: string[]) => void;
 }) {
   const t = useTranslations("AdminPage.cms");
   const locale = useLocale();
@@ -113,7 +116,34 @@ export function TaxonomyManagerDialog({
     },
     onError: () => notify.error("ARTICLE_CATEGORY_UPDATE_FAILED"),
   });
-  const isSaving = updateMutation.isPending || deleteMutation.isPending || visibilityMutation.isPending;
+
+  const reorderMutation = useMutation({
+    mutationFn: ({ ids }: { ids: string[]; rollbackIds: string[] }) => reorderFaqTopicsAction({ ids }),
+    onSuccess: (res, vars) => {
+      if (!res.success) {
+        onReordered?.(vars.rollbackIds);
+        return notify.error(res.error, "FAQ_TOPIC_REORDER_FAILED");
+      }
+      notify.success(t("toast.topicsReordered"));
+    },
+    onError: (_error, vars) => {
+      onReordered?.(vars.rollbackIds);
+      notify.error("FAQ_TOPIC_REORDER_FAILED");
+    },
+  });
+
+  const isSaving =
+    updateMutation.isPending || deleteMutation.isPending || visibilityMutation.isPending || reorderMutation.isPending;
+
+  const moveTopic = (index: number, delta: number) => {
+    const rollbackIds = items.map((item) => item.id);
+    const nextIds = [...rollbackIds];
+    const [moved] = nextIds.splice(index, 1);
+    if (!moved) return;
+    nextIds.splice(index + delta, 0, moved);
+    onReordered?.(nextIds);
+    reorderMutation.mutate({ ids: nextIds, rollbackIds });
+  };
 
   const startEdit = (item: TaxonomyItemSummary) => {
     setEditingId(item.id);
@@ -166,13 +196,18 @@ export function TaxonomyManagerDialog({
           </>
         }
       >
+        {items.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-[#E4E4E7] bg-[#FAFAFA] px-4 py-8 text-center text-sm text-[#71717A]">
+            {t(mode === "categories" ? "taxonomyManager.categoriesEmpty" : "taxonomyManager.topicsEmpty")}
+          </div>
+        ) : (
         <ul
           className={cn(
             "divide-y divide-dashed divide-[#E4E4E7] rounded-xl border border-[#E4E4E7] bg-white",
             mode === "topics" && "max-h-[calc(20rem+2px)] overflow-y-auto"
           )}
         >
-          {items.map((item) => {
+          {items.map((item, index) => {
             const isEditing = editingId === item.id;
             const deleteBlockedReason = item.count > 0 ? t("taxonomyManager.deleteInUseHint") : null;
 
@@ -242,6 +277,39 @@ export function TaxonomyManagerDialog({
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-1">
+                      {mode === "topics" && items.length > 1 && (
+                        <>
+                          <AdminTooltip content={t("taxonomyManager.moveUp")}>
+                            <span>
+                              <button
+                                type="button"
+                                disabled={index === 0 || isSaving}
+                                onClick={() => moveTopic(index, -1)}
+                                aria-label={t("taxonomyManager.moveUp")}
+                                className={cn(ADMIN_ROW_ICON_BUTTON_CLASS, index === 0 && "cursor-not-allowed opacity-35")}
+                              >
+                                <ArrowUp size={15} />
+                              </button>
+                            </span>
+                          </AdminTooltip>
+                          <AdminTooltip content={t("taxonomyManager.moveDown")}>
+                            <span>
+                              <button
+                                type="button"
+                                disabled={index === items.length - 1 || isSaving}
+                                onClick={() => moveTopic(index, 1)}
+                                aria-label={t("taxonomyManager.moveDown")}
+                                className={cn(
+                                  ADMIN_ROW_ICON_BUTTON_CLASS,
+                                  index === items.length - 1 && "cursor-not-allowed opacity-35"
+                                )}
+                              >
+                                <ArrowDown size={15} />
+                              </button>
+                            </span>
+                          </AdminTooltip>
+                        </>
+                      )}
                       {"isActive" in item && (
                         <AdminTooltip content={t("taxonomyManager.categoryVisibility", { name: displayName(item) })}>
                           <span className="inline-flex px-1">
@@ -288,6 +356,7 @@ export function TaxonomyManagerDialog({
             );
           })}
         </ul>
+        )}
         {mode === "categories" ? (
           <CreateArticleCategoryDialog
             open={createOpen}

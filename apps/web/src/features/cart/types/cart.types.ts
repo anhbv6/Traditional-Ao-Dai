@@ -17,6 +17,8 @@ export interface CartItem {
   measurements?: Record<string, string>;
   /** Số đo dạng cấu trúc gửi lên API khi đặt hàng (khóa = ORDER_MEASUREMENT_KEYS) */
   measurementValues?: OrderMeasurements;
+  /** Ghi chú riêng cho thợ may (gửi lên API lưu vào OrderItem.customNote) */
+  customNote?: string;
   /** Cấu hình áo dài thiết kế riêng — API báo giá lại từ cấu hình này, không tin `price` */
   bespoke?: BespokeConfig;
   /** Đơn giá VND (số nguyên) */
@@ -44,4 +46,13 @@ export interface CartTotals {
   savings: number;
   total: number;
   totalQuantity: number;
+}
+
+/** Dòng giỏ hàng sau khi đối chiếu với catalog công khai để phát hiện hàng hết / ngừng kinh doanh */
+export interface ResolvedCartItem extends CartItem {
+  isCustom: boolean;
+  /** `true` khi sản phẩm không còn tồn tại trong catalog công khai (đã ẩn / ngừng bán) */
+  isUnavailable: boolean;
+  /** `true` khi sản phẩm may sẵn hiện tạm hết hàng */
+  isOutOfStock: boolean;
 }

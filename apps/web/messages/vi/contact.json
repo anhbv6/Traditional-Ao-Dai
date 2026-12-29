@@ -1,22 +1,25 @@
 {
+  "meta": {
+    "title": "Liên hệ | Thiên Canh",
+    "description": "Liên hệ tiệm áo dài Thiên Canh qua hotline, Zalo, email hoặc gửi lời nhắn trực tiếp để được thợ may tư vấn chọn mẫu và đặt lịch thử đồ."
+  },
   "intro": {
     "eyebrow": "Liên hệ",
-    "title": "Ghé xưởng, hoặc để lại một lời nhắn.",
-    "subtitle": "Chọn mẫu, đặt lịch thử đồ hay may đo riêng cho một dịp quan trọng — hãy kể cho chúng tôi nghe, thợ may sẽ trả lời bạn trực tiếp.",
+    "title": "Ghé tiệm hoặc để lại lời nhắn",
+    "subtitle": "Chọn mẫu, đặt lịch thử đồ hay may đo riêng cho dịp quan trọng. Kể cho chúng tôi nghe, thợ may sẽ phản hồi trực tiếp.",
+    "empty": "Thông tin liên hệ trực tiếp đang được tiệm cập nhật. Bạn có thể gửi lời nhắn ngay bên dưới.",
     "phone": {
       "label": "Hotline",
-      "value": "0909 000 000",
-      "note": "Gọi trong giờ mở cửa, gặp ngay người tư vấn."
+      "note": "Gọi trong giờ mở cửa để gặp người tư vấn."
     },
     "zalo": {
       "label": "Zalo",
       "value": "Nhắn qua Zalo",
-      "note": "Gửi ảnh mẫu, số đo — tiện nhất khi ở xa."
+      "note": "Gửi ảnh mẫu và số đo, tiện nhất khi ở xa."
     },
     "email": {
       "label": "Email",
-      "value": "hello@tiemthiencanh.vn",
-      "note": "Hợp tác, đặt may số lượng, đơn hàng đã mua."
+      "note": "Hợp tác, đặt may số lượng, hỗ trợ đơn hàng."
     }
   },
   "message": {
@@ -29,20 +32,20 @@
         "description": "Trong giờ làm việc, bạn nhận phản hồi đầu tiên sau khoảng 15–30 phút."
       },
       "call": {
-        "title": "Gọi lại để hiểu rõ nhu cầu",
-        "description": "Trao đổi về dáng người, chất liệu, ngân sách và ngày cần áo."
+        "title": "Trao đổi rõ nhu cầu",
+        "description": "Tư vấn dáng áo, chất liệu, mức giá và ngày cần nhận áo."
       },
       "meet": {
         "title": "Hẹn thử đồ hoặc gửi số đo",
-        "description": "Ghé showroom để đo trực tiếp, hoặc tự đo tại nhà theo hướng dẫn."
+        "description": "Ghé tiệm để đo trực tiếp, hoặc tự đo tại nhà theo hướng dẫn."
       }
     }
   },
   "form": {
     "name": "Họ và tên",
-    "namePlaceholder": "Nguyễn Thu Hà",
+    "namePlaceholder": "Nhập họ và tên của bạn",
     "contact": "Số điện thoại hoặc email",
-    "contactPlaceholder": "0909 000 000",
+    "contactPlaceholder": "Số điện thoại hoặc địa chỉ email",
     "requestType": "Bạn cần hỗ trợ về",
     "options": {
       "model": "Chọn mẫu",
@@ -57,42 +60,29 @@
     "privacy": "Thông tin chỉ dùng để liên hệ tư vấn, không chia sẻ cho bên thứ ba.",
     "submit": "Gửi lời nhắn",
     "sending": "Đang gửi…",
-    "success": "Cảm ơn bạn! Lời nhắn đã được gửi — chúng tôi sẽ liên hệ lại sớm.",
-    "sendError": "Gửi lời nhắn thất bại. Vui lòng thử lại hoặc gọi hotline."
+    "success": "Cảm ơn bạn! Lời nhắn đã được gửi tới tiệm, chúng tôi sẽ liên hệ lại sớm.",
+    "sendError": "Gửi lời nhắn thất bại. Vui lòng thử lại hoặc gọi hotline.",
+    "errors": {
+      "nameRequired": "Vui lòng nhập họ và tên của bạn.",
+      "contactRequired": "Vui lòng nhập số điện thoại hoặc email để tiệm phản hồi.",
+      "contactInvalid": "Số điện thoại hoặc email chưa đúng định dạng.",
+      "messageRequired": "Vui lòng nhập nội dung lời nhắn (tối thiểu 5 ký tự)."
+    }
   },
   "visit": {
     "eyebrow": "Showroom & xưởng may",
-    "title": "Ghé thử đồ, uống một tách trà",
+    "title": "Ghé thử đồ tại tiệm",
     "mapTitle": "Bản đồ đường tới showroom",
     "addressLabel": "Địa chỉ",
-    "address": "Showroom Thiên Canh, Quận 1, TP. Hồ Chí Minh",
     "hoursLabel": "Giờ mở cửa",
-    "hours": "09:00 – 21:00",
-    "days": "Thứ 2 – Chủ nhật",
     "note": "Đặt lịch trước để có thợ may riêng đo và thử đồ cho bạn, không phải chờ.",
-    "directions": "Chỉ đường"
+    "directions": "Chỉ đường",
+    "empty": "Địa chỉ showroom đang được tiệm cập nhật."
   },
   "faq": {
     "eyebrow": "Trước khi liên hệ",
     "title": "Có thể bạn đang thắc mắc",
     "viewAll": "Xem tất cả câu hỏi",
-    "items": {
-      "reply": {
-        "question": "Bao lâu tôi nhận được phản hồi?",
-        "answer": "Thông thường 15–30 phút trong giờ mở cửa. Lời nhắn gửi ngoài giờ sẽ được trả lời vào sáng hôm sau."
-      },
-      "appointment": {
-        "question": "Thử đồ có cần đặt lịch trước không?",
-        "answer": "Không bắt buộc, nhưng nên đặt trước để có thợ may hỗ trợ riêng và chuẩn bị sẵn mẫu bạn quan tâm."
-      },
-      "custom": {
-        "question": "Tôi ở xa, có may đo riêng được không?",
-        "answer": "Có. Bạn gửi số đo theo hướng dẫn qua Zalo hoặc email, chúng tôi may và giao tận nơi."
-      },
-      "exchange": {
-        "question": "Có thể đổi size sau khi nhận hàng?",
-        "answer": "Sản phẩm may sẵn được đổi size theo chính sách nếu còn tem và chưa qua sử dụng."
-      }
-    }
+    "empty": "Câu hỏi thường gặp đang được tiệm cập nhật."
   }
 }

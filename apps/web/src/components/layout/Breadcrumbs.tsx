@@ -26,9 +26,9 @@ export function Breadcrumbs({ lastLabel, className = "" }: BreadcrumbsProps) {
 
   return (
     <Breadcrumb className={`mb-6 select-none ${className}`}>
-      <BreadcrumbList className="text-[var(--text-light)]">
+      <BreadcrumbList className="flex-nowrap overflow-hidden text-[var(--text-light)]">
         {/* Trang chủ */}
-        <BreadcrumbItem>
+        <BreadcrumbItem className="shrink-0">
           <BreadcrumbLink 
             render={<Link href="/" />}
             className="text-[var(--text-light)] transition-colors hover:text-[var(--primary-ink)]"
@@ -57,10 +57,10 @@ export function Breadcrumbs({ lastLabel, className = "" }: BreadcrumbsProps) {
 
           return (
             <React.Fragment key={href}>
-              <BreadcrumbSeparator className="text-[var(--text-light)]/40" />
-              <BreadcrumbItem>
+              <BreadcrumbSeparator className="shrink-0 text-[var(--text-light)]/40" />
+              <BreadcrumbItem className={isLast ? "min-w-0" : "shrink-0"}>
                 {isLast ? (
-                  <BreadcrumbPage className="font-semibold text-[var(--text-main)]">
+                  <BreadcrumbPage className="block max-w-[200px] truncate font-semibold text-[var(--text-main)] sm:max-w-[380px] lg:max-w-[540px]" title={label}>
                     {label}
                   </BreadcrumbPage>
                 ) : (

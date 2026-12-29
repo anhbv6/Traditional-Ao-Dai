@@ -1000,30 +1000,14 @@ html[data-admin-theme="dark"] [data-slot="dialog-overlay"] {
     background-color: var(--primary-color);
   }
 
-  /* Bố cục trang chi tiết sản phẩm: cột trái (ảnh + thông tin + đánh giá) và phiếu thông số ghim bên phải */
-  .product-detail-shell {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-items: start;
-    gap: 2rem;
-  }
-
+  /* Bố cục trang chi tiết sản phẩm: 2 cột Ảnh sản phẩm & Thông tin / Chốt đơn */
   .product-detail-hero {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 2rem;
   }
 
-  .product-detail-note-desktop {
-    display: none;
-  }
-
-  .product-detail-note-mobile {
-    display: block;
-    margin-top: 2rem;
-  }
-
-  /* Mép răng cưa nhọn ở đáy phiếu thông số (tương thích dark mode & theo mùa qua --bg-card) */
+  /* Mép răng cưa nhọn ở đáy phiếu hóa đơn (tương thích dark mode & theo mùa qua --bg-card) */
   .receipt-sawtooth-edge {
     height: 7px;
     flex-shrink: 0;
@@ -1034,45 +1018,17 @@ html[data-admin-theme="dark"] [data-slot="dialog-overlay"] {
 
   @media (min-width: 64rem) {
     .product-detail-hero {
-      grid-template-columns: 360px minmax(0, 1fr);
+      grid-template-columns: 420px minmax(0, 1fr);
       align-items: stretch;
-      gap: 2rem;
+      gap: 2.5rem;
       min-height: min(630px, calc(100dvh - var(--site-header-h) - 5.5rem));
     }
   }
 
-  @media (min-width: 1140px) {
-    .product-detail-shell {
-      grid-template-columns: minmax(0, 1fr) 244px;
-      gap: 1.75rem;
-    }
-
-    .product-detail-hero {
-      grid-template-columns: 350px minmax(0, 1fr);
-      gap: 1.75rem;
-    }
-
-    .product-detail-note-desktop {
-      display: block;
-      position: sticky;
-      top: calc(var(--site-header-h) + 3.25rem);
-      align-self: start;
-    }
-
-    .product-detail-note-mobile {
-      display: none;
-    }
-  }
-
   @media (min-width: 80rem) {
-    .product-detail-shell {
-      grid-template-columns: minmax(0, 1fr) 256px;
-      gap: 2.25rem;
-    }
-
     .product-detail-hero {
-      grid-template-columns: 395px minmax(0, 1fr);
-      gap: 2.25rem;
+      grid-template-columns: 470px minmax(0, 1fr);
+      gap: 3.25rem;
     }
   }
 }
