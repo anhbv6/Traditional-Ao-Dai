@@ -1,7 +1,18 @@
 import { z } from "zod";
 import { VOUCHER_CODE_REGEX } from "../utils/voucherRules";
 
-const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "VOUCHER_INVALID_DATES");
+/** Kiểm tra đúng định dạng YYYY-MM-DD và là ngày lịch có thật (tránh 2026-02-31, 2026-99-99) */
+function isRealCalendarDay(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const dayNum = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, dayNum));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === dayNum;
+}
+
+const day = z.string().refine(isRealCalendarDay, "VOUCHER_INVALID_DATES");
 const money = z.number().int().min(0).max(1_000_000_000);
 
 /** Form soạn coupon — luật chéo trường (ngày, % / tiền, mức tối đa, giới hạn lượt) kiểm tra trong `superRefine` */

@@ -1,3 +1,4 @@
+import { type UploadFolder } from '@repo/shared';
 import { apiClient } from '@/lib/api-client';
 
 export interface UploadImageResponse {
@@ -17,7 +18,7 @@ export interface UploadImageResponse {
  */
 export const uploadImageApi = async (
   file: File,
-  folder: string = 'general'
+  folder: UploadFolder = 'general'
 ): Promise<UploadImageResponse> => {
   const formData = new FormData();
   formData.append('image', file);

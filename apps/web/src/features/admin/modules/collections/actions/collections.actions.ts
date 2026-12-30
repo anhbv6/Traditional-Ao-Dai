@@ -33,8 +33,8 @@ import {
 const ACCESS = ADMIN_MODULE_ACCESS.collections;
 
 function revalidateCollections(collectionId?: string) {
-  revalidatePath("/admin/catalog/collections");
-  if (collectionId) revalidatePath(`/admin/catalog/collections/${collectionId}`);
+  revalidatePath("/[locale]/admin/catalog/collections", "page");
+  if (collectionId) revalidatePath("/[locale]/admin/catalog/collections/[id]", "page");
   updateTag("catalog");
   revalidatePath("/vi/products");
   revalidatePath("/en/products");
@@ -64,29 +64,32 @@ export async function createCollectionAction(raw: z.input<typeof createCollectio
   const { name, nameEn, season, seasonEn, tagline, taglineEn } = input.data;
 
   try {
-    const existingCodes = await prisma.collection.findMany({
-      where: { code: { startsWith: "BST-" } },
-      select: { code: true },
-    });
-    const code = computeNextSequentialCode(
-      existingCodes.map((item) => item.code),
-      "BST",
-      4
-    );
-    // Đường dẫn theo mã chung (trung lập VI/EN), VD "bst-0001"
-    const slug = code.toLowerCase();
-    const created = await prisma.collection.create({
-      data: {
-        name,
-        nameEn: nameEn || null,
-        season: season || null,
-        seasonEn: seasonEn || null,
-        tagline: tagline || null,
-        taglineEn: taglineEn || null,
-        code,
-        slug,
-      },
-      select: { id: true },
+    const created = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(71042001)`;
+      const existingCodes = await tx.collection.findMany({
+        where: { code: { startsWith: "BST-" } },
+        select: { code: true },
+      });
+      const code = computeNextSequentialCode(
+        existingCodes.map((item) => item.code),
+        "BST",
+        4
+      );
+      // Đường dẫn theo mã chung (trung lập VI/EN), VD "bst-0001"
+      const slug = code.toLowerCase();
+      return tx.collection.create({
+        data: {
+          name,
+          nameEn: nameEn || null,
+          season: season || null,
+          seasonEn: seasonEn || null,
+          tagline: tagline || null,
+          taglineEn: taglineEn || null,
+          code,
+          slug,
+        },
+        select: { id: true, code: true },
+      });
     });
 
     await recordAudit({
@@ -94,7 +97,7 @@ export async function createCollectionAction(raw: z.input<typeof createCollectio
       action: "COLLECTION_CREATED",
       targetType: "COLLECTION",
       targetId: created.id,
-      metadata: { name, code },
+      metadata: { name, code: created.code },
     });
     revalidateCollections();
 
@@ -119,48 +122,47 @@ export async function saveCollectionAction(raw: z.input<typeof saveCollectionSch
   const { collectionId, products, ...values } = input.data;
 
   try {
-    const existing = await prisma.collection.findFirst({
-      where: { id: collectionId, deletedAt: null },
-      select: {
-        status: true,
-        code: true,
-        slug: true,
-        publishedAt: true,
-        showOnHomepage: true,
-        _count: { select: { products: true } },
-      },
-    });
-    if (!existing) return { success: false as const, error: "COLLECTION_NOT_FOUND" };
-
-    // Bộ sưu tập đang công khai phải giữ đủ điều kiện đã kiểm tra lúc công bố
-    if (isPublicStatus(existing.status) && !values.coverImage) {
-      return { success: false as const, error: "COLLECTION_COVER_REQUIRED" };
-    }
-    if (existing.status === "COMING_SOON" && !values.launchAt) {
-      return { success: false as const, error: "COLLECTION_LAUNCH_DATE_REQUIRED" };
-    }
-    if (existing.status === "ACTIVE" && products.length === 0) {
-      return { success: false as const, error: "COLLECTION_PRODUCTS_REQUIRED" };
-    }
-
-    // Bộ sưu tập lưu trữ không hiện trang chủ; kiểm tra giới hạn trong transaction để chống race condition
-    const showOnHomepage = existing.status === "ARCHIVED" ? false : values.showOnHomepage;
-    const enablingHomepage = showOnHomepage && !existing.showOnHomepage;
-
     const productIds = products.map((p) => p.productId);
-    const found = await prisma.product.count({ where: { id: { in: productIds } } });
-    if (found !== productIds.length) return { success: false as const, error: "COLLECTION_PRODUCT_INVALID" };
+    const txResult = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Collection" WHERE "id" = ${collectionId} FOR UPDATE`;
+      const existing = await tx.collection.findFirst({
+        where: { id: collectionId, deletedAt: null },
+        select: {
+          status: true,
+          code: true,
+          slug: true,
+          publishedAt: true,
+          showOnHomepage: true,
+          _count: { select: { products: true } },
+        },
+      });
+      if (!existing) return { ok: false as const, error: "COLLECTION_NOT_FOUND" as const };
 
-    // Mã và đường dẫn trung lập (VD bst-0001) cố định từ lúc tạo — đổi tên VI/EN không bị lẫn ngôn ngữ hay gãy link
-    const slug = existing.slug;
+      // Bộ sưu tập đang công khai phải giữ đủ điều kiện đã kiểm tra lúc công bố
+      if (isPublicStatus(existing.status) && !values.coverImage) {
+        return { ok: false as const, error: "COLLECTION_COVER_REQUIRED" as const };
+      }
+      if (existing.status === "COMING_SOON" && !values.launchAt) {
+        return { ok: false as const, error: "COLLECTION_LAUNCH_DATE_REQUIRED" as const };
+      }
+      if (existing.status === "ACTIVE" && products.length === 0) {
+        return { ok: false as const, error: "COLLECTION_PRODUCTS_REQUIRED" as const };
+      }
 
-    const txError = await prisma.$transaction(async (tx) => {
+      const found = await tx.product.count({ where: { id: { in: productIds } } });
+      if (found !== productIds.length) return { ok: false as const, error: "COLLECTION_PRODUCT_INVALID" as const };
+
+      const showOnHomepage = existing.status === "ARCHIVED" ? false : values.showOnHomepage;
+      const enablingHomepage = showOnHomepage && !existing.showOnHomepage;
       if (enablingHomepage) {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(71042002)`;
         if (await isHomepageFull(collectionId, tx)) {
-          return "COLLECTION_HOMEPAGE_LIMIT" as const;
+          return { ok: false as const, error: "COLLECTION_HOMEPAGE_LIMIT" as const };
         }
       }
+
+      // Mã và đường dẫn trung lập (VD bst-0001) cố định từ lúc tạo — đổi tên VI/EN không bị lẫn ngôn ngữ hay gãy link
+      const slug = existing.slug;
       await tx.collection.update({
         where: { id: collectionId },
         data: {
@@ -204,20 +206,23 @@ export async function saveCollectionAction(raw: z.input<typeof saveCollectionSch
           update: { position, isHighlighted: item.isHighlighted },
         });
       }
-      return null;
+      return { ok: true as const, slug, showOnHomepage, previousProductCount: existing._count.products };
     });
-    if (txError) return { success: false as const, error: txError };
+    if (!txResult.ok) return { success: false as const, error: txResult.error };
 
     await recordAudit({
       actorId: auth.user.id,
       action: "COLLECTION_UPDATED",
       targetType: "COLLECTION",
       targetId: collectionId,
-      metadata: { productCount: { before: existing._count.products, after: products.length }, showOnHomepage },
+      metadata: {
+        productCount: { before: txResult.previousProductCount, after: products.length },
+        showOnHomepage: txResult.showOnHomepage,
+      },
     });
     revalidateCollections(collectionId);
 
-    return { success: true as const, data: { slug } };
+    return { success: true as const, data: { slug: txResult.slug } };
   } catch (error) {
     if (isUniqueViolation(error)) return { success: false as const, error: "COLLECTION_SLUG_DUPLICATE" };
     console.error("Lỗi saveCollectionAction:", error);
@@ -336,7 +341,7 @@ export async function changeCollectionStatusAction(raw: z.input<typeof changeCol
       },
     });
     revalidateCollections(collectionId);
-    if (toActivate.length > 0 || toHide.length > 0) revalidatePath("/admin/products");
+    if (toActivate.length > 0 || toHide.length > 0) revalidatePath("/[locale]/admin/products", "page");
 
     return {
       success: true as const,
@@ -365,14 +370,16 @@ export async function setCollectionHomepageAction(raw: z.input<typeof setCollect
   const { collectionId, showOnHomepage } = input.data;
 
   try {
-    const existing = await prisma.collection.findFirst({
-      where: { id: collectionId, deletedAt: null },
-      select: { status: true },
-    });
-    if (!existing) return { success: false as const, error: "COLLECTION_NOT_FOUND" };
-    if (showOnHomepage && existing.status === "ARCHIVED")
-      return { success: false as const, error: "COLLECTION_TRANSITION_INVALID" };
     const txError = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Collection" WHERE "id" = ${collectionId} FOR UPDATE`;
+      const existing = await tx.collection.findFirst({
+        where: { id: collectionId, deletedAt: null },
+        select: { status: true },
+      });
+      if (!existing) return "COLLECTION_NOT_FOUND" as const;
+      if (showOnHomepage && existing.status === "ARCHIVED") {
+        return "COLLECTION_TRANSITION_INVALID" as const;
+      }
       if (showOnHomepage) {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(71042002)`;
         if (await isHomepageFull(collectionId, tx)) {
@@ -412,30 +419,36 @@ export async function deleteCollectionAction(collectionId: string) {
   if (!input.success) return input;
 
   try {
-    const existing = await prisma.collection.findFirst({
-      where: { id: collectionId, deletedAt: null },
-      select: { name: true, code: true, slug: true, publishedAt: true },
-    });
-    if (!existing) return { success: false as const, error: "COLLECTION_NOT_FOUND" };
-    if (existing.publishedAt) return { success: false as const, error: "COLLECTION_DELETE_PUBLISHED" };
+    const deleted = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Collection" WHERE "id" = ${collectionId} FOR UPDATE`;
+      const existing = await tx.collection.findFirst({
+        where: { id: collectionId, deletedAt: null },
+        select: { name: true, code: true, slug: true, publishedAt: true },
+      });
+      if (!existing) return { ok: false as const, error: "COLLECTION_NOT_FOUND" as const };
+      if (existing.publishedAt) return { ok: false as const, error: "COLLECTION_DELETE_PUBLISHED" as const };
 
-    const now = new Date();
-    const suffix = now.getTime().toString(36);
-    await prisma.collection.update({
-      where: { id: collectionId },
-      data: {
-        deletedAt: now,
-        code: `${existing.code}~DEL-${suffix}`,
-        slug: `${existing.slug}-deleted-${suffix}`,
-        showOnHomepage: false,
-      },
+      const now = new Date();
+      const suffix = now.getTime().toString(36);
+      await tx.collection.update({
+        where: { id: collectionId },
+        data: {
+          deletedAt: now,
+          code: `${existing.code}~DEL-${suffix}`,
+          slug: `${existing.slug}-deleted-${suffix}`,
+          showOnHomepage: false,
+        },
+      });
+      return { ok: true as const, existing };
     });
+    if (!deleted.ok) return { success: false as const, error: deleted.error };
+
     await recordAudit({
       actorId: auth.user.id,
       action: "COLLECTION_DELETED",
       targetType: "COLLECTION",
       targetId: collectionId,
-      metadata: { name: existing.name, code: existing.code, slug: existing.slug, soft: true },
+      metadata: { name: deleted.existing.name, code: deleted.existing.code, slug: deleted.existing.slug, soft: true },
     });
     revalidateCollections();
 

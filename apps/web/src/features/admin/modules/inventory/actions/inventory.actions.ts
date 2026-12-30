@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { type z } from "zod";
 import { Prisma } from "@repo/db";
 import { prisma } from "../../../core/server/db.server";
@@ -124,10 +124,14 @@ export async function adjustProductStockAction(raw: z.input<typeof adjustProduct
       });
     }
 
-    revalidatePath("/admin/inventory/skus");
-    revalidatePath("/admin/inventory/history");
-    revalidatePath("/admin/products");
-    revalidatePath("/admin/dashboard");
+    revalidatePath("/[locale]/admin/inventory/skus", "page");
+    revalidatePath("/[locale]/admin/inventory/history", "page");
+    revalidatePath("/[locale]/admin/products", "page");
+    revalidatePath("/[locale]/admin/products/[id]", "page");
+    revalidatePath("/[locale]/admin/dashboard", "page");
+    updateTag("catalog");
+    revalidatePath("/vi/products");
+    revalidatePath("/en/products");
 
     return {
       success: true as const,

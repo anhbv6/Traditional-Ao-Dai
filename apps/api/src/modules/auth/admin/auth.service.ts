@@ -1,6 +1,6 @@
 import { prisma } from '@repo/db'
 import { randomUUID } from 'crypto'
-import { isAdminAreaRole, normalizeEmail } from '@repo/shared'
+import { isAdminAreaRole, normalizeEmail, TOKEN_AUDIENCES } from '@repo/shared'
 import { comparePassword } from '../../../core/security/password'
 import { generateAccessToken, verifyToken } from '../../../core/security/jwt'
 import { AppError } from '../../../core/http/AppError'
@@ -8,6 +8,9 @@ import { durationToMs } from '../../../core/utils/time'
 import { cleanupUserSessions } from '../../../core/security/session'
 import { type AdminLoginInput } from '../auth.schema'
 import { type SessionMeta } from '../auth.types'
+
+/** Hash bcrypt giả cùng cost 10 để cân bằng thời gian phản hồi, chống timing side-channel dò email quản trị */
+const DUMMY_BCRYPT_HASH = '$2b$10$CwTycUXWue0Thq9StjUM0uJ8z3K9mN1pQ2rS4tU5vW6xY7zA8bC9D'
 
 /**
  * Đăng nhập khu quản trị (chỉ STAFF / ADMIN). Khu quản trị CHỈ có đăng nhập — tài khoản nhân viên do ADMIN tạo,
@@ -21,8 +24,9 @@ export async function adminLogin(input: AdminLoginInput['body'], meta: SessionMe
 
   const user = await prisma.user.findUnique({ where: { email } })
 
-  const isPasswordMatch =
-    !!user && isAdminAreaRole(user.role) && !!user.passwordHash && (await comparePassword(password, user.passwordHash))
+  // Luôn chạy bcrypt.compare ngay cả khi email không tồn tại hoặc là CUSTOMER để tránh chênh lệch thời gian
+  const passwordValid = await comparePassword(password, user?.passwordHash ?? DUMMY_BCRYPT_HASH)
+  const isPasswordMatch = !!user && isAdminAreaRole(user.role) && !!user.passwordHash && passwordValid
 
   if (!user || !isPasswordMatch || user.status === 'DELETED') {
     throw new AppError(401, 'INVALID_CREDENTIALS')
@@ -57,7 +61,7 @@ export async function adminLogin(input: AdminLoginInput['body'], meta: SessionMe
 
   const token = generateAccessToken(
     { userId: user.id, role: user.role, sessionId, rememberMe: Boolean(rememberMe) },
-    'admin',
+    TOKEN_AUDIENCES.admin,
     tokenExpiresIn
   )
 
@@ -80,7 +84,7 @@ export async function adminLogout(token?: string) {
   }
 
   try {
-    const decoded = verifyToken(token, 'admin')
+    const decoded = verifyToken(token, TOKEN_AUDIENCES.admin)
     await prisma.userSession.deleteMany({
       where: { id: decoded.sessionId, userId: decoded.userId, kind: 'ADMIN' },
     })

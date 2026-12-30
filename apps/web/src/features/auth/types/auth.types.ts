@@ -1,4 +1,4 @@
-import { type UserDto } from '@repo/shared';
+import { type StorefrontSessionDto, type UserDto } from '@repo/shared';
 
 /** Người dùng storefront đang đăng nhập — đúng hợp đồng `UserDto` do Backend trả về */
 export type AuthUser = UserDto;
@@ -7,16 +7,7 @@ export interface LoginResponse {
   status: string;
   statusCode: number;
   message: string;
-  data: {
-    accessToken: string;
-  };
-}
-
-export interface MeResponse {
-  status: string;
-  statusCode: number;
-  message: string;
-  data: AuthUser;
+  data: StorefrontSessionDto;
 }
 
 export interface CheckAccountResponse {

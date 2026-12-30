@@ -11,7 +11,7 @@ const router = Router()
  * /api/auth/otp/send:
  *   post:
  *     summary: Send OTP
- *     description: Generates a 6-digit OTP code, stores it in Redis and sends it via SMS.
+ *     description: Requests a 6-digit verification code. Login and reset responses do not disclose phone registration.
  *     tags:
  *       - Auth
  *     requestBody:
@@ -60,10 +60,10 @@ const router = Router()
  *                       example: "123456"
  *       400:
  *         description: VALIDATION_ERROR, INVALID_PHONE_NUMBER, PHONE_ALREADY_EXISTS (purpose REGISTER)
- *       404:
- *         description: USER_NOT_FOUND (purpose LOGIN). Với RESET_PASSWORD luôn trả về thành công để không lộ SĐT tồn tại hay không.
  *       429:
  *         description: OTP_COOLDOWN_ACTIVE (60s), OTP_DAILY_LIMIT_REACHED (10 SMS/SĐT/ngày) hoặc TOO_MANY_REQUESTS (giới hạn theo IP)
+ *       503:
+ *         description: SMS_DELIVERY_UNAVAILABLE
  */
 router.post(
   '/send',

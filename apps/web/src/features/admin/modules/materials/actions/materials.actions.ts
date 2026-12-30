@@ -22,8 +22,8 @@ import {
 const ACCESS = ADMIN_MODULE_ACCESS.materials;
 
 function revalidateMaterials(id?: string) {
-  revalidatePath("/admin/catalog/materials");
-  if (id) revalidatePath(`/admin/catalog/materials/${id}`);
+  revalidatePath("/[locale]/admin/catalog/materials", "page");
+  if (id) revalidatePath("/[locale]/admin/catalog/materials/[id]", "page");
   // Xóa cache thư mục vải storefront ngay lập tức sau khi admin lưu thay đổi
   updateTag("fabrics");
   revalidatePath("/vi/fabrics");
@@ -134,6 +134,18 @@ export async function updateMaterialAction(raw: z.input<typeof updateMaterialSch
   const { materialId, section, ...values } = input.data;
 
   try {
+    // Xác minh mọi colorId được cập nhật đều thực sự thuộc nhóm thuộc tính COLOR
+    const updatesColors = !section || section === "main" || section === "colors";
+    if (updatesColors && values.colorIds.length > 0) {
+      const uniqueColorIds = Array.from(new Set(values.colorIds));
+      const validColorCount = await prisma.attributeValue.count({
+        where: { id: { in: uniqueColorIds }, group: { code: "COLOR" } },
+      });
+      if (validColorCount !== uniqueColorIds.length) {
+        return { success: false as const, error: "ATTRIBUTE_NOT_FOUND" };
+      }
+    }
+
     const data = toMaterialData(values);
     const sectionData = {
       main: {
@@ -236,51 +248,62 @@ export async function createMaterialColorAction(raw: z.input<typeof createMateri
 
   const { name, nameEn, description, descriptionEn, hex, family } = input.data;
 
-  const colorGroup = await prisma.attributeGroup.findUnique({
-    where: { code: "COLOR" },
-  });
-  if (!colorGroup) {
-    return { success: false as const, error: "COLOR_GROUP_NOT_FOUND" };
-  }
-
-  const [last, existingCodes] = await Promise.all([
-    prisma.attributeValue.findFirst({
-      where: { groupId: colorGroup.id },
-      orderBy: { position: "desc" },
-      select: { position: true },
-    }),
-    prisma.attributeValue.findMany({
-      where: { groupId: colorGroup.id, code: { startsWith: "CL-" } },
-      select: { code: true },
-    }),
-  ]);
-  const effectiveCode = computeNextSequentialCode(
-    existingCodes.map((item) => item.code),
-    "CL",
-    4
-  );
-
   try {
-    const color = await prisma.attributeValue.create({
-      data: {
-        groupId: colorGroup.id,
-        code: effectiveCode,
-        name: name.trim(),
-        nameEn: nameEn?.trim() || null,
-        description: description?.trim() || null,
-        descriptionEn: descriptionEn?.trim() || null,
-        hex: hex.toUpperCase(),
-        family: family?.trim() || null,
-        isActive: true,
-        position: (last?.position ?? -1) + 1,
-      },
-      select: {
-        id: true,
-        name: true,
-        nameEn: true,
-        hex: true,
-      },
+    const created = await prisma.$transaction(async (tx) => {
+      // Khóa tuần tự khi cấp mã CL-XXXX để tránh xung đột nếu tạo đồng thời
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(71042004)`;
+      const colorGroup = await tx.attributeGroup.findUnique({
+        where: { code: "COLOR" },
+        select: { id: true },
+      });
+      if (!colorGroup) {
+        return { ok: false as const, error: "ATTRIBUTE_GROUP_NOT_FOUND" as const };
+      }
+
+      const [last, existingCodes] = await Promise.all([
+        tx.attributeValue.findFirst({
+          where: { groupId: colorGroup.id },
+          orderBy: { position: "desc" },
+          select: { position: true },
+        }),
+        tx.attributeValue.findMany({
+          where: { groupId: colorGroup.id, code: { startsWith: "CL-" } },
+          select: { code: true },
+        }),
+      ]);
+      const effectiveCode = computeNextSequentialCode(
+        existingCodes.map((item) => item.code),
+        "CL",
+        4
+      );
+
+      const color = await tx.attributeValue.create({
+        data: {
+          groupId: colorGroup.id,
+          code: effectiveCode,
+          name: name.trim(),
+          nameEn: nameEn?.trim() || null,
+          description: description?.trim() || null,
+          descriptionEn: descriptionEn?.trim() || null,
+          hex: hex.toUpperCase(),
+          family: family?.trim() || null,
+          isActive: true,
+          position: (last?.position ?? -1) + 1,
+        },
+        select: {
+          id: true,
+          name: true,
+          nameEn: true,
+          hex: true,
+        },
+      });
+      return { ok: true as const, color, effectiveCode };
     });
+
+    if (!created.ok) {
+      return { success: false as const, error: created.error };
+    }
+    const { color, effectiveCode } = created;
 
     await recordAudit({
       actorId: auth.user.id,
@@ -290,8 +313,8 @@ export async function createMaterialColorAction(raw: z.input<typeof createMateri
       metadata: { group: "COLOR", code: effectiveCode },
     });
 
-    revalidatePath("/admin/catalog/materials");
-    revalidatePath("/admin/catalog/attributes");
+    revalidatePath("/[locale]/admin/catalog/materials", "page");
+    revalidatePath("/[locale]/admin/catalog/attributes", "page");
     updateTag("fabrics");
     revalidatePath("/vi/fabrics");
     revalidatePath("/en/fabrics");

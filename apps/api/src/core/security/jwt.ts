@@ -1,5 +1,6 @@
+import { randomUUID } from 'node:crypto'
 import jwt, { type SignOptions } from 'jsonwebtoken'
-import { type AuthTokenClaims, type TokenAudience } from '@repo/shared'
+import { TOKEN_AUDIENCES, type AuthTokenClaims, type TokenAudience } from '@repo/shared'
 import { env } from '../../config/env'
 
 /** Claim do server ký (iat/exp do thư viện tự thêm) */
@@ -35,10 +36,11 @@ function parseJwtKey(rawKey: string): string {
 const privateKey = parseJwtKey(env.JWT_PRIVATE_KEY)
 const publicKey = parseJwtKey(env.JWT_PUBLIC_KEY)
 
-function signToken(claims: Omit<AuthTokenClaims, 'aud' | 'iat' | 'exp'>, audience: TokenAudience, expiresIn: string): string {
+function signToken(claims: Omit<AuthTokenClaims, 'aud' | 'iat' | 'exp'>, audience: TokenAudience, expiresIn: string, jwtid?: string): string {
   return jwt.sign(claims, privateKey, {
     algorithm: 'RS256',
     audience,
+    ...(jwtid ? { jwtid } : {}),
     expiresIn: expiresIn as SignOptions['expiresIn'],
   })
 }
@@ -53,7 +55,7 @@ export function generateAccessToken(claims: SignableClaims, audience: TokenAudie
 
 /** Refresh token — chỉ có ở storefront (khu quản trị dùng phiên cookie, không refresh) */
 export function generateRefreshToken(claims: SignableClaims, expiresIn: string): string {
-  return signToken({ ...claims, tokenType: 'refresh' }, 'store', expiresIn)
+  return signToken({ ...claims, tokenType: 'refresh' }, TOKEN_AUDIENCES.store, expiresIn, randomUUID())
 }
 
 /**

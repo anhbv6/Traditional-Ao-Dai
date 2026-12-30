@@ -1,6 +1,7 @@
 import { prisma, type Prisma } from '@repo/db'
 import { pickLocalized, type Locale } from '@repo/shared'
 import { type PublicStoreReview } from '@repo/shared/catalog'
+import { type LegalDocumentSlug, type PublicLegalDocument } from '@repo/shared/legal'
 import { toPublicStorefrontSettings } from '@repo/shared/storefront-settings'
 import { AppError } from '../../core/http/AppError'
 import { loadShippingPolicy, publicShippingPayment } from '../../core/utils/shippingPolicy'
@@ -586,5 +587,38 @@ export async function getPublicStorefrontSettings() {
     ...settings,
     shippingPayment: publicShippingPayment(shipping.policy, settings.site.brand.locations),
     shippingPaymentVersion: shipping.version,
+  }
+}
+
+/** Văn bản pháp lý công khai theo slug (`terms` | `privacy`) và ngôn ngữ hiển thị. */
+export async function getPublicLegalDocument(
+  slug: LegalDocumentSlug,
+  locale: Locale
+): Promise<PublicLegalDocument> {
+  const doc = await prisma.legalDocument.findUnique({
+    where: { slug },
+    select: {
+      slug: true,
+      title: true,
+      titleEn: true,
+      subtitle: true,
+      subtitleEn: true,
+      content: true,
+      contentEn: true,
+      version: true,
+      effectiveDate: true,
+      updatedAt: true,
+    },
+  })
+  if (!doc) throw new AppError(404, 'LEGAL_DOCUMENT_NOT_FOUND')
+
+  return {
+    slug,
+    title: pickLocalized(doc, 'title', locale) ?? doc.title,
+    subtitle: pickLocalized(doc, 'subtitle', locale) ?? doc.subtitle ?? '',
+    content: pickLocalized(doc, 'content', locale) ?? doc.content,
+    version: doc.version,
+    effectiveDate: doc.effectiveDate?.toISOString() ?? null,
+    updatedAt: doc.updatedAt.toISOString(),
   }
 }

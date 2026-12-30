@@ -66,7 +66,8 @@ function resolveStage(orderStatus: OrderStatus, tailoringStatus: TailoringStatus
 
 interface KpiAccess {
   reports: boolean;
-  operations: boolean;
+  tailoring: boolean;
+  orders: boolean;
 }
 
 /**
@@ -97,7 +98,7 @@ export async function getDashboardKpisQuery(access: KpiAccess): Promise<Dashboar
           }),
         ])
       : null,
-    access.operations
+    access.tailoring
       ? prisma.orderItem.groupBy({
           by: ["tailoringStatus"],
           where: {
@@ -109,13 +110,13 @@ export async function getDashboardKpisQuery(access: KpiAccess): Promise<Dashboar
           _sum: { quantity: true },
         })
       : null,
-    access.operations
+    access.orders
       ? prisma.order.count({ where: { orderStatus: { in: OPEN_ORDER_STATUSES }, dueDate: { gte: now, lte: urgentUntil } } })
       : null,
-    access.operations
+    access.orders
       ? prisma.order.count({ where: { orderStatus: { in: OPEN_ORDER_STATUSES }, dueDate: { lt: now } } })
       : null,
-    access.operations
+    access.orders
       ? prisma.appointment.groupBy({
           by: ["type"],
           where: { scheduledAt: { gte: dayStart, lt: dayEnd }, status: { not: "CANCELLED" } },

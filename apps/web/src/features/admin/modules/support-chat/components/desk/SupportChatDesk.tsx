@@ -193,7 +193,7 @@ export function SupportChatDesk({ initialData }: { initialData: SupportChatDeskD
       return;
     }
     if (file.size > MAX_IMAGE_BYTES) {
-      notify.error("IMAGE_TOO_LARGE");
+      notify.error("FILE_TOO_LARGE");
       return;
     }
     if (attachments.length >= 3) return;

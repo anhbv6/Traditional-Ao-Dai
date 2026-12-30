@@ -144,6 +144,9 @@ export function FabricsBoard({ data }: { data: AdminFabricStockData }) {
       notify.success(t(`toast.${input.type}`, { name: roll.name, meters: fmt(fabric.remainingMeters) }));
       router.refresh();
     },
+    onError: () => {
+      notify.error("FABRIC_MOVEMENT_FAILED");
+    },
   });
 
   const saveRollMutation = useMutation({
@@ -157,14 +160,17 @@ export function FabricsBoard({ data }: { data: AdminFabricStockData }) {
         receivedMeters: input.receivedMeters,
         lowStockThreshold: input.lowStockThreshold,
       }),
-    onSuccess: (res, { rollId, input }) => {
+    onSuccess: (res, { rollId }) => {
       if (!res.success) {
         notify.error(res.error);
         return;
       }
       setDialog(null);
-      notify.success(rollId ? t("toast.updated") : t("toast.created", { name: input.code }));
+      notify.success(rollId ? t("toast.updated") : t("toast.created", { name: res.data.code }));
       router.refresh();
+    },
+    onError: () => {
+      notify.error("FABRIC_ROLL_SAVE_FAILED");
     },
   });
 
@@ -178,6 +184,9 @@ export function FabricsBoard({ data }: { data: AdminFabricStockData }) {
       updateRoll(roll.id, (current) => ({ ...current, isActive: res.data.isActive }));
       notify.success(res.data.isActive ? t("toast.activated") : t("toast.deactivated"));
       router.refresh();
+    },
+    onError: () => {
+      notify.error("FABRIC_TOGGLE_ACTIVE_FAILED");
     },
   });
 
@@ -198,6 +207,9 @@ export function FabricsBoard({ data }: { data: AdminFabricStockData }) {
         );
       }
       router.refresh();
+    },
+    onError: () => {
+      notify.error("PRODUCT_VISIBILITY_FAILED");
     },
   });
 
@@ -349,6 +361,7 @@ export function FabricsBoard({ data }: { data: AdminFabricStockData }) {
           products={products}
           existingCodes={rolls.map((roll) => roll.code)}
           defaultMaterialId={dialog.materialId}
+          isSubmitting={saveRollMutation.isPending}
           onOpenChange={(open) => !open && setDialog(null)}
           onSubmit={(input) => saveRoll(dialog.rollId, input)}
         />

@@ -11,7 +11,9 @@ export default async function AdminFabricDetailPage({ params }: { params: Promis
   const { id } = await params;
 
   // id không phải uuid thì Prisma báo lỗi kiểu dữ liệu → coi như không tồn tại
-  const data = /^[0-9a-f-]{36}$/i.test(id) ? await getAdminFabricRollDetailQuery(id) : null;
+  const data = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+    ? await getAdminFabricRollDetailQuery(id)
+    : null;
   if (!data) notFound();
 
   return (

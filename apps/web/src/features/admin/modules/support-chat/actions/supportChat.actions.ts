@@ -93,7 +93,7 @@ export async function replySupportConversationAction(raw: z.input<typeof replySu
       }),
     ]);
 
-    revalidatePath("/admin/support-chat");
+    revalidatePath("/[locale]/admin/support-chat", "page");
     const detail = await getSupportConversationDetailQuery(conversationId);
     if (!detail) return { success: false as const, error: "SUPPORT_CHAT_NOT_FOUND" };
     return { success: true as const, data: detail };
@@ -115,7 +115,7 @@ export async function assignSupportConversationAction(raw: z.input<typeof assign
       where: { id: input.data.conversationId },
       data: { assignedStaffId: input.data.assignToMe ? auth.user.id : null },
     });
-    revalidatePath("/admin/support-chat");
+    revalidatePath("/[locale]/admin/support-chat", "page");
     const detail = await getSupportConversationDetailQuery(input.data.conversationId);
     if (!detail) return { success: false as const, error: "SUPPORT_CHAT_NOT_FOUND" };
     return { success: true as const, data: detail };
@@ -137,27 +137,12 @@ export async function updateSupportConversationStatusAction(raw: z.input<typeof 
       where: { id: input.data.conversationId },
       data: { status: input.data.status, unreadByAdmin: 0 },
     });
-    revalidatePath("/admin/support-chat");
+    revalidatePath("/[locale]/admin/support-chat", "page");
     const detail = await getSupportConversationDetailQuery(input.data.conversationId);
     if (!detail) return { success: false as const, error: "SUPPORT_CHAT_NOT_FOUND" };
     return { success: true as const, data: detail };
   } catch (error) {
     console.error("Lỗi updateSupportConversationStatusAction:", error);
     return { success: false as const, error: "SUPPORT_CHAT_UPDATE_FAILED" };
-  }
-}
-
-/** Đếm số hội thoại đang có tin chưa đọc để hiện chấm/số trên sidebar */
-export async function getUnreadSupportCountAction() {
-  const auth = await authorizeAdminAction(ACCESS);
-  if (!auth.success) return { success: true as const, data: 0 };
-
-  try {
-    const count = await prisma.supportConversation.count({
-      where: { unreadByAdmin: { gt: 0 } },
-    });
-    return { success: true as const, data: count };
-  } catch {
-    return { success: true as const, data: 0 };
   }
 }

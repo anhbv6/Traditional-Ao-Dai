@@ -322,7 +322,7 @@ export function useRegister() {
       setIsRegistering(true);
       const res = await loginWithGoogleApi(credential);
 
-      await establishCustomerSession(res.data.accessToken);
+      establishCustomerSession(res.data);
 
       notifySuccess(res.message, t('LOGIN_SUCCESS'), t);
       router.push('/');

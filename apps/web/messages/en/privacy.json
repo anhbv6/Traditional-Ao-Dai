@@ -1,0 +1,102 @@
+{
+  "meta": {
+    "title": "Privacy Policy",
+    "description": "How Thiên Canh collects, uses, stores and protects your personal details and body measurements."
+  },
+  "eyebrow": "Legal",
+  "title": "Privacy Policy",
+  "subtitle": "How Thiên Canh collects, uses, stores and protects your personal details and body measurements when you shop or commission bespoke tailoring.",
+  "lastUpdated": "Effective from: {date}",
+  "updatedDate": "December 30, 2026",
+  "versionLabel": "Version v{version}",
+  "tocLabel": "Contents",
+  "relatedPrefix": "For rules on ordering, bespoke tailoring and returns, please read our",
+  "relatedLink": "Terms of Use",
+  "contactTitle": "Questions about your privacy?",
+  "contactText": "Reach out at any time to review, update or request deletion of your personal data.",
+  "contactCta": "Contact us",
+  "sections": [
+    {
+      "id": "scope",
+      "title": "1. Scope of this policy",
+      "paragraphs": [
+        "This Privacy Policy explains how Thiên Canh collects, uses, stores and safeguards your personal information and body measurements when you visit our website, create an account, buy ready-to-wear items, order bespoke tailoring, subscribe to our newsletter or contact us."
+      ]
+    },
+    {
+      "id": "collection",
+      "title": "2. Information we collect",
+      "paragraphs": [
+        "We only collect the information needed to fulfil orders, tailor garments accurately and support you:"
+      ],
+      "items": [
+        "Contact and identity details: full name, email address, phone number, delivery address and date of birth (if optionally provided).",
+        "Body measurement profile: height, weight, garment measurements and fit notes used to cut and sew your ao dai.",
+        "Transaction and order records: order codes, purchased items, payment method, tailoring progress photos and alteration or return requests.",
+        "Third-party sign-in data: if you sign in with Google, we receive only your basic profile name, email address and avatar.",
+        "Technical and security logs: IP address, browser metadata, active sessions and security events used to prevent abuse and protect accounts."
+      ]
+    },
+    {
+      "id": "purpose",
+      "title": "3. How we use your information",
+      "items": [
+        "Confirm orders, cut and sew bespoke garments, arrange delivery and process alterations, warranty or returns.",
+        "Send OTP verification codes, order confirmations, secure tailoring tracking links and essential account security notices.",
+        "Assist with fabric selection, sizing advice and customer care inquiries.",
+        "Send collection updates and offers only when you opt in to our newsletter (you may unsubscribe at any time).",
+        "Prevent unauthorised access, maintain platform integrity and meet legal obligations."
+      ]
+    },
+    {
+      "id": "sharing",
+      "title": "4. Sharing with third parties",
+      "paragraphs": [
+        "Thiên Canh never sells or rents your personal information. Data is shared strictly on a need-to-know basis with:"
+      ],
+      "items": [
+        "Delivery carriers to ship orders to your address.",
+        "Banks and payment providers to reconcile transfers and process refunds.",
+        "Trusted infrastructure providers (database hosting, transactional email delivery and image storage) bound by confidentiality obligations.",
+        "Competent authorities when legally required under Vietnamese law."
+      ]
+    },
+    {
+      "id": "cookies",
+      "title": "5. Cookies & Sessions",
+      "paragraphs": [
+        "We use secure cookies (HttpOnly, Secure) to maintain authenticated sessions, remember your preferred language (Vietnamese or English) and preserve your shopping cart.",
+        "You may disable cookies in your browser settings, though features such as signing in or managing orders may not function properly."
+      ]
+    },
+    {
+      "id": "security",
+      "title": "6. Retention & Security measures",
+      "items": [
+        "Passwords are stored using one-way cryptographic hashing; authentication tokens and verification codes expire automatically and are revoked upon password reset or sign-out.",
+        "All traffic between your browser and our servers is encrypted over HTTPS.",
+        "Order and measurement records are retained while your account remains active or for the statutory period required for accounting, tax and warranty obligations."
+      ]
+    },
+    {
+      "id": "rights",
+      "title": "7. Your data rights",
+      "paragraphs": [
+        "Under applicable personal data protection laws, you have the right to:"
+      ],
+      "items": [
+        "View and update your profile, saved addresses and body measurements directly on your Account page.",
+        "Withdraw consent to marketing emails at any time.",
+        "Request a copy, restriction or deletion of your account and personal data (subject to statutory order and accounting retention requirements)."
+      ]
+    },
+    {
+      "id": "updates",
+      "title": "8. Policy updates & Contact",
+      "paragraphs": [
+        "Whenever we make material changes to how we handle personal data, we will update the version and effective date shown at the top of this page.",
+        "If you have any questions or privacy requests, please reach out through our Contact page or customer support email."
+      ]
+    }
+  ]
+}

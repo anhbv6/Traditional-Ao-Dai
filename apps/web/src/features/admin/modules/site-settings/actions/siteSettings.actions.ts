@@ -147,7 +147,7 @@ export async function saveSiteSettingsAction(raw: z.input<typeof saveSiteSetting
     updateTag(STOREFRONT_SETTINGS_TAG);
     revalidatePath("/", "layout");
     revalidatePath(REVALIDATE_URL);
-    revalidatePath("/admin/settings/shipping-payment");
+    revalidatePath("/[locale]/admin/settings/shipping-payment", "page");
     return {
       success: true as const,
       data: {

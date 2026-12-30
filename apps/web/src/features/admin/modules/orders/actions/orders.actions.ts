@@ -11,10 +11,10 @@ import { parseActionInput } from "@/features/admin/core/server/actionInput";
 import { advanceOrderSchema, recordOrderPaymentSchema, requestOrderApprovalSchema } from "../schemas/orders.schemas";
 import { canPack, nextOrderStatus, resolvePaymentStatus } from "../utils/orderFlow";
 
-function revalidateOrder(orderId: string) {
-  revalidatePath("/admin/orders");
-  revalidatePath(`/admin/orders/${orderId}`);
-  revalidatePath("/admin/dashboard");
+function revalidateOrder(_orderId: string) {
+  revalidatePath("/[locale]/admin/orders", "page");
+  revalidatePath("/[locale]/admin/orders/[id]", "page");
+  revalidatePath("/[locale]/admin/dashboard", "page");
 }
 
 /**
@@ -179,7 +179,7 @@ export async function requestOrderApprovalAction(raw: z.input<typeof requestOrde
     });
     if (!result.success) return result;
 
-    revalidatePath("/admin/approvals");
+    revalidatePath("/[locale]/admin/approvals", "layout");
     revalidateOrder(params.orderId);
     return result;
   } catch (error) {

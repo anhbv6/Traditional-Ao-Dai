@@ -20,8 +20,8 @@ import { saleState } from "../utils/saleRules";
 type FormOutput = z.output<typeof createSaleEventSchema>;
 
 function revalidateSaleEvents(saleEventId?: string) {
-  revalidatePath("/admin/sale-events");
-  if (saleEventId) revalidatePath(`/admin/sale-events/${saleEventId}`);
+  revalidatePath("/[locale]/admin/sale-events", "page");
+  if (saleEventId) revalidatePath("/[locale]/admin/sale-events/[id]", "page");
   updateTag("catalog");
   revalidatePath("/vi/products");
   revalidatePath("/en/products");
@@ -164,6 +164,16 @@ export async function updateSaleEventAction(raw: z.input<typeof updateSaleEventS
     }
 
     const nextStatus = existing.status === "DRAFT" ? (values.publish ? "PUBLISHED" : "DRAFT") : existing.status;
+    // Chương trình đang công bố / tạm dừng bắt buộc luôn giữ đủ điều kiện công bố (không bị bypass khi client gửi publish: false)
+    if (nextStatus !== "DRAFT") {
+      if (
+        !values.badge.trim() ||
+        values.value <= 0 ||
+        (values.scope !== "ALL" && values.scopeIds.length === 0)
+      ) {
+        return { success: false as const, error: "SALE_EVENT_INVALID" };
+      }
+    }
     const soldMap = new Map(existing.productRules.map((item) => [item.productId, item.sold]));
     const activeRules = values.productRules.filter(
       (rule) => rule.overridePrice !== null || rule.quota !== null || (soldMap.get(rule.productId) ?? 0) > 0
@@ -369,40 +379,46 @@ export async function deleteSaleEventAction(raw: z.input<typeof saleEventIdSchem
   const { saleEventId } = input.data;
 
   try {
-    const existing = await prisma.saleEvent.findUnique({
-      where: { id: saleEventId },
-      select: {
-        id: true,
-        name: true,
-        status: true,
-        startAt: true,
-        endAt: true,
-        endedEarlyAt: true,
-        _count: { select: { orderItems: true } },
-      },
+    const deleted = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "SaleEvent" WHERE "id" = ${saleEventId} FOR UPDATE`;
+      const existing = await tx.saleEvent.findUnique({
+        where: { id: saleEventId },
+        select: {
+          id: true,
+          name: true,
+          status: true,
+          startAt: true,
+          endAt: true,
+          endedEarlyAt: true,
+          _count: { select: { orderItems: true } },
+        },
+      });
+      if (!existing) return { ok: false as const, error: "SALE_EVENT_NOT_FOUND" as const };
+
+      const state = saleState(
+        {
+          status: existing.status,
+          startAt: existing.startAt.toISOString(),
+          endAt: existing.endAt.toISOString(),
+          endedEarlyAt: existing.endedEarlyAt ? existing.endedEarlyAt.toISOString() : null,
+        },
+        new Date().toISOString()
+      );
+      if (existing._count.orderItems > 0 || (state !== "DRAFT" && state !== "SCHEDULED")) {
+        return { ok: false as const, error: "SALE_EVENT_IN_USE" as const };
+      }
+
+      await tx.saleEvent.delete({ where: { id: saleEventId } });
+      return { ok: true as const, name: existing.name };
     });
-    if (!existing) return { success: false as const, error: "SALE_EVENT_NOT_FOUND" };
+    if (!deleted.ok) return { success: false as const, error: deleted.error };
 
-    const state = saleState(
-      {
-        status: existing.status,
-        startAt: existing.startAt.toISOString(),
-        endAt: existing.endAt.toISOString(),
-        endedEarlyAt: existing.endedEarlyAt ? existing.endedEarlyAt.toISOString() : null,
-      },
-      new Date().toISOString()
-    );
-    if (existing._count.orderItems > 0 || (state !== "DRAFT" && state !== "SCHEDULED")) {
-      return { success: false as const, error: "SALE_EVENT_IN_USE" };
-    }
-
-    await prisma.saleEvent.delete({ where: { id: saleEventId } });
     await recordAudit({
       actorId: auth.user.id,
       action: "SALE_EVENT_DELETED",
       targetType: "SALE_EVENT",
       targetId: saleEventId,
-      metadata: { name: existing.name },
+      metadata: { name: deleted.name },
     });
 
     revalidateSaleEvents();

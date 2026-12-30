@@ -18,7 +18,13 @@ import {
 import { MAX_FEATURED_STORE_REVIEWS } from "../types/storeReviews.types";
 
 const ACCESS = ADMIN_MODULE_ACCESS.storeReviews;
-const REVALIDATE_URL = "/admin/reviews/store";
+
+function revalidateStoreReviews(includeHome = false) {
+  revalidatePath("/[locale]/admin/reviews/store", "page");
+  if (includeHome) {
+    revalidatePath("/[locale]", "page");
+  }
+}
 
 /**
  * Tạo đánh giá cửa hàng mới do quản trị viên nhập lại từ phản hồi thật (Zalo / tại tiệm).
@@ -83,7 +89,7 @@ export async function createStoreReviewAction(raw: z.input<typeof createStoreRev
       },
     });
 
-    revalidatePath(REVALIDATE_URL);
+    revalidateStoreReviews(created.isFeatured);
     return { success: true as const, data: created };
   } catch (error) {
     console.error("Lỗi createStoreReviewAction:", error);
@@ -93,7 +99,8 @@ export async function createStoreReviewAction(raw: z.input<typeof createStoreRev
 
 /**
  * Cập nhật thông tin hiển thị / bản dịch tiếng Anh / ảnh / thứ tự ghim của đánh giá cửa hàng.
- * Không thay đổi `source`, `userId`, `orderId`, `isVerifiedPurchase`.
+ * Với đánh giá do KHÁCH HÀNG gửi (`source === "CUSTOMER"`): giữ nguyên tên tác giả, số sao, nội dung gốc và ảnh khách tải;
+ * chỉ cho phép cập nhật bản dịch tiếng Anh (`contentEn`), vai trò hiển thị (`authorRole`/`authorRoleEn`) và thứ tự ghim.
  */
 export async function updateStoreReviewAction(raw: z.input<typeof updateStoreReviewSchema>) {
   const auth = await authorizeAdminAction(ACCESS);
@@ -105,23 +112,32 @@ export async function updateStoreReviewAction(raw: z.input<typeof updateStoreRev
   try {
     const existing = await prisma.storeReview.findFirst({
       where: { id: input.reviewId, deletedAt: null },
-      select: { id: true, authorName: true, rating: true, featuredOrder: true },
+      select: { id: true, source: true, authorName: true, rating: true, featuredOrder: true, isFeatured: true },
     });
     if (!existing) return { success: false as const, error: "STORE_REVIEW_NOT_FOUND" };
 
-    await prisma.storeReview.update({
-      where: { id: existing.id },
-      data: {
-        authorName: input.authorName,
-        authorRole: input.authorRole,
-        authorRoleEn: input.authorRoleEn,
-        rating: input.rating,
-        content: input.content,
-        contentEn: input.contentEn,
-        photoUrl: input.photoUrl,
-        featuredOrder: input.featuredOrder,
-      },
+    const isCustomerReview = existing.source === "CUSTOMER";
+    const { count } = await prisma.storeReview.updateMany({
+      where: { id: existing.id, deletedAt: null },
+      data: isCustomerReview
+        ? {
+            authorRole: input.authorRole,
+            authorRoleEn: input.authorRoleEn,
+            contentEn: input.contentEn,
+            featuredOrder: input.featuredOrder,
+          }
+        : {
+            authorName: input.authorName,
+            authorRole: input.authorRole,
+            authorRoleEn: input.authorRoleEn,
+            rating: input.rating,
+            content: input.content,
+            contentEn: input.contentEn,
+            photoUrl: input.photoUrl,
+            featuredOrder: input.featuredOrder,
+          },
     });
+    if (count === 0) return { success: false as const, error: "STORE_REVIEW_NOT_FOUND" };
 
     await recordAudit({
       actorId: auth.user.id,
@@ -129,12 +145,15 @@ export async function updateStoreReviewAction(raw: z.input<typeof updateStoreRev
       targetType: "STORE_REVIEW",
       targetId: existing.id,
       metadata: {
+        source: existing.source,
         from: { authorName: existing.authorName, rating: existing.rating, featuredOrder: existing.featuredOrder },
-        to: { authorName: input.authorName, rating: input.rating, featuredOrder: input.featuredOrder },
+        to: isCustomerReview
+          ? { authorName: existing.authorName, rating: existing.rating, featuredOrder: input.featuredOrder }
+          : { authorName: input.authorName, rating: input.rating, featuredOrder: input.featuredOrder },
       },
     });
 
-    revalidatePath(REVALIDATE_URL);
+    revalidateStoreReviews(existing.isFeatured);
     return { success: true as const, data: { id: existing.id } };
   } catch (error) {
     console.error("Lỗi updateStoreReviewAction:", error);
@@ -190,7 +209,7 @@ export async function moderateStoreReviewAction(raw: z.input<typeof moderateStor
       },
     });
 
-    revalidatePath(REVALIDATE_URL);
+    revalidateStoreReviews(true);
     return { success: true as const, data: { id: existing.id, status: input.status } };
   } catch (error) {
     console.error("Lỗi moderateStoreReviewAction:", error);
@@ -247,7 +266,7 @@ export async function toggleFeaturedStoreReviewAction(raw: z.input<typeof toggle
       metadata: { from: existing.isFeatured, to: input.isFeatured },
     });
 
-    revalidatePath(REVALIDATE_URL);
+    revalidateStoreReviews(true);
     return { success: true as const, data: { id: existing.id, isFeatured: input.isFeatured } };
   } catch (error) {
     console.error("Lỗi toggleFeaturedStoreReviewAction:", error);
@@ -268,18 +287,22 @@ export async function replyStoreReviewAction(raw: z.input<typeof replyStoreRevie
   try {
     const existing = await prisma.storeReview.findFirst({
       where: { id: input.reviewId, deletedAt: null },
-      select: { id: true },
+      select: { id: true, status: true, isFeatured: true },
     });
     if (!existing) return { success: false as const, error: "STORE_REVIEW_NOT_FOUND" };
+    if (existing.status === "HIDDEN" || existing.status === "REJECTED") {
+      return { success: false as const, error: "STORE_REVIEW_REPLY_FAILED" };
+    }
 
-    await prisma.storeReview.update({
-      where: { id: existing.id },
+    const { count } = await prisma.storeReview.updateMany({
+      where: { id: existing.id, deletedAt: null, status: { notIn: ["HIDDEN", "REJECTED"] } },
       data: {
         reply: input.reply,
         repliedById: auth.user.id,
         repliedAt: new Date(),
       },
     });
+    if (count === 0) return { success: false as const, error: "STORE_REVIEW_NOT_FOUND" };
 
     await recordAudit({
       actorId: auth.user.id,
@@ -289,7 +312,7 @@ export async function replyStoreReviewAction(raw: z.input<typeof replyStoreRevie
       metadata: { replyLength: input.reply.length },
     });
 
-    revalidatePath(REVALIDATE_URL);
+    revalidateStoreReviews(existing.isFeatured);
     return { success: true as const, data: { id: existing.id } };
   } catch (error) {
     console.error("Lỗi replyStoreReviewAction:", error);
@@ -309,18 +332,19 @@ export async function deleteStoreReviewAction(raw: z.input<typeof deleteStoreRev
   try {
     const existing = await prisma.storeReview.findFirst({
       where: { id: parsed.data.reviewId, deletedAt: null },
-      select: { id: true, authorName: true, status: true, rating: true },
+      select: { id: true, authorName: true, status: true, rating: true, isFeatured: true },
     });
     if (!existing) return { success: false as const, error: "STORE_REVIEW_NOT_FOUND" };
 
-    await prisma.storeReview.update({
-      where: { id: existing.id },
+    const { count } = await prisma.storeReview.updateMany({
+      where: { id: existing.id, deletedAt: null },
       data: {
         deletedAt: new Date(),
         deletedById: auth.user.id,
         isFeatured: false,
       },
     });
+    if (count === 0) return { success: false as const, error: "STORE_REVIEW_NOT_FOUND" };
 
     await recordAudit({
       actorId: auth.user.id,
@@ -330,7 +354,7 @@ export async function deleteStoreReviewAction(raw: z.input<typeof deleteStoreRev
       metadata: { authorName: existing.authorName, status: existing.status, rating: existing.rating },
     });
 
-    revalidatePath(REVALIDATE_URL);
+    revalidateStoreReviews(existing.isFeatured);
     return { success: true as const, data: { id: existing.id } };
   } catch (error) {
     console.error("Lỗi deleteStoreReviewAction:", error);

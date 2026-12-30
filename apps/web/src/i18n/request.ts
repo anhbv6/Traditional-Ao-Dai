@@ -30,6 +30,7 @@ export default getRequestConfig(async ({requestLocale}) => {
       faqs,
       wishlist,
       terms,
+      privacy,
       notifications,
       chat,
       admin,
@@ -55,6 +56,7 @@ export default getRequestConfig(async ({requestLocale}) => {
       import(`../../messages/${locale}/faqs.json`).then(m => m.default),
       import(`../../messages/${locale}/wishlist.json`).then(m => m.default),
       import(`../../messages/${locale}/terms.json`).then(m => m.default),
+      import(`../../messages/${locale}/privacy.json`).then(m => m.default),
       import(`../../messages/${locale}/notifications.json`).then(m => m.default),
       import(`../../messages/${locale}/chat.json`).then(m => m.default),
       import(`../../messages/${locale}/admin.json`).then(m => m.default),
@@ -108,6 +110,7 @@ export default getRequestConfig(async ({requestLocale}) => {
             FaqsPage: faqs,
             WishlistPage: wishlist,
             TermsPage: terms,
+            PrivacyPage: privacy,
             NotificationsPage: notifications,
             Chat: chat,
             AdminPage: {

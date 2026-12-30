@@ -1,3 +1,4 @@
+import { LEGAL_DOCUMENT_SLUGS, type LegalDocumentSlug } from "@repo/shared/legal";
 import { prisma } from "../../../core/server/db.server";
 import {
   type AdminArticle,
@@ -7,6 +8,7 @@ import {
   type AdminArticleRow,
   type AdminFaq,
   type AdminFaqTopic,
+  type AdminLegalDocument,
   type ArticleEditorData,
   type CmsBoardData,
 } from "../types/cms.types";
@@ -178,17 +180,66 @@ export function toAdminFaqTopic(topic: Awaited<ReturnType<typeof prisma.faqTopic
   };
 }
 
-/** Màn Nội dung & FAQs: mọi bài viết (nháp lên trước, mới sửa lên trước), chuyên mục bài viết, chủ đề FAQ, câu hỏi và bình luận */
+const toVietnamIsoDay = (date: Date | null | undefined): string =>
+  date ? date.toLocaleDateString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" }) : "";
+
+type LegalDocumentRecord = Awaited<ReturnType<typeof findLegalDocuments>>[number];
+
+const findLegalDocuments = () =>
+  prisma.legalDocument.findMany({
+    include: { updatedBy: { select: { name: true, email: true } } },
+  });
+
+export function toAdminLegalDocument(doc: LegalDocumentRecord): AdminLegalDocument {
+  return {
+    id: doc.id,
+    slug: (doc.slug === "privacy" ? "privacy" : "terms") as LegalDocumentSlug,
+    title: doc.title,
+    titleEn: doc.titleEn,
+    subtitle: doc.subtitle,
+    subtitleEn: doc.subtitleEn,
+    content: doc.content,
+    contentEn: doc.contentEn,
+    version: doc.version,
+    effectiveDate: toVietnamIsoDay(doc.effectiveDate),
+    updatedByName: doc.updatedBy?.name || doc.updatedBy?.email || null,
+    updatedAt: doc.updatedAt.toISOString(),
+    isConfigured: true,
+  };
+}
+
+function createEmptyLegalDocument(slug: LegalDocumentSlug): AdminLegalDocument {
+  return {
+    id: null,
+    slug,
+    title: "",
+    titleEn: null,
+    subtitle: null,
+    subtitleEn: null,
+    content: "",
+    contentEn: null,
+    version: 0,
+    effectiveDate: "",
+    updatedByName: null,
+    updatedAt: null,
+    isConfigured: false,
+  };
+}
+
+/** Màn Nội dung & FAQs: mọi bài viết (nháp lên trước, mới sửa lên trước), chuyên mục bài viết, chủ đề FAQ, câu hỏi, văn bản pháp lý và bình luận */
 export async function getCmsBoardQuery(): Promise<CmsBoardData> {
-  const [articles, rawCategories, faqs, faqTopics, rawComments] = await Promise.all([
+  const [articles, rawCategories, faqs, faqTopics, rawLegalDocuments, rawComments] = await Promise.all([
     findArticles(),
     prisma.articleCategory.findMany({ orderBy: [{ order: "asc" }, { createdAt: "asc" }] }),
     prisma.faq.findMany({ orderBy: [{ category: "asc" }, { order: "asc" }, { createdAt: "asc" }] }),
     prisma.faqTopic.findMany({ orderBy: [{ order: "asc" }, { createdAt: "asc" }] }),
+    findLegalDocuments(),
     findRootComments(),
   ]);
   const articleCategories = rawCategories.map(toAdminArticleCategory);
   const categoryMap = new Map(articleCategories.map((item) => [item.code, item]));
+  const legalBySlug = new Map(rawLegalDocuments.map((doc) => [doc.slug, toAdminLegalDocument(doc)]));
+  const legalDocuments = LEGAL_DOCUMENT_SLUGS.map((slug) => legalBySlug.get(slug) ?? createEmptyLegalDocument(slug));
   const comments = rawComments.map(toAdminArticleComment);
   const unansweredByArticle = countUnansweredByArticle(comments);
   return {
@@ -196,6 +247,7 @@ export async function getCmsBoardQuery(): Promise<CmsBoardData> {
     articleCategories,
     faqs: faqs.map(toAdminFaq),
     faqTopics: faqTopics.map(toAdminFaqTopic),
+    legalDocuments,
     comments,
   };
 }

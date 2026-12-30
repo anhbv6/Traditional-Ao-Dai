@@ -8,6 +8,7 @@ import { CUSTOMER_ORDER_FILTERS, type CustomerOrderStage, type CustomerOrderSumm
 import { ActionButton } from "@/components/shared/ActionButton";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Link } from "@/i18n/routing";
+import { customerLoginPath } from "@/lib/storefront-session";
 import { cn } from "@/lib/utils";
 import { useMyOrders } from "../../hooks/useMyOrders";
 
@@ -100,8 +101,19 @@ function OrderCard({ order }: { order: CustomerOrderSummaryDto }) {
  */
 export function CustomerOrdersScreen() {
   const t = useTranslations("OrdersPage");
-  const { filter, setFilter, page, setPage, orders, meta, isLoading, isError, refetch } = useMyOrders();
+  const { filter, setFilter, page, setPage, orders, meta, isLoading, isError, needsSignIn, refetch } = useMyOrders();
   const counts = meta?.counts ?? {};
+
+  if (needsSignIn) {
+    return (
+      <EmptyState
+        icon={Package}
+        title={t("account.loadError")}
+        action={t("claim.signIn")}
+        href={customerLoginPath("/my-orders", true)}
+      />
+    );
+  }
 
   return (
     <div className="space-y-5">

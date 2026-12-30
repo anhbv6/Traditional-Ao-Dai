@@ -9,7 +9,7 @@ const norm = (value: string) => value.trim().toLowerCase();
  * và số sản phẩm đang gắn cho các nhóm đặc tính thiết kế.
  */
 export async function getAdminAttributeDataQuery(): Promise<AdminAttributeData> {
-  const [groups, values, byColor, bySize] = await Promise.all([
+  const [groups, values, byColorId, byColorName, bySize] = await Promise.all([
     prisma.attributeGroup.findMany({
       orderBy: [{ position: "asc" }, { createdAt: "asc" }],
       include: { _count: { select: { values: true } } },
@@ -21,14 +21,24 @@ export async function getAdminAttributeDataQuery(): Promise<AdminAttributeData> 
         _count: { select: { products: true } },
       },
     }),
-    prisma.productVariant.groupBy({ by: ["color"], _count: { _all: true }, where: { color: { not: null } } }),
+    prisma.productVariant.groupBy({ by: ["colorId"], _count: { _all: true }, where: { colorId: { not: null } } }),
+    prisma.productVariant.groupBy({
+      by: ["color"],
+      _count: { _all: true },
+      where: { colorId: null, color: { not: null } },
+    }),
     prisma.productVariant.groupBy({ by: ["size"], _count: { _all: true } }),
   ]);
 
-  const colorCount = new Map<string, number>();
-  for (const row of byColor) {
+  const colorIdCount = new Map<string, number>();
+  for (const row of byColorId) {
+    if (!row.colorId) continue;
+    colorIdCount.set(row.colorId, row._count._all);
+  }
+  const colorNameCount = new Map<string, number>();
+  for (const row of byColorName) {
     if (!row.color) continue;
-    colorCount.set(norm(row.color), (colorCount.get(norm(row.color)) ?? 0) + row._count._all);
+    colorNameCount.set(norm(row.color), (colorNameCount.get(norm(row.color)) ?? 0) + row._count._all);
   }
   const sizeCount = new Map(bySize.map((row) => [row.size.toUpperCase(), row._count._all]));
 
@@ -67,7 +77,7 @@ export async function getAdminAttributeDataQuery(): Promise<AdminAttributeData> 
       position: value.position,
       skuCount:
         value.group.code === "COLOR"
-          ? (colorCount.get(norm(value.name)) ?? 0)
+          ? (colorIdCount.get(value.id) ?? 0) + (colorNameCount.get(norm(value.name)) ?? 0)
           : value.group.code === "SIZE"
             ? (sizeCount.get(value.code) ?? 0)
             : null,

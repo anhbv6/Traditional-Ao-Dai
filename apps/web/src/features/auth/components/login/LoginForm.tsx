@@ -1,11 +1,10 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { VIETNAM_PHONE_REGEX } from '@repo/shared/validation';
 import { useTranslations } from 'next-intl';
 import { motion } from 'motion/react';
 import { ArrowRight, Send } from 'lucide-react';
-import { showToast } from '@/components/ui/toast';
 import { useLogin } from '../../hooks/useLogin';
 
 // Shared Components
@@ -21,7 +20,13 @@ import { LoginRememberForgot } from './LoginRememberForgot';
 import { LoginSocial } from './LoginSocial';
 import { LoginFooter } from './LoginFooter';
 
-export function LoginForm() {
+interface LoginFormProps {
+  destination: string;
+  sessionExpired: boolean;
+  otpEnabled: boolean;
+}
+
+export function LoginForm({ destination, sessionExpired, otpEnabled }: LoginFormProps) {
   const t = useTranslations('Auth');
   const {
     login,
@@ -38,7 +43,7 @@ export function LoginForm() {
     resetOtp,
     sendOtpCode,
     resendSeconds,
-  } = useLogin();
+  } = useLogin(destination);
 
   const [emailOrPhone, setEmailOrPhone] = useState('');
   const [password, setPassword] = useState('');
@@ -67,16 +72,6 @@ export function LoginForm() {
     sendOtpCode(value);
   };
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-
-    const shouldNotifySessionExpired = window.sessionStorage.getItem('auth:session-expired') === 'true';
-    if (!shouldNotifySessionExpired) return;
-
-    window.sessionStorage.removeItem('auth:session-expired');
-    showToast.error(t('sessionExpired'));
-  }, [t]);
-
   const handlePhoneChange = (value: string) => {
     setPhone(value);
     clearFieldError('phone');
@@ -102,7 +97,7 @@ export function LoginForm() {
       setFieldErrors({ otp: t('otpRequired') });
       setSubmitCount((count) => count + 1);
     } else {
-      loginWithOtp(phone);
+      loginWithOtp(phone, rememberMe);
     }
   };
 
@@ -112,7 +107,8 @@ export function LoginForm() {
   return (
     <AuthFormShell loading={isLoading}>
       <AuthHeader title={t('welcomeBack')} subtitle={t('pleaseLogin')} />
-      <LoginTabs isOtpMode={isOtpMode} setIsOtpMode={setIsOtpMode} disabled={isBusy} t={t} />
+      {sessionExpired && <p role="status" className="text-sm text-(--danger)">{t('sessionExpired')}</p>}
+      {otpEnabled && <LoginTabs isOtpMode={isOtpMode} setIsOtpMode={setIsOtpMode} disabled={isBusy} t={t} />}
 
       {/* Form */}
       <motion.form variants={authItemVariants} onSubmit={handleSubmit} className="space-y-5" noValidate>
@@ -150,15 +146,13 @@ export function LoginForm() {
               onSendOtp={handleSendOtp}
               isSendingOtp={isSendingOtp}
               resendSeconds={resendSeconds}
-              disabled={isLoading}
+              disabled={isBusy}
               t={t}
             />
           )}
         </div>
 
-        {!isOtpMode && (
-          <LoginRememberForgot rememberMe={rememberMe} setRememberMe={setRememberMe} t={t} />
-        )}
+        <LoginRememberForgot rememberMe={rememberMe} setRememberMe={setRememberMe} showForgot={!isOtpMode} t={t} />
 
         {/* Action Button */}
         <AuthSubmitButton
@@ -168,7 +162,7 @@ export function LoginForm() {
           {submitLabel}
         </AuthSubmitButton>
 
-        <LoginSocial isLoading={isBusy} loginWithGoogle={loginWithGoogle} t={t} />
+        <LoginSocial isLoading={isBusy} loginWithGoogle={(credential) => loginWithGoogle(credential, rememberMe)} t={t} />
       </motion.form>
 
       <LoginFooter t={t} />

@@ -358,7 +358,8 @@ export async function sendAdminAssistantAction(raw: z.input<typeof sendAdminAssi
       }
     }
 
-    const previousInteractionId = existingThread?.interactionId ?? input.data.previousInteractionId ?? undefined;
+    // Chỉ dùng previousInteractionId đã xác minh thuộc đúng thread của tài khoản hiện tại (không tin ID tùy ý từ client)
+    const previousInteractionId = existingThread?.interactionId ?? undefined;
     const ai = new GoogleGenAI({ apiKey });
 
     let interaction = await createInteractionWithFallback(ai, {

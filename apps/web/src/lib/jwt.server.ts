@@ -1,5 +1,5 @@
 import { createPublicKey, verify, type KeyObject } from 'node:crypto';
-import { type AuthTokenClaims, type TokenAudience } from '@repo/shared';
+import { TOKEN_AUDIENCES, type AuthTokenClaims, type TokenAudience } from '@repo/shared';
 
 let cachedPublicKey: KeyObject | null | undefined;
 
@@ -76,7 +76,7 @@ function verifyJwt(
 
 /** Token cookie `admin_token` (aud=admin) — dùng ở Proxy, Server Components, Server Actions */
 export function verifyAdminToken(token: string | undefined | null): AuthTokenClaims | null {
-  return verifyJwt(token, 'admin', 'access');
+  return verifyJwt(token, TOKEN_AUDIENCES.admin, 'access');
 }
 
 /**
@@ -84,5 +84,5 @@ export function verifyAdminToken(token: string | undefined | null): AuthTokenCla
  * storefront có vai trò gì (khách hàng vào /admin thì báo 403 thay vì trang đăng nhập)
  */
 export function verifyStoreRefreshToken(token: string | undefined | null): AuthTokenClaims | null {
-  return verifyJwt(token, 'store', 'refresh');
+  return verifyJwt(token, TOKEN_AUDIENCES.store, 'refresh');
 }

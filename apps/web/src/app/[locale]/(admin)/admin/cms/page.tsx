@@ -12,7 +12,10 @@ export default async function AdminCmsPage({ searchParams }: { searchParams: Pro
 
   return (
     <AdminPage>
-      <CmsBoard data={data} initialTab={tab === "faqs" ? "faqs" : "articles"} />
+      <CmsBoard
+        data={data}
+        initialTab={tab === "faqs" ? "faqs" : tab === "legal" ? "legal" : "articles"}
+      />
     </AdminPage>
   );
 }

@@ -1,3 +1,4 @@
+import type { StorefrontSessionDto } from '@repo/shared';
 import { apiClient } from "@/lib/api-client";
 import {
   type CustomerOrderFilter,
@@ -60,4 +61,4 @@ export const registerFromOrderApi = async (
   payload:
     | { method: "password"; token: string; code: string; password: string }
     | { method: "google"; token: string; code: string; credential: string }
-) => (await apiClient.post<ApiData<{ accessToken: string }>>("/api/auth/register/from-order", payload, { skipAuth: true })).data;
+) => (await apiClient.post<ApiData<StorefrontSessionDto>>("/api/auth/register/from-order", payload, { skipAuth: true })).data;

@@ -1,8 +1,9 @@
 import { z } from 'zod'
+import { UPLOAD_FOLDERS } from '@repo/shared'
 
 export const uploadQuerySchema = z.object({
   query: z.object({
-    folder: z.enum(['avatars', 'products', 'materials', 'articles', 'size-charts', 'attributes', 'general', 'reviews']).optional().default('general'),
+    folder: z.enum(UPLOAD_FOLDERS).optional().default('general'),
   }),
 })
 

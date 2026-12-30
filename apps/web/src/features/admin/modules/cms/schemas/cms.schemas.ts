@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LEGAL_DOCUMENT_LIMITS, LEGAL_DOCUMENT_SLUGS } from "@repo/shared/legal";
 import {
   ARTICLE_CATEGORY_LIMITS,
   ARTICLE_LIMITS,
@@ -109,3 +110,17 @@ export const moderateArticleCommentSchema = z.object({
 });
 
 export const articleCommentIdSchema = z.object({ commentId: z.uuid() });
+
+export const saveLegalDocumentSchema = z.object({
+  slug: z.enum(LEGAL_DOCUMENT_SLUGS, "LEGAL_DOCUMENT_NOT_FOUND"),
+  title: z.string().trim().min(1, "LEGAL_TITLE_REQUIRED").max(LEGAL_DOCUMENT_LIMITS.title, "TEXT_TOO_LONG"),
+  titleEn: optionalText(LEGAL_DOCUMENT_LIMITS.title),
+  subtitle: optionalText(LEGAL_DOCUMENT_LIMITS.subtitle),
+  subtitleEn: optionalText(LEGAL_DOCUMENT_LIMITS.subtitle),
+  content: z.string().trim().min(1, "LEGAL_CONTENT_REQUIRED").max(LEGAL_DOCUMENT_LIMITS.content, "TEXT_TOO_LONG"),
+  contentEn: optionalText(LEGAL_DOCUMENT_LIMITS.content),
+  effectiveDate: z
+    .string()
+    .trim()
+    .refine((value) => value === "" || /^\d{4}-\d{2}-\d{2}$/.test(value), "VALIDATION_ERROR"),
+});

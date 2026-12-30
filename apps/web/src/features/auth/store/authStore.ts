@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { StorefrontSessionDto } from '@repo/shared';
 import { configureApiClient } from '@/lib/api-client';
 import { type AuthUser } from '../types/auth.types';
 
@@ -14,9 +15,9 @@ interface AuthState {
   isAuthenticated: boolean;
   isLoading: boolean;
 
-  setAccessToken: (token: string | null) => void;
+  sessionVersion: number;
   setUser: (user: AuthUser | null) => void;
-  setAuthenticated: (accessToken: string, user: AuthUser) => void;
+  setAuthenticated: (session: StorefrontSessionDto, newLogin?: boolean) => void;
   setLoading: (loading: boolean) => void;
   logout: () => void;
 }
@@ -27,36 +28,36 @@ export const useAuthStore = create<AuthState>((set) => ({
   isAuthenticated: false,
   isLoading: true, // true trong lúc khôi phục phiên ban đầu
 
-  setAccessToken: (token) => set({ accessToken: token }),
+  sessionVersion: 0,
 
   setUser: (user) =>
-    set({
-      user,
-      isAuthenticated: !!user,
-    }),
+    set((state) => user?.id === state.user?.id ? { user } : state),
 
-  setAuthenticated: (accessToken, user) =>
-    set({
+  setAuthenticated: ({ accessToken, user }, newLogin = false) =>
+    set((state) => ({
       accessToken,
       user,
       isAuthenticated: true,
       isLoading: false,
-    }),
+      sessionVersion: newLogin || state.user?.id !== user.id ? state.sessionVersion + 1 : state.sessionVersion,
+    })),
 
   setLoading: (loading) => set({ isLoading: loading }),
 
   logout: () =>
-    set({
+    set((state) => ({
       accessToken: null,
       user: null,
       isAuthenticated: false,
       isLoading: false,
-    }),
+      sessionVersion: state.sessionVersion + 1,
+    })),
 }));
 
 // Đăng ký trạng thái đăng nhập cho HTTP client (lib không được import ngược từ features)
 configureApiClient({
   getAccessToken: () => useAuthStore.getState().accessToken,
-  onAccessTokenRefreshed: (accessToken) => useAuthStore.getState().setAccessToken(accessToken),
+  getSessionVersion: () => useAuthStore.getState().sessionVersion,
+  onSessionRefreshed: (session) => useAuthStore.getState().setAuthenticated(session),
   onSessionExpired: () => useAuthStore.getState().logout(),
 });

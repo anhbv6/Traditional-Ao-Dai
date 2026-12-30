@@ -28,9 +28,9 @@ import { samePermissions } from "../utils/roleTemplates";
 /** Tài khoản nhân viên đang tồn tại (không tác động lên ADMIN hay tài khoản đã xóa) */
 /** Màn Nhân sự, hồ sơ và Phân quyền đọc dữ liệu ở Server Component — tải lại sau mỗi thay đổi */
 function revalidateStaff(userId?: string) {
-  revalidatePath("/admin/staff");
-  revalidatePath("/admin/settings/permissions");
-  if (userId) revalidatePath(`/admin/staff/${userId}`);
+  revalidatePath("/[locale]/admin/staff", "page");
+  revalidatePath("/[locale]/admin/settings/permissions", "page");
+  if (userId) revalidatePath("/[locale]/admin/staff/[id]", "page");
 }
 
 async function findStaff(userId: string) {
@@ -65,7 +65,7 @@ export async function saveRoleTemplateAction(raw: z.input<typeof saveRoleTemplat
         await tx.auditLog.create({ data: { actorId: auth.user.id, action: "ROLE_TEMPLATE_CREATED", targetType: "ROLE_TEMPLATE", targetId, metadata: { name, permissions }, ipAddress } });
       }
     });
-    revalidatePath("/admin/settings/permissions");
+    revalidatePath("/[locale]/admin/settings/permissions", "page");
     return { success: true as const };
   } catch (error) {
     if (error instanceof PermissionConflictError) return { success: false as const, error: "STAFF_PERMISSION_CONFLICT" };
@@ -89,7 +89,7 @@ export async function deleteRoleTemplateAction(raw: z.input<typeof deleteRoleTem
       if (!result.count) throw new PermissionConflictError();
       await tx.auditLog.create({ data: { actorId: auth.user.id, action: "ROLE_TEMPLATE_DELETED", targetType: "ROLE_TEMPLATE", targetId: template.id, metadata: { name: template.name, permissions: template.permissions }, ipAddress } });
     });
-    revalidatePath("/admin/settings/permissions");
+    revalidatePath("/[locale]/admin/settings/permissions", "page");
     return { success: true as const };
   } catch (error) {
     if (error instanceof PermissionConflictError) return { success: false as const, error: "STAFF_PERMISSION_CONFLICT" };
@@ -183,21 +183,22 @@ export async function toggleStaffActiveAction(userId: string, isActive: boolean)
   }
 
   try {
-    const target = await findStaff(userId);
-    if (!target) {
-      return { success: false as const, error: "STAFF_ONLY_OPERATION" };
-    }
-
-    const [updated] = await prisma.$transaction([
-      prisma.user.update({
-        where: { id: userId },
+    const updated = await prisma.$transaction(async (tx) => {
+      const result = await tx.user.updateMany({
+        where: { id: userId, role: "STAFF", status: { not: "DELETED" } },
         data: isActive
           ? { status: "ACTIVE", lockedAt: null, lockedReason: null }
           : { status: "LOCKED", lockedAt: new Date() },
-        select: { id: true, status: true },
-      }),
-      ...(isActive ? [] : [prisma.userSession.deleteMany({ where: { userId } })]),
-    ]);
+      });
+      if (result.count !== 1) return null;
+      if (!isActive) {
+        await tx.userSession.deleteMany({ where: { userId } });
+      }
+      return { id: userId, status: (isActive ? "ACTIVE" : "LOCKED") as "ACTIVE" | "LOCKED" };
+    });
+    if (!updated) {
+      return { success: false as const, error: "STAFF_ONLY_OPERATION" };
+    }
 
     await recordAudit({
       actorId: auth.user.id,
@@ -271,12 +272,13 @@ export async function updateStaffDetailAction(raw: z.input<typeof updateStaffDet
       }
 
       if (lockChanged) {
-        await tx.user.update({
-          where: { id: userId },
+        const lockResult = await tx.user.updateMany({
+          where: { id: userId, role: "STAFF", status: { not: "DELETED" } },
           data: isLocked
             ? { status: "LOCKED", lockedAt: now }
             : { status: "ACTIVE", lockedAt: null, lockedReason: null },
         });
+        if (lockResult.count !== 1) throw new PermissionConflictError();
         if (isLocked) {
           await tx.userSession.deleteMany({ where: { userId } });
         }
@@ -323,17 +325,19 @@ export async function resetStaffPasswordAction(raw: z.input<typeof resetStaffPas
   const { userId, newPassword } = input.data;
 
   try {
-    if (!(await findStaff(userId))) {
+    const passwordHash = await bcrypt.hash(newPassword, 10);
+    const updated = await prisma.$transaction(async (tx) => {
+      const result = await tx.user.updateMany({
+        where: { id: userId, role: "STAFF", status: { not: "DELETED" } },
+        data: { passwordHash, passwordChangedAt: new Date() },
+      });
+      if (result.count !== 1) return false;
+      await tx.userSession.deleteMany({ where: { userId } });
+      return true;
+    });
+    if (!updated) {
       return { success: false as const, error: "STAFF_ONLY_OPERATION" };
     }
-
-    await prisma.$transaction([
-      prisma.user.update({
-        where: { id: userId },
-        data: { passwordHash: await bcrypt.hash(newPassword, 10), passwordChangedAt: new Date() },
-      }),
-      prisma.userSession.deleteMany({ where: { userId } }),
-    ]);
 
     await recordAudit({ actorId: auth.user.id, action: "STAFF_PASSWORD_RESET", targetType: "USER", targetId: userId });
 
@@ -415,7 +419,7 @@ export async function updateStaffPermissionsBatchAction(raw: z.input<typeof upda
     const updated = await savePermissions(input.data.changes, auth.user.id);
 
     revalidateStaff();
-    for (const user of updated) revalidatePath(`/admin/staff/${user.id}`);
+    revalidatePath("/[locale]/admin/staff/[id]", "page");
 
     return { success: true as const, data: updated };
   } catch (error) {

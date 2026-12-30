@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { type Locale } from "@repo/shared";
 import { AdminButton, AdminDialog, AdminDialogFooter, AdminSecondaryButton } from "@/features/admin/core/ui";
-import { ProductPreviewView, type DisplayProduct } from "@/features/products";
+import { ProductPreviewView } from "@/features/products";
+import { translateMessage } from "@/lib/messages";
 import { type AdminProductItem } from "../../types/products.types";
 import { getProductPreviewAction } from "../../actions/products.actions";
 import { resolveProductName } from "../list/ProductRowParts";
@@ -19,37 +20,36 @@ interface ProductDetailPreviewDialogProps {
  * Hộp thoại xem trước chi tiết sản phẩm trong trang quản trị:
  * - Mở nhanh khi bấm "Xem chi tiết" ở menu thao tác từng dòng sản phẩm.
  * - Tái sử dụng component ProductPreviewView giống hệt giao diện khách hàng nhìn thấy.
- * - Luôn tải và hiển thị 100% dữ liệu thực từ database (ảnh, màu sắc, size, giá bán, tồn kho).
- * - Thiết kế căn giữa màn hình, góc bo tròn mềm mại (rounded-2xl), kích thước vừa vặn không quá rộng/dài.
+ * - Luôn tải và hiển thị 100% dữ liệu thực từ database qua React Query (tránh race condition khi đổi sản phẩm nhanh).
  */
 export function ProductDetailPreviewDialog({ open, onOpenChange, product }: ProductDetailPreviewDialogProps) {
   const t = useTranslations("AdminPage.products");
+  const tErrors = useTranslations("errors");
   const locale = useLocale() as Locale;
-  const [fullProduct, setFullProduct] = useState<DisplayProduct | null>(null);
-  const [prevProductId, setPrevProductId] = useState<string | null>(null);
-  const [, startTransition] = useTransition();
 
-  const currentProductId = open && product ? product.id : null;
-  if (currentProductId !== prevProductId) {
-    setPrevProductId(currentProductId);
-    setFullProduct(null);
-  }
-
-  useEffect(() => {
-    if (!open || !product) return;
-
-    // Tải thông tin chi tiết đầy đủ chuẩn xác từ DB qua Server Action
-    startTransition(async () => {
-      const res = await getProductPreviewAction(product.id, locale);
-      if (res.success && res.data) {
-        setFullProduct(res.data);
+  const { data: fullProduct, isPending, isError, error } = useQuery({
+    queryKey: ["admin-product-preview", product?.id, locale],
+    enabled: Boolean(open && product?.id),
+    queryFn: async () => {
+      const res = await getProductPreviewAction(product!.id, locale);
+      if (!res.success || !res.data) {
+        throw new Error(res.success ? "PRODUCT_QUERY_FAILED" : res.error);
       }
-    });
-  }, [open, product, locale]);
+      return res.data;
+    },
+    staleTime: 30_000,
+  });
 
   if (!product) return null;
 
   const displayName = resolveProductName(product, locale) || product.name;
+  const errorMessage = isError
+    ? translateMessage(
+        error instanceof Error ? error.message : "PRODUCT_QUERY_FAILED",
+        "PRODUCT_QUERY_FAILED",
+        tErrors
+      )
+    : null;
 
   return (
     <AdminDialog
@@ -79,7 +79,11 @@ export function ProductDetailPreviewDialog({ open, onOpenChange, product }: Prod
         </AdminDialogFooter>
       }
     >
-      {fullProduct ? (
+      {errorMessage ? (
+        <div className="rounded-xl border border-rose-200 bg-rose-50/70 px-4 py-6 text-center text-sm text-rose-700">
+          {errorMessage}
+        </div>
+      ) : fullProduct && !isPending ? (
         <ProductPreviewView
           key={fullProduct.id}
           product={fullProduct}

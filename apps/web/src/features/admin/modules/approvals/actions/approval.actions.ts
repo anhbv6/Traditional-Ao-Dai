@@ -8,7 +8,7 @@ import { computePrepayAmount, type PaymentMethod } from "@repo/shared/orders";
 import { parseActionInput } from "@/features/admin/core/server/actionInput";
 import { prisma } from "../../../core/server/db.server";
 import { authorizeAdminAction } from "../../../core/server/adminAuth.server";
-import { recordAudit } from "../../../core/server/audit.server";
+import { getAuditIpAddress, recordAudit } from "../../../core/server/audit.server";
 import { ADMIN_ACTION_ACCESS, canAccess } from "../../../core/session/permissions";
 import { getApprovalRequestsQuery } from "../queries/approval.queries";
 import { executeRefundSchema, listApprovalsSchema, reviewApprovalSchema } from "../schemas/approval.schemas";
@@ -66,7 +66,12 @@ export async function getApprovalRequestsAction(raw: z.input<typeof listApproval
           : undefined;
 
   try {
-    const data = await getApprovalRequestsQuery(statuses, view === "mine" ? auth.user.id : undefined, view === "queue");
+    const data = await getApprovalRequestsQuery(
+      statuses,
+      view === "mine" ? auth.user.id : undefined,
+      view === "queue",
+      view === "history"
+    );
     return {
       success: true,
       data,
@@ -273,6 +278,8 @@ export async function reviewApprovalRequestAction(raw: z.input<typeof reviewAppr
       metadata: { actionType: data.actionType, targetId: data.targetId },
     });
 
+    revalidatePath("/[locale]/admin/approvals", "layout");
+    revalidatePath("/[locale]/admin/dashboard", "page");
     if (affectedOrderId) {
       revalidatePath("/[locale]/admin/orders", "page");
       revalidatePath("/[locale]/admin/orders/[id]", "page");
@@ -288,6 +295,9 @@ export async function reviewApprovalRequestAction(raw: z.input<typeof reviewAppr
 
     return { success: true, data };
   } catch (error) {
+    if (error instanceof Error && error.message === "ORDER_CHANGED_RETRY") {
+      return { success: false, error: "ORDER_CHANGED_RETRY" };
+    }
     console.error("Lỗi Action reviewApprovalRequestAction:", error);
     return { success: false, error: "APPROVAL_REVIEW_FAILED" };
   }
@@ -300,6 +310,7 @@ export async function executeApprovedRefundAction(raw: z.input<typeof executeRef
   const input = parseActionInput(executeRefundSchema, raw);
   if (!input.success) return input;
   try {
+    const ipAddress = await getAuditIpAddress();
     const result = await prisma.$transaction(async (tx) => {
       const reference = await tx.approvalRequest.findUnique({ where: { id: input.data.requestId }, select: { targetId: true } });
       if (!reference?.targetId) return { success: false as const, error: "APPROVAL_NOT_FOUND" };
@@ -324,13 +335,14 @@ export async function executeApprovedRefundAction(raw: z.input<typeof executeRef
         ...(nextPaid === 0 && order.orderStatus === "DELIVERED" ? { orderStatus: "REFUNDED" } : {}),
       } });
       if (ticketId) await tx.returnTicket.update({ where: { id: ticketId }, data: { status: "DONE", events: { create: { kind: "DONE", note: request.description, actorId: auth.user.id, actorName: auth.user.name || auth.user.email || "Admin" } } } });
-      await tx.auditLog.create({ data: { actorId: auth.user.id, action: "ORDER_REFUND_EXECUTED", targetType: "ORDER", targetId: order.id, metadata: { approvalId: request.id, amount } } });
+      await tx.auditLog.create({ data: { actorId: auth.user.id, action: "ORDER_REFUND_EXECUTED", targetType: "ORDER", targetId: order.id, metadata: { approvalId: request.id, amount }, ipAddress } });
       return { success: true as const };
     });
     if (!result.success) return result;
     revalidatePath("/[locale]/admin/orders", "page");
     revalidatePath("/[locale]/admin/orders/[id]", "page");
     revalidatePath("/[locale]/admin/approvals", "layout");
+    revalidatePath("/[locale]/admin/dashboard", "page");
     revalidatePath("/[locale]/admin/returns", "page");
     return result;
   } catch (error) {

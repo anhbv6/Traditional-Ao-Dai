@@ -9,7 +9,7 @@ import { recordAudit } from "../../../core/server/audit.server";
 import { ADMIN_MODULE_ACCESS } from "../../../core/session/permissions";
 import { parseActionInput } from "@/features/admin/core/server/actionInput";
 import { computeNextSequentialCode } from "../../../core/server/sequenceCode.server";
-import { toAdminArticle, toAdminArticleCategory, toAdminFaq, toAdminFaqTopic } from "../queries/cms.queries";
+import { toAdminArticle, toAdminArticleCategory, toAdminFaq, toAdminFaqTopic, toAdminLegalDocument } from "../queries/cms.queries";
 import {
   articleCategoryIdSchema,
   articleCategoryVisibilitySchema,
@@ -25,6 +25,7 @@ import {
   reorderFaqsSchema,
   reorderFaqTopicsSchema,
   replyArticleCommentSchema,
+  saveLegalDocumentSchema,
   toggleArticlePublishSchema,
   toggleFaqActiveSchema,
   updateArticleCategorySchema,
@@ -35,20 +36,25 @@ import {
 import { ARTICLE_ISSUE_LEVEL, ARTICLE_LIMITS, articleIssues } from "../utils/cmsRules";
 
 const ACCESS = ADMIN_MODULE_ACCESS.cms;
+const COMMENT_ACCESS = ADMIN_MODULE_ACCESS.articleComments;
 
 const CMS_FAQS_TAG = "cms-faqs";
 const CMS_ARTICLES_TAG = "cms-articles";
+const CMS_LEGAL_TAG = "cms-legal";
 
 function revalidateCms(articleId?: string) {
   updateTag(CMS_FAQS_TAG);
   updateTag(CMS_ARTICLES_TAG);
-  revalidatePath("/admin/cms");
-  revalidatePath("/admin/reviews/articles");
+  updateTag(CMS_LEGAL_TAG);
+  revalidatePath("/[locale]/admin/cms", "page");
+  revalidatePath("/[locale]/admin/reviews/articles", "page");
   revalidatePath("/[locale]/faqs", "page");
   revalidatePath("/[locale]/contact", "page");
   revalidatePath("/[locale]/news", "page");
   revalidatePath("/[locale]/news/[slug]", "page");
-  if (articleId) revalidatePath(`/admin/cms/articles/${articleId}`);
+  revalidatePath("/[locale]/terms", "page");
+  revalidatePath("/[locale]/privacy", "page");
+  if (articleId) revalidatePath("/[locale]/admin/cms/articles/[id]", "page");
 }
 
 type ArticleValues = z.output<typeof createArticleSchema>;
@@ -88,22 +94,25 @@ export async function createArticleCategoryAction(raw: z.input<typeof createArti
   const values = input.data;
 
   try {
-    const [last, existingCodes] = await Promise.all([
-      prisma.articleCategory.aggregate({ _max: { order: true } }),
-      prisma.articleCategory.findMany({ where: { code: { startsWith: "ac-" } }, select: { code: true } }),
-    ]);
-    const code = computeNextSequentialCode(
-      existingCodes.map((item) => item.code),
-      "ac",
-      4
-    );
-    const created = await prisma.articleCategory.create({
-      data: {
-        code,
-        name: values.name,
-        nameEn: values.nameEn || null,
-        order: (last._max.order ?? -1) + 1,
-      },
+    const created = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(71042006)`;
+      const [last, existingCodes] = await Promise.all([
+        tx.articleCategory.aggregate({ _max: { order: true } }),
+        tx.articleCategory.findMany({ where: { code: { startsWith: "ac-" } }, select: { code: true } }),
+      ]);
+      const code = computeNextSequentialCode(
+        existingCodes.map((item) => item.code),
+        "ac",
+        4
+      );
+      return tx.articleCategory.create({
+        data: {
+          code,
+          name: values.name,
+          nameEn: values.nameEn || null,
+          order: (last._max.order ?? -1) + 1,
+        },
+      });
     });
     await recordAudit({
       actorId: auth.user.id,
@@ -153,28 +162,33 @@ export async function createArticleAction(raw: z.input<typeof createArticleSchem
 
   try {
     if (!(await canAssignArticleCategory(input.data.category))) return { success: false as const, error: "ARTICLE_CATEGORY_UNAVAILABLE" };
-    const existingSlugs = await prisma.article.findMany({
-      where: { slug: { startsWith: "art-" } },
-      select: { slug: true },
+    const created = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(71042007)`;
+      const existingSlugs = await tx.article.findMany({
+        where: { slug: { startsWith: "art-" } },
+        select: { slug: true },
+      });
+      const slug = computeNextSequentialCode(
+        existingSlugs.map((item) => item.slug),
+        "art",
+        4
+      );
+      const nextData = { ...input.data, slug };
+      if (nextData.isPublished && !canPublish(nextData)) return { ok: false as const, error: "ARTICLE_PUBLISH_INCOMPLETE" as const };
+      const article = await tx.article.create({
+        data: {
+          ...articleData(nextData),
+          publishedAt: nextData.isPublished ? new Date() : null,
+          authorId: auth.user.id,
+        },
+        select: { id: true, slug: true },
+      });
+      return { ok: true as const, article };
     });
-    const slug = computeNextSequentialCode(
-      existingSlugs.map((item) => item.slug),
-      "art",
-      4
-    );
-    const nextData = { ...input.data, slug };
-    if (nextData.isPublished && !canPublish(nextData)) return { success: false as const, error: "ARTICLE_PUBLISH_INCOMPLETE" };
-    const created = await prisma.article.create({
-      data: {
-        ...articleData(nextData),
-        publishedAt: nextData.isPublished ? new Date() : null,
-        authorId: auth.user.id,
-      },
-      select: { id: true, slug: true },
-    });
-    await recordAudit({ actorId: auth.user.id, action: "ARTICLE_CREATED", targetType: "ARTICLE", targetId: created.id, metadata: { published: input.data.isPublished } });
+    if (!created.ok) return { success: false as const, error: created.error };
+    await recordAudit({ actorId: auth.user.id, action: "ARTICLE_CREATED", targetType: "ARTICLE", targetId: created.article.id, metadata: { published: input.data.isPublished } });
     revalidateCms();
-    return { success: true as const, data: created };
+    return { success: true as const, data: created.article };
   } catch (error) {
     console.error("Lỗi createArticleAction:", error);
     return { success: false as const, error: "ARTICLE_CREATE_FAILED" };
@@ -343,23 +357,26 @@ export async function createFaqTopicAction(raw: z.input<typeof createFaqTopicSch
   const values = input.data;
 
   try {
-    const [last, existingCodes] = await Promise.all([
-      prisma.faqTopic.aggregate({ _max: { order: true } }),
-      prisma.faqTopic.findMany({ where: { code: { startsWith: "ft-" } }, select: { code: true } }),
-    ]);
-    const code = computeNextSequentialCode(
-      existingCodes.map((item) => item.code),
-      "ft",
-      4
-    );
-    const created = await prisma.faqTopic.create({
-      data: {
-        code,
-        name: values.name,
-        nameEn: values.nameEn || null,
-        order: (last._max.order ?? -1) + 1,
-        isSystem: false,
-      },
+    const created = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(71042008)`;
+      const [last, existingCodes] = await Promise.all([
+        tx.faqTopic.aggregate({ _max: { order: true } }),
+        tx.faqTopic.findMany({ where: { code: { startsWith: "ft-" } }, select: { code: true } }),
+      ]);
+      const code = computeNextSequentialCode(
+        existingCodes.map((item) => item.code),
+        "ft",
+        4
+      );
+      return tx.faqTopic.create({
+        data: {
+          code,
+          name: values.name,
+          nameEn: values.nameEn || null,
+          order: (last._max.order ?? -1) + 1,
+          isSystem: false,
+        },
+      });
     });
     await recordAudit({
       actorId: auth.user.id,
@@ -482,8 +499,13 @@ export async function reorderFaqsAction(raw: z.input<typeof reorderFaqsSchema>) 
 
   try {
     if (!(await topicExists(input.data.category))) return { success: false as const, error: "FAQ_TOPIC_REQUIRED" };
-    const inTopic = await prisma.faq.count({ where: { id: { in: input.data.ids }, category: input.data.category } });
-    if (inTopic !== input.data.ids.length) return { success: false as const, error: "FAQ_REORDER_FAILED" };
+    const [inTopic, totalInTopic] = await Promise.all([
+      prisma.faq.count({ where: { id: { in: input.data.ids }, category: input.data.category } }),
+      prisma.faq.count({ where: { category: input.data.category } }),
+    ]);
+    if (inTopic !== input.data.ids.length || totalInTopic !== input.data.ids.length) {
+      return { success: false as const, error: "FAQ_REORDER_FAILED" };
+    }
     await prisma.$transaction(input.data.ids.map((id, order) => prisma.faq.update({ where: { id }, data: { order } })));
     await recordAudit({
       actorId: auth.user.id,
@@ -589,12 +611,18 @@ export async function deleteArticleCategoryAction(raw: z.input<typeof articleCat
   if (!input.success) return input;
 
   try {
-    const existing = await prisma.articleCategory.findUnique({ where: { id: input.data.categoryId } });
-    if (!existing) return { success: false as const, error: "ARTICLE_CATEGORY_NOT_FOUND" };
-    const inUse = await prisma.article.count({ where: { category: existing.code } });
-    if (inUse > 0) return { success: false as const, error: "ARTICLE_CATEGORY_IN_USE" };
+    const deleted = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "ArticleCategory" WHERE "id" = ${input.data.categoryId} FOR UPDATE`;
+      const existing = await tx.articleCategory.findUnique({ where: { id: input.data.categoryId } });
+      if (!existing) return { ok: false as const, error: "ARTICLE_CATEGORY_NOT_FOUND" as const };
+      const inUse = await tx.article.count({ where: { category: existing.code } });
+      if (inUse > 0) return { ok: false as const, error: "ARTICLE_CATEGORY_IN_USE" as const };
 
-    await prisma.articleCategory.delete({ where: { id: existing.id } });
+      await tx.articleCategory.delete({ where: { id: existing.id } });
+      return { ok: true as const, existing };
+    });
+    if (!deleted.ok) return { success: false as const, error: deleted.error };
+    const { existing } = deleted;
     await recordAudit({
       actorId: auth.user.id,
       action: "ARTICLE_CATEGORY_DELETED",
@@ -648,14 +676,20 @@ export async function deleteFaqTopicAction(raw: z.input<typeof faqTopicIdSchema>
   if (!input.success) return input;
 
   try {
-    const existing = await prisma.faqTopic.findUnique({ where: { id: input.data.topicId } });
-    if (!existing) return { success: false as const, error: "FAQ_TOPIC_NOT_FOUND" };
-    if (existing.isSystem) return { success: false as const, error: "FAQ_TOPIC_SYSTEM_LOCKED" };
+    const deleted = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "FaqTopic" WHERE "id" = ${input.data.topicId} FOR UPDATE`;
+      const existing = await tx.faqTopic.findUnique({ where: { id: input.data.topicId } });
+      if (!existing) return { ok: false as const, error: "FAQ_TOPIC_NOT_FOUND" as const };
+      if (existing.isSystem) return { ok: false as const, error: "FAQ_TOPIC_SYSTEM_LOCKED" as const };
 
-    const inUse = await prisma.faq.count({ where: { category: existing.code } });
-    if (inUse > 0) return { success: false as const, error: "FAQ_TOPIC_IN_USE" };
+      const inUse = await tx.faq.count({ where: { category: existing.code } });
+      if (inUse > 0) return { ok: false as const, error: "FAQ_TOPIC_IN_USE" as const };
 
-    await prisma.faqTopic.delete({ where: { id: existing.id } });
+      await tx.faqTopic.delete({ where: { id: existing.id } });
+      return { ok: true as const, existing };
+    });
+    if (!deleted.ok) return { success: false as const, error: deleted.error };
+    const { existing } = deleted;
     await recordAudit({
       actorId: auth.user.id,
       action: "FAQ_TOPIC_DELETED",
@@ -682,8 +716,11 @@ export async function reorderFaqTopicsAction(raw: z.input<typeof reorderFaqTopic
   }
 
   try {
-    const matched = await prisma.faqTopic.count({ where: { id: { in: input.data.ids } } });
-    if (matched !== input.data.ids.length) {
+    const [matched, total] = await Promise.all([
+      prisma.faqTopic.count({ where: { id: { in: input.data.ids } } }),
+      prisma.faqTopic.count(),
+    ]);
+    if (matched !== input.data.ids.length || total !== input.data.ids.length) {
       return { success: false as const, error: "FAQ_TOPIC_REORDER_FAILED" };
     }
     await prisma.$transaction(
@@ -726,7 +763,7 @@ async function syncArticleCommentCount(tx: Prisma.TransactionClient, articleId: 
 
 /** Server Action: Admin/Staff trả lời 1 cấp dưới bình luận gốc (có thể @tag người viết bình luận gốc hoặc một phản hồi trong cùng cấp) */
 export async function replyArticleCommentAction(raw: z.input<typeof replyArticleCommentSchema>) {
-  const auth = await authorizeAdminAction(ACCESS);
+  const auth = await authorizeAdminAction(COMMENT_ACCESS);
   if (!auth.success) return auth;
   const input = parseActionInput(replyArticleCommentSchema, raw);
   if (!input.success) return input;
@@ -838,7 +875,7 @@ export async function replyArticleCommentAction(raw: z.input<typeof replyArticle
 
 /** Server Action: kiểm duyệt bình luận / phản hồi (APPROVED / HIDDEN / REJECTED) kèm lý do, đồng bộ bộ đếm bài viết */
 export async function moderateArticleCommentAction(raw: z.input<typeof moderateArticleCommentSchema>) {
-  const auth = await authorizeAdminAction(ACCESS);
+  const auth = await authorizeAdminAction(COMMENT_ACCESS);
   if (!auth.success) return auth;
   const input = parseActionInput(moderateArticleCommentSchema, raw);
   if (!input.success) return input;
@@ -894,7 +931,7 @@ export async function moderateArticleCommentAction(raw: z.input<typeof moderateA
 
 /** Server Action: xóa mềm bình luận (kèm phản hồi con nếu là bình luận gốc) để giữ lịch sử kiểm toán */
 export async function deleteArticleCommentAction(raw: z.input<typeof articleCommentIdSchema>) {
-  const auth = await authorizeAdminAction(ACCESS);
+  const auth = await authorizeAdminAction(COMMENT_ACCESS);
   if (!auth.success) return auth;
   const input = parseActionInput(articleCommentIdSchema, raw);
   if (!input.success) return input;
@@ -934,5 +971,64 @@ export async function deleteArticleCommentAction(raw: z.input<typeof articleComm
   } catch (error) {
     console.error("Lỗi deleteArticleCommentAction:", error);
     return { success: false as const, error: "ARTICLE_COMMENT_DELETE_FAILED" };
+  }
+}
+
+// ─── Văn bản pháp lý (Điều khoản sử dụng / Chính sách bảo mật) ──────────────
+
+/** Server Action: tạo mới hoặc cập nhật văn bản pháp lý (tự tăng phiên bản và ghi AuditLog) */
+export async function saveLegalDocumentAction(raw: z.input<typeof saveLegalDocumentSchema>) {
+  const auth = await authorizeAdminAction(ACCESS);
+  if (!auth.success) return auth;
+  const input = parseActionInput(saveLegalDocumentSchema, raw);
+  if (!input.success) return input;
+  const values = input.data;
+
+  try {
+    const effectiveDate = values.effectiveDate ? new Date(`${values.effectiveDate}T00:00:00+07:00`) : null;
+    const saved = await prisma.legalDocument.upsert({
+      where: { slug: values.slug },
+      create: {
+        slug: values.slug,
+        title: values.title,
+        titleEn: values.titleEn || null,
+        subtitle: values.subtitle || null,
+        subtitleEn: values.subtitleEn || null,
+        content: values.content,
+        contentEn: values.contentEn || null,
+        effectiveDate,
+        version: 1,
+        updatedById: auth.user.id,
+      },
+      update: {
+        title: values.title,
+        titleEn: values.titleEn || null,
+        subtitle: values.subtitle || null,
+        subtitleEn: values.subtitleEn || null,
+        content: values.content,
+        contentEn: values.contentEn || null,
+        effectiveDate,
+        version: { increment: 1 },
+        updatedById: auth.user.id,
+      },
+      include: { updatedBy: { select: { name: true, email: true } } },
+    });
+
+    await recordAudit({
+      actorId: auth.user.id,
+      action: "LEGAL_DOCUMENT_UPDATED",
+      targetType: "LEGAL_DOCUMENT",
+      targetId: saved.id,
+      metadata: {
+        slug: saved.slug,
+        version: saved.version,
+        effectiveDate: values.effectiveDate || null,
+      },
+    });
+    revalidateCms();
+    return { success: true as const, data: toAdminLegalDocument(saved) };
+  } catch (error) {
+    console.error("Lỗi saveLegalDocumentAction:", error);
+    return { success: false as const, error: "LEGAL_DOCUMENT_SAVE_FAILED" };
   }
 }

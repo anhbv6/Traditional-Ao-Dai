@@ -2,6 +2,7 @@ import { type Request, type Response, type NextFunction } from 'express'
 import { Prisma } from '@repo/db'
 import { ZodError } from 'zod'
 import { JsonWebTokenError, TokenExpiredError } from 'jsonwebtoken'
+import { AppError } from '../http/AppError'
 import { sendError } from '../http/response'
 
 /**
@@ -16,8 +17,9 @@ export function errorHandler(
 ): void {
   // Thuộc tính chung của AppError / Error / MulterError (cùng có `code`)
   const info = (err ?? {}) as { statusCode?: number; message?: string; name?: string; code?: string; stack?: string }
-  let statusCode = info.statusCode || 500
-  let message = info.message || 'Internal Server Error'
+  let statusCode = err instanceof AppError ? err.statusCode : 500
+  let message = err instanceof AppError ? err.message : 'INTERNAL_SERVER_ERROR'
+  let isHandled = err instanceof AppError
 
   // 1. Bắt lỗi Validation của Zod
   if (err instanceof ZodError) {
@@ -37,6 +39,7 @@ export function errorHandler(
 
   // 2. Bắt các mã lỗi phổ biến của Prisma ORM
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
+    isHandled = true
     switch (err.code) {
       case 'P2002': {
         // Unique constraint violation (ví dụ: trùng email, số điện thoại, SKU)
@@ -67,21 +70,30 @@ export function errorHandler(
 
   // 3. Bắt lỗi JWT Token
   if (err instanceof TokenExpiredError) {
+    isHandled = true
     statusCode = 401
     message = 'TOKEN_EXPIRED'
   } else if (err instanceof JsonWebTokenError) {
+    isHandled = true
     statusCode = 401
     message = 'INVALID_TOKEN'
   }
 
   // 4. Bắt lỗi Upload File của Multer
   if (info.name === 'MulterError') {
+    isHandled = true
     statusCode = 400
     if (info.code === 'LIMIT_FILE_SIZE') {
       message = 'FILE_TOO_LARGE'
     } else {
       message = `UPLOAD_ERROR_${info.code}`
     }
+  }
+
+  // Không bao giờ trả `error.message` nội bộ của thư viện/DB ra client ở production (§5, §6.5)
+  if (!isHandled) {
+    statusCode = 500
+    message = process.env.NODE_ENV === 'development' && info.message ? info.message : 'INTERNAL_SERVER_ERROR'
   }
 
   // Log lỗi chi tiết trong môi trường development hoặc khi gặp lỗi server 500

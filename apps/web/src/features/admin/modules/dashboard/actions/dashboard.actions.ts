@@ -3,7 +3,7 @@
 import { OPEN_APPROVAL_WHERE, type OrderStatus, type TailoringStatus } from "@repo/db";
 import { toVnd } from "@repo/shared";
 import { TAILORING_STATUSES, tailoringTransitionError } from "@repo/shared/orders";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { prisma } from "../../../core/server/db.server";
 import { authorizeAdminAction } from "../../../core/server/adminAuth.server";
 import { recordAudit } from "../../../core/server/audit.server";
@@ -38,7 +38,8 @@ export async function getDashboardKpisAction() {
   try {
     const data = await getDashboardKpisQuery({
       reports: canAccess(auth.user, ADMIN_ACTION_ACCESS.viewReports),
-      operations: canAccess(auth.user, ADMIN_ACTION_ACCESS.viewDashboardOrders),
+      tailoring: canAccess(auth.user, ADMIN_ACTION_ACCESS.updateTailoring),
+      orders: canAccess(auth.user, ADMIN_ACTION_ACCESS.manageOrders),
     });
     return { success: true as const, data };
   } catch (error) {
@@ -66,11 +67,14 @@ export async function getPipelineAction() {
  * Server Action: Chuyển đơn sang cột Kanban — cập nhật trạng thái đơn, công đoạn áo may đo và ghi nhật ký may
  */
 export async function moveOrderStageAction(orderId: string, stage: PipelineStage) {
-  // Quyền phụ thuộc cột đích -> phải kiểm tra tham số trước khi chọn quyền
+  // Xác thực phiên quản trị trước, kiểm tra input, rồi mới đối chiếu quyền theo cột đích
+  const auth = await authorizeAdminAction();
+  if (!auth.success) return auth;
   const input = parseActionInput(moveOrderStageSchema, { orderId, stage });
   if (!input.success) return input;
-  const auth = await authorizeAdminAction(PIPELINE_STAGE_PERMISSION[stage]);
-  if (!auth.success) return auth;
+  if (!canAccess(auth.user, PIPELINE_STAGE_PERMISSION[input.data.stage])) {
+    return { success: false as const, error: "STAFF_PERMISSION_DENIED" };
+  }
 
   try {
     const target = STAGE_TRANSITIONS[stage];
@@ -111,8 +115,9 @@ export async function moveOrderStageAction(orderId: string, stage: PipelineStage
       await recordAudit({ actorId: auth.user.id, action: "ORDER_STATUS_CHANGED", targetType: "ORDER", targetId: orderId, metadata: { from: result.previousStatus, to: target.orderStatus } });
     }
 
-    revalidatePath("/admin/orders");
-    revalidatePath("/admin/tailoring");
+    revalidatePath("/[locale]/admin/orders", "page");
+    revalidatePath("/[locale]/admin/tailoring", "page");
+    revalidatePath("/[locale]/admin/dashboard", "page");
     return { success: true as const };
   } catch (error) {
     console.error("Lỗi Action moveOrderStageAction:", error);
@@ -121,10 +126,10 @@ export async function moveOrderStageAction(orderId: string, stage: PipelineStage
 }
 
 /**
- * Server Action: Lịch hẹn tại tiệm trong hôm nay (kèm số đo để mở nhanh)
+ * Server Action: Lịch hẹn tại tiệm trong hôm nay (chứa thông tin liên hệ khách — yêu cầu quyền quản lý đơn hàng)
  */
 export async function getTodayAppointmentsAction() {
-  const auth = await authorizeAdminAction(ADMIN_ACTION_ACCESS.viewDashboardOrders);
+  const auth = await authorizeAdminAction(ADMIN_ACTION_ACCESS.manageOrders);
   if (!auth.success) return auth;
 
   try {
@@ -161,8 +166,27 @@ export async function hideFabricProductAction(productId: string) {
   if (!input.success) return input;
 
   try {
+    const product = await prisma.product.findUnique({
+      where: { id: productId },
+      select: { id: true, code: true, name: true },
+    });
+    if (!product) return { success: false as const, error: "PRODUCT_NOT_FOUND" };
+
     await prisma.product.update({ where: { id: productId }, data: { isActive: false } });
-    revalidatePath("/admin/products");
+    await recordAudit({
+      actorId: auth.user.id,
+      action: "PRODUCT_HIDDEN_FROM_FABRIC",
+      targetType: "PRODUCT",
+      targetId: productId,
+      metadata: { code: product.code, name: product.name, isVisible: false, source: "DASHBOARD" },
+    });
+    revalidatePath("/[locale]/admin/products", "page");
+    revalidatePath("/[locale]/admin/products/[id]", "page");
+    revalidatePath("/[locale]/admin/inventory/fabrics", "page");
+    revalidatePath("/[locale]/admin/dashboard", "page");
+    updateTag("catalog");
+    revalidatePath("/vi/products");
+    revalidatePath("/en/products");
     return { success: true as const };
   } catch (error) {
     console.error("Lỗi Action hideFabricProductAction:", error);
@@ -182,7 +206,7 @@ export async function getDashboardActionQueueAction() {
       orders: canAccess(auth.user, { permission: "MANAGE_ORDERS" }),
       approvals: canAccess(auth.user, ADMIN_ACTION_ACCESS.reviewApproval),
       inventory: canAccess(auth.user, ADMIN_ACTION_ACCESS.manageInventory),
-      reviews: canAccess(auth.user, { permission: "MANAGE_CONTENT" }),
+      reviews: canAccess(auth.user, { anyOf: ["MANAGE_ORDERS", "MANAGE_CONTENT"] }),
     });
     return { success: true as const, data };
   } catch (error) {

@@ -285,7 +285,11 @@ router.post('/login', validate(loginSchema), ...loginLimits, clientAuthControlle
  *                       type: string
  *                       example: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9...
  *       400:
- *         description: VALIDATION_ERROR, ACCOUNT_NOT_REGISTERED, PHONE_NOT_VERIFIED (chỉ SĐT đã xác minh mới đăng nhập OTP được), OTP_EXPIRED_OR_NOT_FOUND, OTP_INCORRECT
+ *         description: VALIDATION_ERROR, OTP_EXPIRED_OR_NOT_FOUND, OTP_INCORRECT
+ *       401:
+ *         description: INVALID_CREDENTIALS
+ *       403:
+ *         description: ACCOUNT_DEACTIVATED
  *       429:
  *         description: OTP_TOO_MANY_ATTEMPTS (sai 5 lần mã bị hủy), TOO_MANY_REQUESTS
  */
@@ -791,6 +795,10 @@ router.post('/logout', clientAuthController.logout)
  *                 type: string
  *                 format: password
  *                 example: "123456"
+ *               rememberMe:
+ *                 type: boolean
+ *                 default: false
+ *                 description: Ghi nhớ đăng nhập (hạn tối đa 7 ngày thay vì 1 ngày)
  *     responses:
  *       200:
  *         description: Login successful

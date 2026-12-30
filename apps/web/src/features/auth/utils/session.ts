@@ -1,17 +1,12 @@
-import { getMeApi } from '../api/auth.api';
+import type { StorefrontSessionDto } from '@repo/shared';
 import { useAuthStore } from '../store/authStore';
 
-/**
- * Thiết lập phiên khách hàng sau khi đăng nhập thành công (mật khẩu / OTP / Google) hoặc sau khi refresh:
- * lưu access token vào bộ nhớ, tải thông tin người dùng rồi cập nhật store.
- * Cookie phiên (refreshToken, has_session) đã được Backend đặt sẵn — client không tự ghi cookie.
- */
-export async function establishCustomerSession(accessToken: string) {
-  const store = useAuthStore.getState();
-  store.setAccessToken(accessToken);
+/** Thiết lập phiên storefront bằng dữ liệu đã được API xác thực. */
+export function establishCustomerSession(session: StorefrontSessionDto) {
+  useAuthStore.getState().setAuthenticated(session, true);
+}
 
-  const me = await getMeApi();
-  store.setAuthenticated(accessToken, me.data);
-
-  return me.data;
+/** Tiền tố chung để truy vấn và xóa bộ nhớ đệm của từng tài khoản. */
+export function customerQueryKey<T extends readonly unknown[]>(userId: string | undefined, ...parts: T) {
+  return ['storefront-account', userId, ...parts] as const;
 }

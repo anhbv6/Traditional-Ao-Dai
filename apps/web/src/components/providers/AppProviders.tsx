@@ -4,11 +4,11 @@ import React, { type ReactNode, useState, useEffect } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from '@/components/ui/toast';
 import { SmoothScrollProvider } from './SmoothScrollProvider';
-import { useAuthStore, establishCustomerSession } from '@/features/auth';
+import { customerQueryKey, useAuthStore } from '@/features/auth';
 import { rehydrateCart } from '@/features/cart';
 import { rehydrateWishlist } from '@/features/wishlist';
 import { rehydrateMeasurementDraft } from '@/features/bespoke';
-import { hasCustomerSession, refreshBrowserToken, HttpError } from '@/lib/api-client';
+import { hasCustomerSession, refreshBrowserToken } from '@/lib/api-client';
 import { applySeasonPalette, rehydrateStoreAppearance } from '@/lib/season-theme';
 import { resolveStorefrontSeason, type SiteThemeSettings } from '@repo/shared/storefront-settings';
 
@@ -41,41 +41,50 @@ export function AppProviders({ children, theme }: { children: ReactNode; theme?:
     rehydrateMeasurementDraft();
   }, []);
 
-  // Khôi phục phiên KHÁCH HÀNG một lần khi tải ứng dụng:
-  // chỉ gọi refresh khi Backend đã đặt cờ `has_session` (khách vãng lai không phát sinh request thừa).
-  // Phiên Admin/Staff được quản lý riêng bằng useAdminSession (đọc từ server), không xử lý ở đây.
-  useEffect(() => {
-    const { setLoading, logout } = useAuthStore.getState();
-
-    if (!hasCustomerSession()) {
-      setLoading(false);
-      return;
+  useEffect(() => useAuthStore.subscribe((state, previous) => {
+    const previousId = previous.user?.id;
+    if (previousId && previousId !== state.user?.id) {
+      queryClient.removeQueries({ queryKey: customerQueryKey(previousId) });
     }
+  }), [queryClient]);
 
-    let isMounted = true;
+  useEffect(() => {
+    let active = true;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    const delays = [1_000, 3_000, 10_000];
+    let attempts = 0;
 
-    (async () => {
-      try {
-        const accessToken = await refreshBrowserToken();
-        if (!isMounted) return;
-
-        if (accessToken) {
-          await establishCustomerSession(accessToken);
-        } else {
-          logout();
-        }
-      } catch (error) {
-        if (!(error instanceof HttpError && error.status === 401)) {
-          console.warn('Silent auth refresh error:', error);
-        }
-        if (isMounted) logout();
-      } finally {
-        if (isMounted) setLoading(false);
+    const restore = async () => {
+      const { user, setLoading } = useAuthStore.getState();
+      if (user || !hasCustomerSession()) {
+        setLoading(false);
+        return;
       }
-    })();
 
+      try {
+        await refreshBrowserToken();
+      } catch {
+        const delay = delays[attempts++];
+        if (active && delay !== undefined) {
+          retry = setTimeout(() => void restore(), delay);
+          return;
+        }
+      }
+      if (active) setLoading(false);
+    };
+
+    const onOnline = () => {
+      clearTimeout(retry);
+      attempts = 0;
+      void restore();
+    };
+
+    void restore();
+    window.addEventListener('online', onOnline);
     return () => {
-      isMounted = false;
+      active = false;
+      clearTimeout(retry);
+      window.removeEventListener('online', onOnline);
     };
   }, []);
 

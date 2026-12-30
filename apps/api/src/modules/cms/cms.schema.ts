@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { LOCALES } from '@repo/shared'
+import { LEGAL_DOCUMENT_SLUGS } from '@repo/shared/legal'
 
 const slugParam = z.string().trim().min(1, 'ARTICLE_NOT_FOUND').max(200)
 
@@ -22,6 +23,15 @@ export const faqsQuerySchema = z.object({
 export const articleBySlugSchema = z.object({
   params: z.object({
     slug: slugParam,
+  }),
+  query: z.object({
+    locale: z.enum(LOCALES).default('vi'),
+  }),
+})
+
+export const legalBySlugSchema = z.object({
+  params: z.object({
+    slug: z.enum(LEGAL_DOCUMENT_SLUGS, 'LEGAL_DOCUMENT_NOT_FOUND'),
   }),
   query: z.object({
     locale: z.enum(LOCALES).default('vi'),
@@ -77,6 +87,7 @@ export const articleCommentDeleteSchema = z.object({
 export type LocaleQuery = z.infer<typeof localeQuerySchema>['query']
 export type FaqsQuery = z.infer<typeof faqsQuerySchema>['query']
 export type ArticleBySlugParams = z.infer<typeof articleBySlugSchema>['params']
+export type LegalBySlugParams = z.infer<typeof legalBySlugSchema>['params']
 export type ArticleFeedbackBody = z.infer<typeof articleFeedbackSchema>['body']
 export type CreateArticleCommentBody = z.infer<typeof createArticleCommentSchema>['body']
 export type ArticleCommentVoteBody = z.infer<typeof articleCommentVoteSchema>['body']

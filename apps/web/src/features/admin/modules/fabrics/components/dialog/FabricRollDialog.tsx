@@ -32,6 +32,7 @@ interface FabricRollDialogProps {
   existingCodes: string[];
   /** Chất liệu chọn sẵn khi mở từ thẻ chất liệu */
   defaultMaterialId?: string;
+  isSubmitting?: boolean;
   onOpenChange: (open: boolean) => void;
   onSubmit: (input: FabricRollInput) => void;
 }
@@ -47,6 +48,7 @@ export function FabricRollDialog({
   colors: _colors,
   existingCodes,
   defaultMaterialId,
+  isSubmitting = false,
   onOpenChange,
   onSubmit,
 }: FabricRollDialogProps) {
@@ -99,6 +101,7 @@ export function FabricRollDialog({
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isSubmitting) return;
     setShowErrors(true);
     if (!isValid || !material || meters === null || threshold === null) return;
 
@@ -116,17 +119,24 @@ export function FabricRollDialog({
     <>
       <AdminDialog
         open
-        onOpenChange={onOpenChange}
+        onOpenChange={(next) => {
+          if (!isSubmitting) onOpenChange(next);
+        }}
         title={roll ? t("rollDialog.editTitle") : t("rollDialog.createTitle")}
         description={roll ? t("rollDialog.editDescription") : t("rollDialog.createDescription")}
         size="lg"
         onSubmit={handleSubmit}
         footer={
           <>
-            <button type="button" onClick={() => onOpenChange(false)} className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}>
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => onOpenChange(false)}
+              className={ADMIN_DIALOG_SECONDARY_BUTTON_CLASS}
+            >
               {t("cancel")}
             </button>
-            <button type="submit" className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}>
+            <button type="submit" disabled={isSubmitting} className={ADMIN_DIALOG_PRIMARY_BUTTON_CLASS}>
               {roll ? t("rollDialog.save") : t("rollDialog.create")}
             </button>
           </>

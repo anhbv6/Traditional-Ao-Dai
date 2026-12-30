@@ -10,6 +10,7 @@ import {
   articleFeedbackSchema,
   createArticleCommentSchema,
   faqsQuerySchema,
+  legalBySlugSchema,
   localeQuerySchema,
 } from './cms.schema'
 
@@ -249,5 +250,32 @@ router.get('/settings', rateLimit({ name: 'cms-settings-ip', max: 120, windowSec
  *       429: { description: TOO_MANY_REQUESTS }
  */
 router.get('/store-reviews', rateLimit({ name: 'cms-store-reviews', max: 120, windowSec: 60 }), controller.listStoreReviews)
+
+/**
+ * @openapi
+ * /api/cms/legal/{slug}:
+ *   get:
+ *     summary: Văn bản pháp lý công khai (Điều khoản sử dụng / Chính sách bảo mật)
+ *     tags: [CMS]
+ *     parameters:
+ *       - in: path
+ *         name: slug
+ *         required: true
+ *         schema: { type: string, enum: [terms, privacy] }
+ *       - in: query
+ *         name: locale
+ *         schema: { type: string, enum: [vi, en], default: vi }
+ *     responses:
+ *       200: { description: LEGAL_DOCUMENT_FOUND }
+ *       400: { description: VALIDATION_ERROR }
+ *       404: { description: LEGAL_DOCUMENT_NOT_FOUND }
+ *       429: { description: TOO_MANY_REQUESTS }
+ */
+router.get(
+  '/legal/:slug',
+  validate(legalBySlugSchema),
+  rateLimit({ name: 'cms-legal-ip', max: 120, windowSec: 60 }),
+  controller.getLegalDocument
+)
 
 export default router

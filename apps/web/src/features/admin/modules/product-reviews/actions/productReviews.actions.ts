@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { type z } from "zod";
 import { type Prisma } from "@repo/db";
 import { authorizeAdminAction } from "../../../core/server/adminAuth.server";
@@ -17,7 +17,15 @@ import {
 } from "../schemas/productReviews.schemas";
 
 const ACCESS = ADMIN_MODULE_ACCESS.productReviews;
-const REVALIDATE_URL = "/admin/reviews/products";
+
+function revalidateProductReviews(invalidateCatalog = false) {
+  revalidatePath("/[locale]/admin/reviews/products", "page");
+  if (invalidateCatalog) {
+    updateTag("catalog");
+    revalidatePath("/vi/products");
+    revalidatePath("/en/products");
+  }
+}
 
 /** Tuần tự hóa thay đổi đánh giá cùng sản phẩm trước khi tính lại tổng điểm sao. */
 async function lockProductRating(tx: Prisma.TransactionClient, productId: string) {
@@ -108,7 +116,7 @@ export async function moderateProductReviewAction(raw: z.input<typeof moderatePr
       },
     });
 
-    revalidatePath(REVALIDATE_URL);
+    revalidateProductReviews(true);
     return { success: true as const, data: { id: existing.id, status } };
   } catch (error) {
     console.error("Lỗi moderateProductReviewAction:", error);
@@ -130,9 +138,12 @@ export async function replyProductReviewAction(raw: z.input<typeof replyProductR
   try {
     const review = await prisma.review.findFirst({
       where: { id: reviewId, deletedAt: null },
-      select: { id: true, productId: true, userId: true },
+      select: { id: true, productId: true, userId: true, status: true },
     });
     if (!review) return { success: false as const, error: "PRODUCT_REVIEW_NOT_FOUND" };
+    if (review.status === "HIDDEN" || review.status === "REJECTED") {
+      return { success: false as const, error: "PRODUCT_REVIEW_REPLY_FAILED" };
+    }
 
     let resolvedReplyToUserId: string | null = review.userId;
     let resolvedReplyToReplyId: string | null = null;
@@ -150,6 +161,11 @@ export async function replyProductReviewAction(raw: z.input<typeof replyProductR
     const now = new Date();
     const created = await prisma.$transaction(async (tx) => {
       if (!(await lockActiveReview(tx, review.id))) return null;
+      const currentReview = await tx.review.findUnique({
+        where: { id: review.id },
+        select: { status: true },
+      });
+      if (!currentReview || currentReview.status === "HIDDEN" || currentReview.status === "REJECTED") return null;
       const reply = await tx.reviewReply.create({
         data: {
           reviewId: review.id,
@@ -187,7 +203,7 @@ export async function replyProductReviewAction(raw: z.input<typeof replyProductR
       },
     });
 
-    revalidatePath(REVALIDATE_URL);
+    revalidateProductReviews(false);
     return { success: true as const, data: { id: created.id } };
   } catch (error) {
     console.error("Lỗi replyProductReviewAction:", error);
@@ -248,7 +264,7 @@ export async function moderateProductReviewReplyAction(raw: z.input<typeof moder
       },
     });
 
-    revalidatePath(REVALIDATE_URL);
+    revalidateProductReviews(false);
     return { success: true as const, data: { id: existing.id, status } };
   } catch (error) {
     console.error("Lỗi moderateProductReviewReplyAction:", error);
@@ -298,7 +314,7 @@ export async function deleteProductReviewAction(raw: z.input<typeof deleteProduc
       metadata: { productId: existing.productId, rating: existing.rating, status: existing.status },
     });
 
-    revalidatePath(REVALIDATE_URL);
+    revalidateProductReviews(true);
     return { success: true as const, data: { id: existing.id } };
   } catch (error) {
     console.error("Lỗi deleteProductReviewAction:", error);
@@ -342,7 +358,7 @@ export async function deleteProductReviewReplyAction(raw: z.input<typeof deleteP
       metadata: { reviewId: existing.reviewId, isShopReply: existing.isShopReply },
     });
 
-    revalidatePath(REVALIDATE_URL);
+    revalidateProductReviews(false);
     return { success: true as const, data: { id: existing.id } };
   } catch (error) {
     console.error("Lỗi deleteProductReviewReplyAction:", error);

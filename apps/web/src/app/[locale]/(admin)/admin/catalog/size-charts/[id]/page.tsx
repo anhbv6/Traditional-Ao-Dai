@@ -12,7 +12,9 @@ export default async function AdminSizeChartDetailPage({ params }: { params: Pro
   const { id } = await params;
 
   // id không phải uuid thì Prisma báo lỗi kiểu dữ liệu → coi như không tồn tại
-  const chart = /^[0-9a-f-]{36}$/i.test(id) ? await getAdminSizeChartDetailQuery(id) : null;
+  const chart = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+    ? await getAdminSizeChartDetailQuery(id)
+    : null;
   if (!chart) notFound();
 
   return (

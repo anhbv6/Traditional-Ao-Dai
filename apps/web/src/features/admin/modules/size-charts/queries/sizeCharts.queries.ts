@@ -15,22 +15,49 @@ export function sizeChartUsageWhere(sizeChartId: string): Prisma.ProductWhereInp
   };
 }
 
-/** Query: danh sách bảng size kèm số sản phẩm đang dùng */
+/** Query: danh sách bảng size mẫu kèm số sản phẩm đang dùng (loại trừ bảng riêng isCustom) */
 export async function getAdminSizeChartsQuery(): Promise<AdminSizeChartListItem[]> {
   try {
-    const charts = await prisma.sizeChart.findMany({
-      orderBy: [{ group: "asc" }, { name: "asc" }],
-      include: {
-        columns: { orderBy: { position: "asc" }, select: { key: true, bigsizeFrom: true } },
-        rows: { orderBy: { position: "asc" }, select: { sizeLabel: true } },
-        _count: { select: { categories: true } },
-      },
-    });
-    const productCounts = await Promise.all(
-      charts.map((chart) => prisma.product.count({ where: sizeChartUsageWhere(chart.id) }))
-    );
+    const [charts, directCounts, inheritedCategories] = await Promise.all([
+      prisma.sizeChart.findMany({
+        where: { isCustom: false },
+        orderBy: [{ group: "asc" }, { name: "asc" }],
+        include: {
+          columns: { orderBy: { position: "asc" }, select: { key: true, bigsizeFrom: true } },
+          rows: { orderBy: { position: "asc" }, select: { sizeLabel: true } },
+          _count: { select: { categories: true } },
+        },
+      }),
+      prisma.product.groupBy({
+        by: ["sizeChartId"],
+        where: { sizeChartId: { not: null } },
+        _count: { _all: true },
+      }),
+      prisma.category.findMany({
+        where: { defaultSizeChartId: { not: null } },
+        select: {
+          defaultSizeChartId: true,
+          _count: { select: { products: { where: { sizeChartId: null } } } },
+        },
+      }),
+    ]);
 
-    return charts.map((chart, index) => ({
+    const productCountMap = new Map<string, number>();
+    for (const row of directCounts) {
+      if (row.sizeChartId) {
+        productCountMap.set(row.sizeChartId, (productCountMap.get(row.sizeChartId) ?? 0) + row._count._all);
+      }
+    }
+    for (const cat of inheritedCategories) {
+      if (cat.defaultSizeChartId) {
+        productCountMap.set(
+          cat.defaultSizeChartId,
+          (productCountMap.get(cat.defaultSizeChartId) ?? 0) + cat._count.products
+        );
+      }
+    }
+
+    return charts.map((chart) => ({
       id: chart.id,
       name: chart.name,
       nameEn: chart.nameEn,
@@ -38,7 +65,7 @@ export async function getAdminSizeChartsQuery(): Promise<AdminSizeChartListItem[
       isActive: chart.isActive,
       sizeLabels: chart.rows.map((row) => row.sizeLabel),
       columnKeys: chart.columns.map((column) => column.key).filter(isMeasurementKey),
-      productCount: productCounts[index] ?? 0,
+      productCount: productCountMap.get(chart.id) ?? 0,
       categoryCount: chart._count.categories,
       hasBigsize: chart.columns.some((column) => column.bigsizeFrom !== null),
       updatedAt: chart.updatedAt.toISOString(),

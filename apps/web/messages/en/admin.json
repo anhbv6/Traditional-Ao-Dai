@@ -926,7 +926,8 @@
     "tab": {
       "articles": "Articles",
       "comments": "Comments",
-      "faqs": "FAQs"
+      "faqs": "FAQs",
+      "legal": "Legal pages"
     },
     "storefrontNote": "The storefront News and FAQs pages still show sample content. What you write here goes live once the storefront is connected to the content API.",
     "filter": {
@@ -977,7 +978,57 @@
       "commentShown": "Comment approved",
       "commentHidden": "Comment hidden",
       "commentRejected": "Comment rejected",
-      "commentDeleted": "Comment deleted"
+      "commentDeleted": "Comment deleted",
+      "legalSaved": "Legal document saved"
+    },
+    "legal": {
+      "listTitle": "Legal documents",
+      "listDescription": "Published as separate storefront pages and used for Google OAuth verification.",
+      "docs": {
+        "terms": { "name": "Terms of Use" },
+        "privacy": { "name": "Privacy Policy" }
+      },
+      "status": {
+        "saved": "Using managed version",
+        "fallback": "Using default fallback"
+      },
+      "fallbackHint": "Until saved in the database, the storefront serves the built-in bilingual fallback copy automatically.",
+      "updatedMeta": "Last updated: {date} · By {actor}",
+      "neverSaved": "Not saved yet",
+      "viewPage": "View page",
+      "langHint": "Switch content language to edit the Vietnamese and English title, summary and body.",
+      "fields": {
+        "title": "Page title",
+        "effectiveDate": "Effective date",
+        "subtitle": "Intro summary",
+        "content": "Document body"
+      },
+      "hints": {
+        "effectiveDate": "Date this version takes effect, displayed at the top of the legal page.",
+        "subtitle": "Short lead paragraph shown beneath the heading and used for SEO metadata.",
+        "content": "Use '## ' for section headings (auto-builds the table of contents), blank lines for paragraphs and '- ' for bullet lists."
+      },
+      "placeholders": {
+        "title": "Enter document title",
+        "subtitle": "Enter a short summary of scope",
+        "content": "## 1. General terms\n\nEnter paragraph text...\n\n- First bullet point\n- Second bullet point"
+      },
+      "errors": {
+        "titleRequired": "Please enter the Vietnamese title.",
+        "contentRequired": "Please enter the Vietnamese body content."
+      },
+      "mode": {
+        "write": "Write",
+        "preview": "Preview"
+      },
+      "stats": "{sections, plural, =1 {# section} other {# sections}} · {words, plural, =1 {# word} other {# words}}",
+      "previewEmpty": "Nothing to preview yet.",
+      "savedNotice": "Each save increments the document version and writes an audit log entry.",
+      "unsavedSwitch": {
+        "title": "Discard unsaved changes?",
+        "description": "You have unsaved edits in the current document. Switching now will discard those changes.",
+        "confirm": "Switch and discard"
+      }
     },
     "createArticle": {
       "title": "New article",

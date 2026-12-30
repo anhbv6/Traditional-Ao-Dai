@@ -25,10 +25,18 @@ const KEYS = {
 } as const;
 
 export interface DashboardAccess {
-  /** Kanban, đơn gấp, lịch hẹn, số áo trên bàn may */
+  /** Kanban điều phối may đo (MANAGE_ORDERS hoặc UPDATE_TAILORING) */
   operations: boolean;
-  /** Cảnh báo kho vải */
+  /** Đơn hàng & lịch hẹn hôm nay (MANAGE_ORDERS) */
+  orders: boolean;
+  /** Số liệu xưởng may đo (UPDATE_TAILORING) */
+  tailoring: boolean;
+  /** Cảnh báo kho vải (MANAGE_INVENTORY) */
   inventory: boolean;
+  /** Tài chính thực thu / công nợ (VIEW_REPORTS) */
+  reports: boolean;
+  /** Có ít nhất 1 khối được phép hiển thị */
+  hasAnyAccess: boolean;
 }
 
 /** Kết quả Server Action → dữ liệu hoặc ném mã lỗi để React Query / useNotify xử lý */
@@ -41,13 +49,17 @@ export function useAdminDashboard(access: DashboardAccess) {
   const queryClient = useQueryClient();
   const notify = useNotify();
 
+  const kpisEnabled = access.reports || access.orders || access.tailoring;
+
   const kpisQuery = useQuery({
     queryKey: KEYS.kpis,
+    enabled: kpisEnabled,
     queryFn: async () => unwrap(await getDashboardKpisAction()),
   });
 
   const actionQueueQuery = useQuery({
     queryKey: KEYS.actionQueue,
+    enabled: access.hasAnyAccess,
     refetchInterval: REFRESH_MS,
     queryFn: async () => unwrap(await getDashboardActionQueueAction()),
   });
@@ -61,7 +73,7 @@ export function useAdminDashboard(access: DashboardAccess) {
 
   const appointmentsQuery = useQuery({
     queryKey: KEYS.appointments,
-    enabled: access.operations,
+    enabled: access.orders,
     refetchInterval: REFRESH_MS,
     queryFn: async () => unwrap(await getTodayAppointmentsAction()),
   });
@@ -113,13 +125,13 @@ export function useAdminDashboard(access: DashboardAccess) {
 
   return {
     kpis: kpisQuery.data,
-    isLoadingKpis: kpisQuery.isPending,
+    isLoadingKpis: kpisQuery.isPending && kpisEnabled,
     actionQueue: actionQueueQuery.data,
-    isLoadingActionQueue: actionQueueQuery.isPending,
+    isLoadingActionQueue: actionQueueQuery.isPending && access.hasAnyAccess,
     pipeline: pipelineQuery.data ?? [],
     isLoadingPipeline: pipelineQuery.isPending && access.operations,
     appointments: appointmentsQuery.data ?? [],
-    isLoadingAppointments: appointmentsQuery.isPending && access.operations,
+    isLoadingAppointments: appointmentsQuery.isPending && access.orders,
     fabrics: fabricsQuery.data ?? [],
     isLoadingFabrics: fabricsQuery.isPending && access.inventory,
     moveStage: (orderId: string, stage: PipelineStage) => moveStage.mutate({ orderId, stage }),

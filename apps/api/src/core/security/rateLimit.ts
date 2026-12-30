@@ -38,11 +38,20 @@ export async function consumeRateLimit(
 }
 
 /**
- * Hoàn lại 1 lượt đã đếm (dùng khi request thành công không nên tính vào hạn mức)
+ * Hoàn lại 1 lượt đã đếm (dùng khi request thành công không nên tính vào hạn mức).
+ * Chỉ giảm khi key còn tồn tại và > 0 để tránh tạo key âm không TTL nếu cửa sổ vừa hết hạn.
  */
+const REFUND_LUA = `
+local val = redis.call('GET', KEYS[1])
+if val and tonumber(val) > 0 then
+  return redis.call('DECR', KEYS[1])
+end
+return 0
+`
+
 export async function refundRateLimit(key: string): Promise<void> {
   try {
-    await redis.decr(`ratelimit:${key}`)
+    await redis.eval(REFUND_LUA, 1, `ratelimit:${key}`)
   } catch (error) {
     console.error('[RateLimit] Redis error khi hoàn lượt:', error)
   }

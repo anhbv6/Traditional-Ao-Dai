@@ -3,6 +3,7 @@
 import { useRef, useState, type ChangeEvent, type DragEvent, type ReactNode } from "react";
 import { ImagePlus, Loader2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { type UploadFolder } from "@repo/shared";
 import { useNotify } from "@/hooks/useNotify";
 import { cn } from "@/lib/utils";
 import { compressClientImage, uploadImageApi } from "@/features/upload";
@@ -25,7 +26,7 @@ interface AdminImageSlotBaseProps {
   /** Chữ khi đang tải ảnh lên */
   uploadingText?: string;
   /** Thư mục tải lên Cloudinary (mặc định "general") */
-  folder?: string;
+  folder?: UploadFolder;
   /** Cho phép gỡ ảnh (mặc định true) */
   allowRemove?: boolean;
   /** Các nút thao tác bổ sung ở góc dưới khung ảnh (VD: nút chuyển trái / phải) */

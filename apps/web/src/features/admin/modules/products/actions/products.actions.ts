@@ -39,9 +39,9 @@ const ACCESS = ADMIN_MODULE_ACCESS.products;
 const VARIANT_GROUP_CODES = ["COLOR", "SIZE"];
 
 function revalidateProducts(productId?: string) {
-  revalidatePath("/admin/products");
-  if (productId) revalidatePath(`/admin/products/${productId}`);
-  revalidatePath("/admin/inventory/skus");
+  revalidatePath("/[locale]/admin/products", "page");
+  if (productId) revalidatePath("/[locale]/admin/products/[id]", "page");
+  revalidatePath("/[locale]/admin/inventory/skus", "page");
   // Xóa cache catalog storefront ngay sau khi admin cập nhật sản phẩm / giá / tồn kho
   updateTag("catalog");
   revalidatePath("/vi/products");
@@ -154,22 +154,33 @@ function checkInheritedRules(values: ProductFormValues, group: ProductGroup): st
 }
 
 /**
- * Chốt SKU: dòng tự sinh tính lại tại server theo quy tắc <mã SP>-<màu>-<size> (không tin client),
- * trùng thì thêm hậu tố; dòng nhập tay giữ nguyên, trùng toàn hệ thống bị khóa unique chặn
+ * Chốt SKU:
+ * - Biến thể đã lưu trong DB (`variant.id` có trong `lockedSkus`) BẮT BUỘC giữ nguyên mã SKU cũ (§8), không cho đổi mã.
+ * - Biến thể mới thêm: dòng tự sinh tính lại tại server theo quy tắc <mã SP>-<màu>-<size>, trùng thì thêm hậu tố;
+ *   dòng nhập tay giữ nguyên, trùng toàn hệ thống bị khóa unique chặn.
  */
 async function resolveVariantSkus(
   productCode: string,
   variants: ProductFormValues["variants"],
-  colorCodes: Map<string, string>
+  colorCodes: Map<string, string>,
+  lockedSkus: Map<string, string>
 ) {
   const ownIds = variants.flatMap((v) => (v.id ? [v.id] : []));
   const existing = await prisma.productVariant.findMany({
     where: { sku: { startsWith: productCode }, id: { notIn: ownIds } },
     select: { sku: true },
   });
-  const taken = new Set([...existing.map((v) => v.sku), ...variants.flatMap((v) => (v.skuAuto ? [] : [v.sku]))]);
+  const taken = new Set([
+    ...existing.map((v) => v.sku),
+    ...lockedSkus.values(),
+    ...variants.flatMap((v) => (!v.id && !v.skuAuto ? [v.sku] : [])),
+  ]);
 
   return variants.map((variant) => {
+    if (variant.id) {
+      const savedSku = lockedSkus.get(variant.id);
+      if (savedSku) return { ...variant, sku: savedSku };
+    }
     if (!variant.skuAuto) return variant;
     const colorCode = variant.colorId ? (colorCodes.get(variant.colorId) ?? null) : variant.color || null;
     const base = buildVariantSku({ productCode, colorCode, size: variant.size });
@@ -219,8 +230,9 @@ export async function updateProductAction(raw: z.input<typeof updateProductSchem
     // Tham chiếu từ client phải đúng loại: bảng size cùng nhóm hàng, màu là thuộc tính màu, đặc tính là thuộc tính thiết kế
     const materialIds = productMaterialIds(normalized.materialId, normalized.setItems);
     const colorIds = [...new Set(normalized.variants.flatMap((v) => (v.colorId ? [v.colorId] : [])))];
+    const uniqueAttributeIds = Array.from(new Set(normalized.attributeIds));
     const previousMaterialIds = new Set(productMaterialIds(existing.materialId, existing.setItems));
-    const [chart, materials, colors, designCount] = await Promise.all([
+    const [chart, materials, colors, designAttributes] = await Promise.all([
       normalized.sizeChartId
         ? prisma.sizeChart.findUnique({ where: { id: normalized.sizeChartId }, select: { group: true } })
         : null,
@@ -229,8 +241,13 @@ export async function updateProductAction(raw: z.input<typeof updateProductSchem
         where: { id: { in: colorIds }, group: { code: "COLOR" } },
         select: { id: true, code: true, name: true },
       }),
-      prisma.attributeValue.count({
-        where: { id: { in: normalized.attributeIds }, group: { code: { notIn: VARIANT_GROUP_CODES } } },
+      prisma.attributeValue.findMany({
+        where: { id: { in: uniqueAttributeIds }, group: { code: { notIn: VARIANT_GROUP_CODES } } },
+        select: {
+          id: true,
+          groupId: true,
+          group: { select: { applicableGroups: true, allowMultiple: true } },
+        },
       }),
     ]);
     if (normalized.sizeChartId && (!chart || chart.group !== category.group)) {
@@ -240,9 +257,24 @@ export async function updateProductAction(raw: z.input<typeof updateProductSchem
     if (materials.some((material) => !previousMaterialIds.has(material.id) && !canUseMaterial(material.status))) {
       return { success: false as const, error: "MATERIAL_UNAVAILABLE" };
     }
-    if (colors.length !== colorIds.length || designCount !== normalized.attributeIds.length) {
+    if (colors.length !== colorIds.length || designAttributes.length !== uniqueAttributeIds.length) {
       return { success: false as const, error: "ATTRIBUTE_NOT_FOUND" };
     }
+    // Kiểm tra phạm vi nhóm hàng (applicableGroups) và giới hạn chọn đơn (allowMultiple = false) của nhóm đặc tính
+    const singleChoiceGroups = new Set<string>();
+    for (const attr of designAttributes) {
+      const applicable = attr.group.applicableGroups;
+      if (applicable.length > 0 && !applicable.includes(category.group)) {
+        return { success: false as const, error: "VALIDATION_ERROR" };
+      }
+      if (!attr.group.allowMultiple) {
+        if (singleChoiceGroups.has(attr.groupId)) {
+          return { success: false as const, error: "VALIDATION_ERROR" };
+        }
+        singleChoiceGroups.add(attr.groupId);
+      }
+    }
+    normalized.attributeIds = uniqueAttributeIds;
 
     // Đồng bộ màu vải theo bảng màu thực tế của từng chất liệu (đổi chất liệu sẽ tự dọn màu cũ không còn khớp)
     const materialColorSetById = new Map(materials.map((m) => [m.id, new Set(m.colorIds)]));
@@ -273,10 +305,12 @@ export async function updateProductAction(raw: z.input<typeof updateProductSchem
     }
 
     const colorById = new Map(colors.map((c) => [c.id, c]));
+    const lockedSkus = new Map(existing.variants.map((v) => [v.id, v.sku]));
     const variants = await resolveVariantSkus(
       existing.code,
       normalized.variants,
-      new Map(colors.map((c) => [c.id, c.code]))
+      new Map(colors.map((c) => [c.id, c.code])),
+      lockedSkus
     );
 
     // Kiểm tra điều kiện mở bán SAU khi đã ánh xạ colorId → tên màu để không báo nhầm trùng SKU
@@ -376,7 +410,7 @@ export async function updateProductAction(raw: z.input<typeof updateProductSchem
       }
       return false;
     });
-    if (cleanedOrphanChart) revalidatePath("/admin/catalog/size-charts");
+    if (cleanedOrphanChart) revalidatePath("/[locale]/admin/catalog/size-charts", "page");
 
     await recordAudit({
       actorId: auth.user.id,
@@ -387,7 +421,7 @@ export async function updateProductAction(raw: z.input<typeof updateProductSchem
         before: {
           name: existing.name,
           saleMode: existing.saleMode,
-          basePrice: Number(existing.basePrice),
+          basePrice: toVnd(existing.basePrice),
           isActive: existing.isActive,
           skus: existing.variants.length,
         },
@@ -413,7 +447,7 @@ export async function updateProductAction(raw: z.input<typeof updateProductSchem
           changes: stockChanges,
         },
       });
-      revalidatePath("/admin/inventory/history");
+      revalidatePath("/[locale]/admin/inventory/history", "page");
     }
     revalidateProducts(productId);
 
@@ -446,7 +480,7 @@ async function hasUnreadyProduct(productIds: string[]) {
     (p) =>
       !isProductReadyToActivate({
         images: p.images,
-        basePrice: Number(p.basePrice),
+        basePrice: toVnd(p.basePrice),
         variants: p.variants,
         saleMode: p.saleMode,
         setItemCount: Array.isArray(p.setItems) ? p.setItems.length : 0,
@@ -462,6 +496,8 @@ export async function toggleProductActiveAction(productId: string, isActive: boo
   if (!input.success) return input;
 
   try {
+    const existing = await prisma.product.findUnique({ where: { id: productId }, select: { id: true } });
+    if (!existing) return { success: false as const, error: "PRODUCT_NOT_FOUND" };
     if (isActive && (await hasUnreadyProduct([productId]))) {
       return { success: false as const, error: "PRODUCT_NOT_READY_TO_ACTIVATE" };
     }
@@ -551,14 +587,23 @@ export async function createProductSizeChartAction(raw: z.input<typeof createPro
 
   const { name, nameEn, group, grid } = input.data;
 
+  // Nhóm không có size (VD: Phụ kiện / Chất liệu) không được tạo bảng size; bảng riêng phải đủ ít nhất 1 cột và 1 dòng
+  if (PRODUCT_GROUP_TRAITS[group].sizing === "NONE") {
+    return { success: false as const, error: "PRODUCT_SIZE_CHART_GROUP_MISMATCH" };
+  }
+  if (grid.columns.length === 0 || grid.rows.length === 0) {
+    return { success: false as const, error: "SIZE_CHART_EMPTY" };
+  }
+
   try {
+    const supportsTailoring = PRODUCT_GROUP_TRAITS[group].customMeasurement !== null;
     const columnKeys = new Set<string>(grid.columns.map((column) => column.key));
     const columns = grid.columns.map((column, position) => ({
       key: column.key,
       position,
       validMin: column.validMin ?? null,
       validMax: column.validMax ?? null,
-      bigsizeFrom: column.bigsizeFrom ?? null,
+      bigsizeFrom: supportsTailoring ? (column.bigsizeFrom ?? null) : null,
     }));
     const rows = grid.rows.map((row, position) => ({
       sizeLabel: row.sizeLabel.trim(),
@@ -595,8 +640,8 @@ export async function createProductSizeChartAction(raw: z.input<typeof createPro
       metadata: { name: created.name, group: created.group, source: "PRODUCT_EDITOR" },
     });
 
-    revalidatePath("/admin/catalog/size-charts");
-    revalidatePath("/admin/products");
+    revalidatePath("/[locale]/admin/catalog/size-charts", "page");
+    revalidatePath("/[locale]/admin/products", "page");
     updateTag("catalog");
     revalidatePath("/vi/products");
     revalidatePath("/en/products");

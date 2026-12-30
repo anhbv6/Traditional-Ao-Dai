@@ -44,10 +44,11 @@ export async function getCategoryTreeQuery(): Promise<AdminCategoryNode[]> {
   }
 }
 
-/** Query: bảng size để gắn mặc định cho loại sản phẩm / sản phẩm */
+/** Query: bảng size mẫu để gắn mặc định cho loại sản phẩm / sản phẩm (loại trừ bảng riêng isCustom) */
 export async function getSizeChartOptionsQuery(): Promise<SizeChartOption[]> {
   try {
     return await prisma.sizeChart.findMany({
+      where: { isCustom: false },
       select: { id: true, name: true, group: true, isActive: true },
       orderBy: { name: "asc" },
     });

@@ -277,6 +277,15 @@ export function RegisterFormStep({
               >
                 {t('agreeTermsLink')}
               </Link>
+              <span>{t('agreeTermsConnector')}</span>
+              <Link
+                href="/privacy"
+                target="_blank"
+                rel="noopener"
+                className="font-semibold text-[var(--primary-ink)] underline decoration-[var(--primary-ink)]/30 underline-offset-4 transition-colors hover:text-[var(--accent-color)]"
+              >
+                {t('agreePrivacyLink')}
+              </Link>
             </span>
           </div>
           {errors.agreeTerms?.message && (

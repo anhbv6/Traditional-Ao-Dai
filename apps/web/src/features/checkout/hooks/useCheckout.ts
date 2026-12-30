@@ -15,7 +15,7 @@ import {
 import { type OrderQuoteDto } from "@repo/shared/shipping-payment";
 import { normalizeVoucherCode } from "@repo/shared/promotions";
 import { calculateCartTotals, useCartHydrated, useCartStore } from "@/features/cart";
-import { useAuthStore } from "@/features/auth";
+import { customerQueryKey, useAuthStore } from "@/features/auth";
 import { clearMeasurementDraft } from "@/features/bespoke";
 import { placeOrderApi, type PlaceOrderPayload } from "@/features/orders";
 import { useNotify } from "@/hooks/useNotify";
@@ -94,7 +94,7 @@ export function useCheckout() {
     staleTime: 30_000,
   });
   const savedAddressesQuery = useQuery({
-    queryKey: ["checkout", "saved-addresses", user?.id ?? "guest"],
+    queryKey: customerQueryKey(user?.id, "checkout-addresses"),
     queryFn: ({ signal }) => getCheckoutSavedAddresses(signal),
     enabled: isAuthenticated,
     staleTime: 60_000,

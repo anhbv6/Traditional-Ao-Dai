@@ -65,10 +65,10 @@ export async function updateTailoringStatusAction(raw: z.input<typeof updateTail
     });
     if (!result.success) return result;
 
-    revalidatePath("/admin/tailoring");
-    revalidatePath(`/admin/tailoring/${reference.orderId}`);
-    revalidatePath("/admin/orders");
-    revalidatePath("/admin/dashboard");
+    revalidatePath("/[locale]/admin/tailoring", "page");
+    revalidatePath("/[locale]/admin/tailoring/[orderId]", "page");
+    revalidatePath("/[locale]/admin/orders", "page");
+    revalidatePath("/[locale]/admin/dashboard", "page");
 
     return {
       success: true as const,

@@ -5,7 +5,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { type AuthProvider } from "@repo/shared";
 import { newPasswordSchema } from "@repo/shared/validation";
-import { useAuthStore, type AuthUser } from "@/features/auth";
+import { customerQueryKey, useAuthStore, type AuthUser } from "@/features/auth";
 import { apiClient } from "@/lib/api-client";
 import { getErrorMessage, translateMessage } from "@/lib/messages";
 import { showToast as toast } from "@/components/ui/toast";
@@ -135,7 +135,8 @@ export function useSecurity() {
 
   /* ---------- Phiên đăng nhập ---------- */
   const sessionsQuery = useQuery({
-    queryKey: ["userSessions"],
+    queryKey: customerQueryKey(user?.id, "sessions"),
+    enabled: Boolean(user?.id),
     queryFn: async () => {
       const response = await apiClient.get<{ data: RawSession[] }>("/api/user/sessions");
       return response.data || [];

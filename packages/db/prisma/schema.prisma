@@ -305,6 +305,7 @@ model User {
   requestedApprovals ApprovalRequest[] @relation("RequestedBy")
   reviewedApprovals  ApprovalRequest[] @relation("ReviewedBy")
   articles           Article[]         @relation("AuthorArticles")
+  updatedLegalDocuments LegalDocument[] @relation("LegalDocumentUpdater")
   articleFeedbacks   ArticleFeedback[]
   articleComments    ArticleComment[]  @relation("ArticleCommentAuthor")
   mentionedInArticleComments ArticleComment[] @relation("ArticleCommentMention")
@@ -1465,6 +1466,27 @@ model Faq {
   @@index([category, order])
   @@index([isActive, category, order])
   @@index([isActive, isFeatured, order])
+}
+
+/// Văn bản pháp lý công khai của cửa hàng (Điều khoản sử dụng, Chính sách bảo mật).
+model LegalDocument {
+  id            String    @id @default(uuid())
+  slug          String    @unique // "terms" | "privacy"
+  title         String
+  titleEn       String?
+  subtitle      String?
+  subtitleEn    String?
+  content       String    @db.Text
+  contentEn     String?   @db.Text
+  version       Int       @default(1)
+  effectiveDate DateTime?
+  updatedById   String?
+  updatedBy     User?     @relation("LegalDocumentUpdater", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([updatedById])
 }
 
 // Lịch hẹn khách đến tiệm: lấy số đo, thử áo, lấy áo

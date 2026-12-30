@@ -1,7 +1,11 @@
-import { Router } from 'express'
+import { Router, type NextFunction, type Response } from 'express'
 import multer from 'multer'
-import { MAX_IMAGE_BYTES } from '@repo/shared'
-import { requireAnyAuth } from '../../core/middlewares/authGuard'
+import { isCustomerUploadFolder, MAX_IMAGE_BYTES } from '@repo/shared'
+import {
+  requireAdminAuth,
+  requireAnyAuth,
+  type AuthenticatedRequest,
+} from '../../core/middlewares/authGuard'
 import { rateLimit } from '../../core/middlewares/rateLimit'
 import { validate } from '../../core/middlewares/validate'
 import { uploadSingleImage } from './upload.controller'
@@ -49,9 +53,9 @@ const upload = multer({
  *         name: folder
  *         schema:
  *           type: string
- *           enum: [avatars, products, materials, articles, size-charts, attributes, general, reviews]
+ *           enum: [avatars, products, materials, articles, size-charts, attributes, general, reviews, support, tailoring]
  *           default: general
- *         description: Target Cloudinary folder name
+ *         description: Target Cloudinary folder name (khách hàng chỉ dùng được avatars, reviews; các thư mục còn lại bắt buộc phiên quản trị)
  *     requestBody:
  *       required: true
  *       content:
@@ -94,13 +98,25 @@ const upload = multer({
  *       400:
  *         description: Bad request (IMAGE_FILE_REQUIRED or ONLY_IMAGE_FILES_ALLOWED)
  *       401:
- *         description: Unauthorized (AUTHENTICATION_TOKEN_REQUIRED)
+ *         description: Unauthorized (AUTHENTICATION_TOKEN_REQUIRED hoặc SESSION_EXPIRED_OR_REVOKED)
+ *       403:
+ *         description: Forbidden (INSUFFICIENT_PERMISSIONS)
  */
+function requireUploadAuth(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
+  const folder = typeof req.query.folder === 'string' ? req.query.folder : 'general'
+  if (isCustomerUploadFolder(folder)) {
+    void requireAnyAuth(req, res, next)
+    return
+  }
+  // Thư mục quản trị bắt buộc phiên admin_token còn hiệu lực trong DB (chặn cả CUSTOMER lẫn nhân viên đã bị khóa)
+  void requireAdminAuth(req, res, next)
+}
+
 router.post(
   '/',
   validate(uploadQuerySchema),
   rateLimit({ name: 'upload-image', max: 30, windowSec: 600 }),
-  requireAnyAuth,
+  requireUploadAuth,
   upload.single('image'),
   uploadSingleImage
 )

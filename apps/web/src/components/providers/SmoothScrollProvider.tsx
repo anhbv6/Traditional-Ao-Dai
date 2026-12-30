@@ -36,9 +36,10 @@ interface SmoothScrollProviderProps {
 
 export function SmoothScrollProvider({ children, clickSparkEnabled }: SmoothScrollProviderProps) {
   const pathname = usePathname();
-  const isAdmin = pathname?.includes("/admin");
+  // Tắt Lenis và hiệu ứng storefront ở khu quản trị và màn kiểm kê nội bộ /dev-view để cuộn tự nhiên, không nuốt wheel trong drawer/modal
+  const bypassStoreEffects = pathname?.includes("/admin") || pathname?.includes("/dev-view");
 
-  if (isAdmin) {
+  if (bypassStoreEffects) {
     return <React.Fragment>{children}</React.Fragment>;
   }
 

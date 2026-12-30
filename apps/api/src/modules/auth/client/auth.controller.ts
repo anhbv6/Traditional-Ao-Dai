@@ -3,6 +3,7 @@ import { AUTH_COOKIES } from '@repo/shared'
 import * as authService from './auth.service'
 import * as userService from '../../user/user.service'
 import { type AuthenticatedRequest } from '../../../core/middlewares/authGuard'
+import { AppError } from '../../../core/http/AppError'
 import { sendSuccess, sendError } from '../../../core/http/response'
 import { clearCustomerSessionCookies, setCustomerSessionCookies } from '../../../core/security/authCookies'
 
@@ -60,6 +61,7 @@ export async function login(req: Request, res: Response, next: NextFunction): Pr
     return sendSuccess(res, {
       data: {
         accessToken: result.accessToken,
+        user: result.user,
       },
       message: 'LOGIN_SUCCESS',
     })
@@ -89,11 +91,12 @@ export async function refreshToken(req: Request, res: Response, next: NextFuncti
     return sendSuccess(res, {
       data: {
         accessToken: result.accessToken,
+        user: result.user,
       },
       message: 'REFRESH_TOKEN_SUCCESS',
     })
   } catch (error) {
-    clearCustomerSessionCookies(res)
+    if (error instanceof AppError && error.statusCode === 401) clearCustomerSessionCookies(res)
     return next(error)
   }
 }
@@ -172,6 +175,7 @@ export async function loginWithOtp(req: Request, res: Response, next: NextFuncti
     return sendSuccess(res, {
       data: {
         accessToken: result.accessToken,
+        user: result.user,
       },
       message: 'LOGIN_SUCCESS',
     })
@@ -198,6 +202,7 @@ export async function loginWithGoogle(req: Request, res: Response, next: NextFun
     return sendSuccess(res, {
       data: {
         accessToken: result.accessToken,
+        user: result.user,
       },
       message: 'LOGIN_SUCCESS',
     })
@@ -289,7 +294,7 @@ export async function registerFromOrder(req: Request, res: Response, next: NextF
     })
     setCustomerSessionCookies(res, result.refreshToken, result.rememberMe, result.refreshTokenExpiresAt)
     return sendSuccess(res, {
-      data: { accessToken: result.accessToken },
+      data: { accessToken: result.accessToken, user: result.user },
       message: 'REGISTER_FROM_ORDER_SUCCESS',
       statusCode: 201,
     })

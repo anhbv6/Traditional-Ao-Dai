@@ -3,7 +3,7 @@ import * as service from './cms.service'
 import { sendSuccess } from '../../core/http/response'
 import { AppError } from '../../core/http/AppError'
 import { type AuthenticatedRequest } from '../../core/middlewares/authGuard'
-import { type ArticleBySlugParams, type FaqsQuery, type LocaleQuery } from './cms.schema'
+import { type ArticleBySlugParams, type FaqsQuery, type LegalBySlugParams, type LocaleQuery } from './cms.schema'
 
 function requireUserId(req: AuthenticatedRequest): string {
   if (!req.user) throw new AppError(401, 'AUTHENTICATION_REQUIRED')
@@ -98,6 +98,17 @@ export async function getSettings(_req: Request, res: Response, next: NextFuncti
 export async function listStoreReviews(_req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     return sendSuccess(res, { data: await service.listPublicStoreReviews(), message: 'STORE_REVIEWS_FOUND' })
+  } catch (error) {
+    return next(error)
+  }
+}
+
+export async function getLegalDocument(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { slug } = req.params as unknown as LegalBySlugParams
+    const { locale } = req.query as unknown as LocaleQuery
+    const data = await service.getPublicLegalDocument(slug, locale)
+    return sendSuccess(res, { data, message: 'LEGAL_DOCUMENT_FOUND' })
   } catch (error) {
     return next(error)
   }

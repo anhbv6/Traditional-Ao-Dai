@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { VIETNAM_PHONE_REGEX } from '@repo/shared/validation';
 import { useTranslations } from 'next-intl';
-import { useRouter } from '@/i18n/routing';
+import { useRouter } from 'next/navigation';
+import type { StorefrontSessionDto } from '@repo/shared';
 import { loginApi, sendOtpApi, loginWithOtpApi, loginWithGoogleApi } from '../api/auth.api';
 import { establishCustomerSession } from '../utils/session';
 import { notifyDevCode, notifyError, notifySuccess } from '@/lib/messages';
 import { useCountdown } from './useCountdown';
 
-export function useLogin() {
+export function useLogin(destination: string) {
   const t = useTranslations('Auth');
   const router = useRouter();
   // Đang gửi yêu cầu đăng nhập (mật khẩu / OTP / Google) — giữ nguyên tới khi chuyển trang xong
@@ -34,11 +35,10 @@ export function useLogin() {
     resendCountdown.reset();
   };
 
-  const finishLogin = async (accessToken: string, message: string) => {
-    await establishCustomerSession(accessToken);
+  const finishLogin = (session: StorefrontSessionDto, message: string) => {
+    establishCustomerSession(session);
     notifySuccess(message, t('LOGIN_SUCCESS'), t);
-    router.push('/');
-    router.refresh();
+    router.replace(destination);
   };
 
   const login = async (emailOrPhone: string, password: string, rememberMe: boolean) => {
@@ -46,7 +46,7 @@ export function useLogin() {
     setIsLoading(true);
     try {
       const res = await loginApi({ identifier: emailOrPhone.trim(), password, rememberMe });
-      await finishLogin(res.data.accessToken, res.message);
+      finishLogin(res.data, res.message);
     } catch (err: unknown) {
       console.error('Login failed:', err);
       notifyError(err, 'LOGIN_FAILED', t);
@@ -76,12 +76,12 @@ export function useLogin() {
     }
   };
 
-  const loginWithOtp = async (phone: string, rememberMe: boolean = true) => {
+  const loginWithOtp = async (phone: string, rememberMe: boolean) => {
     if (isLoading) return;
     setIsLoading(true);
     try {
       const res = await loginWithOtpApi({ phone: phone.trim(), code: otpInput, rememberMe });
-      await finishLogin(res.data.accessToken, res.message);
+      finishLogin(res.data, res.message);
     } catch (err: unknown) {
       console.error(err);
       const apiMsg = notifyError(err, 'LOGIN_FAILED', t);
@@ -90,12 +90,12 @@ export function useLogin() {
     }
   };
 
-  const loginWithGoogle = async (credential: string, rememberMe: boolean = true) => {
+  const loginWithGoogle = async (credential: string, rememberMe: boolean) => {
     if (isLoading) return;
     setIsLoading(true);
     try {
       const res = await loginWithGoogleApi(credential, rememberMe);
-      await finishLogin(res.data.accessToken, res.message);
+      finishLogin(res.data, res.message);
     } catch (err: unknown) {
       console.error('Google login failed:', err);
       notifyError(err, 'GOOGLE_AUTH_FAILED', t);

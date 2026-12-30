@@ -3,6 +3,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useShallow } from "zustand/react/shallow";
 import { useTranslations } from "next-intl";
+import { customerQueryKey, useAuthStore } from "@/features/auth";
 import { type Address, type AddressPayload } from "../types/profile.types";
 import { getErrorMessage, translateMessage } from "@/lib/messages";
 import { useAddressStore } from "../store/addressStore";
@@ -15,7 +16,7 @@ import {
   updateAddressApi,
 } from "../api/address.api";
 
-const ADDRESS_QUERY_KEY = ["userAddresses"] as const;
+const addressQueryKey = (userId: string | undefined) => customerQueryKey(userId, "addresses");
 
 type ApiMessageResponse = {
   message?: string;
@@ -31,7 +32,8 @@ const getResponseMessage = (response: unknown, fallbackKey: string) => {
 
 function useRefreshAddresses() {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: ADDRESS_QUERY_KEY });
+  const userId = useAuthStore((state) => state.user?.id);
+  return () => queryClient.invalidateQueries({ queryKey: addressQueryKey(userId) });
 }
 
 export function useManageAddress() {
@@ -44,9 +46,11 @@ export function useManageAddress() {
       loadAddressIntoForm: state.loadAddressIntoForm,
     }))
   );
+  const userId = useAuthStore((state) => state.user?.id);
   const { data: addresses = [], isLoading } = useQuery<Address[]>({
-    queryKey: ADDRESS_QUERY_KEY,
+    queryKey: addressQueryKey(userId),
     queryFn: getUserAddressesApi,
+    enabled: Boolean(userId),
   });
 
   const setDefaultAddressMutation = useMutation({

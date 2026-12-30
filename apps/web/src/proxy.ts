@@ -2,8 +2,9 @@ import createMiddleware from 'next-intl/middleware';
 import { type NextRequest, NextResponse } from 'next/server';
 import { routing } from './i18n/routing';
 import { detectPreferredLocale } from './i18n/detectLocale';
-import { AUTH_COOKIES } from '@repo/shared';
+import { AUTH_COOKIES, type Locale } from '@repo/shared';
 import { verifyAdminToken, verifyStoreRefreshToken } from './lib/jwt.server';
+import { requiresCustomerSession, resolveCustomerLoginRedirect } from './lib/storefront-session';
 
 const intlMiddleware = createMiddleware(routing);
 
@@ -30,7 +31,7 @@ export default function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  const currentLocale = firstSegment;
+  const currentLocale = firstSegment as Locale;
   const pathWithoutLocale = `/${pathnameSegments.slice(1).join('/')}`;
 
   // 2. Đọc cookie xác thực
@@ -42,7 +43,8 @@ export default function proxy(request: NextRequest) {
   const hasValidAdminToken = Boolean(adminRole);
   // Cùng origin với API nên proxy đọc được cookie httpOnly `refreshToken` do Backend đặt
   const storeRefreshToken = request.cookies.get(AUTH_COOKIES.refreshToken)?.value;
-  const userLoggedIn = Boolean(storeRefreshToken);
+  const storePayload = verifyStoreRefreshToken(storeRefreshToken);
+  const userLoggedIn = Boolean(storePayload);
 
   // 3. Bảo vệ khu vực Admin (/admin, /admin/dashboard, /admin/staff...)
   if (pathWithoutLocale === '/admin' || pathWithoutLocale.startsWith('/admin/')) {
@@ -66,7 +68,7 @@ export default function proxy(request: NextRequest) {
 
     // KHÁCH HÀNG đang đăng nhập storefront cố truy cập admin -> 403 Forbidden.
     // Nhân viên đăng nhập storefront chưa có phiên quản trị -> đi tiếp tới trang đăng nhập admin bên dưới.
-    if (!hasValidAdminToken && verifyStoreRefreshToken(storeRefreshToken)?.role === 'CUSTOMER') {
+    if (!hasValidAdminToken && storePayload?.role === 'CUSTOMER') {
       return NextResponse.redirect(
         new URL(`/${currentLocale}/403`, request.url)
       );
@@ -102,16 +104,10 @@ export default function proxy(request: NextRequest) {
   }
 
   // 4. Bảo vệ trang cá nhân khách hàng (/profile/*, /my-orders/*, /notifications)
-  if (
-    pathWithoutLocale === '/profile' ||
-    pathWithoutLocale.startsWith('/profile/') ||
-    pathWithoutLocale === '/my-orders' ||
-    pathWithoutLocale.startsWith('/my-orders/') ||
-    pathWithoutLocale === '/notifications'
-  ) {
+  if (requiresCustomerSession(pathWithoutLocale)) {
     if (!userLoggedIn) {
       const loginUrl = new URL(`/${currentLocale}/login`, request.url);
-      loginUrl.searchParams.set('redirect', pathname);
+      loginUrl.searchParams.set('redirect', pathname + request.nextUrl.search);
       return NextResponse.redirect(loginUrl);
     }
     return intlMiddleware(request);
@@ -119,8 +115,9 @@ export default function proxy(request: NextRequest) {
 
   // 5. Chuyển hướng khi người dùng đã login cố vào lại các trang auth
   if (CLIENT_AUTH_ROUTES.has(pathWithoutLocale)) {
-    if (userLoggedIn) {
-      return NextResponse.redirect(new URL(`/${currentLocale}`, request.url));
+    if (userLoggedIn && !(pathWithoutLocale === '/login' && request.nextUrl.searchParams.get('expired') === '1')) {
+      const target = resolveCustomerLoginRedirect(request.nextUrl.searchParams.get('redirect') ?? undefined, currentLocale);
+      return NextResponse.redirect(new URL(target, request.url));
     }
     return intlMiddleware(request);
   }

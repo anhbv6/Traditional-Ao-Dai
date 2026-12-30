@@ -83,7 +83,7 @@ export function NewsletterForm() {
       <p className="text-xs leading-5 text-white/60 sm:col-span-2">
         {t.rich("legal", {
           link: (chunks) => (
-            <Link href="/faqs#privacy" className="underline underline-offset-2 hover:text-white">
+            <Link href="/privacy" className="underline underline-offset-2 hover:text-white">
               {chunks}
             </Link>
           ),

@@ -155,6 +155,11 @@ export interface SocialAccountDto {
 }
 
 /** Thông tin người dùng trả về cho client — không bao giờ có passwordHash */
+export interface StorefrontSessionDto {
+  accessToken: string
+  user: UserDto
+}
+
 export interface UserDto {
   id: string
   email: string | null
@@ -201,6 +206,28 @@ export function formatVnd(amount: number, locale: Locale = DEFAULT_LOCALE): stri
 
 /** Dung lượng tối đa của một ảnh tải lên */
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024
+
+/** Danh sách thư mục Cloudinary hợp lệ cho endpoint `POST /api/upload` */
+export const UPLOAD_FOLDERS = [
+  'avatars',
+  'products',
+  'materials',
+  'articles',
+  'size-charts',
+  'attributes',
+  'general',
+  'reviews',
+  'support',
+  'tailoring',
+] as const
+export type UploadFolder = (typeof UPLOAD_FOLDERS)[number]
+
+/** Thư mục cho phép tài khoản khách hàng (storefront) tải ảnh lên — mọi thư mục khác chỉ dành cho phiên quản trị */
+export const CUSTOMER_UPLOAD_FOLDERS = ['avatars', 'reviews'] as const satisfies readonly UploadFolder[]
+
+export function isCustomerUploadFolder(folder: string): boolean {
+  return (CUSTOMER_UPLOAD_FOLDERS as readonly string[]).includes(folder)
+}
 
 const PRODUCT_IMAGE_RATIOS = [3 / 4, 9 / 16]
 const PRODUCT_IMAGE_RATIO_TOLERANCE = 0.02

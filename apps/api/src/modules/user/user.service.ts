@@ -3,7 +3,7 @@ import { normalizeEmail, type AuthProvider } from '@repo/shared'
 import { AppError } from '../../core/http/AppError'
 import { hashPassword, comparePassword } from '../../core/security/password'
 import { normalizeVietnamPhone } from '../../core/utils/phone'
-import { revokeAllUserSessions } from '../../core/security/session'
+import { isSessionUsable, revokeAllUserSessions } from '../../core/security/session'
 import { redis } from '../../infra/redis'
 import { assertRateLimit } from '../../core/security/rateLimit'
 import { sendVerificationCodeEmail } from '../../infra/mailer'
@@ -293,15 +293,18 @@ export async function getUserSessions(userId: string, currentSessionId?: string)
     orderBy: { lastUsedAt: 'desc' },
   })
 
-  return sessions.map((s) => ({
-    id: s.id,
-    kind: s.kind,
-    device: s.userAgent || 'Unknown Device',
-    ip: s.ipAddress || 'Unknown IP',
-    createdAt: s.createdAt,
-    lastUsedAt: s.lastUsedAt,
-    isCurrent: s.id === currentSessionId,
-  }))
+  // Lọc bỏ phiên ADMIN đã quá hạn nhàn rỗi 8 giờ (thực tế đã vô hiệu)
+  return sessions
+    .filter((s) => isSessionUsable(s))
+    .map((s) => ({
+      id: s.id,
+      kind: s.kind,
+      device: s.userAgent || 'Unknown Device',
+      ip: s.ipAddress || 'Unknown IP',
+      createdAt: s.createdAt,
+      lastUsedAt: s.lastUsedAt,
+      isCurrent: s.id === currentSessionId,
+    }))
 }
 
 /**

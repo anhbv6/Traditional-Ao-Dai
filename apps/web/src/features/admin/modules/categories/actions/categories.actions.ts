@@ -23,8 +23,8 @@ import {
 const ACCESS = ADMIN_MODULE_ACCESS.categories;
 
 function revalidateCategories() {
-  revalidatePath("/admin/catalog/categories");
-  revalidatePath("/admin/products");
+  revalidatePath("/[locale]/admin/catalog/categories", "page");
+  revalidatePath("/[locale]/admin/products", "page");
   updateTag("catalog");
   revalidatePath("/vi/products");
   revalidatePath("/en/products");
@@ -126,13 +126,15 @@ async function cleanupOrphanCustomSizeChart(tx: Prisma.TransactionClient, sizeCh
 }
 
 /**
- * Bảng đang gắn chỉ thuộc riêng loại này (không loại nào khác gắn, không sản phẩm nào chọn riêng) → sửa thẳng được;
- * ngược lại là bảng dùng chung, phải tạo bảng mới để không đổi số đo của nơi khác.
+ * Bảng đang gắn là BẢNG RIÊNG (`isCustom = true`) chỉ thuộc duy nhất loại này (không loại nào khác gắn,
+ * không sản phẩm nào chọn riêng) → sửa thẳng được; ngược lại là bảng mẫu dùng chung, phải tạo bảng mới
+ * để không ghi đè lên bảng size mẫu.
  */
 async function isExclusiveSizeChart(sizeChartId: string, categoryId: string, group: ProductGroup) {
   const chart = await prisma.sizeChart.findUnique({
     where: { id: sizeChartId },
     select: {
+      isCustom: true,
       group: true,
       _count: { select: { products: true } },
       categories: { select: { id: true } },
@@ -140,6 +142,7 @@ async function isExclusiveSizeChart(sizeChartId: string, categoryId: string, gro
   });
   return (
     chart !== null &&
+    chart.isCustom &&
     chart.group === group &&
     chart._count.products === 0 &&
     chart.categories.length === 1 &&
@@ -218,7 +221,7 @@ export async function createCategoryAction(raw: z.input<typeof createCategorySch
       metadata: { name: values.name, group, parentId, sizeChartId: created.sizeChartId },
     });
     revalidateCategories();
-    if (created.sizeChartId) revalidatePath("/admin/catalog/size-charts");
+    if (created.sizeChartId) revalidatePath("/[locale]/admin/catalog/size-charts", "page");
 
     return {
       success: true as const,
@@ -351,7 +354,8 @@ export async function updateCategoryAction(raw: z.input<typeof updateCategorySch
       },
     });
     revalidateCategories();
-    if (ownChart || cleanedOrphan) revalidatePath("/admin/catalog/size-charts");
+    revalidatePath("/[locale]/admin/catalog/categories/[id]", "page");
+    if (ownChart || cleanedOrphan) revalidatePath("/[locale]/admin/catalog/size-charts", "page");
 
     return { success: true as const, data: { tree: await getCategoryTreeQuery() } };
   } catch (error) {
@@ -374,7 +378,12 @@ export async function reorderCategoriesAction(raw: z.input<typeof reorderCategor
   try {
     const siblings = await prisma.category.findMany({ where: { parentId }, select: { id: true } });
     const siblingIds = new Set(siblings.map((s) => s.id));
-    if (siblings.length !== orderedIds.length || orderedIds.some((id) => !siblingIds.has(id))) {
+    const uniqueOrdered = new Set(orderedIds);
+    if (
+      siblings.length !== orderedIds.length ||
+      uniqueOrdered.size !== siblings.length ||
+      orderedIds.some((id) => !siblingIds.has(id))
+    ) {
       return { success: false as const, error: "VALIDATION_ERROR" };
     }
 
@@ -427,7 +436,7 @@ export async function deleteCategoryAction(categoryId: string) {
       metadata: { name: existing.name, slug: existing.slug },
     });
     revalidateCategories();
-    if (cleanedOrphan) revalidatePath("/admin/catalog/size-charts");
+    if (cleanedOrphan) revalidatePath("/[locale]/admin/catalog/size-charts", "page");
 
     return { success: true as const, data: { tree: await getCategoryTreeQuery() } };
   } catch (error) {

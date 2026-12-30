@@ -33,14 +33,23 @@ export function AdminDashboard({ user }: AdminDashboardProps) {
   const tNav = useTranslations("AdminPage.nav");
   const tHeader = useTranslations("AdminPage.header");
   const locale = useLocale();
+  const ordersAccess = canAccess(user, ADMIN_ACTION_ACCESS.manageOrders);
+  const tailoringAccess = canAccess(user, ADMIN_ACTION_ACCESS.updateTailoring);
+  const operationsAccess = canAccess(user, ADMIN_ACTION_ACCESS.viewDashboardOrders);
+  const inventoryAccess = canAccess(user, ADMIN_ACTION_ACCESS.manageInventory);
+  const reportsAccess = canAccess(user, ADMIN_ACTION_ACCESS.viewReports);
+  const approvalsAccess = canAccess(user, ADMIN_ACTION_ACCESS.reviewApproval);
+  const reviewsAccess = canAccess(user, { anyOf: ["MANAGE_ORDERS", "MANAGE_CONTENT"] });
+  const hasAnyAccess =
+    operationsAccess || inventoryAccess || reportsAccess || approvalsAccess || reviewsAccess;
   const access = {
-    operations: canAccess(user, ADMIN_ACTION_ACCESS.viewDashboardOrders),
-    inventory: canAccess(user, ADMIN_ACTION_ACCESS.manageInventory),
-    reports: canAccess(user, ADMIN_ACTION_ACCESS.viewReports),
-    approvals: canAccess(user, ADMIN_ACTION_ACCESS.reviewApproval),
-    reviews: canAccess(user, { permission: "MANAGE_CONTENT" }),
+    operations: operationsAccess,
+    orders: ordersAccess,
+    tailoring: tailoringAccess,
+    inventory: inventoryAccess,
+    reports: reportsAccess,
+    hasAnyAccess,
   };
-  const hasAnyAccess = access.operations || access.inventory || access.reports || access.approvals || access.reviews;
   const dashboard = useAdminDashboard(access);
   const [measurementFor, setMeasurementFor] = useState<TodayAppointment | null>(null);
 
@@ -84,7 +93,7 @@ export function AdminDashboard({ user }: AdminDashboardProps) {
             />
           )}
 
-          {access.operations && (
+          {access.orders && (
             <DashboardSchedule
               appointments={dashboard.appointments}
               isLoading={dashboard.isLoadingAppointments}

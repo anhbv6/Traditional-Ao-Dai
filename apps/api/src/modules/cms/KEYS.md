@@ -11,6 +11,7 @@
 - `ARTICLE_COMMENT_DELETED`: Đã xóa bình luận của chính mình.
 - `STOREFRONT_SETTINGS_FOUND`: Trả cấu hình chung storefront đã chuẩn hóa. `siteVersion = 0` khi chưa có cấu hình lưu. `site.theme.seasonEvent` là sự kiện ghép với mùa đã chọn. `active` cho biết sự kiện có đang chạy theo giờ Việt Nam hay không.
   `shippingPayment` gồm điểm nhận hàng, điều kiện giao và thanh toán công khai. `shippingPaymentVersion = 0` khi chưa lưu chính sách.
+- `LEGAL_DOCUMENT_FOUND`: Trả văn bản pháp lý công khai (`terms` hoặc `privacy`) kèm phiên bản và ngày hiệu lực.
 
 ## Lỗi
 - `VALIDATION_ERROR` (400): Tham số truy vấn hoặc dữ liệu gửi lên không hợp lệ.
@@ -20,4 +21,5 @@
 - `AUTHENTICATION_REQUIRED` (401): Cần đăng nhập để đánh giá hoặc bình luận bài viết.
 - `ARTICLE_NOT_FOUND` (404): Không tìm thấy bài viết hoặc bài viết chưa đăng.
 - `ARTICLE_COMMENT_NOT_FOUND` (404): Không tìm thấy bình luận.
+- `LEGAL_DOCUMENT_NOT_FOUND` (404): Không tìm thấy văn bản pháp lý.
 - `TOO_MANY_REQUESTS` (429): Vượt giới hạn tần suất gọi API.

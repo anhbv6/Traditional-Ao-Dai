@@ -2,6 +2,8 @@
 
 import { revalidatePath, updateTag } from "next/cache";
 import { type z } from "zod";
+import { Prisma } from "@repo/db";
+import { toVnd } from "@repo/shared";
 import { canUseMaterial } from "@repo/shared/materials";
 import { prisma } from "../../../core/server/db.server";
 import { authorizeAdminAction } from "../../../core/server/adminAuth.server";
@@ -23,6 +25,18 @@ function revalidateStorefrontFabrics() {
   revalidatePath("/vi/fabrics");
   revalidatePath("/en/fabrics");
 }
+
+function revalidateFabrics(fabricId?: string) {
+  revalidatePath("/[locale]/admin/inventory/fabrics", "page");
+  if (fabricId) revalidatePath("/[locale]/admin/inventory/fabrics/[id]", "page");
+  revalidatePath("/[locale]/admin/inventory/history", "page");
+  revalidatePath("/[locale]/admin/catalog/materials", "page");
+  revalidatePath("/[locale]/admin/dashboard", "page");
+  revalidateStorefrontFabrics();
+}
+
+const isUniqueViolation = (error: unknown) =>
+  error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
 
 /**
  * Ghi nhận một biến động trên cây vải (cắt may, nhập thêm, hao hụt, kiểm kê)
@@ -115,11 +129,7 @@ export async function recordFabricMovementAction(raw: z.input<typeof recordFabri
       },
     });
 
-    revalidatePath("/admin/inventory/fabrics");
-    revalidatePath("/admin/inventory/history");
-    revalidatePath("/admin/catalog/materials");
-    revalidatePath("/admin/dashboard");
-    revalidateStorefrontFabrics();
+    revalidateFabrics(fabricId);
 
     return {
       success: true as const,
@@ -134,7 +144,7 @@ export async function recordFabricMovementAction(raw: z.input<typeof recordFabri
           ...movement,
           delta: Number(movement.delta),
           balanceAfter: Number(movement.balanceAfter),
-          actorName: auth.user.name ?? "Quản trị viên",
+          actorName: auth.user.name ?? auth.user.email ?? "Admin",
           createdAt: movement.createdAt.toISOString(),
         },
       },
@@ -157,33 +167,30 @@ export async function upsertFabricRollAction(raw: z.input<typeof upsertFabricRol
   const { id, materialId, colorId, code, widthCm, receivedMeters, lowStockThreshold } = input.data;
 
   try {
-    const [material, currentRoll] = await Promise.all([
-      prisma.material.findUnique({ where: { id: materialId }, select: { status: true } }),
-      id ? prisma.fabric.findUnique({ where: { id }, select: { materialId: true } }) : null,
-    ]);
-    if (!material) return { success: false as const, error: "MATERIAL_NOT_FOUND" };
-    if (currentRoll?.materialId !== materialId && !canUseMaterial(material.status)) {
-      return { success: false as const, error: "MATERIAL_UNAVAILABLE" };
+    // Nếu có chọn màu thì bắt buộc tồn tại trong nhóm thuộc tính COLOR
+    if (colorId) {
+      const validColor = await prisma.attributeValue.findFirst({
+        where: { id: colorId, group: { code: "COLOR" } },
+        select: { id: true },
+      });
+      if (!validColor) return { success: false as const, error: "ATTRIBUTE_NOT_FOUND" };
     }
 
     if (id) {
-      // Kiểm tra trùng mã cây vải với cây khác
-      const duplicate = await prisma.fabric.findFirst({
-        where: { code, NOT: { id } },
-        select: { id: true },
-      });
-      if (duplicate) {
-        return { success: false as const, error: "FABRIC_CODE_ALREADY_EXISTS" };
-      }
-
       const updated = await prisma.$transaction(async (tx) => {
         await tx.$queryRaw`SELECT "id" FROM "Material" WHERE "id" = ${materialId} FOR SHARE`;
-        const [selectedMaterial, roll] = await Promise.all([
+        const [selectedMaterial, roll, duplicate] = await Promise.all([
           tx.material.findUnique({ where: { id: materialId }, select: { status: true } }),
-          tx.fabric.findUnique({ where: { id }, select: { materialId: true } }),
+          tx.fabric.findUnique({ where: { id }, select: { id: true, materialId: true } }),
+          tx.fabric.findFirst({ where: { code, NOT: { id } }, select: { id: true } }),
         ]);
+        if (!roll) throw new Error("FABRIC_NOT_FOUND");
         if (!selectedMaterial) throw new Error("MATERIAL_NOT_FOUND");
-        if (roll?.materialId !== materialId && !canUseMaterial(selectedMaterial.status)) throw new Error("MATERIAL_UNAVAILABLE");
+        if (roll.materialId !== materialId && !canUseMaterial(selectedMaterial.status)) {
+          throw new Error("MATERIAL_UNAVAILABLE");
+        }
+        if (duplicate) throw new Error("FABRIC_CODE_ALREADY_EXISTS");
+
         return tx.fabric.update({
           where: { id },
           data: {
@@ -193,6 +200,7 @@ export async function upsertFabricRollAction(raw: z.input<typeof upsertFabricRol
             widthCm: widthCm ?? null,
             lowStockThreshold,
           },
+          select: { id: true, code: true },
         });
       });
 
@@ -201,20 +209,17 @@ export async function upsertFabricRollAction(raw: z.input<typeof upsertFabricRol
         action: "FABRIC_ROLL_UPDATED",
         targetType: "FABRIC",
         targetId: id,
-        metadata: { code, materialId, colorId, lowStockThreshold },
+        metadata: { code: updated.code, materialId, colorId, lowStockThreshold },
       });
 
-      revalidatePath("/admin/inventory/fabrics");
-      revalidatePath("/admin/inventory/history");
-      revalidatePath("/admin/catalog/materials");
-      revalidateStorefrontFabrics();
+      revalidateFabrics(id);
 
-      return { success: true as const, data: { id: updated.id } };
+      return { success: true as const, data: { id: updated.id, code: updated.code } };
     }
 
     // Tạo mới cây vải — server tự cấp mã trung lập tuần tự CV-000001 trong transaction có khóa tuần tự
     const created = await prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(71042004)`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(71042005)`;
       await tx.$queryRaw`SELECT "id" FROM "Material" WHERE "id" = ${materialId} FOR SHARE`;
       const selectedMaterial = await tx.material.findUnique({ where: { id: materialId }, select: { status: true } });
       if (!selectedMaterial) throw new Error("MATERIAL_NOT_FOUND");
@@ -265,16 +270,20 @@ export async function upsertFabricRollAction(raw: z.input<typeof upsertFabricRol
       metadata: { code: created.code, receivedMeters, materialId, colorId },
     });
 
-    revalidatePath("/admin/inventory/fabrics");
-    revalidatePath("/admin/inventory/history");
-    revalidatePath("/admin/catalog/materials");
-    revalidatePath("/admin/dashboard");
-    revalidateStorefrontFabrics();
+    revalidateFabrics(created.id);
 
-    return { success: true as const, data: { id: created.id } };
+    return { success: true as const, data: { id: created.id, code: created.code } };
   } catch (error) {
-    if (error instanceof Error && ["MATERIAL_NOT_FOUND", "MATERIAL_UNAVAILABLE"].includes(error.message)) {
+    if (
+      error instanceof Error &&
+      ["FABRIC_NOT_FOUND", "MATERIAL_NOT_FOUND", "MATERIAL_UNAVAILABLE", "FABRIC_CODE_ALREADY_EXISTS"].includes(
+        error.message
+      )
+    ) {
       return { success: false as const, error: error.message };
+    }
+    if (isUniqueViolation(error)) {
+      return { success: false as const, error: "FABRIC_CODE_ALREADY_EXISTS" };
     }
     console.error("Lỗi upsertFabricRollAction:", error);
     return { success: false as const, error: "FABRIC_ROLL_SAVE_FAILED" };
@@ -314,9 +323,7 @@ export async function toggleFabricActiveAction(raw: z.input<typeof toggleFabricA
       metadata: { code: current.code, isActive: updated.isActive },
     });
 
-    revalidatePath("/admin/inventory/fabrics");
-    revalidatePath("/admin/catalog/materials");
-    revalidateStorefrontFabrics();
+    revalidateFabrics(fabricId);
 
     return { success: true as const, data: updated };
   } catch (error) {
@@ -359,7 +366,7 @@ export async function toggleFabricProductVisibilityAction(raw: z.input<typeof to
       !product.isActive &&
       !isProductReadyToActivate({
         images: product.images,
-        basePrice: Number(product.basePrice),
+        basePrice: toVnd(product.basePrice),
         variants: product.variants,
         saleMode: product.saleMode,
         setItemCount: Array.isArray(product.setItems) ? product.setItems.length : 0,
@@ -382,8 +389,9 @@ export async function toggleFabricProductVisibilityAction(raw: z.input<typeof to
       metadata: { code: product.code, name: product.name, isVisible: updated.isActive },
     });
 
-    revalidatePath("/admin/inventory/fabrics");
-    revalidatePath("/admin/products");
+    revalidatePath("/[locale]/admin/inventory/fabrics", "page");
+    revalidatePath("/[locale]/admin/products", "page");
+    revalidatePath("/[locale]/admin/products/[id]", "page");
     updateTag("catalog");
     revalidatePath("/vi/products");
     revalidatePath("/en/products");

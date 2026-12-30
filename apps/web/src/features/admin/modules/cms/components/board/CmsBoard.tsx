@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { FileText, HelpCircle, Newspaper, Plus } from "lucide-react";
+import { FileText, HelpCircle, Newspaper, Plus, Scale } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
@@ -21,8 +21,9 @@ import { CreateFaqDialog } from "../dialog/CreateFaqDialog";
 import { CreateFaqTopicDialog } from "../dialog/CreateFaqTopicDialog";
 import { TaxonomyManagerDialog } from "../dialog/TaxonomyManagerDialog";
 import { FaqDesk } from "../faqs/FaqDesk";
+import { LegalDesk } from "../legal/LegalDesk";
 
-export type CmsTab = "articles" | "faqs";
+export type CmsTab = "articles" | "faqs" | "legal";
 type ArticleFilter = "ALL" | "PUBLISHED" | "DRAFT" | "NO_EN";
 type TopicFilter = string;
 
@@ -83,7 +84,7 @@ export function CmsBoard({ data, initialTab }: { data: CmsBoardData; initialTab:
     setTab(next);
     setSearch("");
     setPage(1);
-    const query = next === "faqs" ? "?tab=faqs" : "";
+    const query = next === "articles" ? "" : `?tab=${next}`;
     router.replace(`/admin/cms${query}`, { scroll: false });
   };
 
@@ -106,7 +107,7 @@ export function CmsBoard({ data, initialTab }: { data: CmsBoardData; initialTab:
   const topicLabel = (item: AdminFaqTopic) => (locale === "en" && item.nameEn ? item.nameEn : item.name);
   const sortedTopics = [...faqTopics].sort((a, b) => a.order - b.order);
 
-  const counts = { articles: data.articles.length, faqs: faqs.length };
+  const counts = { articles: data.articles.length, faqs: faqs.length, legal: data.legalDocuments.length };
   const totalPages = Math.max(1, Math.ceil(articles.length / pageSize));
   const safePage = Math.min(page, totalPages);
 
@@ -129,7 +130,7 @@ export function CmsBoard({ data, initialTab }: { data: CmsBoardData; initialTab:
                 {t("articles.create")}
               </AdminButton>
             </>
-          ) : (
+          ) : tab === "faqs" ? (
             <>
               <AdminButton
                 variant="secondary"
@@ -141,7 +142,7 @@ export function CmsBoard({ data, initialTab }: { data: CmsBoardData; initialTab:
                 {t("faqs.add")}
               </AdminButton>
             </>
-          )
+          ) : undefined
         }
         filters={
           tab === "articles" ? (
@@ -180,7 +181,7 @@ export function CmsBoard({ data, initialTab }: { data: CmsBoardData; initialTab:
                 options={(["ALL", "DRAFT", "PUBLISHED", "NO_EN"] as const).map((value) => ({ value, label: t(`filter.${value}`) }))}
               />
             </>
-          ) : (
+          ) : tab === "faqs" ? (
             <AdminFilterSelect<TopicFilter>
               label={t("filter.topic")}
               value={topic}
@@ -200,16 +201,20 @@ export function CmsBoard({ data, initialTab }: { data: CmsBoardData; initialTab:
                 onSelect: () => setCreateTopicOpen(true),
               }}
             />
-          )
+          ) : undefined
         }
-        search={{
-          value: search,
-          onChange: (value) => {
-            setSearch(value);
-            setPage(1);
-          },
-          placeholder: tab === "articles" ? t("articles.search") : t("faqs.search"),
-        }}
+        search={
+          tab === "legal"
+            ? undefined
+            : {
+                value: search,
+                onChange: (value) => {
+                  setSearch(value);
+                  setPage(1);
+                },
+                placeholder: tab === "articles" ? t("articles.search") : t("faqs.search"),
+              }
+        }
       />
 
       <AdminTabs value={tab} onValueChange={(next) => switchTab(next as CmsTab)}>
@@ -218,6 +223,7 @@ export function CmsBoard({ data, initialTab }: { data: CmsBoardData; initialTab:
             [
               ["articles", Newspaper],
               ["faqs", HelpCircle],
+              ["legal", Scale],
             ] as const
           ).map(([value, Icon]) => (
             <AdminTabsTrigger
@@ -252,7 +258,7 @@ export function CmsBoard({ data, initialTab }: { data: CmsBoardData; initialTab:
             },
           }}
         />
-      ) : (
+      ) : tab === "faqs" ? (
         <FaqDesk
           faqs={faqs}
           topics={sortedTopics}
@@ -262,6 +268,8 @@ export function CmsBoard({ data, initialTab }: { data: CmsBoardData; initialTab:
           onSelectId={setSelectedFaqId}
           onTopicCreated={handleTopicCreated}
         />
+      ) : (
+        <LegalDesk documents={data.legalDocuments} />
       )}
 
 

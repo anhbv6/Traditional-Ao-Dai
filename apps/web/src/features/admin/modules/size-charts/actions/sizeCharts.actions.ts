@@ -84,7 +84,14 @@ export async function quickCreateSizeAttributeAction(raw: z.input<typeof quickCr
     if (existing) {
       if (!existing.isActive) {
         await prisma.attributeValue.update({ where: { id: existing.id }, data: { isActive: true, name: label } });
-        revalidatePath("/admin/catalog/attributes");
+        await recordAudit({
+          actorId: auth.user.id,
+          action: "ATTRIBUTE_UPDATED",
+          targetType: "ATTRIBUTE",
+          targetId: existing.id,
+          metadata: { group: "SIZE", code: existing.code, isActive: true },
+        });
+        revalidatePath("/[locale]/admin/catalog/attributes", "page");
       }
       return { success: true as const, data: { label: existing.code } };
     }
@@ -113,8 +120,8 @@ export async function quickCreateSizeAttributeAction(raw: z.input<typeof quickCr
       targetId: created.id,
       metadata: { group: "SIZE", code: created.code },
     });
-    revalidatePath("/admin/catalog/attributes");
-    revalidatePath("/admin/products");
+    revalidatePath("/[locale]/admin/catalog/attributes", "page");
+    revalidatePath("/[locale]/admin/products", "page");
 
     return { success: true as const, data: { label: created.code } };
   } catch (error) {
@@ -124,9 +131,9 @@ export async function quickCreateSizeAttributeAction(raw: z.input<typeof quickCr
 }
 
 function revalidateSizeCharts(sizeChartId?: string) {
-  revalidatePath("/admin/catalog/size-charts");
-  if (sizeChartId) revalidatePath(`/admin/catalog/size-charts/${sizeChartId}`);
-  revalidatePath("/admin/catalog/categories");
+  revalidatePath("/[locale]/admin/catalog/size-charts", "page");
+  if (sizeChartId) revalidatePath("/[locale]/admin/catalog/size-charts/[id]", "page");
+  revalidatePath("/[locale]/admin/catalog/categories", "page");
 }
 
 type SizeChartInfo = z.infer<typeof createSizeChartSchema>;
@@ -207,19 +214,38 @@ export async function updateSizeChartInfoAction(raw: z.input<typeof updateSizeCh
     });
     if (!existing) return { success: false as const, error: "SIZE_CHART_NOT_FOUND" };
     // Bảng đang gắn cho loại sản phẩm hoặc trực tiếp cho sản phẩm thì không đổi nhóm hàng — tránh áp bảng áo dài cho quần/guốc
-    if (values.group !== existing.group && (existing._count.categories > 0 || existing._count.products > 0)) {
+    const groupChanged = values.group !== existing.group;
+    if (groupChanged && (existing._count.categories > 0 || existing._count.products > 0)) {
       return { success: false as const, error: "SIZE_CHART_GROUP_LOCKED" };
     }
-    if (isActive && existing._count.rows === 0) return { success: false as const, error: "SIZE_CHART_EMPTY" };
+    if (!groupChanged && isActive && existing._count.rows === 0) {
+      return { success: false as const, error: "SIZE_CHART_EMPTY" };
+    }
 
-    await prisma.sizeChart.update({ where: { id: sizeChartId }, data: { ...toSizeChartInfoData(values), isActive } });
+    if (groupChanged) {
+      // Đổi nhóm hàng (chỉ khi bảng chưa gắn loại/sản phẩm): dọn sạch cột/hàng cũ và khởi tạo lại cột gợi ý theo nhóm mới
+      await prisma.$transaction(async (tx) => {
+        await tx.sizeChartColumn.deleteMany({ where: { sizeChartId } });
+        await tx.sizeChartRow.deleteMany({ where: { sizeChartId } });
+        await tx.sizeChart.update({
+          where: { id: sizeChartId },
+          data: {
+            ...toSizeChartInfoData(values),
+            isActive: false,
+            ...buildStarterSizeChart(values.group),
+          },
+        });
+      });
+    } else {
+      await prisma.sizeChart.update({ where: { id: sizeChartId }, data: { ...toSizeChartInfoData(values), isActive } });
+    }
 
     await recordAudit({
       actorId: auth.user.id,
       action: "SIZE_CHART_UPDATED",
       targetType: "SIZE_CHART",
       targetId: sizeChartId,
-      metadata: { name: values.name, group: values.group, isActive },
+      metadata: { name: values.name, group: values.group, isActive: groupChanged ? false : isActive, groupChanged },
     });
     revalidateSizeCharts(sizeChartId);
 
@@ -405,21 +431,27 @@ export async function deleteSizeChartAction(sizeChartId: string) {
   if (!input.success) return input;
 
   try {
-    const chart = await prisma.sizeChart.findUnique({
-      where: { id: sizeChartId },
-      select: { name: true, _count: { select: { categories: true } } },
-    });
-    if (!chart) return { success: false as const, error: "SIZE_CHART_NOT_FOUND" };
-    const productCount = await prisma.product.count({ where: sizeChartUsageWhere(sizeChartId) });
-    if (chart._count.categories > 0 || productCount > 0) return { success: false as const, error: "SIZE_CHART_IN_USE" };
+    const deleted = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "SizeChart" WHERE "id" = ${sizeChartId} FOR UPDATE`;
+      const chart = await tx.sizeChart.findUnique({
+        where: { id: sizeChartId },
+        select: { name: true, _count: { select: { categories: true } } },
+      });
+      if (!chart) return { ok: false as const, error: "SIZE_CHART_NOT_FOUND" as const };
+      const productCount = await tx.product.count({ where: sizeChartUsageWhere(sizeChartId) });
+      if (chart._count.categories > 0 || productCount > 0) return { ok: false as const, error: "SIZE_CHART_IN_USE" as const };
 
-    await prisma.sizeChart.delete({ where: { id: sizeChartId } });
+      await tx.sizeChart.delete({ where: { id: sizeChartId } });
+      return { ok: true as const, name: chart.name };
+    });
+    if (!deleted.ok) return { success: false as const, error: deleted.error };
+
     await recordAudit({
       actorId: auth.user.id,
       action: "SIZE_CHART_DELETED",
       targetType: "SIZE_CHART",
       targetId: sizeChartId,
-      metadata: { name: chart.name },
+      metadata: { name: deleted.name },
     });
     revalidateSizeCharts();
 

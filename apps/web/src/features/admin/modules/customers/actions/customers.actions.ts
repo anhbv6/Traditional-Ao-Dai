@@ -41,8 +41,8 @@ export async function toggleCustomerActiveAction(raw: z.input<typeof toggleCusto
       metadata: isActive ? undefined : { reason: reason || null },
     });
 
-    revalidatePath("/admin/customers");
-    revalidatePath(`/admin/customers/${userId}`);
+    revalidatePath("/[locale]/admin/customers", "page");
+    revalidatePath("/[locale]/admin/customers/[id]", "page");
     return {
       success: true as const,
       data: {

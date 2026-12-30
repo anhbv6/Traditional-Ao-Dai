@@ -7,6 +7,7 @@ import { type Prisma } from "@repo/db";
 import { prisma } from "../../../core/server/db.server";
 import { parseActionInput } from "../../../core/server/actionInput";
 import { authorizeAdminAction } from "../../../core/server/adminAuth.server";
+import { getAuditIpAddress } from "../../../core/server/audit.server";
 import { ADMIN_MODULE_ACCESS } from "../../../core/session/permissions";
 import {
   applyPartnerMasks,
@@ -127,19 +128,21 @@ export async function saveShippingPaymentSettings(raw: unknown) {
   const updatedBy = auth.user.name || auth.user.email || auth.user.id;
 
   try {
-    const existingRow = await prisma.shippingPaymentPolicy.findUnique({ where: { id: 1 }, select: { settings: true } });
-    const mergedSecrets = mergeEncryptedSecrets(readEncryptedSecrets(existingRow?.settings), tokenUpdates);
-    const sanitizedSettings = applyPartnerMasks(settings, mergedSecrets);
-    const storedPayload = {
-      ...sanitizedSettings,
-      _partnerSecrets: mergedSecrets,
-    } as unknown as Prisma.InputJsonValue;
+    const ipAddress = await getAuditIpAddress();
+    const saved = await prisma.$transaction(async (tx) => {
+      const existingRow = await tx.shippingPaymentPolicy.findUnique({ where: { id: 1 }, select: { settings: true } });
+      const mergedSecrets = mergeEncryptedSecrets(readEncryptedSecrets(existingRow?.settings), tokenUpdates);
+      const sanitizedSettings = applyPartnerMasks(settings, mergedSecrets);
+      const storedPayload = {
+        ...sanitizedSettings,
+        _partnerSecrets: mergedSecrets,
+      } as unknown as Prisma.InputJsonValue;
 
-    const data = { version: version + 1, settings: storedPayload, updatedAt, updatedBy };
-    await prisma.$transaction(async (tx) => {
-      const result = version === 0
-        ? await tx.shippingPaymentPolicy.createMany({ data: [{ id: 1, ...data }], skipDuplicates: true })
-        : await tx.shippingPaymentPolicy.updateMany({ where: { id: 1, version }, data });
+      const data = { version: version + 1, settings: storedPayload, updatedAt, updatedBy };
+      const result =
+        version === 0
+          ? await tx.shippingPaymentPolicy.createMany({ data: [{ id: 1, ...data }], skipDuplicates: true })
+          : await tx.shippingPaymentPolicy.updateMany({ where: { id: 1, version }, data });
       if (result.count !== 1) throw new VersionConflict();
       await tx.auditLog.create({
         data: {
@@ -148,20 +151,22 @@ export async function saveShippingPaymentSettings(raw: unknown) {
           targetType: "SHIPPING_PAYMENT",
           targetId: "1",
           metadata: { version: data.version },
+          ipAddress,
         },
       });
+      return { version: data.version, partners: sanitizedSettings.partners };
     });
     updateTag(STOREFRONT_SETTINGS_TAG);
     revalidatePath("/", "layout");
-    revalidatePath("/admin/settings/shipping-payment");
-    revalidatePath("/admin/settings/general");
+    revalidatePath("/[locale]/admin/settings/shipping-payment", "page");
+    revalidatePath("/[locale]/admin/settings/general", "page");
     return {
       success: true as const,
       data: {
-        version: data.version,
+        version: saved.version,
         at: updatedAt.toISOString(),
         by: updatedBy,
-        partners: sanitizedSettings.partners,
+        partners: saved.partners,
       },
     };
   } catch (error) {

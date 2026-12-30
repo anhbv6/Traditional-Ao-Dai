@@ -10,6 +10,7 @@ import { prisma } from '../../src'
 import { seedAccounts } from './accounts'
 import { seedCatalog } from './catalog'
 import { seedContent } from './content'
+import { seedLegalDocuments } from './legal'
 import { seedAttributes, seedMaterials } from './materials'
 import { seedOperations } from './operations'
 import { type SeedConfig } from './types'
@@ -42,6 +43,7 @@ async function main() {
   await seedAttributes()
   const materials = config.demo ? await seedMaterials() : {}
   const catalog = await seedCatalog({ demo: config.demo, materials })
+  await seedLegalDocuments(accounts.admin.id)
 
   if (config.demo) {
     await seedOperations({ catalog, accounts, materials })

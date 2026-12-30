@@ -97,7 +97,7 @@ Web và API chạy cùng origin (Next.js rewrites `/api/*`), mọi cookie dướ
 | `admin_token` | ✅ | Strict | `POST /auth/admin/login` | Access token Admin/Staff (gắn `UserSession`) |
 | `admin_session` | ❌ | Strict | Cùng lúc với `admin_token` | Vai trò để hiển thị UI — KHÔNG dùng phân quyền |
 
-- `POST /auth/admin/login` **không trả token trong body**, chỉ trả `data.user`.
+- `POST /auth/admin/login` **không trả token trong body**, chỉ trả `data.role`.
 - `POST /auth/admin/logout` không yêu cầu header Bearer: đọc `admin_token` từ cookie, thu hồi phiên và luôn xóa cookie.
 - Refresh thất bại → Backend xóa `refreshToken` + `has_session`.
 

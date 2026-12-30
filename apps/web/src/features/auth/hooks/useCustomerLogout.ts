@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useNotify } from '@/hooks/useNotify';
 import { useRouter } from '@/i18n/routing';
 import { logoutApi } from '../api/auth.api';
 import { useAuthStore } from '../store/authStore';
@@ -11,19 +12,23 @@ import { useAuthStore } from '../store/authStore';
  */
 export function useCustomerLogout(beforeRedirect?: () => Promise<void> | void) {
   const router = useRouter();
+  const notify = useNotify();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const logout = async () => {
     setIsLoggingOut(true);
     try {
       await logoutApi();
-    } catch {
-      // Phiên phía server có thể đã hết — vẫn tiếp tục đăng xuất phía client
-    } finally {
       useAuthStore.getState().logout();
-      await beforeRedirect?.();
-      router.push('/login');
-      router.refresh();
+      try {
+        await beforeRedirect?.();
+      } finally {
+        router.replace('/login');
+        router.refresh();
+      }
+    } catch (error) {
+      notify.error(error);
+    } finally {
       setIsLoggingOut(false);
     }
   };

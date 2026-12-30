@@ -5,12 +5,14 @@ import { Link } from '@/i18n/routing';
 interface LoginRememberForgotProps {
   rememberMe: boolean;
   setRememberMe: (val: boolean) => void;
+  showForgot: boolean;
   t: (key: string) => string;
 }
 
 export function LoginRememberForgot({
   rememberMe,
   setRememberMe,
+  showForgot,
   t,
 }: LoginRememberForgotProps) {
   return (
@@ -28,12 +30,14 @@ export function LoginRememberForgot({
           {t('rememberMe')}
         </label>
       </div>
-      <Link
-        href="/forgot"
-        className="font-semibold text-[var(--primary-ink)] hover:text-[var(--accent-color)] transition-colors underline decoration-[var(--primary-ink)]/20 underline-offset-4"
-      >
-        {t('forgotPassword')}
-      </Link>
+      {showForgot && (
+        <Link
+          href="/forgot"
+          className="font-semibold text-[var(--primary-ink)] hover:text-[var(--accent-color)] transition-colors underline decoration-[var(--primary-ink)]/20 underline-offset-4"
+        >
+          {t('forgotPassword')}
+        </Link>
+      )}
     </div>
   );
 }

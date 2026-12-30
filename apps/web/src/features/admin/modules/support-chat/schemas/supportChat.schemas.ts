@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const safeImageUrl = z.string().regex(/^(https:\/\/|\/)/, "INVALID_IMAGE_URL").max(500);
+const safeImageUrl = z.string().regex(/^(https:\/\/|\/(?!\/))/, "INVALID_IMAGE_URL").max(500);
 
 export const conversationIdSchema = z.object({
   conversationId: z.string().uuid("VALIDATION_ERROR"),

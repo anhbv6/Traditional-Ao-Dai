@@ -1,7 +1,7 @@
 import { type Request, type Response, type NextFunction } from 'express'
 import { JsonWebTokenError, TokenExpiredError } from 'jsonwebtoken'
 import { prisma, type Role } from '@repo/db'
-import { AUTH_COOKIES, isAdminAreaRole } from '@repo/shared'
+import { AUTH_COOKIES, isAdminAreaRole, TOKEN_AUDIENCES } from '@repo/shared'
 import { verifyToken, type JWTPayload } from '../security/jwt'
 import { isSessionUsable, touchSession } from '../security/session'
 import { AppError } from '../http/AppError'
@@ -36,7 +36,7 @@ function extractAdminCookie(req: Request): string | undefined {
  * chậm nhất khi access token hết hạn (refresh sẽ bị từ chối).
  */
 function resolveStoreToken(token: string): JWTPayload {
-  const decoded = verifyToken(token, 'store')
+  const decoded = verifyToken(token, TOKEN_AUDIENCES.store)
   if (decoded.tokenType !== 'access') {
     throw new AppError(401, 'INVALID_TOKEN_TYPE')
   }
@@ -48,7 +48,7 @@ function resolveStoreToken(token: string): JWTPayload {
  * tài khoản còn hoạt động và vai trò khớp DB -> đăng xuất / khóa tài khoản có hiệu lực ngay lập tức.
  */
 async function resolveAdminToken(token: string): Promise<JWTPayload> {
-  const decoded = verifyToken(token, 'admin')
+  const decoded = verifyToken(token, TOKEN_AUDIENCES.admin)
   if (decoded.tokenType !== 'access') {
     throw new AppError(401, 'INVALID_TOKEN_TYPE')
   }
@@ -107,18 +107,48 @@ export async function requireAuth(req: AuthenticatedRequest, res: Response, next
 }
 
 /**
- * Chấp nhận phiên của bất kỳ khu nào: Bearer storefront, nếu không có thì cookie quản trị.
- * Chỉ dùng cho endpoint phục vụ cả hai khu (vd. upload ảnh).
+ * Bắt buộc phiên quản trị (cookie httpOnly `admin_token`, kiểm tra DB tức thì).
+ * Dùng cho endpoint dùng chung nhưng thao tác tài nguyên quản trị (vd. upload ảnh vào thư mục quản trị).
+ */
+export async function requireAdminAuth(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+  const adminCookie = extractAdminCookie(req)
+  if (!adminCookie) {
+    return next(new AppError(403, 'INSUFFICIENT_PERMISSIONS'))
+  }
+
+  try {
+    req.user = await resolveAdminToken(adminCookie)
+    return next()
+  } catch (error) {
+    return next(toAuthError(error))
+  }
+}
+
+/**
+ * Chấp nhận phiên của bất kỳ khu nào: Bearer storefront hoặc cookie quản trị.
+ * Nếu Bearer storefront hết hạn/không hợp lệ nhưng có cookie quản trị hợp lệ thì tự động dùng phiên quản trị.
+ * Chỉ dùng cho endpoint phục vụ cả hai khu (vd. upload ảnh thư mục dùng chung).
  */
 export async function requireAnyAuth(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
   const bearer = extractBearerToken(req)
-  const adminCookie = bearer ? undefined : extractAdminCookie(req)
+  const adminCookie = extractAdminCookie(req)
   if (!bearer && !adminCookie) {
     return next(new AppError(401, 'AUTHENTICATION_TOKEN_REQUIRED'))
   }
 
+  if (bearer) {
+    try {
+      req.user = resolveStoreToken(bearer)
+      return next()
+    } catch (bearerError) {
+      if (!adminCookie) {
+        return next(toAuthError(bearerError))
+      }
+    }
+  }
+
   try {
-    req.user = bearer ? resolveStoreToken(bearer) : await resolveAdminToken(adminCookie!)
+    req.user = await resolveAdminToken(adminCookie!)
     return next()
   } catch (error) {
     return next(toAuthError(error))

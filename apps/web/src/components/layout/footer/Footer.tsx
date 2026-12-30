@@ -134,7 +134,7 @@ export async function Footer() {
         { label: t('company.story'), href: '/about' },
         { label: t('company.news'), href: '/news' },
         { label: t('company.contact'), href: '/contact' },
-        { label: t('legal.privacy'), href: '/terms#privacy' },
+        { label: t('legal.privacy'), href: '/privacy' },
         { label: t('legal.terms'), href: '/terms' },
       ],
     },

@@ -17,7 +17,7 @@ export default async function AdminProductDetailPage({ params }: { params: Promi
 
   // id không phải uuid thì Prisma báo lỗi kiểu dữ liệu → coi như không tồn tại
   const [product, options] = await Promise.all([
-    /^[0-9a-f-]{36}$/i.test(id) ? getAdminProductDetailQuery(id) : null,
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ? getAdminProductDetailQuery(id) : null,
     getAdminProductEditorOptionsQuery(),
   ]);
   if (!product || options.categories.length === 0) notFound();

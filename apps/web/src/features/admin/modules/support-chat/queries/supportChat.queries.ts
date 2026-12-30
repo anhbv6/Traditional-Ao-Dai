@@ -92,13 +92,15 @@ export async function getSupportConversationDetailQuery(
           attachments: true,
           createdAt: true,
         },
-        orderBy: { createdAt: "asc" },
+        // Lấy 80 tin nhắn MỚI NHẤT rồi đảo lại theo thứ tự thời gian tăng dần để không mất tin khi hội thoại > 80 tin
+        orderBy: { createdAt: "desc" },
         take: 80,
       },
     },
   });
 
   if (!row) return null;
+  const chronologicalMessages = [...row.messages].reverse();
 
   let customerContext: SupportCustomerContext | null = null;
   if (row.customer) {
@@ -142,7 +144,7 @@ export async function getSupportConversationDetailQuery(
 
   return {
     ...toListItem(row),
-    messages: row.messages.map((m) => ({
+    messages: chronologicalMessages.map((m) => ({
       id: m.id,
       senderType: m.senderType,
       senderName: m.senderName,

@@ -4,11 +4,10 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { newPasswordSchema } from "@repo/shared/validation";
-import { establishCustomerSession } from "@/features/auth";
+import { customerQueryKey, establishCustomerSession } from "@/features/auth";
 import { useNotify } from "@/hooks/useNotify";
 import { extractErrorMessage, notifyDevCode } from "@/lib/messages";
 import { registerFromOrderApi, sendOrderOtpApi } from "../api/orders.api";
-import { ORDER_QUERY_KEYS } from "../constants/orderQueryKeys";
 
 /**
  * Hộp "Tạo tài khoản" ở trang cảm ơn: gửi OTP tới SĐT của đơn → nhập mã + mật khẩu (hoặc Google).
@@ -42,10 +41,10 @@ export function useClaimAccount(token: string, onCreated?: () => void) {
       registerFromOrderApi({ ...payload, token, code }),
     onSuccess: async (data) => {
       onCreated?.();
-      await establishCustomerSession(data.accessToken);
+      establishCustomerSession(data);
       setOutcome("created");
       notify.success(t("responses.REGISTER_FROM_ORDER_SUCCESS"));
-      await queryClient.invalidateQueries({ queryKey: ORDER_QUERY_KEYS.all });
+      await queryClient.invalidateQueries({ queryKey: customerQueryKey(data.user.id, "orders") });
     },
     onError: (error) => {
       if (extractErrorMessage(error) === "ORDER_ACCOUNT_EXISTS") {

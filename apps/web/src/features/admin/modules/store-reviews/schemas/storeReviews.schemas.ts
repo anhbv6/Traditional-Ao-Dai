@@ -11,7 +11,7 @@ const optionalShortText = (max: number) =>
     .nullable()
     .transform((value) => (value && value.length > 0 ? value : null));
 
-/** Chỉ cho phép URL ảnh hợp lệ (https hoặc đường dẫn tương đối bắt đầu bằng /) */
+/** Chỉ cho phép URL ảnh hợp lệ (https hoặc đường dẫn tương đối nội bộ bắt đầu bằng / không phải //) */
 const optionalPhotoUrl = z
   .string()
   .trim()
@@ -19,7 +19,7 @@ const optionalPhotoUrl = z
   .optional()
   .nullable()
   .refine(
-    (value) => !value || value.startsWith("https://") || value.startsWith("http://") || value.startsWith("/"),
+    (value) => !value || /^(https:\/\/|\/(?!\/))/.test(value),
     "INVALID_IMAGE_URL"
   )
   .transform((value) => (value && value.length > 0 ? value : null));

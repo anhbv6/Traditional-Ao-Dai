@@ -1,4 +1,5 @@
-import { AUTH_COOKIES } from '@repo/shared';
+import { AUTH_COOKIES, type ApiResponse, type StorefrontSessionDto } from '@repo/shared';
+import { customerLoginPath, requiresCustomerSession } from './storefront-session';
 
 /**
  * HTTP client dùng chung cho toàn bộ Frontend.
@@ -34,8 +35,9 @@ export class HttpError extends Error {
 export interface ApiClientAuthHandlers {
   /** Access token khách hàng đang giữ trong bộ nhớ */
   getAccessToken: () => string | null;
-  /** Lưu access token mới sau khi refresh thành công */
-  onAccessTokenRefreshed: (accessToken: string) => void;
+  getSessionVersion: () => number;
+  /** Đồng bộ token và người dùng từ phiên được Backend xác thực. */
+  onSessionRefreshed: (session: StorefrontSessionDto) => void;
   /** Refresh thất bại -> xóa trạng thái đăng nhập phía client */
   onSessionExpired: () => void;
 }
@@ -73,16 +75,12 @@ function getLocalePrefix(pathname: string) {
 function redirectToLoginAfterSessionExpired() {
   if (typeof window === 'undefined') return;
 
-  const { pathname } = window.location;
+  const { pathname, search, hash } = window.location;
   const locale = getLocalePrefix(pathname);
-  const isProfileRoute = pathname.split('/').filter(Boolean).includes('profile');
-  if (!isProfileRoute) return;
+  const pathWithoutLocale = pathname.replace(/^\/(vi|en)(?=\/|$)/, '');
+  if (!requiresCustomerSession(pathWithoutLocale)) return;
 
-  const loginPath = `/${locale}/login`;
-  if (pathname === loginPath) return;
-
-  window.sessionStorage.setItem('auth:session-expired', 'true');
-  window.location.assign(`${loginPath}?redirect=${encodeURIComponent(pathname)}`);
+  window.location.replace('/' + locale + customerLoginPath(pathname + search + hash, true));
 }
 
 /**
@@ -119,40 +117,51 @@ function buildFullUrl(url: string, queryString: string): string {
   return `${base}${path}${finalQuery}`;
 }
 
-// Single-flight: nhiều request cùng gặp 401 chỉ gọi refresh một lần
+// Chờ refresh hiện tại hoàn tất trước khi ghi hoặc xóa cookie phiên cùng tab.
 let refreshTokenPromise: Promise<string | undefined> | null = null;
+let pendingSessionChanges = 0;
 
-/**
- * Làm mới access token khách hàng bằng refresh token (cookie httpOnly do Backend quản lý)
- */
-export const refreshBrowserToken = async (): Promise<string | undefined> => {
-  if (refreshTokenPromise) {
-    return refreshTokenPromise;
+/** Ngăn refresh chồng lên thao tác đổi phiên storefront đang ghi cookie. */
+export async function runCustomerSessionChange<T>(change: () => Promise<T>): Promise<T> {
+  pendingSessionChanges += 1;
+  try {
+    await refreshTokenPromise?.catch(() => undefined);
+    return await change();
+  } finally {
+    pendingSessionChanges -= 1;
   }
+}
 
+/** Làm mới phiên storefront. Lỗi tạm thời giữ nguyên trạng thái và cookie. */
+export const refreshBrowserToken = async (): Promise<string | undefined> => {
+  if (pendingSessionChanges) return undefined;
+  if (refreshTokenPromise) return refreshTokenPromise;
+
+  const version = authHandlers?.getSessionVersion();
   refreshTokenPromise = (async () => {
     try {
       const res = await fetch(buildFullUrl('/auth/refresh-token', ''), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
       });
 
       const isJson = res.headers.get('content-type')?.includes('application/json');
-      const payload = (isJson ? await res.json() : await res.text()) as { data?: { accessToken?: string } } | string;
-      const accessToken = typeof payload === 'object' ? payload.data?.accessToken : undefined;
+      const payload: unknown = isJson ? await res.json() : await res.text();
+      if (pendingSessionChanges || version !== authHandlers?.getSessionVersion()) return undefined;
 
-      if (!res.ok || !accessToken) {
+      if (res.status === 401) {
         authHandlers?.onSessionExpired();
         redirectToLoginAfterSessionExpired();
-        if (!res.ok) {
-          throw new HttpError({ status: res.status, payload });
-        }
         return undefined;
       }
+      if (!res.ok) throw new HttpError({ status: res.status, payload });
 
-      authHandlers?.onAccessTokenRefreshed(accessToken);
-      return accessToken;
+      const response = payload as ApiResponse<StorefrontSessionDto> | null;
+      const session = response?.status === 'success' ? response.data : undefined;
+      if (!session?.accessToken || !session.user?.id) throw new HttpError({ status: 502, payload });
+
+      authHandlers?.onSessionRefreshed(session);
+      return session.accessToken;
     } finally {
       refreshTokenPromise = null;
     }
@@ -198,6 +207,7 @@ const request = async <ResponseData>(
   // Đính kèm Bearer Token từ Zustand Store
   let token: string | undefined;
   const isServer = typeof window === 'undefined';
+  const sessionVersion = authHandlers?.getSessionVersion();
 
   if (!options?.skipAuth && !isServer) {
     token = authHandlers?.getAccessToken() || undefined;
@@ -233,22 +243,22 @@ const request = async <ResponseData>(
     !isServer &&
     options?.retryOnUnauthorized !== false &&
     !options?.skipAuth &&
+    !pendingSessionChanges &&
+    sessionVersion === authHandlers?.getSessionVersion() &&
     hasCustomerSession()
   ) {
-    try {
-      const nextAccessToken = await refreshBrowserToken();
-      if (nextAccessToken) {
-        return request<ResponseData>(method, url, {
-          ...options,
-          retryOnUnauthorized: false,
-          headers: {
-            ...options?.headers,
-            Authorization: `Bearer ${nextAccessToken}`,
-          },
-        });
-      }
-    } catch {
-      // Refresh token failed -> Rơi xuống throw HttpError bên dưới
+    const currentToken = authHandlers?.getAccessToken();
+    const nextAccessToken = currentToken && currentToken !== token ? currentToken : await refreshBrowserToken();
+    // Không gửi lại request của tài khoản cũ bằng token của tài khoản vừa đổi.
+    if (nextAccessToken && sessionVersion === authHandlers?.getSessionVersion()) {
+      return request<ResponseData>(method, url, {
+        ...options,
+        retryOnUnauthorized: false,
+        headers: {
+          ...options?.headers,
+          Authorization: `Bearer ${nextAccessToken}`,
+        },
+      });
     }
   }
 

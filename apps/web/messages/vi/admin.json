@@ -926,7 +926,8 @@
     "tab": {
       "articles": "Bài viết",
       "comments": "Bình luận",
-      "faqs": "Câu hỏi thường gặp"
+      "faqs": "Câu hỏi thường gặp",
+      "legal": "Trang pháp lý"
     },
     "storefrontNote": "Trang Tin tức và FAQs ở cửa hàng vẫn đang hiển thị nội dung mẫu. Bài và câu hỏi soạn ở đây sẽ lên trang khi storefront nối API nội dung.",
     "filter": {
@@ -977,7 +978,57 @@
       "commentShown": "Đã duyệt hiển thị bình luận",
       "commentHidden": "Đã ẩn bình luận",
       "commentRejected": "Đã từ chối bình luận",
-      "commentDeleted": "Đã xóa bình luận"
+      "commentDeleted": "Đã xóa bình luận",
+      "legalSaved": "Đã lưu văn bản pháp lý"
+    },
+    "legal": {
+      "listTitle": "Văn bản pháp lý",
+      "listDescription": "Hiển thị tách biệt trên cửa hàng và dùng cho xác minh Google OAuth.",
+      "docs": {
+        "terms": { "name": "Điều khoản sử dụng" },
+        "privacy": { "name": "Chính sách bảo mật" }
+      },
+      "status": {
+        "saved": "Đang dùng bản quản trị",
+        "fallback": "Đang dùng bản mặc định"
+      },
+      "fallbackHint": "Nếu chưa lưu bản riêng trong cơ sở dữ liệu, cửa hàng tự hiển thị nội dung song ngữ mặc định của hệ thống.",
+      "updatedMeta": "Cập nhật gần nhất: {date} · Bởi {actor}",
+      "neverSaved": "Chưa lưu trong quản trị",
+      "viewPage": "Xem trang",
+      "langHint": "Chuyển đổi ngôn ngữ để soạn tiêu đề, mô tả và nội dung tiếng Việt / tiếng Anh.",
+      "fields": {
+        "title": "Tiêu đề trang",
+        "effectiveDate": "Ngày hiệu lực",
+        "subtitle": "Mô tả mở đầu",
+        "content": "Nội dung văn bản"
+      },
+      "hints": {
+        "effectiveDate": "Ngày văn bản bắt đầu có hiệu lực hiển thị ở đầu trang pháp lý.",
+        "subtitle": "Đoạn dẫn ngắn hiển thị ngay dưới tiêu đề và dùng làm mô tả SEO.",
+        "content": "Dùng '## ' để tạo tiêu đề mục (tự sinh mục lục), dòng trống để ngăn đoạn và '- ' ở đầu dòng để tạo danh sách."
+      },
+      "placeholders": {
+        "title": "Vui lòng nhập tiêu đề văn bản",
+        "subtitle": "Vui lòng nhập mô tả ngắn về phạm vi áp dụng",
+        "content": "## 1. Điều khoản chung\n\nNhập nội dung đoạn văn...\n\n- Gạch đầu dòng thứ nhất\n- Gạch đầu dòng thứ hai"
+      },
+      "errors": {
+        "titleRequired": "Vui lòng nhập tiêu đề tiếng Việt.",
+        "contentRequired": "Vui lòng nhập nội dung tiếng Việt."
+      },
+      "mode": {
+        "write": "Soạn thảo",
+        "preview": "Xem trước"
+      },
+      "stats": "{sections} mục · {words} từ",
+      "previewEmpty": "Chưa có nội dung để xem trước.",
+      "savedNotice": "Mỗi lần lưu sẽ tự động tăng số phiên bản và ghi nhật ký kiểm toán.",
+      "unsavedSwitch": {
+        "title": "Bỏ thay đổi chưa lưu?",
+        "description": "Bạn đang có chỉnh sửa chưa lưu ở văn bản hiện tại. Nếu chuyển sang văn bản khác, các thay đổi này sẽ bị mất.",
+        "confirm": "Chuyển và bỏ thay đổi"
+      }
     },
     "createArticle": {
       "title": "Tạo bài viết mới",

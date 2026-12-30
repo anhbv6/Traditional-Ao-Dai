@@ -31,9 +31,9 @@ const isUniqueViolation = (error: unknown) =>
   error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
 
 function revalidateAttributes() {
-  revalidatePath("/admin/catalog/attributes");
+  revalidatePath("/[locale]/admin/catalog/attributes", "page");
   // Form sản phẩm hiển thị đặc tính thiết kế theo nhóm
-  revalidatePath("/admin/products");
+  revalidatePath("/[locale]/admin/products", "page");
 }
 
 /** Dữ liệu ghi Prisma của một giá trị — mã màu / họ màu chỉ có nghĩa với COLOR; imageUrl chỉ dùng cho đặc tính thiết kế */
@@ -146,7 +146,7 @@ export async function updateAttributeAction(raw: z.input<typeof updateAttributeS
   try {
     const existing = await prisma.attributeValue.findUnique({
       where: { id: attributeId },
-      select: { groupId: true, code: true, group: { select: { code: true } } },
+      select: { groupId: true, code: true, name: true, group: { select: { code: true } } },
     });
     if (!existing) return { success: false as const, error: "ATTRIBUTE_NOT_FOUND" };
     if (existing.groupId !== groupId) return { success: false as const, error: "VALIDATION_ERROR" };
@@ -154,10 +154,25 @@ export async function updateAttributeAction(raw: z.input<typeof updateAttributeS
 
     const nextCode =
       existing.group.code === "SIZE" ? normalizeSizeCode(values.name) || existing.code : existing.code;
+    const nextData = toAttributeData(values, nextCode, existing.group.code);
 
-    await prisma.attributeValue.update({
-      where: { id: attributeId },
-      data: toAttributeData(values, nextCode, existing.group.code),
+    await prisma.$transaction(async (tx) => {
+      await tx.attributeValue.update({
+        where: { id: attributeId },
+        data: nextData,
+      });
+      // Đồng bộ nhãn hiển thị trên các biến thể SKU khi đổi mã SIZE hoặc tên COLOR
+      if (existing.group.code === "SIZE" && nextCode !== existing.code) {
+        await tx.productVariant.updateMany({
+          where: { size: existing.code },
+          data: { size: nextCode },
+        });
+      } else if (existing.group.code === "COLOR" && nextData.name !== existing.name) {
+        await tx.productVariant.updateMany({
+          where: { colorId: attributeId },
+          data: { color: nextData.name },
+        });
+      }
     });
     await recordAudit({
       actorId: auth.user.id,
@@ -184,8 +199,16 @@ export async function reorderAttributesAction(raw: z.input<typeof reorderAttribu
   const { groupId, orderedIds } = input.data;
 
   try {
-    const count = await prisma.attributeValue.count({ where: { groupId, id: { in: orderedIds } } });
-    if (count !== orderedIds.length) return { success: false as const, error: "ATTRIBUTE_NOT_FOUND" };
+    const allInGroup = await prisma.attributeValue.findMany({ where: { groupId }, select: { id: true } });
+    const allIds = new Set(allInGroup.map((v) => v.id));
+    const uniqueOrdered = new Set(orderedIds);
+    if (
+      allInGroup.length !== orderedIds.length ||
+      uniqueOrdered.size !== allInGroup.length ||
+      orderedIds.some((id) => !allIds.has(id))
+    ) {
+      return { success: false as const, error: "ATTRIBUTE_NOT_FOUND" };
+    }
     await prisma.$transaction(
       orderedIds.map((id, position) => prisma.attributeValue.update({ where: { id }, data: { position } }))
     );
@@ -206,20 +229,39 @@ export async function deleteAttributeAction(raw: z.input<typeof attributeIdSchem
   const { attributeId } = input.data;
 
   try {
-    const existing = await prisma.attributeValue.findUnique({
-      where: { id: attributeId },
-      include: { group: { select: { code: true } } },
-    });
-    if (!existing) return { success: false as const, error: "ATTRIBUTE_NOT_FOUND" };
-    const inUse =
-      existing.group.code === "COLOR"
-        ? await prisma.productVariant.count({ where: { color: { equals: existing.name, mode: "insensitive" } } })
-        : existing.group.code === "SIZE"
-          ? await prisma.productVariant.count({ where: { size: existing.code } })
-          : await prisma.productAttribute.count({ where: { attributeValueId: attributeId } });
-    if (inUse > 0) return { success: false as const, error: "ATTRIBUTE_IN_USE" };
+    const result = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "AttributeValue" WHERE "id" = ${attributeId} FOR UPDATE`;
+      const existing = await tx.attributeValue.findUnique({
+        where: { id: attributeId },
+        include: { group: { select: { code: true } } },
+      });
+      if (!existing) return { ok: false as const, error: "ATTRIBUTE_NOT_FOUND" as const };
 
-    await prisma.attributeValue.delete({ where: { id: attributeId } });
+      let inUse = 0;
+      if (existing.group.code === "COLOR") {
+        // Màu có thể đang gắn ở SKU (colorId hoặc tên color), cây vải, bảng màu chất liệu hoặc màu chính sản phẩm
+        const [variantCount, fabricCount, materialCount, productPrimaryCount] = await Promise.all([
+          tx.productVariant.count({
+            where: { OR: [{ colorId: attributeId }, { color: { equals: existing.name, mode: "insensitive" } }] },
+          }),
+          tx.fabric.count({ where: { colorId: attributeId } }),
+          tx.material.count({ where: { colorIds: { has: attributeId } } }),
+          tx.product.count({ where: { primaryColorId: attributeId } }),
+        ]);
+        inUse = variantCount + fabricCount + materialCount + productPrimaryCount;
+      } else if (existing.group.code === "SIZE") {
+        inUse = await tx.productVariant.count({ where: { size: existing.code } });
+      } else {
+        inUse = await tx.productAttribute.count({ where: { attributeValueId: attributeId } });
+      }
+
+      if (inUse > 0) return { ok: false as const, error: "ATTRIBUTE_IN_USE" as const };
+
+      await tx.attributeValue.delete({ where: { id: attributeId } });
+      return { ok: true as const, existing };
+    });
+    if (!result.ok) return { success: false as const, error: result.error };
+    const { existing } = result;
     await recordAudit({
       actorId: auth.user.id,
       action: "ATTRIBUTE_DELETED",
@@ -385,15 +427,25 @@ export async function reorderAttributeGroupsAction(raw: z.input<typeof reorderAt
   const { orderedIds } = input.data;
 
   try {
-    const groups = await prisma.attributeGroup.findMany({
-      where: { id: { in: orderedIds } },
-      select: { id: true, code: true, isSystem: true },
+    const allCustomGroups = await prisma.attributeGroup.findMany({
+      where: { isSystem: false, code: { notIn: ["COLOR", "SIZE"] } },
+      select: { id: true },
     });
-    if (groups.length !== orderedIds.length) {
+    const customIds = new Set(allCustomGroups.map((g) => g.id));
+    const uniqueOrdered = new Set(orderedIds);
+    if (orderedIds.some((id) => !customIds.has(id))) {
+      // Phân biệt nhóm hệ thống vs không tồn tại để trả mã lỗi chính xác
+      const found = await prisma.attributeGroup.findMany({
+        where: { id: { in: orderedIds } },
+        select: { id: true, code: true, isSystem: true },
+      });
+      if (found.some((g) => g.isSystem || isVariantGroup(g.code))) {
+        return { success: false as const, error: "ATTRIBUTE_GROUP_SYSTEM_LOCKED" };
+      }
       return { success: false as const, error: "ATTRIBUTE_GROUP_NOT_FOUND" };
     }
-    if (groups.some((g) => g.isSystem || isVariantGroup(g.code))) {
-      return { success: false as const, error: "ATTRIBUTE_GROUP_SYSTEM_LOCKED" };
+    if (allCustomGroups.length !== orderedIds.length || uniqueOrdered.size !== allCustomGroups.length) {
+      return { success: false as const, error: "VALIDATION_ERROR" };
     }
 
     await prisma.$transaction(

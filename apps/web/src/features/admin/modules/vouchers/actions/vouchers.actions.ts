@@ -41,8 +41,8 @@ function toData(values: FormOutput) {
 const isUniqueViolation = (error: unknown) => error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
 
 function revalidateVouchers(voucherId?: string) {
-  revalidatePath("/admin/vouchers");
-  if (voucherId) revalidatePath(`/admin/vouchers/${voucherId}`);
+  revalidatePath("/[locale]/admin/vouchers", "page");
+  if (voucherId) revalidatePath("/[locale]/admin/vouchers/[id]", "page");
 }
 
 /** Tạo coupon mới */
@@ -73,11 +73,20 @@ export async function updateVoucherAction(raw: z.input<typeof updateVoucherSchem
   const { voucherId, values } = input.data;
 
   try {
-    const current = await prisma.voucher.findUnique({ where: { id: voucherId }, select: { code: true, _count: { select: { orders: true } } } });
-    if (!current) return { success: false as const, error: "VOUCHER_NOT_FOUND" };
-    if (current._count.orders > 0 && current.code !== values.code) return { success: false as const, error: "VOUCHER_IN_USE" };
+    const result = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Voucher" WHERE "id" = ${voucherId} FOR UPDATE`;
+      const current = await tx.voucher.findUnique({
+        where: { id: voucherId },
+        select: { code: true, _count: { select: { orders: true } } },
+      });
+      if (!current) return { ok: false as const, error: "VOUCHER_NOT_FOUND" as const };
+      if (current._count.orders > 0 && current.code !== values.code) return { ok: false as const, error: "VOUCHER_IN_USE" as const };
 
-    const updated = await prisma.voucher.update({ where: { id: voucherId }, data: toData(values), select: voucherSelect });
+      const updated = await tx.voucher.update({ where: { id: voucherId }, data: toData(values), select: voucherSelect });
+      return { ok: true as const, updated };
+    });
+    if (!result.ok) return { success: false as const, error: result.error };
+    const { updated } = result;
     await recordAudit({ actorId: auth.user.id, action: "VOUCHER_UPDATED", targetType: "VOUCHER", targetId: voucherId, metadata: { code: updated.code } });
     revalidateVouchers(voucherId);
     return { success: true as const, data: toAdminVoucher(updated) };
@@ -166,11 +175,19 @@ export async function deleteVoucherAction(raw: z.input<typeof voucherIdSchema>) 
   const { voucherId } = input.data;
 
   try {
-    const voucher = await prisma.voucher.findUnique({ where: { id: voucherId }, select: { code: true, _count: { select: { orders: true } } } });
-    if (!voucher) return { success: false as const, error: "VOUCHER_NOT_FOUND" };
-    if (voucher._count.orders > 0) return { success: false as const, error: "VOUCHER_IN_USE" };
-    await prisma.voucher.delete({ where: { id: voucherId } });
-    await recordAudit({ actorId: auth.user.id, action: "VOUCHER_DELETED", targetType: "VOUCHER", targetId: voucherId, metadata: { code: voucher.code } });
+    const deleted = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Voucher" WHERE "id" = ${voucherId} FOR UPDATE`;
+      const voucher = await tx.voucher.findUnique({
+        where: { id: voucherId },
+        select: { code: true, _count: { select: { orders: true } } },
+      });
+      if (!voucher) return { ok: false as const, error: "VOUCHER_NOT_FOUND" as const };
+      if (voucher._count.orders > 0) return { ok: false as const, error: "VOUCHER_IN_USE" as const };
+      await tx.voucher.delete({ where: { id: voucherId } });
+      return { ok: true as const, code: voucher.code };
+    });
+    if (!deleted.ok) return { success: false as const, error: deleted.error };
+    await recordAudit({ actorId: auth.user.id, action: "VOUCHER_DELETED", targetType: "VOUCHER", targetId: voucherId, metadata: { code: deleted.code } });
     revalidateVouchers();
     return { success: true as const, data: { id: voucherId } };
   } catch (error) {

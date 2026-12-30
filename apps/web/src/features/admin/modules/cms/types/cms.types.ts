@@ -1,3 +1,5 @@
+import { type LegalDocumentSlug } from "@repo/shared/legal";
+
 export interface AdminArticleCategory {
   id: string;
   code: string;
@@ -123,11 +125,30 @@ export interface AdminFaq {
   updatedAt: string;
 }
 
+export interface AdminLegalDocument {
+  id: string | null;
+  slug: LegalDocumentSlug;
+  title: string;
+  titleEn: string | null;
+  subtitle: string | null;
+  subtitleEn: string | null;
+  content: string;
+  contentEn: string | null;
+  version: number;
+  /** `YYYY-MM-DD` theo giờ Việt Nam để dùng trực tiếp với `AdminDatePicker` */
+  effectiveDate: string;
+  updatedByName: string | null;
+  updatedAt: string | null;
+  /** `false` khi chưa có bản ghi trong DB (storefront đang dùng bản dịch tĩnh mặc định) */
+  isConfigured: boolean;
+}
+
 export interface CmsBoardData {
   articles: AdminArticleRow[];
   articleCategories: AdminArticleCategory[];
   faqs: AdminFaq[];
   faqTopics: AdminFaqTopic[];
+  legalDocuments: AdminLegalDocument[];
   comments: AdminArticleComment[];
 }
 
@@ -160,4 +181,15 @@ export interface FaqTopicFormValues {
   code: string;
   name: string;
   nameEn: string;
+}
+
+export interface LegalDocumentFormValues {
+  slug: LegalDocumentSlug;
+  title: string;
+  titleEn: string;
+  subtitle: string;
+  subtitleEn: string;
+  content: string;
+  contentEn: string;
+  effectiveDate: string;
 }

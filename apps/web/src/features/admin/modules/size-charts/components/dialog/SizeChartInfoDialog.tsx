@@ -117,8 +117,8 @@ export function SizeChartInfoDialog({ chart, onOpenChange, onDirtyChange }: Size
     }
     onOpenChange(false);
   };
-  // Bảng đang gắn cho loại sản phẩm thì không đổi nhóm hàng (server cũng chặn)
-  const groupLocked = !isNew && chart.categoryNames.length > 0;
+  // Bảng đang gắn cho loại sản phẩm hoặc sản phẩm thì không đổi nhóm hàng (khớp server)
+  const groupLocked = !isNew && (chart.categoryNames.length > 0 || chart.productCount > 0);
   const hasRows = !isNew && chart.rows.length > 0;
   // Chỉ nhóm có may đo (Áo dài, Quần) mới có phụ phí bigsize & vải cộng thêm; Giày guốc chỉ quy đổi cỡ chân
   const supportsTailoring = PRODUCT_GROUP_TRAITS[values.group].customMeasurement !== null;

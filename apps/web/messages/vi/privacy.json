@@ -1,0 +1,102 @@
+{
+  "meta": {
+    "title": "Chính sách bảo mật",
+    "description": "Cách Thiên Canh thu thập, sử dụng, lưu trữ và bảo vệ thông tin cá nhân cùng số đo cơ thể của khách hàng."
+  },
+  "eyebrow": "Pháp lý",
+  "title": "Chính sách bảo mật",
+  "subtitle": "Cách Thiên Canh thu thập, sử dụng, lưu trữ và bảo vệ thông tin cá nhân cùng số đo cơ thể của bạn khi mua sắm và đặt may.",
+  "lastUpdated": "Hiệu lực từ: {date}",
+  "updatedDate": "30/12/2026",
+  "versionLabel": "Phiên bản v{version}",
+  "tocLabel": "Mục lục",
+  "relatedPrefix": "Xem thêm các quy định về đặt hàng, may đo và đổi trả tại",
+  "relatedLink": "Điều khoản sử dụng",
+  "contactTitle": "Có câu hỏi về quyền riêng tư?",
+  "contactText": "Bạn có thể liên hệ bất cứ lúc nào để tra cứu, chỉnh sửa hoặc yêu cầu xóa dữ liệu cá nhân.",
+  "contactCta": "Liên hệ với chúng tôi",
+  "sections": [
+    {
+      "id": "scope",
+      "title": "1. Phạm vi áp dụng",
+      "paragraphs": [
+        "Chính sách này mô tả cách Thiên Canh xử lý dữ liệu cá nhân của bạn khi truy cập website, đăng ký tài khoản, đặt mua sản phẩm may sẵn, đặt may đo theo số đo, đăng ký nhận bản tin hoặc liên hệ tư vấn với chúng tôi."
+      ]
+    },
+    {
+      "id": "collection",
+      "title": "2. Thông tin chúng tôi thu thập",
+      "paragraphs": [
+        "Chúng tôi chỉ thu thập các nhóm thông tin cần thiết để cung cấp dịch vụ đặt hàng và may đo chính xác:"
+      ],
+      "items": [
+        "Thông tin định danh và liên hệ: họ tên, địa chỉ email, số điện thoại, địa chỉ giao hàng và ngày sinh (nếu bạn tự nguyện cung cấp).",
+        "Hồ sơ số đo cơ thể: chiều cao, cân nặng, số đo các vòng và ghi chú dáng người phục vụ cắt may áo dài.",
+        "Thông tin giao dịch và lịch sử đơn hàng: mã đơn, sản phẩm, phương thức thanh toán, ảnh chụp tiến độ may đo và yêu cầu sửa đồ hoặc đổi trả.",
+        "Thông tin đăng nhập bên thứ ba: khi bạn chọn đăng nhập bằng Google, chúng tôi chỉ nhận họ tên, email và ảnh đại diện cơ bản từ Google.",
+        "Dữ liệu kỹ thuật và bảo mật: địa chỉ IP, loại trình duyệt, phiên đăng nhập và nhật ký thao tác nhằm chống gian lận và bảo vệ tài khoản."
+      ]
+    },
+    {
+      "id": "purpose",
+      "title": "3. Mục đích sử dụng thông tin",
+      "items": [
+        "Xác nhận đơn hàng, cắt may theo số đo, giao hàng và hỗ trợ bảo hành, chỉnh sửa hoặc đổi trả.",
+        "Gửi mã xác thực OTP, email xác nhận đơn hàng, đường dẫn theo dõi tiến độ xưởng may và thông báo quan trọng về tài khoản.",
+        "Tư vấn chọn chất liệu, kích cỡ hoặc phản hồi câu hỏi của bạn qua kênh liên hệ và trợ lý tư vấn.",
+        "Gửi tin bộ sưu tập mới hoặc ưu đãi khi bạn chủ động đăng ký nhận bản tin (bạn có thể hủy đăng ký bất cứ lúc nào).",
+        "Ngăn chặn truy cập trái phép, bảo vệ an toàn hệ thống và tuân thủ nghĩa vụ pháp luật."
+      ]
+    },
+    {
+      "id": "sharing",
+      "title": "4. Chia sẻ thông tin với bên thứ ba",
+      "paragraphs": [
+        "Thiên Canh không bán, cho thuê hay trao đổi dữ liệu cá nhân của bạn cho bất kỳ bên nào vì mục đích thương mại. Thông tin chỉ được chia sẻ trong phạm vi tối thiểu cần thiết cho:"
+      ],
+      "items": [
+        "Đơn vị vận chuyển để giao nhận hàng hóa đến địa chỉ của bạn.",
+        "Ngân hàng hoặc đối tác thanh toán để đối soát giao dịch và hoàn tiền.",
+        "Hạ tầng kỹ thuật vận hành dịch vụ (lưu trữ cơ sở dữ liệu, gửi email xác thực, lưu trữ hình ảnh) theo cam kết bảo mật.",
+        "Cơ quan nhà nước có thẩm quyền khi có yêu cầu hợp pháp theo quy định pháp luật Việt Nam."
+      ]
+    },
+    {
+      "id": "cookies",
+      "title": "5. Cookie & Phiên đăng nhập",
+      "paragraphs": [
+        "Website sử dụng cookie bảo mật (HttpOnly, Secure) để duy trì phiên đăng nhập an toàn, lưu lựa chọn ngôn ngữ (Tiếng Việt / Tiếng Anh) và ghi nhớ giỏ hàng.",
+        "Bạn có thể tắt cookie trong cài đặt trình duyệt, tuy nhiên một số tính năng như đăng nhập tài khoản hoặc theo dõi đơn hàng có thể không hoạt động đầy đủ."
+      ]
+    },
+    {
+      "id": "security",
+      "title": "6. Thời gian lưu trữ & Biện pháp bảo vệ",
+      "items": [
+        "Mật khẩu được băm một chiều bằng thuật toán bảo mật; phiên đăng nhập và mã xác thực có thời hạn rõ ràng và tự động thu hồi khi đổi mật khẩu hoặc đăng xuất.",
+        "Toàn bộ kết nối giữa trình duyệt và máy chủ được mã hóa qua HTTPS.",
+        "Dữ liệu đơn hàng và hồ sơ số đo được lưu trữ trong thời gian tài khoản còn hoạt động hoặc theo thời hạn lưu chứng từ kế toán, bảo hành theo quy định pháp luật."
+      ]
+    },
+    {
+      "id": "rights",
+      "title": "7. Quyền của bạn đối với dữ liệu cá nhân",
+      "paragraphs": [
+        "Theo quy định pháp luật về bảo vệ dữ liệu cá nhân, bạn có quyền:"
+      ],
+      "items": [
+        "Xem, chỉnh sửa thông tin cá nhân, sổ địa chỉ và hồ sơ số đo ngay tại trang Tài khoản.",
+        "Rút lại sự đồng ý nhận email tiếp thị bất cứ lúc nào.",
+        "Yêu cầu cung cấp bản sao, hạn chế xử lý hoặc xóa tài khoản và dữ liệu cá nhân (ngoại trừ các chứng từ đơn hàng bắt buộc lưu theo quy định thuế và kế toán)."
+      ]
+    },
+    {
+      "id": "updates",
+      "title": "8. Cập nhật chính sách & Liên hệ",
+      "paragraphs": [
+        "Khi có thay đổi quan trọng về cách xử lý dữ liệu, chúng tôi sẽ cập nhật ngày hiệu lực và phiên bản ngay đầu trang này.",
+        "Nếu bạn có câu hỏi hoặc yêu cầu liên quan đến quyền riêng tư và dữ liệu cá nhân, vui lòng gửi yêu cầu qua trang Liên hệ hoặc email hỗ trợ của Thiên Canh."
+      ]
+    }
+  ]
+}

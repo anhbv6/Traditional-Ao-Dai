@@ -17,7 +17,9 @@ export default async function AdminCollectionEditorPage({ params }: { params: Pr
   const { id } = await params;
 
   // id không phải uuid thì Prisma báo lỗi kiểu dữ liệu → coi như không tồn tại
-  const collection = /^[0-9a-f-]{36}$/i.test(id) ? await getAdminCollectionDetailQuery(id) : null;
+  const collection = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+    ? await getAdminCollectionDetailQuery(id)
+    : null;
   if (!collection) notFound();
 
   const [products, homepageUsedByOthers, colorAttributes] = await Promise.all([

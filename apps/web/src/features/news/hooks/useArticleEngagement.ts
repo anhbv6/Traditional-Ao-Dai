@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { type Locale } from "@repo/shared";
-import { useAuthStore } from "@/features/auth";
+import { customerQueryKey, useAuthStore } from "@/features/auth";
 import { useNotify } from "@/hooks/useNotify";
 import {
   createArticleCommentApi,
@@ -53,7 +53,7 @@ export function useArticleEngagement({
   const queryClient = useQueryClient();
   const [authDialogOpen, setAuthDialogOpen] = useState(false);
 
-  const queryKey = ["cms", "article-engagement", slug, locale, user?.id ?? "guest"] as const;
+  const queryKey = customerQueryKey(user?.id, "article-engagement", slug, locale);
 
   const { data } = useQuery<EngagementSnapshot>({
     queryKey,

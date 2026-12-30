@@ -28,6 +28,7 @@ import { assertRateLimit } from '../../../core/security/rateLimit'
 import { issueVerificationCode, verifyVerificationCode } from '../../../core/security/verificationCode'
 import { cleanupUserSessions, hashToken, revokeAllUserSessions } from '../../../core/security/session'
 import { resolveOrderAccessToken } from '../../../core/security/orderAccess'
+import { toUserDto, USER_DTO_INCLUDE } from '../../user/user.mapper'
 
 const SESSION_REFRESH_EXPIRES_IN = '24h'
 const REMEMBER_REFRESH_EXPIRES_IN = '7d'
@@ -99,6 +100,13 @@ async function createStoreSession(user: Pick<User, 'id' | 'role'>, meta: Session
     rememberMe,
   })
 
+  const profile = await prisma.user.findUnique({
+    where: { id: user.id },
+    include: USER_DTO_INCLUDE,
+  })
+  if (!profile) throw new AppError(401, 'INVALID_CREDENTIALS')
+  assertCanSignIn(profile)
+
   await cleanupUserSessions(user.id)
 
   await prisma.$transaction([
@@ -120,6 +128,7 @@ async function createStoreSession(user: Pick<User, 'id' | 'role'>, meta: Session
 
   return {
     ...tokens,
+    user: toUserDto(profile),
     refreshTokenExpiresAt: refreshPolicy.expiresAt,
     rememberMe,
   }
@@ -294,12 +303,9 @@ export async function clientLogin(input: LoginInput['body'], meta: SessionMeta =
 export async function clientLoginWithOtp(input: OtpLoginInput['body'], meta: SessionMeta = {}) {
   const phone = normalizeVietnamPhone(input.phone)!
 
-  const user = await findUserByVerifiedPhone(phone)
-  if (!user) {
-    throw new AppError(400, 'ACCOUNT_NOT_REGISTERED')
-  }
-
   await verifyOtp(phone, 'LOGIN', input.code)
+  const user = await prisma.user.findUnique({ where: { phone } })
+  if (!user?.phoneVerifiedAt) throw new AppError(401, 'INVALID_CREDENTIALS')
   assertCanSignIn(user)
 
   return createStoreSession(user, meta, input.rememberMe ?? false)
@@ -329,33 +335,14 @@ export async function refreshClientToken(refreshToken: string) {
   }
 
   const currentHash = hashToken(refreshToken)
-  let session = await prisma.userSession.findUnique({
-    where: { refreshTokenHash: currentHash },
-    include: { user: true },
-  })
-  let isGraceReuse = false
-
-  if (!session) {
-    // Token vừa bị xoay vòng bởi một tab khác trong vài giây trước -> không coi là đánh cắp
-    const graceSessionId = await redis.get(refreshGraceKey(currentHash))
-    if (graceSessionId && graceSessionId === decoded.sessionId) {
-      session = await prisma.userSession.findUnique({
-        where: { id: graceSessionId },
-        include: { user: true },
-      })
-      isGraceReuse = !!session
-    }
-  }
-
-  if (!session) {
-    await revokeRefreshTokenFamily(decoded.familyId)
-    throw new AppError(401, 'REFRESH_TOKEN_REUSED')
-  }
-
   const now = new Date()
+  const session = await prisma.userSession.findUnique({
+    where: { id: decoded.sessionId },
+    include: { user: { include: USER_DTO_INCLUDE } },
+  })
   if (
+    !session ||
     session.kind !== 'STORE' ||
-    session.id !== decoded.sessionId ||
     session.familyId !== decoded.familyId ||
     session.userId !== decoded.userId ||
     session.revokedAt ||
@@ -365,52 +352,68 @@ export async function refreshClientToken(refreshToken: string) {
     throw new AppError(401, 'SESSION_EXPIRED_OR_REVOKED')
   }
 
-  const rememberMe = session.rememberMe
+  const { rememberMe } = session
+  const claims = {
+    userId: session.userId,
+    role: session.user.role,
+    sessionId: session.id,
+    familyId: session.familyId,
+    rememberMe,
+  }
+  const user = toUserDto(session.user)
+  const accessOnly = {
+    accessToken: generateAccessToken(claims, 'store'),
+    user,
+    refreshToken: undefined,
+    refreshTokenExpiresAt: session.expiresAt,
+    rememberMe,
+  }
+  const activeSession = {
+    id: session.id,
+    revokedAt: null,
+    expiresAt: { gt: now },
+    user: { status: 'ACTIVE' as const },
+  }
+  const graceKey = refreshGraceKey(currentHash)
 
-  // Phiên không ghi nhớ hoặc dùng lại trong khoảng ân hạn: chỉ cấp access token mới, không xoay vòng refresh token.
-  // (Cookie trong trình duyệt dùng chung giữa các tab nên tab đến sau đã có sẵn refresh token mới.)
-  if (!rememberMe || isGraceReuse) {
-    await prisma.userSession.update({ where: { id: session.id }, data: { lastUsedAt: now } })
-    return {
-      accessToken: generateAccessToken(
-        {
-          userId: session.user.id,
-          role: session.user.role,
-          sessionId: session.id,
-          familyId: session.familyId,
-          rememberMe,
-        },
-        'store'
-      ),
-      refreshToken: undefined,
-      refreshTokenExpiresAt: session.expiresAt,
-      rememberMe,
-    }
+  if (session.refreshTokenHash !== currentHash) {
+    if (rememberMe && (await redis.get(graceKey)) === session.id) return accessOnly
+
+    await revokeRefreshTokenFamily(session.familyId)
+    throw new AppError(401, 'REFRESH_TOKEN_REUSED')
   }
 
-  const refreshPolicy = getRefreshTokenPolicy(true)
-  const tokens = buildStoreTokens(session.user, session.id, {
-    familyId: session.familyId,
-    refreshExpiresIn: refreshPolicy.expiresIn,
-    rememberMe,
-  })
+  if (!rememberMe) {
+    const touched = await prisma.userSession.updateMany({
+      where: activeSession,
+      data: { lastUsedAt: now },
+    })
+    if (!touched.count) throw new AppError(401, 'SESSION_EXPIRED_OR_REVOKED')
+    return accessOnly
+  }
 
-  await prisma.userSession.update({
-    where: { id: session.id },
+  const policy = getRefreshTokenPolicy(true)
+  const nextRefreshToken = generateRefreshToken(claims, policy.expiresIn)
+
+  // Ghi ân hạn trước khi xoay để tab khác luôn nhận ra mã vừa được thay.
+  await redis.set(graceKey, session.id, 'EX', REFRESH_REUSE_GRACE_SECONDS)
+  const rotated = await prisma.userSession.updateMany({
+    where: { ...activeSession, refreshTokenHash: currentHash },
     data: {
-      refreshTokenHash: hashToken(tokens.refreshToken),
-      expiresAt: refreshPolicy.expiresAt,
+      refreshTokenHash: hashToken(nextRefreshToken),
+      expiresAt: policy.expiresAt,
       lastUsedAt: now,
     },
   })
 
-  await redis.set(refreshGraceKey(currentHash), session.id, 'EX', REFRESH_REUSE_GRACE_SECONDS)
-
-  return {
-    ...tokens,
-    refreshTokenExpiresAt: refreshPolicy.expiresAt,
-    rememberMe,
+  if (!rotated.count) {
+    const stillActive = await prisma.userSession.findFirst({ where: activeSession, select: { id: true } })
+    if (!stillActive) throw new AppError(401, 'SESSION_EXPIRED_OR_REVOKED')
+    // Tab thắng cập nhật cookie chung, tab còn lại chỉ nhận access token.
+    return accessOnly
   }
+
+  return { ...accessOnly, refreshToken: nextRefreshToken, refreshTokenExpiresAt: policy.expiresAt }
 }
 
 // ─── Logout ────────────────────────────────────────────────────────────────────
